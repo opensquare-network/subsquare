@@ -27,8 +27,8 @@ export default function useTreasuryRequesting() {
     setLoading(true);
     fetchTreasuryRequesting()
       .then((data) => {
-        setConfirming(data.confirmingSpends || []);
-        setRequesting(data.requestingSpends || []);
+        setConfirming(data?.confirmingSpends || []);
+        setRequesting(data?.requestingSpends || []);
       })
       .catch((err) => {
         console.error("fetchTreasuryRequesting", err);
