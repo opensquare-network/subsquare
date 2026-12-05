@@ -120,28 +120,33 @@ function CrossChainCallList({ items, relayChainBlockNumber }) {
   const relayChain = isPolkadotChain(CHAIN) ? Chains.polkadot : Chains.kusama;
 
   const results = useCrossChainCallDecode(items, relayChainBlockNumber);
+  const isPending =
+    results.length !== items.length || results.some((item) => item.pending);
 
   const list = [];
-  for (const { item, decodes, pending } of results) {
-    const info = getTargetInfo(item, { localChain, relayChain });
-
-    if (decodes.length) {
-      for (const decode of decodes) {
-        list.push({ info, decode: decode.json, raw: decode.raw });
-      }
-      continue;
-    }
-
-    // Keep every target visible while its chain api is still connecting, and
-    // render the raw call only when the target chain is unknown or the decode
-    // failed.
-    if (pending) {
+  if (isPending) {
+    // Until every target is decoded, show the whole target list as pending so
+    // users never see a mix of decoded and still-decoding calls.
+    for (const item of items) {
+      const info = getTargetInfo(item, { localChain, relayChain });
       list.push({ info, pending: true });
-      continue;
     }
+  } else {
+    for (const { item, decodes } of results) {
+      const info = getTargetInfo(item, { localChain, relayChain });
 
-    if (item.type === "xcm" && item.bytesArr.length) {
-      list.push({ info, bytesArr: item.bytesArr });
+      if (decodes.length) {
+        for (const decode of decodes) {
+          list.push({ info, decode: decode.json, raw: decode.raw });
+        }
+        continue;
+      }
+
+      // Render the raw call only when the target chain is unknown or the
+      // decode failed.
+      if (item.type === "xcm" && item.bytesArr.length) {
+        list.push({ info, bytesArr: item.bytesArr });
+      }
     }
   }
 
