@@ -1,6 +1,7 @@
 import React from "react";
 import {
   LinkGithub,
+  ParachainIconDefault,
   SystemCheck,
   SystemClose,
   SystemInfo,
@@ -9,9 +10,19 @@ import {
 import Link from "next-common/components/link";
 import Tooltip from "next-common/components/tooltip";
 import CopyButton from "next-common/components/copyButton";
+import ChainIcon from "next-common/components/header/chainIcon";
 import { formatTimeAgo } from "next-common/utils/viewfuncs/formatTimeAgo";
 import { cn } from "next-common/utils";
+import Chains from "next-common/utils/consts/chains";
+import { CHAIN } from "next-common/utils/constants";
+import { isPolkadotChain } from "next-common/utils/chain";
+import { getLocalChain } from "next-common/utils/gov2/localChain";
+import {
+  useReferendumVotingFinishIndexer,
+  useReferendaIsVoting,
+} from "next-common/context/post/referenda/useReferendumVotingFinishHeight";
 import { getRuntimeUpgradeChainName } from "./chainName";
+import { getComparisonChainInfo } from "./chainInfo";
 import { shortHash } from "./shortHash";
 
 const PILL_CLASS =
@@ -114,7 +125,7 @@ function ReleaseHeader({ runtimeUpgrade }) {
           href={runtimeReleaseLink}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1 text12Medium"
+          className="flex items-center gap-1 text14Medium"
         >
           <span>Release {release.tag}</span>
           {release.owner && release.repo && (
@@ -190,15 +201,30 @@ function ComparisonBadge({ comparison }) {
   );
 }
 
-function ComparisonRow({ comparison }) {
+function ComparisonRow({ comparison, relayChain, localChain }) {
   const chainName = getRuntimeUpgradeChainName(comparison);
+  const chainInfo = getComparisonChainInfo(comparison, {
+    relayChain,
+    localChain,
+  });
   const isMismatch = comparison.result === "mismatch";
 
   return (
     <div className="py-1.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <div className="w-full shrink-0 text14Medium text-textPrimary md:w-[150px]">
-          {chainName}
+        <div className="flex w-full shrink-0 items-center gap-2 md:w-[190px]">
+          <Tooltip
+            className="!h-6 block"
+            contentClassName="whitespace-pre-wrap"
+            content={chainInfo.tooltip}
+          >
+            {chainInfo.chain ? (
+              <ChainIcon chain={chainInfo.chain} />
+            ) : (
+              <ParachainIconDefault className="w-6 h-6" />
+            )}
+          </Tooltip>
+          <span className="text14Medium text-textPrimary">{chainName}</span>
         </div>
 
         <div className="flex min-w-0 flex-1 items-center gap-x-1">
@@ -206,7 +232,7 @@ function ComparisonRow({ comparison }) {
             content={comparison.codeHash}
             contentClassName="max-w-[420px] break-all font-mono"
           >
-            <span className="font-mono text12Normal text-textSecondary">
+            <span className="text-textPrimary">
               {shortHash(comparison.codeHash)}
             </span>
           </Tooltip>
@@ -219,13 +245,13 @@ function ComparisonRow({ comparison }) {
       </div>
 
       {isMismatch && comparison.releaseCodeHash && (
-        <div className="mt-1 flex items-center gap-x-1 text12Normal text-red500 md:pl-[162px]">
+        <div className="mt-1 flex items-center gap-x-1 text12Normal text-textPrimary md:pl-[202px]">
           <span>Release:</span>
           <Tooltip
             content={comparison.releaseCodeHash}
             contentClassName="max-w-[420px] break-all font-mono"
           >
-            <span className="font-mono">
+            <span className="text12Normal">
               {shortHash(comparison.releaseCodeHash)}
             </span>
           </Tooltip>
@@ -273,14 +299,18 @@ function StatusNote({ status, error }) {
 }
 
 export default function RuntimeReleaseAnalysis({ runtimeUpgrade }) {
+  const finishIndexer = useReferendumVotingFinishIndexer();
+  const isVoting = useReferendaIsVoting();
+  const localChain = getLocalChain(finishIndexer, isVoting);
+  const relayChain = isPolkadotChain(CHAIN) ? Chains.polkadot : Chains.kusama;
+
   if (!runtimeUpgrade) {
     return null;
   }
 
   const { status, comparisons = [] } = runtimeUpgrade;
   const isDone = status === "done";
-  const summary =
-    runtimeUpgrade.summary || countComparisons(comparisons);
+  const summary = runtimeUpgrade.summary || countComparisons(comparisons);
 
   return (
     <div className="flex w-full flex-col gap-y-2">
@@ -296,6 +326,8 @@ export default function RuntimeReleaseAnalysis({ runtimeUpgrade }) {
             <ComparisonRow
               key={`${comparison.chain}-${comparison.paraId}-${index}`}
               comparison={comparison}
+              relayChain={relayChain}
+              localChain={localChain}
             />
           ))}
         </div>

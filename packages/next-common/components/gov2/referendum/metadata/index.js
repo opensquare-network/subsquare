@@ -70,12 +70,7 @@ export default function Gov2ReferendumMetadata({ info, pallet = "referenda" }) {
       </ValueWrapper>,
     ],
     proposalHash
-      ? [
-          "Proposal Hash",
-          <ValueWrapper key="proposal-hash">
-            <Copyable key="hash">{proposalHash}</Copyable>
-          </ValueWrapper>,
-        ]
+      ? ["Proposal Hash", <Copyable key="hash">{proposalHash}</Copyable>]
       : null,
   ].filter(Boolean);
 
