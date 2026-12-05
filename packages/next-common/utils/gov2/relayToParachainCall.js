@@ -2,7 +2,10 @@ import {
   CollectivesParaId,
   AssetHubParaId,
 } from "next-common/components/paraChainTeleportPopup/teleportFromRelayChainToParaChain";
-import { extractTransactCallBytesArr } from "./relayChainCall";
+import {
+  extractTransactCallBytesArr,
+  isFromParaToRelayChain,
+} from "./relayChainCall";
 import {
   BridgeParaId,
   BulletinParaId,
@@ -123,6 +126,69 @@ export function findAllSupportedParachainCalls(call) {
     .map((item) => convertParachainCalls(item))
     .filter(Boolean);
   return calls.filter((item) => isSupportedParachainCall(item.parachainId));
+}
+
+export function isWhitelistCallWithPreimage(call) {
+  return (
+    call?.section === "whitelist" &&
+    call?.method === "dispatchWhitelistedCallWithPreimage"
+  );
+}
+
+export function parseCrossChainDest(xcmLocation) {
+  if (isFromParaToRelayChain(xcmLocation)) {
+    return { kind: "relay" };
+  }
+
+  const parachainId = parseParachain(xcmLocation);
+  if (parachainId) {
+    return { kind: "parachain", paraId: parachainId };
+  }
+
+  return { kind: "unknown" };
+}
+
+// Collect every call of the proposal in execution order:
+// - XCM sends to the relay chain or a parachain
+// - calls executed on the local chain, e.g. a direct system.authorizeUpgrade
+//   next to the XCM sends in the same batch
+export function collectCrossChainCalls(call) {
+  const items = [];
+
+  function walk(node) {
+    if (!node) {
+      return;
+    }
+
+    if (isXcmPallet(node) || isPolkadotXcmPallet(node)) {
+      const location = node.args?.[0];
+      const message = node.args?.[1];
+      const bytesArr = extractTransactCallBytesArr(message);
+      if (bytesArr.length) {
+        items.push({
+          type: "xcm",
+          dest: parseCrossChainDest(location),
+          bytesArr,
+        });
+      }
+      return;
+    }
+
+    if (isForceBatch(node) || isBatch(node) || isBatchAll(node)) {
+      (node.args?.[0] || []).forEach(walk);
+      return;
+    }
+
+    if (isWhitelistCallWithPreimage(node)) {
+      walk(node.args?.[0]);
+      return;
+    }
+
+    items.push({ type: "local", call: node });
+  }
+
+  walk(call);
+  return items;
 }
 
 function findAllXcmPallets(call) {

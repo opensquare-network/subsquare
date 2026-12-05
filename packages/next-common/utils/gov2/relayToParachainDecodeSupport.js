@@ -24,6 +24,8 @@ export function getParachain(ParachainId) {
       return Chainspolyfill.polkadotBridge;
     } else if (ParachainId === BulletinParaId) {
       return Chainspolyfill.polkadotBulletin;
+    } else if (ParachainId === CollectivesParaId) {
+      return Chains.collectives;
     }
   } else if (isKusamaChain(CHAIN)) {
     if (ParachainId === AssetHubParaId) {
@@ -34,10 +36,10 @@ export function getParachain(ParachainId) {
       return Chains.kusamaCoretime;
     } else if (ParachainId === BridgeParaId) {
       return Chainspolyfill.kusamaBridge;
+    } else if (ParachainId === 1001) {
+      // Para 1001 is Collectives on Polkadot and Encointer on Kusama.
+      return Chainspolyfill.kusamaEncointer;
     }
-  }
-  if (ParachainId === CollectivesParaId) {
-    return Chains.collectives;
   }
 
   return null;

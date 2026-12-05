@@ -3,8 +3,11 @@ import { OptionWrapper } from "next-common/components/internalDropdown/styled";
 import { SystemMore } from "@osn/icons/subsquare";
 
 import { useClickAway } from "react-use";
-import { useChainSettings } from "next-common/context/chain";
+import { useChain, useChainSettings } from "next-common/context/chain";
 import { useReferendaAppendantsContext } from "next-common/context/referendaAppendants";
+import { usePost } from "next-common/context/post";
+import useIsAdmin from "next-common/hooks/useIsAdmin";
+import Chains from "next-common/utils/consts/chains";
 
 import {
   EditMenuItem,
@@ -13,6 +16,7 @@ import {
   CancelReferendumMenu,
   KillReferendumMenu,
   AppendReferendaMenu,
+  SetRuntimeReleaseLinkMenu,
 } from "./common";
 
 export default function ReferendaArticleMoreMenu({
@@ -25,6 +29,16 @@ export default function ReferendaArticleMoreMenu({
   const { appendants } = useReferendaAppendantsContext();
   const { newProposalQuickStart: { cancelReferendum, killReferendum } = {} } =
     useChainSettings();
+  const chain = useChain();
+  const isAdmin = useIsAdmin();
+  const post = usePost();
+
+  const trackName =
+    post?.onchainData?.trackInfo?.name || post?.trackInfo?.name;
+  const canSetRuntimeReleaseLink =
+    isAdmin &&
+    [Chains.polkadot, Chains.kusama].includes(chain) &&
+    trackName === "whitelisted_caller";
 
   useClickAway(ref, () => setShow(false));
 
@@ -47,6 +61,9 @@ export default function ReferendaArticleMoreMenu({
           {<AppendReferendaMenu setShow={setShow} />}
           {editable && isAuthor && !appendants?.length && (
             <LinkOrUnlinkMenu setShow={setShow} />
+          )}
+          {canSetRuntimeReleaseLink && (
+            <SetRuntimeReleaseLinkMenu setShow={setShow} />
           )}
           <ReportMenu setShow={setShow} />
           {cancelReferendum && <CancelReferendumMenu setShow={setShow} />}

@@ -7,3 +7,4 @@ export { default as LinkOrUnlinkMenu } from "./linkOrUnlinkMenu";
 export { default as PostDeleteMenu } from "./postDeleteMenu";
 export { default as PostHideMenu } from "./postHideMenu";
 export { default as AppendBountyMenu } from "./appendBountyMenu";
+export { default as SetRuntimeReleaseLinkMenu } from "./setRuntimeReleaseLinkMenu";

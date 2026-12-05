@@ -16,7 +16,10 @@ vi.mock("../chain", () => ({
 vi.mock("../constants", () => ({ CHAIN: "polkadot" }));
 
 import Chainspolyfill from "../consts/settingsPolyfill/chainsPolyfill";
-import { findAllSupportedParachainCalls } from "./relayToParachainCall";
+import {
+  collectCrossChainCalls,
+  findAllSupportedParachainCalls,
+} from "./relayToParachainCall";
 import { getParachain } from "./relayToParachainDecodeSupport";
 
 function toParachainId(value) {
@@ -31,6 +34,7 @@ function xcmSend(parachainId, encoded = "0x00") {
       {
         isV5: true,
         asV5: {
+          parents: { toNumber: () => 0 },
           interior: {
             isX1: true,
             asX1: [
@@ -54,6 +58,60 @@ function xcmSend(parachainId, encoded = "0x00") {
     ],
   };
 }
+
+function relaySend(encoded = "0x00") {
+  return {
+    section: "polkadotXcm",
+    method: "send",
+    args: [
+      {
+        isV5: true,
+        asV5: {
+          parents: { toNumber: () => 1 },
+          interior: { isHere: true },
+        },
+      },
+      {
+        isV5: true,
+        asV5: [
+          {
+            isTransact: true,
+            asTransact: { call: { encoded } },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+describe("collectCrossChainCalls", () => {
+  it("collects xcm sends and local calls in execution order", () => {
+    const localCall = {
+      section: "system",
+      method: "authorizeUpgrade",
+      args: [],
+    };
+    const proposal = {
+      section: "whitelist",
+      method: "dispatchWhitelistedCallWithPreimage",
+      args: [
+        {
+          section: "utility",
+          method: "forceBatch",
+          args: [[relaySend(), xcmSend(1010), localCall]],
+        },
+      ],
+    };
+
+    const items = collectCrossChainCalls(proposal);
+
+    expect(items.map((item) => item.type)).toEqual(["xcm", "xcm", "local"]);
+    expect(items[0].dest).toEqual({ kind: "relay" });
+    expect(items[1].dest.kind).toBe("parachain");
+    expect(items[1].dest.paraId.toNumber()).toBe(1010);
+    expect(items[2].call).toBe(localCall);
+  });
+});
 
 describe("findAllSupportedParachainCalls", () => {
   it("includes the Bulletin parachain call", () => {
