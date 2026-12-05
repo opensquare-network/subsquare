@@ -1,7 +1,7 @@
 import React from "react";
 import KvList from "next-common/components/listInfo/kvList";
 import Proposal from "next-common/components/proposal";
-import { useOnchainData } from "next-common/context/post";
+import { useOnchainData, usePost } from "next-common/context/post";
 import useReferendaBusinessData from "next-common/hooks/pages/useReferendaBusinessData";
 import Copyable from "next-common/components/copyable";
 import extractRemarkMetaFields from "next-common/components/common/call/remarks";
@@ -16,6 +16,7 @@ import {
   isKusamaChain,
   isPolkadotChain,
 } from "next-common/utils/chain";
+import RuntimeReleaseAnalysis from "next-common/components/gov2/referendum/releaseAnalysis";
 
 const EvmCall = dynamic(() => import("./evmCallDecode"), {
   ssr: false,
@@ -52,6 +53,7 @@ const JsonTreeView = dynamic(
 
 export default function Gov2ReferendumCall() {
   const chain = useChain();
+  const post = usePost();
   const onchainData = useOnchainData();
   const proposal = onchainData?.proposal ?? {};
   const inlineCall = onchainData?.inlineCall || {};
@@ -95,6 +97,16 @@ export default function Gov2ReferendumCall() {
         shorten={proposal?.shorten}
         preImageHash={preImageHash}
         customJsonView={JsonTreeView}
+      />,
+    ]);
+  }
+
+  if (post?.runtimeUpgrade) {
+    data.push([
+      "Release Analysis",
+      <RuntimeReleaseAnalysis
+        key="release-analysis"
+        runtimeUpgrade={post.runtimeUpgrade}
       />,
     ]);
   }
