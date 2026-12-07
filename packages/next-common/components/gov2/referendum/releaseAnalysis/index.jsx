@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  InfoTime,
   LinkGithub,
   ParachainIconDefault,
   SystemCheck,
@@ -104,37 +105,52 @@ function getSummary(summary) {
 function ReleaseHeader({ runtimeUpgrade }) {
   const { release, runtimeReleaseLink, updatedAt } = runtimeUpgrade;
   const summary = getSummary(runtimeUpgrade.summary);
+  const checkedText = updatedAt ? `Checked ${formatTimeAgo(updatedAt)}` : null;
+  const releaseRepo =
+    release?.owner && release?.repo ? `${release.owner}/${release.repo}` : null;
+
+  const summaryPill = summary && (
+    <Pill tone={summary.tone} icon={summary.icon}>
+      {summary.text}
+    </Pill>
+  );
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        {summary && (
-          <Pill tone={summary.tone} icon={summary.icon}>
-            {summary.text}
-          </Pill>
+    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
+      <div className="flex items-center gap-2">
+        {summary && checkedText ? (
+          <Tooltip content={checkedText}>{summaryPill}</Tooltip>
+        ) : (
+          summaryPill
         )}
-        {updatedAt && (
-          <span className="text12Normal text-textTertiary">
-            Checked {formatTimeAgo(updatedAt)}
-          </span>
+        {checkedText && (
+          <Tooltip
+            className={summary ? "hidden xl:block" : "block"}
+            content={checkedText}
+          >
+            <InfoTime
+              width={14}
+              height={14}
+              className="cursor-help text-textTertiary"
+            />
+          </Tooltip>
         )}
       </div>
 
       {release?.tag && runtimeReleaseLink && (
-        <Link
-          href={runtimeReleaseLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-1 text14Medium"
+        <Tooltip
+          content={releaseRepo ? `GitHub: ${releaseRepo}` : "GitHub release"}
         >
-          <span>Release {release.tag}</span>
-          {release.owner && release.repo && (
-            <span className="text-textTertiary">
-              · {release.owner}/{release.repo}
-            </span>
-          )}
-          <LinkGithub width={14} height={14} />
-        </Link>
+          <Link
+            href={runtimeReleaseLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1 text14Medium"
+          >
+            <span>Release {release.tag}</span>
+            <LinkGithub width={14} height={14} />
+          </Link>
+        </Tooltip>
       )}
     </div>
   );

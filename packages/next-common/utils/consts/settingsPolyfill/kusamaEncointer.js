@@ -1,13 +1,13 @@
 import dynamic from "next/dynamic";
 
-const ParachainIconDefault = dynamic(() =>
-  import("@osn/icons/subsquare/ParachainIconDefault"),
+const EncointerIcon = dynamic(() =>
+  import("next-common/components/icons/encointer"),
 );
 
 export default {
   name: "Encointer",
-  avatar: ParachainIconDefault,
-  darkAvatar: ParachainIconDefault,
+  avatar: EncointerIcon,
+  darkAvatar: EncointerIcon,
   endpoints: [
     {
       name: "Encointer",
