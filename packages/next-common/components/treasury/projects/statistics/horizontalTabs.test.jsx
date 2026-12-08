@@ -27,7 +27,11 @@ vi.mock("./barChart", () => ({ default: () => null }));
 vi.mock("../hooks/useChartData", () => ({
   default: () => ({ datasets: [{}] }),
 }));
-vi.mock("./summary", () => ({ default: () => null }));
+vi.mock("./horizontalSummary", () => ({
+  default: ({ projectCount }) => (
+    <div data-testid="project-count">{projectCount}</div>
+  ),
+}));
 vi.mock("../hooks/useProjectChartInteraction", () => ({
   default: () => ({
     handleBarClick: vi.fn(),
@@ -83,6 +87,9 @@ describe("HorizontalTabs", () => {
     ).toContain("border-transparent");
     const chartContainer = container.querySelector(".min-w-0");
     expect(chartContainer.style.minHeight).toBe("72px");
+    expect(container.querySelector("[data-testid=project-count]").textContent).toBe(
+      "2",
+    );
   });
 
   it("updates the active category when a tab is clicked", async () => {
@@ -100,5 +107,8 @@ describe("HorizontalTabs", () => {
       container.querySelectorAll("button")[1].firstChild.className,
     ).toContain("border-theme500");
     expect(container.querySelector(".min-w-0").style.minHeight).toBe("72px");
+    expect(container.querySelector("[data-testid=project-count]").textContent).toBe(
+      "1",
+    );
   });
 });

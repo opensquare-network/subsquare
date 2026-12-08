@@ -9,7 +9,7 @@ import {
 } from "../model/horizontalBarChart";
 import { colors } from "../const";
 import BarChart from "./barChart";
-import ProjectStatisticsSummary from "./summary";
+import HorizontalSummary from "./horizontalSummary";
 
 export default function HorizontalTabsContent({
   category,
@@ -31,7 +31,10 @@ export default function HorizontalTabsContent({
   return (
     <>
       <SecondaryCard className="[&>div:first-child]:mb-4">
-        <ProjectStatisticsSummary totalFiat={category.totalFiat} />
+        <HorizontalSummary
+          totalFiat={category.totalFiat}
+          projectCount={category.projects?.length ?? 0}
+        />
         <div className="min-w-0" style={{ minHeight: reservedChartHeight }}>
           <BarChart
             data={horizontalBarChartData}
