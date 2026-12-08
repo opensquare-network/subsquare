@@ -1,20 +1,16 @@
 import { MapDataList } from "next-common/components/dataList";
-import { usePageProps } from "next-common/context/page";
 import { SecondaryCard } from "next-common/components/styled/containers/secondaryCard";
 import useTableViewColumnsDef from "./hooks/useTableViewColumnsDef";
-import { useMemo } from "react";
+import useTableViewProjects from "./hooks/useTableViewProjects";
 
 export default function TreasuryProjectsTableView() {
-  const { projects = [] } = usePageProps();
   const columnsDef = useTableViewColumnsDef();
-
-  const sortedProjects = useMemo(() => {
-    return projects.sort((a, b) => b.fiatAtFinal - a.fiatAtFinal);
-  }, [projects]);
+  const { projects, filters } = useTableViewProjects();
 
   return (
     <SecondaryCard>
-      <MapDataList data={sortedProjects} columnsDef={columnsDef} />
+      {filters}
+      <MapDataList data={projects} columnsDef={columnsDef} />
     </SecondaryCard>
   );
 }
