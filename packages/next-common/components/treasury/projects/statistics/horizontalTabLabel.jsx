@@ -21,8 +21,10 @@ export default function HorizontalTabLabel({ category, categories, isActive }) {
   return (
     <div
       className={cn(
-        "flex items-center gap-x-2 text14Bold",
-        isActive ? "text-theme500" : "text-textPrimary",
+        "flex items-center gap-x-2 pb-3 border-b-4 text14Bold whitespace-nowrap cursor-pointer hover:text-theme500",
+        isActive
+          ? "border-theme500 text-theme500"
+          : "border-transparent text-textPrimary",
       )}
     >
       <span className="w-[3px] h-3 bg-theme300 flex items-end rounded-sm overflow-hidden">

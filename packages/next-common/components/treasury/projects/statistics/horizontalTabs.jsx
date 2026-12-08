@@ -1,35 +1,41 @@
 import TabsList from "next-common/components/tabs/list";
-import "../../../charts/globalConfig";
 import { useMemo, useState } from "react";
-import BarChart from "./barChart";
-import useChartData from "../hooks/useChartData";
-import { SecondaryCard } from "next-common/components/styled/containers/secondaryCard";
-import { colors } from "../const";
-import ProjectStatisticsSummary from "./summary";
-import useProjectChartInteraction from "../hooks/useProjectChartInteraction";
+import { getReservedHorizontalBarChartHeight } from "../model/horizontalBarChart";
 import HorizontalTabLabel from "./horizontalTabLabel";
+import HorizontalTabsContent from "./horizontalTabsContent";
 
 export default function HorizontalTabs({ categories = [] }) {
-  const [activeTabValue, setActiveTabValue] = useState(categories[0]?.category);
+  const [selectedTabValue, setSelectedTabValue] = useState(
+    categories[0]?.category,
+  );
+  const activeTabValue = categories.some(
+    ({ category }) => category === selectedTabValue,
+  )
+    ? selectedTabValue
+    : categories[0]?.category;
 
   const tabs = useMemo(
     () =>
       categories.map((category) => ({
         value: category.category,
-        label: (
+        label: ({ active }) => (
           <HorizontalTabLabel
             category={category}
             categories={categories}
-            isActive={activeTabValue === category.category}
+            isActive={active}
           />
         ),
       })),
-    [categories, activeTabValue],
+    [categories],
   );
 
   const activeCategory = useMemo(
     () => categories.find((category) => category.category === activeTabValue),
     [categories, activeTabValue],
+  );
+  const reservedChartHeight = useMemo(
+    () => getReservedHorizontalBarChartHeight(categories),
+    [categories],
   );
 
   return (
@@ -38,68 +44,17 @@ export default function HorizontalTabs({ categories = [] }) {
         className="mx-6"
         activeTabValue={activeTabValue}
         onTabClick={(tab) => {
-          setActiveTabValue(tab.value);
+          setSelectedTabValue(tab.value);
         }}
         tabs={tabs}
       />
       {activeCategory && (
         <HorizontalTabsContent
-          key={activeCategory.value}
-          data={activeCategory}
+          key={activeCategory.category}
+          category={activeCategory}
+          reservedChartHeight={reservedChartHeight}
         />
       )}
     </div>
-  );
-}
-
-function HorizontalTabsContent({ data = {} }) {
-  const chartData = useChartData(data);
-  const { handleBarClick, ProjectProposalsPopup } = useProjectChartInteraction(
-    data?.projects || [],
-  );
-
-  const barThickness = 20;
-  const barGap = 8;
-  const padding = 12;
-
-  const mergedData = useMemo(() => {
-    if (!chartData) {
-      return null;
-    }
-    return {
-      ...chartData,
-      datasets: [
-        {
-          ...chartData.datasets[0],
-          backgroundColor: colors[1],
-          borderRadius: 5,
-          borderSkipped: false,
-          barThickness: barThickness,
-          maxBarThickness: barThickness,
-        },
-      ],
-    };
-  }, [chartData, barThickness]);
-
-  const height = useMemo(() => {
-    const projectCount = data?.projects?.length || 0;
-    if (projectCount === 0) {
-      return padding * 2;
-    }
-    return padding + (barThickness + barGap) * projectCount - barGap + padding;
-  }, [data, barThickness, barGap, padding]);
-
-  if (!mergedData) {
-    return null;
-  }
-
-  return (
-    <>
-      <SecondaryCard className="[&>div:first-child]:mb-4">
-        <ProjectStatisticsSummary totalFiat={data?.totalFiat} />
-        <BarChart data={mergedData} height={height} onClick={handleBarClick} />
-      </SecondaryCard>
-      {ProjectProposalsPopup}
-    </>
   );
 }
