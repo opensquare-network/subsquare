@@ -4,7 +4,7 @@ import AddressDisplay from "next-common/components/user/addressDisplay";
 import { useEffect, useCallback } from "react";
 import { useChain } from "next-common/context/chain";
 import getChainSettings from "next-common/utils/consts/settings";
-import { clearCachedIdentitys } from "next-common/services/identity";
+import { clearCachedIdentities } from "next-common/services/identity";
 import { useExtensionAccounts } from "next-common/components/popupWithSigner/context";
 import { cn } from "next-common/utils";
 import Tooltip from "next-common/components/tooltip";
@@ -69,7 +69,7 @@ export default function SubIdentitiesTable({ subs = [], isLoading, retry }) {
 
   const handleSuccess = useCallback(() => {
     if (extensionAccounts?.length) {
-      clearCachedIdentitys(
+      clearCachedIdentities(
         extensionAccounts.map(({ address }) => ({
           chain: identityChain,
           address,
@@ -82,7 +82,7 @@ export default function SubIdentitiesTable({ subs = [], isLoading, retry }) {
 
   useEffect(() => {
     if (extensionAccounts?.length) {
-      clearCachedIdentitys(
+      clearCachedIdentities(
         extensionAccounts.map(({ address }) => ({
           chain: identityChain,
           address,

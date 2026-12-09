@@ -7,7 +7,7 @@ import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import useTxSubmission from "next-common/components/common/tx/useTxSubmission";
 import SubmitRemoveButton from "next-common/components/common/tx/submitRemoveButton";
 import Tooltip from "next-common/components/tooltip";
-import { clearCachedIdentitys } from "next-common/services/identity";
+import { clearCachedIdentities } from "next-common/services/identity";
 import { useChain } from "next-common/context/chain";
 import { useExtensionAccounts } from "next-common/components/popupWithSigner/context";
 import getChainSettings from "next-common/utils/consts/settings";
@@ -52,7 +52,7 @@ export function DirectIdentityActions() {
   const clearIdentity = useCallback(async () => {
     try {
       await doSubmit();
-      clearCachedIdentitys(
+      clearCachedIdentities(
         extensionAccounts.map(({ address }) => ({
           chain: identityChain,
           address,
