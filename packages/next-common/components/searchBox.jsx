@@ -9,6 +9,7 @@ export default function SearchBox({
   placeholder = "",
   isDebounce = false,
   debounceDelay = 500,
+  disabled = false,
 }) {
   const handleDebouncedChange = debounce((newValue) => {
     setValue(newValue);
@@ -38,6 +39,7 @@ export default function SearchBox({
         prefix={<SystemSearch className="text-textTertiary w-5 h-5" />}
         defaultValue={value}
         onChange={handleChange}
+        disabled={disabled}
       />
     </div>
   );

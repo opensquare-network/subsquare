@@ -3,6 +3,7 @@ import { Deferred } from "next-common/utils/deferred";
 import QuickLRU from "quick-lru";
 import { backendApi } from "next-common/services/nextApi";
 import getChainSettings from "next-common/utils/consts/settings";
+import { queryIdentityMap } from "./identityBatch";
 
 const cachedIdentities = new QuickLRU({ maxSize: 1000 });
 const pendingQueries = new Map();
@@ -101,6 +102,30 @@ export function fetchIdentity(chain, address) {
   pendingQueries.set(idName, deferred);
   delayQuery();
   return deferred.promise;
+}
+
+export async function fetchIdentities(chain, addresses = []) {
+  const uniqueAddresses = [...new Set(addresses.filter(Boolean))];
+  const identities = new Map();
+  const uncachedAddresses = [];
+
+  for (const address of uniqueAddresses) {
+    const idName = `${chain}/${address}`;
+    if (cachedIdentities.has(idName)) {
+      identities.set(address, cachedIdentities.get(idName));
+    } else {
+      uncachedAddresses.push(address);
+    }
+  }
+
+  const queriedIdentities = await queryIdentityMap(chain, uncachedAddresses);
+  for (const address of uncachedAddresses) {
+    const identity = queriedIdentities.get(address) || null;
+    cachedIdentities.set(`${chain}/${address}`, identity);
+    identities.set(address, identity);
+  }
+
+  return identities;
 }
 
 /**

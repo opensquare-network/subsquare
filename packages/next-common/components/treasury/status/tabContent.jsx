@@ -1,11 +1,7 @@
 import { SecondaryCard } from "next-common/components/styled/containers/secondaryCard";
 import { TitleContainer } from "next-common/components/styled/containers/titleContainer";
 import DataList from "next-common/components/dataList";
-import { backendApi } from "next-common/services/nextApi";
-import { useAsync } from "react-use";
-import { defaultPageSize, EmptyList } from "next-common/utils/constants";
-import { useMemo, useState } from "react";
-import Pagination from "next-common/components/pagination";
+import { useMemo } from "react";
 import Tooltip from "next-common/components/tooltip";
 import {
   getBeneficiariesIdColumn,
@@ -13,33 +9,29 @@ import {
   getBeneficiariesValueAtAwardedTimeColumn,
   getBeneficiariesTagsColumn,
 } from "./columns";
-import { isPolkadotChain } from "next-common/utils/chain";
-import { useChain } from "next-common/context/chain";
+import useBeneficiaries from "./beneficiaries/useBeneficiaries";
 
 export default function TreasuryStatusTabContent() {
-  const chain = useChain();
-  const [page, setPage] = useState(1);
-  const { value: beneficiaries, loading } = useAsync(async () => {
-    const { result } = await backendApi.fetch("/treasury/beneficiaries", {
-      page,
-      pageSize: defaultPageSize,
-    });
-    return result || EmptyList;
-  }, [page]);
-
-  const isSupportTag = useMemo(() => isPolkadotChain(chain), [chain]);
+  const {
+    beneficiaries,
+    total,
+    loading,
+    filters,
+    pagination,
+    showTagColumn,
+  } = useBeneficiaries();
 
   const columns = useMemo(() => {
     return [
       getBeneficiariesIdColumn(),
-      isSupportTag && getBeneficiariesTagsColumn(),
+      showTagColumn && getBeneficiariesTagsColumn(),
       getBeneficiariesProposalColumn(),
       getBeneficiariesValueAtAwardedTimeColumn(),
     ].filter(Boolean);
-  }, [isSupportTag]);
+  }, [showTagColumn]);
 
   const rows = useMemo(() => {
-    return beneficiaries?.items?.map((beneficiary) =>
+    return beneficiaries.map((beneficiary) =>
       columns.map((column) => column.cellRender?.(beneficiary)),
     );
   }, [columns, beneficiaries]);
@@ -51,9 +43,10 @@ export default function TreasuryStatusTabContent() {
           Beneficiaries
           <Tooltip content="The prices are calculated at awarded time."></Tooltip>
           <span className="text14Medium text-textTertiary ml-1">
-            {beneficiaries?.total}
+            {total}
           </span>
         </TitleContainer>
+        {filters}
       </div>
       <SecondaryCard>
         <DataList
@@ -62,17 +55,7 @@ export default function TreasuryStatusTabContent() {
           loading={loading && !rows?.length}
           rows={rows}
         />
-        <Pagination
-          buttonMode
-          total={beneficiaries?.total}
-          page={page}
-          pageSize={defaultPageSize}
-          onPageChange={(e, page) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setPage(page);
-          }}
-        />
+        {pagination}
       </SecondaryCard>
     </div>
   );
