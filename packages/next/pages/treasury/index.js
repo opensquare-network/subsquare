@@ -4,6 +4,8 @@ import ListLayout from "next-common/components/layout/ListLayout";
 import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
 import panelTabs from "next-common/components/treasury/status/panelTabs";
 import TreasuryStatusContent from "next-common/components/treasury/status/treasuryStatusContent";
+import { CHAIN } from "next-common/utils/constants";
+import isTreasuryStatusSupported from "next-common/components/treasury/status/isTreasuryStatusSupported";
 
 const seoInfo = {
   title: "Treasury Status",
@@ -11,6 +13,10 @@ const seoInfo = {
 };
 
 export default function TreasuryStatusPage() {
+  if (!isTreasuryStatusSupported(CHAIN)) {
+    return null;
+  }
+
   return (
     <TreasuryProvider>
       <ListLayout
@@ -25,12 +31,18 @@ export default function TreasuryStatusPage() {
   );
 }
 
-export const getServerSideProps = withCommonProps(async (context) => {
-  const tracksProps = await fetchOpenGovTracksProps();
+export const getServerSideProps = async (context) => {
+  if (!isTreasuryStatusSupported(CHAIN)) {
+    return { notFound: true };
+  }
 
-  return {
-    props: {
-      ...tracksProps,
-    },
-  };
-});
+  return withCommonProps(async () => {
+    const tracksProps = await fetchOpenGovTracksProps();
+
+    return {
+      props: {
+        ...tracksProps,
+      },
+    };
+  })(context);
+};
