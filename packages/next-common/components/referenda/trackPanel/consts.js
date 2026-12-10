@@ -8,8 +8,6 @@ import {
   TrackPromotion,
   TrackFastPromotion,
 } from "@osn/icons/subsquare";
-import { listPageCategory } from "next-common/utils/consts/business/category";
-
 const gov2TrackPanelData = {
   system: {
     categories: ["Root", "Wish For Change"],
@@ -48,7 +46,7 @@ const gov2TrackPanelData = {
   },
 };
 
-const fellowShipTrackPanelData = {
+const fellowshipTrackPanelData = {
   members: {
     categories: [
       "Members",
@@ -97,48 +95,29 @@ const fellowShipTrackPanelData = {
   },
 };
 
-const trackPanelData = {
-  [listPageCategory.REFERENDA]: gov2TrackPanelData,
-  [listPageCategory.FELLOWSHIP_REFERENDA]: fellowShipTrackPanelData,
-};
-
 export const gov2TrackCategoryMap = Object.fromEntries(
-  Object.entries(trackPanelData[listPageCategory.REFERENDA]).map(
-    ([key, value]) => [key, value.categories],
-  ),
+  Object.entries(gov2TrackPanelData).map(([key, value]) => [
+    key,
+    value.categories,
+  ]),
 );
 
 export const gov2CategoryIconMap = Object.fromEntries(
-  Object.entries(trackPanelData[listPageCategory.REFERENDA]).map(
-    ([key, value]) => [key, value.icon],
-  ),
+  Object.entries(gov2TrackPanelData).map(([key, value]) => [key, value.icon]),
 );
 
 export const fellowshipTrackCategoryMap = Object.fromEntries(
-  Object.entries(trackPanelData[listPageCategory.FELLOWSHIP_REFERENDA]).map(
-    ([key, value]) => [key, value.categories],
-  ),
+  Object.entries(fellowshipTrackPanelData).map(([key, value]) => [
+    key,
+    value.categories,
+  ]),
 );
 
 export const fellowshipCategoryIconMap = Object.fromEntries(
-  Object.entries(trackPanelData[listPageCategory.FELLOWSHIP_REFERENDA]).map(
-    ([key, value]) => [key, value.icon],
-  ),
+  Object.entries(fellowshipTrackPanelData).map(([key, value]) => [
+    key,
+    value.icon,
+  ]),
 );
-
-export const gov2InitialObj = {
-  system: [],
-  treasury: [],
-  governance: [],
-  fellowship: [],
-  others: [],
-};
-
-export const fellowshipInitialObj = {
-  members: [],
-  retention: [],
-  promotion: [],
-  fast_promotion: [],
-};
 
 export const otherCategoryMaxCount = 10;

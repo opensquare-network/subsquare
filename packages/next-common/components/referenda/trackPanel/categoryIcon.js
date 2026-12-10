@@ -1,20 +1,7 @@
-import React, { useMemo } from "react";
-import { gov2CategoryIconMap, fellowshipCategoryIconMap } from "./consts";
-import { useListPageType } from "next-common/context/page";
-import { listPageCategory } from "next-common/utils/consts/business/category";
+import { memo } from "react";
 
-function CategoryIcon({ category }) {
-  const listPageType = useListPageType();
-  const iconsDisplay = useMemo(() => {
-    if (listPageType === listPageCategory.REFERENDA) {
-      return gov2CategoryIconMap;
-    }
-    if (listPageType === listPageCategory.FELLOWSHIP_REFERENDA) {
-      return fellowshipCategoryIconMap;
-    }
-  }, [listPageType]);
-
-  return <p className="ml-2 mt-3">{iconsDisplay?.[category]}</p>;
+function CategoryIcon({ icon }) {
+  return <p className="ml-2 mt-3">{icon}</p>;
 }
 
-export default React.memo(CategoryIcon);
+export default memo(CategoryIcon);

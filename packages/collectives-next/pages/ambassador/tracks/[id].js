@@ -16,6 +16,7 @@ import AmbassadorReferendaPostList from "next-common/components/postList/ambassa
 import CollectivesProvider from "next-common/context/collectives/collectives";
 import { usePageProps } from "next-common/context/page";
 import ReferendaTrackNotFoundLayout from "next-common/components/layout/referendaLayout/trackNotFound";
+import TrackPanel from "next-common/components/referenda/trackPanel";
 
 function TrackNotFound() {
   const { id } = usePageProps();
@@ -56,6 +57,7 @@ export default function AmbassadorTrackPage({
           />
         }
       >
+        <TrackPanel className="mb-4" />
         <AmbassadorReferendaPostList
           titleCount={posts.total}
           items={items}

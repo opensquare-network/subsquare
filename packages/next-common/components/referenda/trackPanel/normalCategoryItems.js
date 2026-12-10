@@ -1,16 +1,16 @@
 import TrackCategoryItem from "./trackCategoryItem";
 import { startCase } from "lodash-es";
-import React from "react";
+import { memo } from "react";
 import CategoryIcon from "./categoryIcon";
 
-function NormalCategoryItems({ category, trackList }) {
+function NormalCategoryItems({ category, icon, items }) {
   return (
     <div>
-      <CategoryIcon category={category} />
+      <CategoryIcon icon={icon} />
       <p className="text14Bold text-textPrimary p-2">{startCase(category)}</p>
       <ul className="mb-3">
-        {trackList?.[category].map((item, idx) => (
-          <li key={idx} className="text12Medium text-textSecondary py-1.5">
+        {items.map((item) => (
+          <li key={item.id} className="text12Medium text-textSecondary py-1.5">
             <TrackCategoryItem item={item} />
           </li>
         ))}
@@ -19,4 +19,4 @@ function NormalCategoryItems({ category, trackList }) {
   );
 }
 
-export default React.memo(NormalCategoryItems);
+export default memo(NormalCategoryItems);
