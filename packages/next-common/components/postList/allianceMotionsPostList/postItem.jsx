@@ -1,0 +1,50 @@
+import MotionElapse from "next-common/components/motionElapse";
+import { CollectiveTag } from "next-common/components/tags/state/collective";
+import {
+  PostItemAISummary,
+  PostItemBanner,
+  PostItemCommentCount,
+  PostItemDemocracyTag,
+  PostItemLabel,
+  PostItemLayout,
+  PostItemMalicious,
+  PostItemTime,
+  PostItemTitle,
+  PostItemTitleValue,
+  PostItemTreasuryTag,
+  PostItemUser,
+} from "../common";
+
+export default function AllianceMotionPostItem({ data }) {
+  if (!data) {
+    return null;
+  }
+
+  return (
+    <PostItemLayout
+      header={
+        <>
+          <PostItemTitle data={data} href={data.detailLink} />
+          <PostItemTitleValue data={data} />
+        </>
+      }
+      metadata={
+        <>
+          <PostItemUser data={data} />
+          <PostItemTreasuryTag isTreasury={data.isTreasury} />
+          <PostItemDemocracyTag isDemocracy={data.isDemocracy} />
+          <PostItemTime
+            data={data}
+            elapseIcon={<MotionElapse motion={data.onchainData} />}
+          />
+          <PostItemCommentCount data={data} />
+          <PostItemLabel labels={data.labels} />
+          <PostItemMalicious isMalicious={data.isMalicious} />
+          <PostItemAISummary data={data} />
+        </>
+      }
+      status={<CollectiveTag state={data.status} />}
+      banner={<PostItemBanner bannerCid={data.bannerCid} />}
+    />
+  );
+}

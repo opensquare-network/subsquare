@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import Post from "./post";
+import DefaultPostItem from "./defaultPostItem";
 import Pagination from "next-common/components/pagination/index.js";
 import MaybeEmpty from "next-common/components/emptyList";
 import ListTitleBar from "../listTitleBar";
@@ -24,6 +24,7 @@ export default function PostList({
   pagination,
   topRightCorner = null,
   summary,
+  PostItemComponent = DefaultPostItem,
 }) {
   return (
     <Wrapper>
@@ -38,7 +39,7 @@ export default function PostList({
 
       <MaybeEmpty items={items} type={category}>
         {items.map((item, index) => (
-          <Post key={index} data={item} type={category} />
+          <PostItemComponent key={item.id ?? item.index ?? index} data={item} />
         ))}
       </MaybeEmpty>
 

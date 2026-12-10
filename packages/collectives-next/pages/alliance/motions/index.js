@@ -1,7 +1,6 @@
 import { withCommonProps } from "next-common/lib";
 import normalizeAllianceMotion from "next-common/utils/viewfuncs/alliance/allianceMotion";
-import PostList from "next-common/components/postList";
-import businessCategory from "next-common/utils/consts/business/category";
+import AllianceMotionsPostList from "next-common/components/postList/allianceMotionsPostList";
 import ListLayout from "next-common/components/layout/ListLayout";
 import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
 import { fetchList } from "next-common/services/list";
@@ -16,11 +15,7 @@ export default function MotionsPage({ motions }) {
 
   return (
     <ListLayout seoInfo={seoInfo} title={seoInfo.title}>
-      <PostList
-        category={businessCategory.allianceMotions}
-        items={items}
-        pagination={motions}
-      />
+      <AllianceMotionsPostList items={items} pagination={motions} />
     </ListLayout>
   );
 }

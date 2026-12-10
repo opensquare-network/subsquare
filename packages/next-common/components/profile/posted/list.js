@@ -20,6 +20,8 @@ import CouncilMotionsPostList from "next-common/components/postList/councilMotio
 import TechCommProposalsPostList from "next-common/components/postList/techCommProposalsPostList";
 import DiscussionPostList from "next-common/components/postList/discussionPostList";
 import PolkassemblyDiscussionPostList from "next-common/components/postList/polkassemblyDiscussionPostList";
+import AllianceMotionsPostList from "next-common/components/postList/allianceMotionsPostList";
+import AllianceAnnouncementsPostList from "next-common/components/postList/allianceAnnouncementsPostList";
 
 const InnerList = ({ secondCategory, data, pagination }) => {
   const link = "/" + secondCategory.routePath;
@@ -28,6 +30,30 @@ const InnerList = ({ secondCategory, data, pagination }) => {
 
   if (secondCategory.id === "comments") {
     return <CommentList items={items} pagination={pagination} />;
+  }
+
+  if (secondCategory.categoryId === businessCategory.allianceMotions) {
+    return (
+      <AllianceMotionsPostList
+        title={secondCategory.categoryName}
+        titleCount={titleCount}
+        items={items}
+        pagination={pagination}
+        link={link}
+      />
+    );
+  }
+
+  if (secondCategory.categoryId === businessCategory.allianceAnnouncements) {
+    return (
+      <AllianceAnnouncementsPostList
+        title={secondCategory.categoryName}
+        titleCount={titleCount}
+        items={items}
+        pagination={pagination}
+        link={link}
+      />
+    );
   }
 
   if (secondCategory.categoryId === businessCategory.fellowship) {

@@ -1,6 +1,5 @@
 import { withCommonProps } from "next-common/lib";
-import PostList from "next-common/components/postList";
-import businessCategory from "next-common/utils/consts/business/category";
+import AllianceAnnouncementsPostList from "next-common/components/postList/allianceAnnouncementsPostList";
 import normalizeAllianceAnnouncement from "next-common/utils/viewfuncs/alliance/allianceAnnouncement";
 import ListLayout from "next-common/components/layout/ListLayout";
 import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
@@ -18,8 +17,7 @@ export default function AnnouncementsPage({ announcements }) {
 
   return (
     <ListLayout seoInfo={seoInfo} title={seoInfo.title}>
-      <PostList
-        category={businessCategory.allianceAnnouncements}
+      <AllianceAnnouncementsPostList
         title="List"
         titleCount={announcements.total}
         items={items}
