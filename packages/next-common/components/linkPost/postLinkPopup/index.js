@@ -4,19 +4,18 @@ import Popup from "../../popup/wrapper/Popup";
 import nextApi from "../../../services/nextApi";
 import { useDispatch } from "react-redux";
 import { addToast } from "../../../store/reducers/toastSlice";
-import { toApiType } from "../../../utils/viewfuncs";
 import { usePost } from "../../../context/post";
 import { noop } from "lodash-es";
 import { useRouter } from "next/router";
 import PrimaryButton from "next-common/lib/button/primary";
 import Loading from "../../loading";
 import { Info } from "../styled";
-import { useDetailType } from "../../../context/page";
 import Input from "next-common/lib/input";
 import { PopupButtonWrapper } from "../../popup/wrapper";
 import tw from "tailwind-styled-components";
 import { useEnsureLogin } from "next-common/hooks/useEnsureLogin";
 import { useArticleActions } from "next-common/sima/context/articleActions";
+import usePostApiPath from "next-common/context/post/usePostApiPath";
 
 const Section = styled.div`
   display: flex;
@@ -67,7 +66,7 @@ export default function PostLinkPopup({ setShow = noop }) {
   const [postUrl, setPostUrl] = useState("");
   const dispatch = useDispatch();
   const post = usePost();
-  const postType = useDetailType();
+  const apiPath = usePostApiPath();
   const router = useRouter();
   const { ensureLogin } = useEnsureLogin();
   const { getUserDiscussions } = useArticleActions();
@@ -117,7 +116,7 @@ export default function PostLinkPopup({ setShow = noop }) {
       }
 
       const { error } = await nextApi.post(
-        `${toApiType(postType)}/${post?._id}/bind`,
+        `${apiPath}/${post?._id}/bind`,
         {
           discussionId: selectedDiscussion._id,
         },
@@ -147,7 +146,7 @@ export default function PostLinkPopup({ setShow = noop }) {
       setIsLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dispatch, postType, post?._id, router, selectedDiscussion, ensureLogin]);
+  }, [dispatch, apiPath, post?._id, router, selectedDiscussion, ensureLogin]);
 
   const onSelectDiscussion = useCallback((discussion) => {
     setSelectedDiscussion(discussion);

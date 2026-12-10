@@ -1,12 +1,11 @@
 import { useCallback } from "react";
-import { useDetailType } from "next-common/context/page";
 import { useEnsureLogin } from "next-common/hooks/useEnsureLogin";
 import nextApi from "next-common/services/nextApi";
-import { toApiType } from "next-common/utils/viewfuncs";
+import usePostApiPath from "next-common/context/post/usePostApiPath";
 
 export function useOffChainPostUpVote() {
   const { ensureLogin } = useEnsureLogin();
-  const type = useDetailType();
+  const apiPath = usePostApiPath();
 
   return useCallback(
     async (post) => {
@@ -15,18 +14,17 @@ export function useOffChainPostUpVote() {
       }
 
       return await nextApi.put(
-        `${toApiType(type)}/${post._id}/reaction`,
+        `${apiPath}/${post._id}/reaction`,
         { reaction: 1 },
         { credentials: "include" },
       );
     },
-    [type, ensureLogin],
+    [apiPath, ensureLogin],
   );
 }
 
 export function useOffChainCommentUpVote() {
   const { ensureLogin } = useEnsureLogin();
-  const type = useDetailType();
 
   return useCallback(
     async (post, comment) => {
@@ -38,7 +36,6 @@ export function useOffChainCommentUpVote() {
         reaction: 1,
       });
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [type, ensureLogin],
+    [ensureLogin],
   );
 }

@@ -4,7 +4,8 @@ import CommonMotionDetail from "next-common/components/pages/components/motion/c
 import getMetaDesc from "next-common/utils/post/getMetaDesc";
 import { EmptyList } from "next-common/utils/constants";
 import { getBannerUrl } from "next-common/utils/banner";
-import { PostProvider, usePost } from "next-common/context/post";
+import { usePost } from "next-common/context/post";
+import MotionPostProvider from "next-common/context/post/MotionPostProvider";
 import CheckUnFinalized from "next-common/components/motion/checkUnFinalized";
 import DetailLayout from "next-common/components/layout/DetailLayout";
 import { fetchDetailComments } from "next-common/services/detail";
@@ -74,9 +75,9 @@ function MotionPageImpl() {
 export default function MotionPage({ motion }) {
   return (
     <CollectiveProvider pallet={collectivePallets.financialCouncil}>
-      <PostProvider post={motion}>
+      <MotionPostProvider post={motion}>
         <MotionPageImpl />
-      </PostProvider>
+      </MotionPostProvider>
     </CollectiveProvider>
   );
 }

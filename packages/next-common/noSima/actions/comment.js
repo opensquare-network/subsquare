@@ -1,8 +1,8 @@
-import { useDetailType } from "next-common/context/page";
 import { useEnsureLogin } from "next-common/hooks/useEnsureLogin";
 import nextApi, { backendApi } from "next-common/services/nextApi";
-import { prettyHTML, toApiType } from "next-common/utils/viewfuncs";
+import { prettyHTML } from "next-common/utils/viewfuncs";
 import { useCallback } from "react";
+import usePostApiPath from "next-common/context/post/usePostApiPath";
 
 export function useGetComment() {
   return useCallback(async (comment) => {
@@ -29,7 +29,7 @@ export function useUpdateOffChainComment() {
 }
 
 export function useCreateOffChainComment() {
-  const type = useDetailType();
+  const apiPath = usePostApiPath();
   const { ensureLogin } = useEnsureLogin();
 
   return useCallback(
@@ -39,7 +39,7 @@ export function useCreateOffChainComment() {
       }
 
       return await nextApi.post(
-        `${toApiType(type)}/${post._id}/comments`,
+        `${apiPath}/${post._id}/comments`,
         {
           content: contentType === "html" ? prettyHTML(content) : content,
           contentType,
@@ -47,12 +47,12 @@ export function useCreateOffChainComment() {
         { credentials: "include" },
       );
     },
-    [type, ensureLogin],
+    [apiPath, ensureLogin],
   );
 }
 
 export function useCreateOffChainCommentReply() {
-  const type = useDetailType();
+  const apiPath = usePostApiPath();
   const { ensureLogin } = useEnsureLogin();
 
   return useCallback(
@@ -62,7 +62,7 @@ export function useCreateOffChainCommentReply() {
       }
 
       return await nextApi.post(
-        `${toApiType(type)}/${post._id}/comments/${comment._id}/replies`,
+        `${apiPath}/${post._id}/comments/${comment._id}/replies`,
         {
           content: contentType === "html" ? prettyHTML(content) : content,
           contentType,
@@ -70,6 +70,6 @@ export function useCreateOffChainCommentReply() {
         { credentials: "include" },
       );
     },
-    [type, ensureLogin],
+    [apiPath, ensureLogin],
   );
 }

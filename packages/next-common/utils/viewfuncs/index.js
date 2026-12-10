@@ -1,7 +1,6 @@
 import BigNumber from "bignumber.js";
 import Chains from "../consts/chains";
 import { BalanceDecimals } from "../constants";
-import { detailPageCategory } from "../consts/business/category";
 import { getMotionId } from "next-common/utils/motion";
 import { getTitle } from "next-common/utils/post";
 import {
@@ -13,69 +12,7 @@ import { isAddress } from "@polkadot/util-crypto";
 import { isNil } from "lodash-es";
 import { getChildBountyIndex } from "./treasury/childBounty";
 export { getEffectiveNumbers } from "./getEffectiveNumbers";
-
-export function toApiType(type) {
-  // Open Gov
-  if (type === detailPageCategory.GOV2_REFERENDUM) {
-    return "gov2/referendums";
-  } else if (type === detailPageCategory.FELLOWSHIP_REFERENDUM) {
-    return "fellowship/referenda";
-  } else if (type === detailPageCategory.AMBASSADOR_REFERENDUM) {
-    return "ambassador/referenda";
-  }
-
-  // Democracy
-  if (type === detailPageCategory.DEMOCRACY_REFERENDUM) {
-    return "democracy/referendums";
-  }
-  if (type === detailPageCategory.DEMOCRACY_PROPOSAL) {
-    return "democracy/proposals";
-  }
-  if (type === detailPageCategory.DEMOCRACY_EXTERNAL) {
-    return "democracy/externals";
-  }
-
-  // Treasury
-  if (type === detailPageCategory.TREASURY_BOUNTY) {
-    return "treasury/bounties";
-  } else if (type === detailPageCategory.TREASURY_CHILD_BOUNTY) {
-    return "treasury/child-bounties";
-  } else if (type === detailPageCategory.TREASURY_PROPOSAL) {
-    return "treasury/proposals";
-  } else if (type === detailPageCategory.TREASURY_TIP) {
-    return "treasury/tips";
-  } else if (type === detailPageCategory.TREASURY_SPEND) {
-    return "treasury/spends";
-  }
-
-  // Motions
-  if (type === detailPageCategory.COUNCIL_MOTION) {
-    return "motions";
-  }
-  if (type === detailPageCategory.TECH_COMM_MOTION) {
-    return "tech-comm/motions";
-  }
-
-  // Polkassembly
-  if (type === detailPageCategory.PA_POST) {
-    return "polkassembly-discussions";
-  }
-
-  // Collectives
-  if (type === detailPageCategory.ALLIANCE_MOTION) {
-    return "alliance/motions";
-  }
-  if (type === detailPageCategory.ALLIANCE_ANNOUNCEMENT) {
-    return "alliance/announcements";
-  }
-
-  // Karura
-  if (type === detailPageCategory.FINANCIAL_MOTION) {
-    return "financial-motions";
-  }
-
-  return type;
-}
+export { default as toApiType } from "./toApiType";
 
 export function abbreviateBigNumber(x, fixed = 2) {
   const value = new BigNumber(x);

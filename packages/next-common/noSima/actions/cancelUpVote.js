@@ -1,12 +1,11 @@
 import { useCallback } from "react";
-import { useDetailType } from "next-common/context/page";
 import { useEnsureLogin } from "next-common/hooks/useEnsureLogin";
 import nextApi from "next-common/services/nextApi";
-import { toApiType } from "next-common/utils/viewfuncs";
+import usePostApiPath from "next-common/context/post/usePostApiPath";
 
 export function useOffChainPostCancelUpVote() {
   const { ensureLogin } = useEnsureLogin();
-  const type = useDetailType();
+  const apiPath = usePostApiPath();
 
   return useCallback(
     async (post) => {
@@ -14,15 +13,14 @@ export function useOffChainPostCancelUpVote() {
         throw new Error("Cancelled");
       }
 
-      return await nextApi.delete(`${toApiType(type)}/${post._id}/reaction`);
+      return await nextApi.delete(`${apiPath}/${post._id}/reaction`);
     },
-    [type, ensureLogin],
+    [apiPath, ensureLogin],
   );
 }
 
 export function useOffChainCommentCancelUpVote() {
   const { ensureLogin } = useEnsureLogin();
-  const type = useDetailType();
 
   return useCallback(
     async (post, comment) => {
@@ -32,7 +30,6 @@ export function useOffChainCommentCancelUpVote() {
 
       return await nextApi.delete(`comments/${comment._id}/reaction`);
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [type, ensureLogin],
+    [ensureLogin],
   );
 }

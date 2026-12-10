@@ -9,9 +9,10 @@ import sortTimeline from "next-common/utils/timeline/sort";
 
 const PostContext = createContext(null);
 const PostDispatchContext = createContext(null);
+const PostResourceContext = createContext(null);
 export const POST_UPDATE_ACTION = "UPDATE";
 
-export function PostProvider({ children, post }) {
+export function PostProvider({ children, post, resource = null }) {
   const [detail, dispatch] = useReducer(postReducer, post);
   useEffect(() => {
     dispatch({
@@ -21,11 +22,13 @@ export function PostProvider({ children, post }) {
   }, [post]);
 
   return (
-    <PostContext.Provider value={detail}>
-      <PostDispatchContext.Provider value={dispatch}>
-        {children}
-      </PostDispatchContext.Provider>
-    </PostContext.Provider>
+    <PostResourceContext.Provider value={resource}>
+      <PostContext.Provider value={detail}>
+        <PostDispatchContext.Provider value={dispatch}>
+          {children}
+        </PostDispatchContext.Provider>
+      </PostContext.Provider>
+    </PostResourceContext.Provider>
   );
 }
 
@@ -48,6 +51,10 @@ export function usePostDispatch() {
 
 export function usePost() {
   return useContext(PostContext);
+}
+
+export function usePostResource() {
+  return useContext(PostResourceContext);
 }
 
 export function usePostTitle() {
