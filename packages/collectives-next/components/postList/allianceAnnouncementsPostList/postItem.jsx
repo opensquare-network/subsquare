@@ -10,7 +10,6 @@ import {
   PostItemMalicious,
   PostItemTime,
   PostItemTitle,
-  PostItemTitleValue,
   PostItemTreasuryTag,
   PostItemUser,
 } from "next-common/components/postList/common";
@@ -25,7 +24,6 @@ export default function AllianceAnnouncementPostItem({ data }) {
       header={
         <>
           <PostItemTitle data={data} href={data.detailLink} />
-          <PostItemTitleValue data={data} />
         </>
       }
       metadata={

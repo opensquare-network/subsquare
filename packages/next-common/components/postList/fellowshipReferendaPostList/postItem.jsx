@@ -1,7 +1,6 @@
 import React, { useMemo } from "react";
 import {
   PostItemBanner,
-  PostItemTitleValue,
   PostItemTrack,
   PostItemUser,
   PostItemTime,
@@ -19,6 +18,7 @@ import FellowshipPreparingCountdown from "next-common/components/fellowship/refe
 import DecisionCountdown from "next-common/components/gov2/postList/decisionCountdown";
 import ConfirmCountdown from "next-common/components/gov2/postList/confirmCountdown";
 import { EnactmentErrorIndicator } from "next-common/components/gov2/referendum/enactmentErrorWarning";
+import ReferendumPostItemTitleValue from "next-common/components/postList/referendaPostList/titleValue";
 import PostItemVotesSummary from "./postItemVotesSummary";
 
 export default function PostItem({ data }) {
@@ -49,7 +49,7 @@ export default function PostItem({ data }) {
       header={
         <>
           <PostItemTitle data={data} href={data?.detailLink} />
-          <PostItemTitleValue
+          <ReferendumPostItemTitleValue
             data={data}
             showFaitPrice={gov2VotingStates.includes(data.status)}
           />

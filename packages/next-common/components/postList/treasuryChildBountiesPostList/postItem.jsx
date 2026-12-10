@@ -14,7 +14,7 @@ import {
   PostItemCommentCount,
   PostItemMalicious,
   PostItemAISummary,
-  PostItemTitleValue,
+  PostItemAmount,
   PostItemParentIndex,
 } from "next-common/components/postList/common";
 import Divider from "next-common/components/styled/layout/divider";
@@ -27,7 +27,10 @@ export default function PostItem({ data }) {
       <ContentWrapper>
         <HeadWrapper>
           <PostItemTitle data={data} href={data?.detailLink} />
-          <PostItemTitleValue data={data} />
+          <PostItemAmount
+            amount={data?.value}
+            blockHeight={data?.indexer?.blockHeight}
+          />
         </HeadWrapper>
         <Divider margin={12} />
         <FooterWrapper>

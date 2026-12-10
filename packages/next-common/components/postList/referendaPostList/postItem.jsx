@@ -9,7 +9,6 @@ import {
   PostItemParentIndex,
   PostItemTime,
   PostItemTitle,
-  PostItemTitleValue,
   PostItemTrack,
   PostItemUser,
   PostItemVotesSummaryImpl,
@@ -21,6 +20,7 @@ import PostListMyReferendaVoteMark from "next-common/components/postList/myVoteM
 import Flex from "next-common/components/styled/flex";
 import { gov2VotingStates } from "next-common/utils/consts/state";
 import { EnactmentErrorIndicator } from "next-common/components/gov2/referendum/enactmentErrorWarning";
+import ReferendumPostItemTitleValue from "./titleValue";
 
 export default function PostItem({ data }) {
   let stateArgs = useMemo(
@@ -37,7 +37,7 @@ export default function PostItem({ data }) {
       header={
         <>
           <PostItemTitle data={data} href={data?.detailLink} />
-          <PostItemTitleValue
+          <ReferendumPostItemTitleValue
             data={data}
             showFaitPrice={gov2VotingStates.includes(data.status)}
           />

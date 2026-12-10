@@ -7,13 +7,13 @@ import {
   PostItemCommentCount,
   PostItemMalicious,
   PostItemAISummary,
-  PostItemTitleValue,
   PostItemTrack,
   PostItemVotesSummaryImpl,
   PostItemLayout,
 } from "next-common/components/postList/common";
 import { ClosedTag } from "next-common/components/tags/state/styled";
 import ElapseIcon from "next-common/components/postList/referendaPostList/elapseIcon";
+import ReferendumPostItemTitleValue from "next-common/components/postList/referendaPostList/titleValue";
 
 export default function PostItem({ data }) {
   return (
@@ -21,7 +21,7 @@ export default function PostItem({ data }) {
       header={
         <>
           <PostItemTitle data={data} href={data?.detailLink} />
-          <PostItemTitleValue data={data} />
+          <ReferendumPostItemTitleValue data={data} />
         </>
       }
       metadata={

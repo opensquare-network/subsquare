@@ -14,7 +14,7 @@ import {
   PostItemMalicious,
   PostItemAISummary,
   PostItemTitle,
-  PostItemTitleValue,
+  PostItemProposalMethod,
 } from "next-common/components/postList/common";
 import { CollectiveTag } from "next-common/components/tags/state/collective";
 import Divider from "next-common/components/styled/layout/divider";
@@ -33,7 +33,9 @@ export default function PostItem({ data }) {
       <ContentWrapper>
         <HeadWrapper>
           <PostItemTitle data={data} href={data?.detailLink} />
-          <PostItemTitleValue data={data} />
+          <PostItemProposalMethod
+            method={data?.onchainData?.proposal?.method}
+          />
         </HeadWrapper>
         <Divider margin={12} />
         <FooterWrapper>

@@ -10,7 +10,7 @@ import {
   PostItemMalicious,
   PostItemTime,
   PostItemTitle,
-  PostItemTitleValue,
+  PostItemProposalMethod,
   PostItemTreasuryTag,
   PostItemUser,
 } from "next-common/components/postList/common";
@@ -25,7 +25,9 @@ export default function AllianceMotionPostItem({ data }) {
       header={
         <>
           <PostItemTitle data={data} href={data.detailLink} />
-          <PostItemTitleValue data={data} />
+          <PostItemProposalMethod
+            method={data?.onchainData?.proposal?.method}
+          />
         </>
       }
       metadata={

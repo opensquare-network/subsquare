@@ -7,19 +7,7 @@ import nextApi from "next-common/services/nextApi";
 import { EmptyList } from "next-common/utils/constants";
 import { useChain } from "next-common/context/chain";
 import { pick } from "lodash-es";
-import FellowshipReferendaPostList from "next-common/components/postList/fellowshipReferendaPostList";
-import businessCategory from "next-common/utils/consts/business/category";
-import TreasuryBountiesPostList from "next-common/components/postList/treasyrybountiesPostList";
-import TreasuryTipsPostList from "next-common/components/postList/treasuryTipsPostList";
-import TreasuryProposalsPostList from "next-common/components/postList/treasuryProposalsPostList";
-import ReferendaPostList from "next-common/components/postList/referendaPostList";
-import DemocracyReferendaPostList from "next-common/components/postList/democracyReferendaPostList";
-import DemocracyExternalProposalsPostList from "next-common/components/postList/democracyExternalProposalsPostList";
-import DemocracyPublicProposalsPostList from "next-common/components/postList/democracyPublicProposalsPostList";
-import CouncilMotionsPostList from "next-common/components/postList/councilMotionsPostList";
-import TechCommProposalsPostList from "next-common/components/postList/techCommProposalsPostList";
-import DiscussionPostList from "next-common/components/postList/discussionPostList";
-import PolkassemblyDiscussionPostList from "next-common/components/postList/polkassemblyDiscussionPostList";
+import defaultPostListByCategory from "./postListByCategory";
 
 const InnerList = ({
   secondCategory,
@@ -35,151 +23,17 @@ const InnerList = ({
     return <CommentList items={items} pagination={pagination} />;
   }
 
-  const InjectedPostList = postListByCategory[secondCategory.categoryId];
-  if (InjectedPostList) {
+  const BusinessPostList =
+    postListByCategory[secondCategory.categoryId] ??
+    defaultPostListByCategory[secondCategory.categoryId];
+  if (BusinessPostList) {
     return (
-      <InjectedPostList
+      <BusinessPostList
         title={secondCategory.categoryName}
         titleCount={titleCount}
         items={items}
         pagination={pagination}
         link={link}
-      />
-    );
-  }
-
-  if (secondCategory.categoryId === businessCategory.fellowship) {
-    return (
-      <FellowshipReferendaPostList
-        title={secondCategory.categoryName}
-        titleCount={titleCount}
-        items={items}
-        pagination={pagination}
-      />
-    );
-  }
-
-  if (secondCategory.categoryId === businessCategory.treasuryBounties) {
-    return (
-      <TreasuryBountiesPostList
-        title={secondCategory.categoryName}
-        titleCount={titleCount}
-        items={items}
-        pagination={pagination}
-      />
-    );
-  }
-
-  if (secondCategory.categoryId === businessCategory.treasuryTips) {
-    return (
-      <TreasuryTipsPostList
-        title={secondCategory.categoryName}
-        titleCount={titleCount}
-        items={items}
-        pagination={pagination}
-      />
-    );
-  }
-
-  if (secondCategory.categoryId === businessCategory.treasuryProposals) {
-    return (
-      <TreasuryProposalsPostList
-        title={secondCategory.categoryName}
-        titleCount={titleCount}
-        items={items}
-        pagination={pagination}
-      />
-    );
-  }
-
-  if (secondCategory.categoryId === businessCategory.openGovReferenda) {
-    return (
-      <ReferendaPostList
-        title={secondCategory.categoryName}
-        titleCount={titleCount}
-        items={items}
-        pagination={pagination}
-        link={link}
-      />
-    );
-  }
-
-  if (secondCategory.categoryId === businessCategory.democracyReferenda) {
-    return (
-      <DemocracyReferendaPostList
-        title={secondCategory.categoryName}
-        titleCount={titleCount}
-        items={items}
-        pagination={pagination}
-        link={link}
-      />
-    );
-  }
-
-  if (secondCategory.categoryId === businessCategory.democracyProposals) {
-    return (
-      <DemocracyPublicProposalsPostList
-        title={secondCategory.categoryName}
-        titleCount={titleCount}
-        items={items}
-        pagination={pagination}
-        link={link}
-      />
-    );
-  }
-
-  if (secondCategory.categoryId === businessCategory.democracyExternals) {
-    return (
-      <DemocracyExternalProposalsPostList
-        title={secondCategory.categoryName}
-        titleCount={titleCount}
-        items={items}
-        pagination={pagination}
-        link={link}
-      />
-    );
-  }
-
-  if (secondCategory.categoryId === businessCategory.councilMotions) {
-    return (
-      <CouncilMotionsPostList
-        title={secondCategory.categoryName}
-        titleCount={titleCount}
-        items={items}
-        pagination={pagination}
-        link={link}
-      />
-    );
-  }
-
-  if (secondCategory.categoryId === businessCategory.tcProposals) {
-    return (
-      <TechCommProposalsPostList
-        title={secondCategory.categoryName}
-        titleCount={titleCount}
-        items={items}
-        pagination={pagination}
-        link={link}
-      />
-    );
-  }
-  if (secondCategory.categoryId === businessCategory.discussions) {
-    return (
-      <DiscussionPostList
-        title={secondCategory.categoryName}
-        titleCount={titleCount}
-        items={items}
-        pagination={pagination}
-      />
-    );
-  }
-  if (secondCategory.categoryId === businessCategory.polkassemblyDiscussions) {
-    return (
-      <PolkassemblyDiscussionPostList
-        title={secondCategory.categoryName}
-        titleCount={titleCount}
-        items={items}
-        pagination={pagination}
       />
     );
   }
