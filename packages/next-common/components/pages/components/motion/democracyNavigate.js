@@ -1,5 +1,4 @@
 import { getUniqueMotionId } from "next-common/utils/motion";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
 import { NavigationWrapper } from "next-common/components/detail/navigation/navigators";
 import { useChain } from "next-common/context/chain";
 import {
@@ -10,6 +9,7 @@ import {
   ExternalTreasurySpendNavigator,
   MultiMotionNavigator,
 } from "next-common/components/detail/navigation/democracyNavigator";
+import { CouncilMotionNavigator } from "next-common/components/detail/navigation/navigators";
 
 export default function DemocracyNavigate({ motion }) {
   const chain = useChain();
@@ -28,7 +28,7 @@ export default function DemocracyNavigate({ motion }) {
     <NavigationWrapper>
       <MultiMotionNavigator
         motions={external?.motions}
-        type={detailPageCategory.COUNCIL_MOTION}
+        Navigator={CouncilMotionNavigator}
         pageMotionId={motionId}
       />
       <ExternalProposalNavigator external={external} />

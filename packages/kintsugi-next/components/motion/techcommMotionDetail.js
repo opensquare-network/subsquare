@@ -12,11 +12,9 @@ import { useEstimateBlocksTime } from "next-common/utils/hooks";
 import CollectiveMetadata from "next-common/components/collective/metadata";
 import CollectiveCall from "next-common/components/collective/call";
 import PostEdit from "next-common/components/post/postEdit";
-import { usePost, usePostDispatch } from "next-common/context/post";
-import fetchAndUpdatePost from "next-common/context/post/update";
+import { usePost } from "next-common/context/post";
 import { useChain } from "next-common/context/chain";
 import SymbolBalance from "next-common/components/values/symbolBalance";
-import { useDetailType } from "next-common/context/page";
 import useSetEdit from "next-common/components/detail/common/hooks/useSetEdit";
 import { isEditingPostSelector } from "next-common/store/reducers/userSlice";
 import DetailContentBase from "next-common/components/detail/common/detailBase";
@@ -97,9 +95,7 @@ const getClosedTimelineData = (timeline = []) => {
 };
 
 export default function TechcommMotionDetail({ motion }) {
-  const type = useDetailType();
   const chain = useChain();
-  const postDispatch = usePostDispatch();
   const post = usePost();
   const isEdit = useSelector(isEditingPostSelector);
   const setIsEdit = useSetEdit();
@@ -113,10 +109,7 @@ export default function TechcommMotionDetail({ motion }) {
 
   if (isEdit) {
     return (
-      <PostEdit
-        setIsEdit={setIsEdit}
-        updatePost={() => fetchAndUpdatePost(postDispatch, type, post._id)}
-      />
+      <PostEdit setIsEdit={setIsEdit} />
     );
   }
 

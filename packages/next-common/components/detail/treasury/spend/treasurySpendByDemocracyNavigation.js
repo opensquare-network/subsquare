@@ -1,13 +1,13 @@
 import { isNil } from "lodash-es";
 import { useOnchainData } from "next-common/context/post";
 import {
+  CouncilMotionNavigator,
   DemocracyProposalNavigator,
   DemocracyReferendumNavigator,
   NavigationWrapper,
 } from "next-common/components/detail/navigation/navigators";
 import DemocracyReferendumLink from "../../navigation/common/democracyReferendumLink";
 import TriangleRight from "next-common/assets/imgs/icons/arrow-triangle-right.svg";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
 import {
   ExternalCouncilMotionNavigator,
   ExternalProposalNavigator,
@@ -58,7 +58,7 @@ export function TreasurySpendByDemocracyExternalNavigation() {
     <NavigationWrapper>
       <MultiMotionNavigator
         motions={external?.motions}
-        type={detailPageCategory.COUNCIL_MOTION}
+        Navigator={CouncilMotionNavigator}
       />
       <ExternalProposalNavigator external={external} />
       <ExternalTechCommMotionNavigator external={external} />

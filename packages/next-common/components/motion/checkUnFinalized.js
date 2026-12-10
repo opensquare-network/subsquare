@@ -1,14 +1,13 @@
 import React, { useCallback } from "react";
 import { backendApi } from "next-common/services/nextApi";
 import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
-import { useDetailType } from "next-common/context/page";
-import { toApiType } from "next-common/utils/viewfuncs";
 import { useCollectivePallet } from "next-common/context/collective";
 import { upperFirst } from "lodash-es";
+import useMotionDetailConfig from "next-common/hooks/motion/useMotionDetailConfig";
 
 export default function CheckUnFinalized({ id }) {
-  const type = useDetailType();
   const pallet = useCollectivePallet();
+  const { apiPath } = useMotionDetailConfig();
 
   const findMotion = useCallback(
     async (api, checkPallet) => {
@@ -57,7 +56,7 @@ export default function CheckUnFinalized({ id }) {
   return (
     <CheckUnFinalizedBase
       onChainDataFetcher={findMotion}
-      serverPostFetcher={() => backendApi.fetch(`${toApiType(type)}/${id}`)}
+      serverPostFetcher={() => backendApi.fetch(`${apiPath}/${id}`)}
     />
   );
 }
