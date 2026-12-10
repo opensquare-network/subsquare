@@ -1,6 +1,6 @@
 import { withCommonProps } from "next-common/lib";
 import normalizeAllianceMotion from "next-common/utils/viewfuncs/alliance/allianceMotion";
-import AllianceMotionsPostList from "next-common/components/postList/allianceMotionsPostList";
+import AllianceMotionsPostList from "../../../components/postList/allianceMotionsPostList";
 import ListLayout from "next-common/components/layout/ListLayout";
 import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
 import { fetchList } from "next-common/services/list";

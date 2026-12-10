@@ -20,10 +20,13 @@ import CouncilMotionsPostList from "next-common/components/postList/councilMotio
 import TechCommProposalsPostList from "next-common/components/postList/techCommProposalsPostList";
 import DiscussionPostList from "next-common/components/postList/discussionPostList";
 import PolkassemblyDiscussionPostList from "next-common/components/postList/polkassemblyDiscussionPostList";
-import AllianceMotionsPostList from "next-common/components/postList/allianceMotionsPostList";
-import AllianceAnnouncementsPostList from "next-common/components/postList/allianceAnnouncementsPostList";
 
-const InnerList = ({ secondCategory, data, pagination }) => {
+const InnerList = ({
+  secondCategory,
+  data,
+  pagination,
+  postListByCategory = {},
+}) => {
   const link = "/" + secondCategory.routePath;
   const titleCount = data?.total;
   const items = data?.items ?? [];
@@ -32,21 +35,10 @@ const InnerList = ({ secondCategory, data, pagination }) => {
     return <CommentList items={items} pagination={pagination} />;
   }
 
-  if (secondCategory.categoryId === businessCategory.allianceMotions) {
+  const InjectedPostList = postListByCategory[secondCategory.categoryId];
+  if (InjectedPostList) {
     return (
-      <AllianceMotionsPostList
-        title={secondCategory.categoryName}
-        titleCount={titleCount}
-        items={items}
-        pagination={pagination}
-        link={link}
-      />
-    );
-  }
-
-  if (secondCategory.categoryId === businessCategory.allianceAnnouncements) {
-    return (
-      <AllianceAnnouncementsPostList
+      <InjectedPostList
         title={secondCategory.categoryName}
         titleCount={titleCount}
         items={items}
@@ -204,7 +196,7 @@ const InnerList = ({ secondCategory, data, pagination }) => {
   );
 };
 
-export default function List({ id, secondCategory }) {
+export default function List({ id, secondCategory, postListByCategory }) {
   const [page, setPage] = useState(1);
   const [data, setData] = useState(EmptyList);
   const [isLoading, setIsLoading] = useState(true);
@@ -268,6 +260,7 @@ export default function List({ id, secondCategory }) {
           secondCategory={secondCategory}
           data={data}
           pagination={pagination}
+          postListByCategory={postListByCategory}
         />
       )}
     </Flex>

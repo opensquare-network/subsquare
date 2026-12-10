@@ -1,5 +1,5 @@
-import IpfsLink from "next-common/components/alliance/ipfsLink";
-import AnnouncementTag from "next-common/components/tags/state/announcement";
+import MotionElapse from "next-common/components/motionElapse";
+import { CollectiveTag } from "next-common/components/tags/state/collective";
 import {
   PostItemAISummary,
   PostItemBanner,
@@ -13,9 +13,9 @@ import {
   PostItemTitleValue,
   PostItemTreasuryTag,
   PostItemUser,
-} from "../common";
+} from "next-common/components/postList/common";
 
-export default function AllianceAnnouncementPostItem({ data }) {
+export default function AllianceMotionPostItem({ data }) {
   if (!data) {
     return null;
   }
@@ -33,15 +33,17 @@ export default function AllianceAnnouncementPostItem({ data }) {
           <PostItemUser data={data} />
           <PostItemTreasuryTag isTreasury={data.isTreasury} />
           <PostItemDemocracyTag isDemocracy={data.isDemocracy} />
-          <PostItemTime data={data} />
+          <PostItemTime
+            data={data}
+            elapseIcon={<MotionElapse motion={data.onchainData} />}
+          />
           <PostItemCommentCount data={data} />
-          <IpfsLink cid={data.cid} />
           <PostItemLabel labels={data.labels} />
           <PostItemMalicious isMalicious={data.isMalicious} />
           <PostItemAISummary data={data} />
         </>
       }
-      status={<AnnouncementTag state={data.status} />}
+      status={<CollectiveTag state={data.status} />}
       banner={<PostItemBanner bannerCid={data.bannerCid} />}
     />
   );

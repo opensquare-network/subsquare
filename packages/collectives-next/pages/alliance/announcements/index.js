@@ -1,5 +1,5 @@
 import { withCommonProps } from "next-common/lib";
-import AllianceAnnouncementsPostList from "next-common/components/postList/allianceAnnouncementsPostList";
+import AllianceAnnouncementsPostList from "../../../components/postList/allianceAnnouncementsPostList";
 import normalizeAllianceAnnouncement from "next-common/utils/viewfuncs/alliance/allianceAnnouncement";
 import ListLayout from "next-common/components/layout/ListLayout";
 import { fetchOpenGovTracksProps } from "next-common/services/serverSide";

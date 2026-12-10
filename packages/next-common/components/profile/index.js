@@ -17,12 +17,12 @@ import { usePageProps } from "next-common/context/page";
 import isReviveEvmAddress from "next-common/utils/isRevive";
 import NoData from "../noData";
 
-function ProfilePageImpl() {
+function ProfilePageImpl({ postListByCategory }) {
   useFetchProfileData();
   const address = useProfileAddress();
 
   const tabs = useProfileTabs();
-  const tabContent = useProfileTabContent();
+  const tabContent = useProfileTabContent({ postListByCategory });
 
   return (
     <AvatarPermissionsProvider>
@@ -39,7 +39,7 @@ function ProfilePageImpl() {
   );
 }
 
-export default function ProfilePage() {
+export default function ProfilePage({ postListByCategory }) {
   const { id } = usePageProps();
   const address = useProfileAddress();
   const dispatch = useDispatch();
@@ -55,7 +55,7 @@ export default function ProfilePage() {
 
   return (
     <ProfileMultisigsActiveProvider>
-      <ProfilePageImpl />
+      <ProfilePageImpl postListByCategory={postListByCategory} />
     </ProfileMultisigsActiveProvider>
   );
 }

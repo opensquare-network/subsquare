@@ -1,7 +1,7 @@
 import { withCommonProps } from "next-common/lib";
 import { isAddressId } from "next-common/utils/routeParams";
 import { backendApi } from "next-common/services/nextApi";
-import Profile from "next-common/components/profile";
+import Profile from "../../components/profile";
 import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
 import { tryConvertToSubstrateAddress } from "next-common/utils/mixedChainUtil";
 import {
