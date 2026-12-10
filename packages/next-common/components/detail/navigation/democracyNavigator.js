@@ -1,7 +1,6 @@
 import React from "react";
 import TriangleRight from "next-common/assets/imgs/icons/arrow-triangle-right.svg";
 import { getUniqueMotionId } from "next-common/utils/motion";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
 import {
   CouncilMotionNavigator,
   DemocracyExternalNavigator,
@@ -13,37 +12,25 @@ import {
 export function MotionNavigator({
   motion,
   pageMotionId,
-  type,
+  Navigator,
   hasTriangle = true,
 }) {
   const isPageMotion = getUniqueMotionId(motion) === pageMotionId;
-  if (type === detailPageCategory.TECH_COMM_MOTION) {
-    return (
-      <TechCommMotionNavigator
-        motion={motion}
-        isLink={!isPageMotion}
-        hasTriangle={hasTriangle}
-      />
-    );
-  }
-  if (type === detailPageCategory.COUNCIL_MOTION) {
-    return (
-      <CouncilMotionNavigator
-        motion={motion}
-        isLink={!isPageMotion}
-        hasTriangle={hasTriangle}
-      />
-    );
-  }
-  throw new Error(`Invalid motion type: ${type}`);
+  return (
+    <Navigator
+      motion={motion}
+      isLink={!isPageMotion}
+      hasTriangle={hasTriangle}
+    />
+  );
 }
 
-export function MultiMotionNavigator({ motions = [], type, pageMotionId }) {
+export function MultiMotionNavigator({ motions = [], Navigator, pageMotionId }) {
   return motions.map((item, index) => (
     <div key={getUniqueMotionId(item)}>
       <MotionNavigator
         motion={item}
-        type={type}
+        Navigator={Navigator}
         pageMotionId={pageMotionId}
         hasTriangle={index > 0}
       />
@@ -67,7 +54,7 @@ export function ExternalTechCommMotionNavigator({ external, pageMotionId }) {
         <TriangleRight />
         <MultiMotionNavigator
           motions={external.techCommMotions}
-          type={detailPageCategory.TECH_COMM_MOTION}
+          Navigator={TechCommMotionNavigator}
           pageMotionId={pageMotionId}
         />
       </>
@@ -82,7 +69,7 @@ export function ExternalCouncilMotionNavigator({ external, pageMotionId }) {
         <TriangleRight />
         <MultiMotionNavigator
           motions={external.councilMotions}
-          type={detailPageCategory.COUNCIL_MOTION}
+          Navigator={CouncilMotionNavigator}
           pageMotionId={pageMotionId}
         />
       </>

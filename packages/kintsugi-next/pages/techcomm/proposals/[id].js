@@ -14,7 +14,7 @@ import DetailLayout from "next-common/components/layout/DetailLayout";
 import { getBannerUrl } from "next-common/utils/banner";
 import { PostProvider, usePost } from "next-common/context/post";
 import CheckUnFinalized from "next-common/components/motion/checkUnFinalized";
-import useSubscribePostDetail from "next-common/hooks/useSubscribePostDetail";
+import useSubscribeMotionDetail from "next-common/hooks/motion/useSubscribeMotionDetail";
 import { fetchDetailComments } from "next-common/services/detail";
 import { getNullDetailProps } from "next-common/services/detail/nullDetail";
 import ContentWithComment from "next-common/components/detail/common/contentWithComment";
@@ -26,7 +26,7 @@ import useTechcommPallet from "next-common/hooks/techcomm/useTechcommPallet";
 function TechCommMotionContent() {
   const motion = usePost();
 
-  useSubscribePostDetail(`${motion?.height}_${motion?.hash}`);
+  useSubscribeMotionDetail(`${motion?.height}_${motion?.hash}`);
 
   return (
     <MaybeSimaContent>

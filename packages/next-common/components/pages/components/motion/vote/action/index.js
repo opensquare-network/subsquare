@@ -4,9 +4,7 @@ import styled from "styled-components";
 import useIsCollectiveMember from "next-common/utils/hooks/collectives/useIsCollectiveMember";
 import PrimaryButton from "next-common/lib/button/primary";
 import Close from "./close";
-import { useDetailType } from "next-common/context/page";
-import { useMemo } from "react";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import useMotionDetailConfig from "next-common/hooks/motion/useMotionDetailConfig";
 
 const Description = styled.div`
   font-size: 12px;
@@ -24,16 +22,7 @@ export default function Action({ setShowPopup }) {
   const motionIsFinal = isMotionEnded(onchainData);
 
   const { isMember: userCanVote } = useIsCollectiveMember();
-  const type = useDetailType();
-  const memberTitle = useMemo(() => {
-    if (detailPageCategory.TECH_COMM_MOTION === type) {
-      return "tech.comm.";
-    } else if (detailPageCategory.COUNCIL_MOTION === type) {
-      return "council";
-    } else {
-      return "collective";
-    }
-  }, [type]);
+  const { memberTitle } = useMotionDetailConfig();
 
   if (motionIsFinal) {
     return <Description>This vote has been closed.</Description>;

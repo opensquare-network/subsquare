@@ -88,7 +88,10 @@ export default function TipperList({ tipHash }) {
         </Flex>
       </StatisticTitleContainer>
       <Items tips={tips} windowWidth={windowWidth} />
-      <MemberLinks />
+      <MemberLinks
+        membersPath="/council/members"
+        membersLabel="tippers"
+      />
     </SecondaryCardDetail>
   );
 }

@@ -1,6 +1,6 @@
 import useShowMotionEnd from "./useShowMotionEnd";
 import MotionEnd from "next-common/components/motionEnd";
-import Tag from "next-common/components/tags/state/tag";
+import { CollectiveTag } from "next-common/components/tags/state/collective";
 import Flex from "next-common/components/styled/flex";
 import DemocracyNavigate from "./democracyNavigate";
 import {
@@ -45,7 +45,7 @@ function MotionTag({ motion }) {
   return <div>{tag}</div>;
 }
 
-export default function MotionHead({ motion, type }) {
+export default function MotionHead({ motion }) {
   const showMotionEnd = useShowMotionEnd(motion?.onchainData);
 
   const motionEndHeader = showMotionEnd ? (
@@ -79,7 +79,7 @@ export default function MotionHead({ motion, type }) {
           )}
         </DividerWrapper>
         {motion.state && (
-          <Tag state={motion.state} category={type} args={stateArgs} />
+          <CollectiveTag state={motion.state} args={stateArgs} />
         )}
       </div>
     </div>

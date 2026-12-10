@@ -14,6 +14,7 @@ import useCollectiveMotionVotes from "next-common/hooks/collective/useCollective
 import { isMotionEnded, isSameAddress } from "next-common/utils";
 import { useConditionalContextPrime } from "next-common/utils/hooks/usePrime";
 import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
+import useMotionDetailConfig from "next-common/hooks/motion/useMotionDetailConfig";
 
 const TipperList = styled.div`
   margin-top: 16px;
@@ -92,6 +93,7 @@ function VotersOngoing() {
 }
 
 function VotersContent({ votes = [], threshold, prime }) {
+  const { membersPath, membersLabel } = useMotionDetailConfig();
   const ayeVotesCount = votes.filter(([, approval]) => approval).length;
 
   let voteList;
@@ -131,7 +133,7 @@ function VotersContent({ votes = [], threshold, prime }) {
         </Flex>
       </StatisticTitleContainer>
       {voteList}
-      <MemberLinks />
+      <MemberLinks membersPath={membersPath} membersLabel={membersLabel} />
     </SecondaryCardDetail>
   );
 }
