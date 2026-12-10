@@ -1,6 +1,6 @@
 import { withCommonProps } from "next-common/lib";
 import { backendApi } from "next-common/services/nextApi";
-import MotionDetail from "next-common/components/pages/components/motion/motionDetail";
+import CommonMotionDetail from "next-common/components/pages/components/motion/commonMotionDetail";
 import getMetaDesc from "next-common/utils/post/getMetaDesc";
 import { EmptyList } from "next-common/utils/constants";
 import { getBannerUrl } from "next-common/utils/banner";
@@ -35,7 +35,7 @@ function FinancialMotionContent() {
     <OffChainArticleActionsProvider>
       <OffChainCommentActionsProvider>
         <ContentWithComment>
-          <MotionDetail />
+          <CommonMotionDetail />
         </ContentWithComment>
       </OffChainCommentActionsProvider>
     </OffChainArticleActionsProvider>
