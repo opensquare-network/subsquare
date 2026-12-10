@@ -23,7 +23,7 @@ const getCategoryByRoute = (route, categories = []) => {
   return [categories[0], categories[0].children[0]];
 };
 
-export default function Posted() {
+export default function Posted({ postListByCategory }) {
   const { route, userSummary: summary, id } = usePageProps();
   const maybeEvmAddress = useMemo(() => tryConvertToEvmAddress(id), [id]);
   const postedRoute = route.replace(/^posted\//, "");
@@ -126,6 +126,7 @@ export default function Posted() {
             key={secondCategory.categoryId}
             id={id}
             secondCategory={secondCategory}
+            postListByCategory={postListByCategory}
           />
         </CollectivesProvider>
       </>
@@ -146,6 +147,7 @@ export default function Posted() {
         key={secondCategory.categoryId}
         id={id}
         secondCategory={secondCategory}
+        postListByCategory={postListByCategory}
       />
     </>
   );

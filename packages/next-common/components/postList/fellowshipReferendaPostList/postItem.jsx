@@ -1,14 +1,6 @@
 import React, { useMemo } from "react";
 import {
-  Wrapper,
-  Footer,
-  FooterWrapper,
-  HeadWrapper,
-  ContentWrapper,
-} from "next-common/components/postList/styled";
-import {
   PostItemBanner,
-  PostItemTitleValue,
   PostItemTrack,
   PostItemUser,
   PostItemTime,
@@ -17,15 +9,16 @@ import {
   PostItemAISummary,
   PostItemTitle,
   PostItemLabel,
+  PostItemLayout,
 } from "next-common/components/postList/common";
 import { Gov2ReferendaTag } from "next-common/components/tags/state/gov2";
-import Divider from "next-common/components/styled/layout/divider";
 import { getGov2ReferendumStateArgs } from "next-common/utils/gov2/result";
 import { gov2State, gov2VotingStates } from "next-common/utils/consts/state";
 import FellowshipPreparingCountdown from "next-common/components/fellowship/referenda/preparingCountdown";
 import DecisionCountdown from "next-common/components/gov2/postList/decisionCountdown";
 import ConfirmCountdown from "next-common/components/gov2/postList/confirmCountdown";
 import { EnactmentErrorIndicator } from "next-common/components/gov2/referendum/enactmentErrorWarning";
+import ReferendumPostItemTitleValue from "next-common/components/postList/referendaPostList/titleValue";
 import PostItemVotesSummary from "./postItemVotesSummary";
 
 export default function PostItem({ data }) {
@@ -52,35 +45,34 @@ export default function PostItem({ data }) {
   }
 
   return (
-    <Wrapper>
-      <ContentWrapper>
-        <HeadWrapper>
+    <PostItemLayout
+      header={
+        <>
           <PostItemTitle data={data} href={data?.detailLink} />
-          <PostItemTitleValue
+          <ReferendumPostItemTitleValue
             data={data}
             showFaitPrice={gov2VotingStates.includes(data.status)}
           />
-        </HeadWrapper>
-        <Divider margin={12} />
-        <FooterWrapper>
-          <Footer>
-            <PostItemUser data={data} />
-            <PostItemTrack
-              data={data}
-              href={`/fellowship/tracks/${data.track}`}
-            />
-            <PostItemTime data={data} elapseIcon={elapseIcon} />
-            <PostItemCommentCount data={data} />
-            <PostItemVotesSummary data={data} />
-            <PostItemLabel labels={data?.labels} />
-            <PostItemMalicious isMalicious={data?.isMalicious} />
-            <PostItemAISummary data={data} />
-            <EnactmentErrorIndicator data={data} />
-          </Footer>
-          <Gov2ReferendaTag state={data.status} args={stateArgs} />
-        </FooterWrapper>
-      </ContentWrapper>
-      <PostItemBanner bannerCid={data?.bannerCid} />
-    </Wrapper>
+        </>
+      }
+      metadata={
+        <>
+          <PostItemUser data={data} />
+          <PostItemTrack
+            data={data}
+            href={`/fellowship/tracks/${data.track}`}
+          />
+          <PostItemTime data={data} elapseIcon={elapseIcon} />
+          <PostItemCommentCount data={data} />
+          <PostItemVotesSummary data={data} />
+          <PostItemLabel labels={data?.labels} />
+          <PostItemMalicious isMalicious={data?.isMalicious} />
+          <PostItemAISummary data={data} />
+          <EnactmentErrorIndicator data={data} />
+        </>
+      }
+      status={<Gov2ReferendaTag state={data.status} args={stateArgs} />}
+      banner={<PostItemBanner bannerCid={data?.bannerCid} />}
+    />
   );
 }

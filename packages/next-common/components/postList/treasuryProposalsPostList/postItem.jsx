@@ -9,7 +9,7 @@ import {
 import Divider from "next-common/components/styled/layout/divider";
 import {
   PostItemTitle,
-  PostItemTitleValue,
+  PostItemAmount,
   PostItemUser,
   PostItemTime,
   PostItemCommentCount,
@@ -26,7 +26,10 @@ export default function TreasuryProposalsPostItem({ data }) {
       <ContentWrapper>
         <HeadWrapper>
           <PostItemTitle data={data} href={data?.detailLink} />
-          <PostItemTitleValue data={data} />
+          <PostItemAmount
+            amount={data?.value}
+            blockHeight={data?.indexer?.blockHeight}
+          />
         </HeadWrapper>
         <Divider margin={12} />
         <FooterWrapper>

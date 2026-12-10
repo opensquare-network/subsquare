@@ -9,7 +9,7 @@ import ListPostTitle from "next-common/components/postList/postTitle";
 import { toTreasuryChildBountyListItem } from "next-common/utils/viewfuncs";
 import Tag from "next-common/components/tags/state/tag";
 import businessCategory from "next-common/utils/consts/business/category";
-import { PostItemTitleValue } from "next-common/components/postList/common";
+import { PostItemAmount } from "next-common/components/postList/common";
 
 let pageSize = 25;
 
@@ -69,7 +69,10 @@ function ChildBountyList({ childBounties, bountyIndex, className = "" }) {
         href={formatItem.detailLink}
       />,
       <div key={index + "value"} className="flex justify-end">
-        <PostItemTitleValue data={formatItem} />
+        <PostItemAmount
+          amount={formatItem.value}
+          blockHeight={formatItem.indexer?.blockHeight}
+        />
       </div>,
       <Tag
         key={index + "status"}

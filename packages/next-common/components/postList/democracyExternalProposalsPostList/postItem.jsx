@@ -14,7 +14,7 @@ import {
   PostItemCommentCount,
   PostItemMalicious,
   PostItemAISummary,
-  PostItemTitleValue,
+  PostItemProposalMethod,
 } from "next-common/components/postList/common";
 import Divider from "next-common/components/styled/layout/divider";
 import { DemocracyExternalTag } from "next-common/components/tags/state/democracy";
@@ -25,7 +25,9 @@ export default function PostItem({ data }) {
       <ContentWrapper>
         <HeadWrapper>
           <PostItemTitle data={data} href={data?.detailLink} />
-          <PostItemTitleValue data={data} />
+          <PostItemProposalMethod
+            method={data?.onchainData?.proposal?.method}
+          />
         </HeadWrapper>
         <Divider margin={12} />
         <FooterWrapper>
