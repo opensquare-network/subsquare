@@ -1,11 +1,10 @@
 import { useCallback } from "react";
-import { useDetailType } from "next-common/context/page";
 import nextApi from "next-common/services/nextApi";
-import { toApiType } from "next-common/utils/viewfuncs";
 import { useEnsureLogin } from "next-common/hooks/useEnsureLogin";
+import usePostApiPath from "next-common/context/post/usePostApiPath";
 
 export function useOffChainProvideContext() {
-  const type = useDetailType();
+  const apiPath = usePostApiPath();
   const { ensureLogin } = useEnsureLogin();
 
   return useCallback(
@@ -14,7 +13,7 @@ export function useOffChainProvideContext() {
         throw new Error("Cancelled");
       }
 
-      const url = `${toApiType(type)}/${post._id}`;
+      const url = `${apiPath}/${post._id}`;
       return await nextApi.patch(url, {
         title,
         content,
@@ -23,6 +22,6 @@ export function useOffChainProvideContext() {
         labels,
       });
     },
-    [type, ensureLogin],
+    [apiPath, ensureLogin],
   );
 }

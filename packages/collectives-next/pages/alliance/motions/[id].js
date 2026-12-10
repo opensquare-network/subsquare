@@ -8,7 +8,8 @@ import {
 } from "next-common/utils/routeParams";
 import { backendApi } from "next-common/services/nextApi";
 import { EmptyList } from "next-common/utils/constants";
-import { PostProvider, usePost } from "next-common/context/post";
+import { usePost } from "next-common/context/post";
+import MotionPostProvider from "next-common/context/post/MotionPostProvider";
 import { getBannerUrl } from "next-common/utils/banner";
 import getMetaDesc from "next-common/utils/post/getMetaDesc";
 import MotionContent from "next-common/components/pages/components/motion/motionContent";
@@ -43,9 +44,9 @@ function MotionPageImpl() {
 export default function MotionPage({ motion }) {
   return (
     <CollectiveProvider pallet={collectivePallets.allianceMotion}>
-      <PostProvider post={motion}>
+      <MotionPostProvider post={motion}>
         <MotionPageImpl />
-      </PostProvider>
+      </MotionPostProvider>
     </CollectiveProvider>
   );
 }

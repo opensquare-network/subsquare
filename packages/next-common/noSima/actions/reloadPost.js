@@ -1,14 +1,17 @@
-import { useDetailType } from "next-common/context/page";
 import { usePost, usePostDispatch } from "next-common/context/post";
-import fetchAndUpdatePost from "next-common/context/post/update";
+import { fetchAndUpdatePostForUrl } from "next-common/context/post/update";
+import usePostApiPath from "next-common/context/post/usePostApiPath";
 import { useCallback } from "react";
 
 export function useReloadPost() {
-  const type = useDetailType();
+  const apiPath = usePostApiPath();
   const postDispatch = usePostDispatch();
   const post = usePost();
 
   return useCallback(async () => {
-    return await fetchAndUpdatePost(postDispatch, type, post._id);
-  }, [type, post, postDispatch]);
+    return await fetchAndUpdatePostForUrl(
+      postDispatch,
+      `${apiPath}/${post._id}`,
+    );
+  }, [apiPath, post, postDispatch]);
 }
