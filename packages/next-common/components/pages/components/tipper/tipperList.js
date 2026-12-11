@@ -9,6 +9,12 @@ import MemberLinks from "next-common/components/pages/components/motion/vote/mem
 import useTipThreshold from "next-common/context/post/treasury/tip/tipThreshold";
 import { SecondaryCardDetail } from "next-common/components/styled/containers/secondaryCard";
 import AddressUser from "next-common/components/user/addressUser";
+import { useState } from "react";
+import dynamicPopup from "next-common/lib/dynamic/popup";
+
+const MembersPopup = dynamicPopup(() =>
+  import("next-common/components/pages/components/motion/vote/membersPopup"),
+);
 
 const NoTippers = styled.div`
   text-align: center;
@@ -74,10 +80,16 @@ function Threshold({ tipsLength }) {
   );
 }
 
-export default function TipperList({ tipHash }) {
+export default function TipperList({ tipHash, snapshot }) {
   const windowWidth = useWindowWidthContext();
   const { tipMeta } = useTipMeta(tipHash);
   const tips = tipMeta?.tips || [];
+  const [showTippers, setShowTippers] = useState(false);
+  const description = snapshot?.historical
+    ? snapshot.snapshot === "start"
+      ? "Tippers at the block where this tip was proposed. The end block is unavailable."
+      : "Tippers at the block where this tip ended."
+    : "Current tippers for this ongoing tip.";
 
   return (
     <SecondaryCardDetail>
@@ -91,7 +103,17 @@ export default function TipperList({ tipHash }) {
       <MemberLinks
         membersPath="/council/members"
         membersLabel="tippers"
+        onClick={() => setShowTippers(true)}
       />
+      {showTippers && (
+        <MembersPopup
+          membersLabel="tippers"
+          historical={snapshot?.historical}
+          snapshot={snapshot?.snapshot}
+          description={description}
+          onClose={() => setShowTippers(false)}
+        />
+      )}
     </SecondaryCardDetail>
   );
 }

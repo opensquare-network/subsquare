@@ -9,12 +9,16 @@ import AyeNay from "next-common/components/collective/AyeNay";
 import styled from "styled-components";
 import { SecondaryCardDetail } from "next-common/components/styled/containers/secondaryCard";
 import AddressUser from "next-common/components/user/addressUser";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import useCollectiveMotionVotes from "next-common/hooks/collective/useCollectiveVotes";
 import { isMotionEnded, isSameAddress } from "next-common/utils";
 import { useConditionalContextPrime } from "next-common/utils/hooks/usePrime";
 import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
 import useMotionDetailConfig from "next-common/hooks/motion/useMotionDetailConfig";
+import dynamicPopup from "next-common/lib/dynamic/popup";
+import { getMotionMembersSnapshot } from "./snapshot";
+
+const MembersPopup = dynamicPopup(() => import("../membersPopup"));
 
 const TipperList = styled.div`
   margin-top: 16px;
@@ -49,7 +53,7 @@ const VoterAddr = styled.div`
 export default function Voters() {
   const onchainData = useOnchainData();
   const motionEnd = isMotionEnded(onchainData);
-  const indexer = motionEnd ? onchainData?.state?.indexer : null;
+  const { indexer } = getMotionMembersSnapshot(onchainData);
 
   return (
     <MigrationConditionalApiProvider indexer={indexer}>
@@ -94,6 +98,9 @@ function VotersOngoing() {
 
 function VotersContent({ votes = [], threshold, prime }) {
   const { membersPath, membersLabel } = useMotionDetailConfig();
+  const onchainData = useOnchainData();
+  const { historical, snapshot } = getMotionMembersSnapshot(onchainData);
+  const [showMembers, setShowMembers] = useState(false);
   const ayeVotesCount = votes.filter(([, approval]) => approval).length;
 
   let voteList;
@@ -133,7 +140,19 @@ function VotersContent({ votes = [], threshold, prime }) {
         </Flex>
       </StatisticTitleContainer>
       {voteList}
-      <MemberLinks membersPath={membersPath} membersLabel={membersLabel} />
+      <MemberLinks
+        membersPath={membersPath}
+        membersLabel={membersLabel}
+        onClick={() => setShowMembers(true)}
+      />
+      {showMembers && (
+        <MembersPopup
+          membersLabel={membersLabel}
+          historical={historical}
+          snapshot={snapshot}
+          onClose={() => setShowMembers(false)}
+        />
+      )}
     </SecondaryCardDetail>
   );
 }

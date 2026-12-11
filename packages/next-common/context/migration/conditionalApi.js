@@ -21,6 +21,7 @@ function useIsKusamaFellowship() {
 function useConditionalApi(indexer) {
   const [conditionalApi, setConditionalApi] = useState(null);
   const [blockApi, setBlockApi] = useState(null);
+  const [error, setError] = useState(null);
   const {
     relayChainEndpoints = [],
     endpoints = [],
@@ -55,7 +56,10 @@ function useConditionalApi(indexer) {
       return;
     }
 
-    getChainApi(endpointUrls).then(setConditionalApi);
+    setConditionalApi(null);
+    setBlockApi(null);
+    setError(null);
+    getChainApi(endpointUrls).then(setConditionalApi).catch(setError);
   }, [endpointUrls]);
 
   useEffect(() => {
@@ -63,42 +67,68 @@ function useConditionalApi(indexer) {
       return;
     }
 
-    getChainApiAt(conditionalApi, indexer?.blockHeight).then(setBlockApi);
+    const block = indexer?.blockHash || indexer?.blockHeight;
+    if (isNil(block)) {
+      setBlockApi(null);
+      setError(new Error("Historical block is unavailable"));
+      return;
+    }
+
+    setBlockApi(null);
+    setError(null);
+    getChainApiAt(conditionalApi, block).then(setBlockApi).catch(setError);
   }, [conditionalApi, indexer]);
 
-  return isNil(indexer) ? conditionalApi : blockApi;
+  return { api: isNil(indexer) ? conditionalApi : blockApi, error };
 }
 
 const ConditionalApiContext = createContext(null);
+const ConditionalApiErrorContext = createContext(null);
 
 function DefaultContextApiProvider({ indexer, children }) {
   const [blockApi, setBlockApi] = useState(null);
+  const [error, setError] = useState(null);
   const contextApi = useContextApi();
 
   useEffect(() => {
     if (!contextApi || isNil(indexer)) {
+      setBlockApi(null);
+      setError(null);
       return;
     }
 
-    getChainApiAt(contextApi, indexer?.blockHeight).then(setBlockApi);
+    const block = indexer?.blockHash || indexer?.blockHeight;
+    if (isNil(block)) {
+      setBlockApi(null);
+      setError(new Error("Historical block is unavailable"));
+      return;
+    }
+
+    setBlockApi(null);
+    setError(null);
+    getChainApiAt(contextApi, block).then(setBlockApi).catch(setError);
   }, [contextApi, indexer]);
 
   const api = isNil(indexer) ? contextApi : blockApi;
 
   return (
-    <ConditionalApiContext.Provider value={api}>
-      {children}
-    </ConditionalApiContext.Provider>
+    <ConditionalApiErrorContext.Provider value={error}>
+      <ConditionalApiContext.Provider value={api}>
+        {children}
+      </ConditionalApiContext.Provider>
+    </ConditionalApiErrorContext.Provider>
   );
 }
 
 function ConditionalContextApiProvider({ indexer, children }) {
-  const api = useConditionalApi(indexer);
+  const { api, error } = useConditionalApi(indexer);
 
   return (
-    <ConditionalApiContext.Provider value={api}>
-      {children}
-    </ConditionalApiContext.Provider>
+    <ConditionalApiErrorContext.Provider value={error}>
+      <ConditionalApiContext.Provider value={api}>
+        {children}
+      </ConditionalApiContext.Provider>
+    </ConditionalApiErrorContext.Provider>
   );
 }
 
@@ -121,4 +151,8 @@ export function MigrationConditionalApiProvider({ indexer, children }) {
 export function useConditionalContextApi() {
   const context = useContext(ConditionalApiContext);
   return context;
+}
+
+export function useConditionalContextApiError() {
+  return useContext(ConditionalApiErrorContext);
 }
