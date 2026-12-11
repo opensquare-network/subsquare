@@ -4,8 +4,7 @@ import { useComments } from "next-common/context/post/comments";
 import { useEffect, useState } from "react";
 import { usePolkassemblyPostData } from "./polkassembly/usePolkassemblyPostData";
 import dayjs from "dayjs";
-import { useDetailType } from "next-common/context/page";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { useCommentBehavior } from "next-common/context/post/commentBehavior";
 import { PolkassemblyChains } from "next-common/utils/polkassembly";
 import { cloneDeep } from "lodash-es";
 import { usePolkassemblyCommentRepliesContext } from "./polkassembly/usePolkassemblyCommentReply";
@@ -128,14 +127,10 @@ export function usePostCommentsData() {
 }
 
 export function useIsUniversalPostComments() {
-  const detailType = useDetailType();
   const chain = useChain();
+  const { isUniversal } = useCommentBehavior();
   const shouldReadPolkassemblyComments =
     getShouldReadPolkassemblyComments(chain);
 
-  const isUniversal =
-    shouldReadPolkassemblyComments &&
-    ![detailPageCategory.POST, detailPageCategory.PA_POST].includes(detailType);
-
-  return isUniversal;
+  return shouldReadPolkassemblyComments && isUniversal;
 }

@@ -9,9 +9,6 @@ describe("resolvePostApiPath", () => {
 
   it("keeps legacy detail type mapping for other pages", () => {
     const cases = [
-      [detailPageCategory.GOV2_REFERENDUM, "gov2/referendums"],
-      [detailPageCategory.FELLOWSHIP_REFERENDUM, "fellowship/referenda"],
-      [detailPageCategory.AMBASSADOR_REFERENDUM, "ambassador/referenda"],
       [detailPageCategory.DEMOCRACY_REFERENDUM, "democracy/referendums"],
       [detailPageCategory.DEMOCRACY_PROPOSAL, "democracy/proposals"],
       [detailPageCategory.DEMOCRACY_EXTERNAL, "democracy/externals"],
@@ -38,6 +35,16 @@ describe("resolvePostApiPath", () => {
   ])("requires an explicit resource for motion type %s", (detailType) => {
     expect(() => resolvePostApiPath(null, detailType)).toThrow(
       "Motion API path must be provided by post resource",
+    );
+  });
+
+  it.each([
+    detailPageCategory.GOV2_REFERENDUM,
+    detailPageCategory.FELLOWSHIP_REFERENDUM,
+    detailPageCategory.AMBASSADOR_REFERENDUM,
+  ])("requires an explicit resource for referendum type %s", (detailType) => {
+    expect(() => resolvePostApiPath(null, detailType)).toThrow(
+      "Referendum API path must be provided by post resource",
     );
   });
 

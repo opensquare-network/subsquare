@@ -10,22 +10,28 @@ import { getNullDetailProps } from "next-common/services/detail/nullDetail";
 import { fetchDetailComments } from "next-common/services/detail";
 import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
 import { EmptyList } from "next-common/utils/constants";
-import { PostProvider, usePost } from "next-common/context/post";
+import { usePost, usePostTitle } from "next-common/context/post";
+import ReferendumPostProvider from "next-common/context/post/ReferendumPostProvider";
 import { usePageProps } from "next-common/context/page";
 import getMetaDesc from "next-common/utils/post/getMetaDesc";
 import { getBannerUrl } from "next-common/utils/banner";
 import DetailLayout from "next-common/components/layout/DetailLayout";
-import AmbassadorBreadcrumb from "next-common/components/ambassador/breadcrumb";
+import {
+  ReferendumDetailBreadcrumbBase,
+} from "next-common/components/referenda/detailBreadcrumb";
 import { useTrack } from "next-common/context/post/gov2/track";
 import ContentWithComment from "next-common/components/detail/common/contentWithComment";
 import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
 import AmbassadorReferendaDetail from "next-common/components/detail/ambassador";
 import FellowshipReferendumSideBar from "next-common/components/pages/components/fellowship/referendum/sidebar";
 import CollectivesProvider from "next-common/context/collectives/collectives";
-import useSubscribePostDetail from "next-common/hooks/useSubscribePostDetail";
+import useSubscribeReferendumDetail from "next-common/hooks/referendum/useSubscribeReferendumDetail";
 import { OffChainArticleActionsProvider } from "next-common/noSima/context/articleActionsProvider";
 import { OffChainCommentActionsProvider } from "next-common/noSima/context/commentActionsProvider";
-import { ReferendaPalletProvider } from "next-common/context/referenda/pallet";
+import {
+  ReferendaPalletProvider,
+  referendaPallets,
+} from "next-common/context/referenda/pallet";
 import useSubReferendumInfo from "next-common/hooks/referenda/useSubReferendumInfo";
 import AmbassadorReferendaDetailMultiTabs from "next-common/components/pages/components/tabs/ambassadorReferendaDetailMultiTabs";
 
@@ -33,8 +39,8 @@ function AmbassadorContent() {
   const post = usePost();
   const { ambassadorParams } = usePageProps();
 
-  useSubReferendumInfo("ambassadorReferenda");
-  useSubscribePostDetail(post?.referendumIndex);
+  useSubReferendumInfo();
+  useSubscribeReferendumDetail(post?.referendumIndex);
 
   return (
     <OffChainArticleActionsProvider>
@@ -53,9 +59,10 @@ function AmbassadorContent() {
 
 function ReferendumPageCommon({ breadcrumbs, postContent }) {
   const detail = usePost();
+  const title = usePostTitle();
 
   const seoInfo = {
-    title: detail?.title,
+    title,
     desc: getMetaDesc(detail),
     ogImage: getBannerUrl(detail?.bannerCid),
   };
@@ -74,7 +81,7 @@ function ReferendumPageWithPost() {
   return (
     <ReferendumPageCommon
       breadcrumbs={
-        <AmbassadorBreadcrumb
+        <ReferendumDetailBreadcrumbBase
           track={track}
           referendumIndex={post?.referendumIndex}
         />
@@ -90,7 +97,9 @@ function ReferendumPageImpl() {
   if (!detail) {
     return (
       <ReferendumPageCommon
-        breadcrumbs={<AmbassadorBreadcrumb referendumIndex={id} />}
+        breadcrumbs={
+          <ReferendumDetailBreadcrumbBase referendumIndex={id} track={null} />
+        }
         postContent={
           <CheckUnFinalizedBase
             onChainDataFetcher={async (api, checkPallet) => {
@@ -116,11 +125,11 @@ function ReferendumPageImpl() {
 
 export default function ReferendumPage({ detail }) {
   return (
-    <PostProvider post={detail}>
-      <ReferendaPalletProvider pallet="ambassadorReferenda">
+    <ReferendaPalletProvider pallet={referendaPallets.ambassador}>
+      <ReferendumPostProvider post={detail}>
         <ReferendumPageImpl />
-      </ReferendaPalletProvider>
-    </PostProvider>
+      </ReferendumPostProvider>
+    </ReferendaPalletProvider>
   );
 }
 

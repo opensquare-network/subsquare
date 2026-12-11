@@ -5,7 +5,7 @@ import { getPolkassemblyLink } from "next-common/utils/polkassembly";
 import { LinkPolkassembly, LinkSubsquare } from "@osn/icons/subsquare";
 import { cn } from "next-common/utils";
 import { useComment } from "./context";
-import { useDetailType } from "next-common/context/page";
+import { useCommentBehavior } from "next-common/context/post/commentBehavior";
 import { usePost } from "next-common/context/post";
 import { useChainSettings } from "next-common/context/chain";
 
@@ -36,7 +36,7 @@ export function PolkassemblyCommentSource() {
   const { usePolkassemblyBackupData } = useChainSettings();
 
   const comment = useComment();
-  const type = useDetailType();
+  const { detailType } = useCommentBehavior();
   const post = usePost();
 
   if (usePolkassemblyBackupData) {
@@ -52,7 +52,7 @@ export function PolkassemblyCommentSource() {
   return (
     <Tooltip content="Comment from Polkassembly" className="ml-2">
       <ExternalLink
-        href={`${getPolkassemblyLink(type, post)}#${comment.id}`}
+        href={`${getPolkassemblyLink(detailType, post)}#${comment.id}`}
         externalIcon={false}
       >
         <LinkPolkassembly

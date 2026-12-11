@@ -19,7 +19,10 @@ describe("getShare2SNStext motion display config", () => {
       getShare2SNStext(
         post,
         undefined,
-        getMotionDetailConfig(pallet).shareLabel,
+        {
+          index: post.motionIndex,
+          label: getMotionDetailConfig(pallet).shareLabel,
+        },
       ),
     ).toBe(`[polkadot] ${shareLabel} #12:Test motion`);
   });

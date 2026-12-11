@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { SystemSave } from "@osn/icons/subsquare";
-import { useDetailType } from "next-common/context/page";
+import { useCommentBehavior } from "next-common/context/post/commentBehavior";
 import { usePost } from "next-common/context/post";
 import { useIsPostAuthor } from "next-common/context/post/useIsPostAuthor";
 import useIsAdmin from "next-common/hooks/useIsAdmin";
@@ -14,7 +14,6 @@ import {
   newErrorToast,
   newSuccessToast,
 } from "next-common/store/reducers/toastSlice";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
 import { emptyFilterValues } from ".";
 import { useCommittedCommentFilterParams } from "./utils";
 import SaveCommentFilterConfirmPopup from "./saveConfirmPopup";
@@ -25,7 +24,7 @@ import { isNil } from "lodash-es";
 // proposer (author) and admins.
 export default function SaveReferendaCommentFilterButton() {
   const dispatch = useDispatch();
-  const detailType = useDetailType();
+  const { canSaveDefaultFilter } = useCommentBehavior();
   const post = usePost();
   const isAdmin = useIsAdmin();
   const isPostAuthor = useIsPostAuthor();
@@ -34,7 +33,7 @@ export default function SaveReferendaCommentFilterButton() {
   const [saving, setSaving] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
-  if (detailType !== detailPageCategory.GOV2_REFERENDUM) {
+  if (!canSaveDefaultFilter) {
     return null;
   }
   if (!isAdmin && !isPostAuthor) {

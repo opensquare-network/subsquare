@@ -1,0 +1,74 @@
+import referendaPallets from "next-common/utils/referendum/pallets";
+import { detailPageCategory } from "next-common/utils/consts/business/category";
+
+const referendumDetailConfigMap = {
+  [referendaPallets.openGov]: {
+    apiPath: "gov2/referendums",
+    detailType: detailPageCategory.GOV2_REFERENDUM,
+    section: "referenda",
+    shareLabel: "Referendum",
+    breadcrumb: {
+      listLabel: "Referenda",
+      listPath: "/referenda",
+      tracksPath: "/referenda/tracks",
+      itemLabel: null,
+      showTrackId: false,
+    },
+    comments: {
+      mode: "referendum",
+      voteTagKind: "openGov",
+      showDvTag: true,
+      showDownVote: true,
+      canSaveDefaultFilter: true,
+    },
+  },
+  [referendaPallets.fellowship]: {
+    apiPath: "fellowship/referenda",
+    detailType: detailPageCategory.FELLOWSHIP_REFERENDUM,
+    section: "fellowship",
+    shareLabel: "Fellowship referendum",
+    breadcrumb: {
+      listLabel: "Fellowship",
+      listPath: "/fellowship",
+      tracksPath: "/fellowship/tracks",
+      itemLabel: "Referendum",
+      showTrackId: true,
+    },
+    comments: {
+      mode: "discussion",
+      voteTagKind: "fellowship",
+      showDvTag: false,
+      showDownVote: false,
+      canSaveDefaultFilter: false,
+    },
+  },
+  [referendaPallets.ambassador]: {
+    apiPath: "ambassador/referenda",
+    detailType: detailPageCategory.AMBASSADOR_REFERENDUM,
+    section: "ambassador",
+    shareLabel: "Ambassador referendum",
+    breadcrumb: {
+      listLabel: "Ambassador",
+      listPath: "/ambassador/referenda",
+      tracksPath: "/ambassador/tracks",
+      itemLabel: "Referendum",
+      showTrackId: true,
+    },
+    comments: {
+      mode: "discussion",
+      voteTagKind: null,
+      showDvTag: false,
+      showDownVote: false,
+      canSaveDefaultFilter: false,
+    },
+  },
+};
+
+export function getReferendumDetailConfig(pallet) {
+  const config = referendumDetailConfigMap[pallet];
+  if (!config) {
+    throw new Error(`Unknown referenda pallet: ${pallet}`);
+  }
+
+  return config;
+}

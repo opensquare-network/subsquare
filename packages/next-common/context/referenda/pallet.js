@@ -1,4 +1,7 @@
 import { createContext, useContext } from "react";
+import referendaPallets from "next-common/utils/referendum/pallets";
+
+export { referendaPallets };
 
 const ReferendaPalletContext = createContext();
 
@@ -13,6 +16,13 @@ export function ReferendaPalletProvider({ children, pallet = "referenda" }) {
 }
 
 export function useReferendaPallet() {
-  const { pallet } = useContext(ReferendaPalletContext);
+  const context = useContext(ReferendaPalletContext);
+  if (!context) {
+    throw new Error(
+      "useReferendaPallet must be used within ReferendaPalletProvider",
+    );
+  }
+
+  const { pallet } = context;
   return pallet;
 }

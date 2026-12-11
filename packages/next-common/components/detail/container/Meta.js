@@ -7,7 +7,6 @@ import {
   usePostResource,
   usePostState,
 } from "../../../context/post";
-import { getGov2ReferendumStateArgs } from "../../../utils/gov2/result";
 import { detailPageCategory } from "../../../utils/consts/business/category";
 import { useDetailType } from "../../../context/page";
 import IpfsLink from "../../alliance/ipfsLink";
@@ -33,13 +32,6 @@ export default function PostMeta() {
   let stateArgs;
   if (resource?.capabilities?.getStateArgs) {
     stateArgs = resource.capabilities.getStateArgs(post);
-  } else if (
-    [
-      detailPageCategory.GOV2_REFERENDUM,
-      detailPageCategory.FELLOWSHIP_REFERENDUM,
-    ].includes(detailType)
-  ) {
-    stateArgs = getGov2ReferendumStateArgs(post.onchainData.state);
   } else if (detailPageCategory.DEMOCRACY_REFERENDUM === detailType) {
     stateArgs = getDemocracyStateArgs(
       post.onchainData.state,

@@ -8,17 +8,19 @@ const motionDetailTypes = new Set([
   detailPageCategory.COMMUNITY_MOTION,
 ]);
 
+const referendumDetailTypes = new Set([
+  detailPageCategory.GOV2_REFERENDUM,
+  detailPageCategory.FELLOWSHIP_REFERENDUM,
+  detailPageCategory.AMBASSADOR_REFERENDUM,
+]);
+
 export default function toApiType(type) {
   if (motionDetailTypes.has(type)) {
     throw new Error("Motion API path must be provided by post resource");
   }
 
-  if (type === detailPageCategory.GOV2_REFERENDUM) {
-    return "gov2/referendums";
-  } else if (type === detailPageCategory.FELLOWSHIP_REFERENDUM) {
-    return "fellowship/referenda";
-  } else if (type === detailPageCategory.AMBASSADOR_REFERENDUM) {
-    return "ambassador/referenda";
+  if (referendumDetailTypes.has(type)) {
+    throw new Error("Referendum API path must be provided by post resource");
   }
 
   if (type === detailPageCategory.DEMOCRACY_REFERENDUM) {

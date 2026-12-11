@@ -2,7 +2,6 @@ import React, { createContext, useContext, useEffect, useReducer } from "react";
 import { isEqual } from "lodash-es";
 import { useDetailType } from "../page";
 import { detailPageCategory } from "../../utils/consts/business/category";
-import { getGov2ReferendumTitle } from "../../utils/gov2/title";
 import getTreasuryProposalTitle from "next-common/utils/viewfuncs/treasury/getTreasuryProposalTitle";
 import getAnnouncementTitle from "../../utils/alliance/title";
 import sortTimeline from "next-common/utils/timeline/sort";
@@ -59,18 +58,15 @@ export function usePostResource() {
 
 export function usePostTitle() {
   const post = usePost();
+  const resource = usePostResource();
   const type = useDetailType();
 
-  let title = post.title || "--";
-  if (
-    [
-      detailPageCategory.GOV2_REFERENDUM,
-      detailPageCategory.FELLOWSHIP_REFERENDUM,
-      detailPageCategory.AMBASSADOR_REFERENDUM,
-    ].includes(type)
-  ) {
-    title = getGov2ReferendumTitle(post);
-  } else if (detailPageCategory.TREASURY_PROPOSAL === type) {
+  if (resource?.capabilities?.getTitle) {
+    return resource.capabilities.getTitle(post);
+  }
+
+  let title = post?.title || "--";
+  if (detailPageCategory.TREASURY_PROPOSAL === type) {
     title = getTreasuryProposalTitle(post);
   } else if (detailPageCategory.ALLIANCE_ANNOUNCEMENT === type) {
     title = getAnnouncementTitle(post);

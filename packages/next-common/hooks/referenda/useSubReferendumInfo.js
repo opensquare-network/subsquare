@@ -9,8 +9,10 @@ import {
 } from "../../store/reducers/referenda/info";
 import { triggerFetchVotes } from "next-common/store/reducers/referenda/votes";
 import { useContextApi } from "next-common/context/api";
+import { useReferendaPallet } from "next-common/context/referenda/pallet";
 
-export default function useSubReferendumInfo(pallet = "referenda") {
+export default function useSubReferendumInfo() {
+  const pallet = useReferendaPallet();
   const onchain = useOnchainData();
   const { referendumIndex } = onchain;
 

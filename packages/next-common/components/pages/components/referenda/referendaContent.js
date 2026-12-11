@@ -11,10 +11,14 @@ import ReferendaAppendants from "next-common/components/appendants/referenda";
 import { ReferendaAppendantsProvider } from "next-common/context/referendaAppendants";
 import ThresholdCurvePopup from "next-common/components/gov2/referendum/curvePopup";
 import { ReferendaContentWrapper } from "next-common/components/layout/DetailLayout/referendaDetailLayout";
+import { usePost } from "next-common/context/post";
+import useSubscribeReferendumDetail from "next-common/hooks/referendum/useSubscribeReferendumDetail";
 
 export function ReferendumContent() {
   const dispatch = useDispatch();
+  const post = usePost();
   useSubReferendumInfo();
+  useSubscribeReferendumDetail(post?.referendumIndex);
 
   useEffect(() => {
     return () => {

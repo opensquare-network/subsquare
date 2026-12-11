@@ -25,8 +25,7 @@ import {
   useRootCommentContext,
   useRootCommentData,
 } from "../comment/rootComment";
-import { usePageProperties } from "next-common/context/page";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { useCommentBehavior } from "next-common/context/post/commentBehavior";
 
 function useMyUpVote(reactions) {
   const findMyUpVote = useFindMyUpVote();
@@ -190,8 +189,7 @@ export default function CommentActions({
   };
 
   const replyToComment = useRootCommentData();
-  const { type: detailType } = usePageProperties();
-  const isGov2Referendum = detailType === detailPageCategory.GOV2_REFERENDUM;
+  const { showDownVote } = useCommentBehavior();
   const downVotes = reactions.filter((r) => r.reaction === 0);
   const downVoteCount = downVotes.length;
   const upVotes = reactions.filter((r) => (r.reaction ?? 1) === 1);
@@ -211,7 +209,7 @@ export default function CommentActions({
             showThumbsUpList={showThumbsUpList}
             setShowThumbsUpList={setShowThumbsUpList}
           />
-          {isGov2Referendum && (
+          {showDownVote && (
             <ThumbsDown
               count={downVoteCount}
               noHover={!user || ownComment}
