@@ -3,7 +3,7 @@ import styled from "styled-components";
 import copy from "copy-to-clipboard";
 import { OptionItem, OptionWrapper } from "../internalDropdown/styled";
 import { getShare2SNStext } from "../../utils/post/share";
-import { usePost } from "../../context/post";
+import { usePost, usePostResource } from "../../context/post";
 import { useDetailType } from "../../context/page";
 import { Item } from "../actions/styled";
 import { SystemShare } from "@osn/icons/subsquare";
@@ -45,7 +45,10 @@ const ShareItem = styled.span`
 export default function Share() {
   const post = usePost();
   const type = useDetailType();
-  const text = getShare2SNStext(post, type);
+  const resource = usePostResource();
+  const text = resource?.capabilities?.getShareText
+    ? resource.capabilities.getShareText(post)
+    : getShare2SNStext(post, type);
 
   const ref = useRef();
   const [copyState, setCopyState] = useState(false);

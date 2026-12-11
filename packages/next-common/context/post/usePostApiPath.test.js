@@ -20,18 +20,25 @@ describe("resolvePostApiPath", () => {
       [detailPageCategory.TREASURY_PROPOSAL, "treasury/proposals"],
       [detailPageCategory.TREASURY_TIP, "treasury/tips"],
       [detailPageCategory.TREASURY_SPEND, "treasury/spends"],
-      [detailPageCategory.COUNCIL_MOTION, "motions"],
-      [detailPageCategory.TECH_COMM_MOTION, "tech-comm/motions"],
       [detailPageCategory.PA_POST, "polkassembly-discussions"],
-      [detailPageCategory.ALLIANCE_MOTION, "alliance/motions"],
       [detailPageCategory.ALLIANCE_ANNOUNCEMENT, "alliance/announcements"],
-      [detailPageCategory.FINANCIAL_MOTION, "financial-motions"],
-      [detailPageCategory.COMMUNITY_MOTION, "community-council/motions"],
     ];
 
     for (const [detailType, apiPath] of cases) {
       expect(resolvePostApiPath(null, detailType)).toBe(apiPath);
     }
+  });
+
+  it.each([
+    detailPageCategory.COUNCIL_MOTION,
+    detailPageCategory.FINANCIAL_MOTION,
+    detailPageCategory.TECH_COMM_MOTION,
+    detailPageCategory.ALLIANCE_MOTION,
+    detailPageCategory.COMMUNITY_MOTION,
+  ])("requires an explicit resource for motion type %s", (detailType) => {
+    expect(() => resolvePostApiPath(null, detailType)).toThrow(
+      "Motion API path must be provided by post resource",
+    );
   });
 
   it("rejects a missing resource outside a detail page", () => {

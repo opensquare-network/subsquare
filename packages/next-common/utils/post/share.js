@@ -1,10 +1,12 @@
 import { detailPageCategory } from "../consts/business/category";
 
-export const getShare2SNStext = (post, type) => {
+export const getShare2SNStext = (post, type, motionShareLabel) => {
   const chain = process.env.NEXT_PUBLIC_CHAIN;
 
   let category = "";
-  if (detailPageCategory.DEMOCRACY_PROPOSAL === type) {
+  if (motionShareLabel) {
+    category = `${motionShareLabel} #${post.motionIndex}:`;
+  } else if (detailPageCategory.DEMOCRACY_PROPOSAL === type) {
     category = `Public proposal #${post.proposalIndex}:`;
   } else if (detailPageCategory.DEMOCRACY_REFERENDUM === type) {
     category = `Referendum #${post.referendumIndex}:`;
@@ -18,16 +20,8 @@ export const getShare2SNStext = (post, type) => {
     category = `Child bounty #${post.index}:`;
   } else if (detailPageCategory.TREASURY_TIP === type) {
     category = `Tip #${post.index}:`;
-  } else if (detailPageCategory.COUNCIL_MOTION === type) {
-    category = `Council motion #${post.motionIndex}:`;
-  } else if (detailPageCategory.TECH_COMM_MOTION === type) {
-    category = `Tech. Comm. motion #${post.motionIndex}:`;
-  } else if (detailPageCategory.FINANCIAL_MOTION === type) {
-    category = `Financial council motion #${post.motionIndex}:`;
   } else if (detailPageCategory.ALLIANCE_ANNOUNCEMENT === type) {
     category = `Alliance announcement #${post.cid}:`;
-  } else if (detailPageCategory.ALLIANCE_MOTION === type) {
-    category = `Alliance motion #${post.motionIndex}:`;
   }
 
   return `[${chain}] ${category}${post.title ?? ""}`;

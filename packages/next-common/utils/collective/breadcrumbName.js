@@ -1,5 +1,5 @@
 import { isNil } from "lodash-es";
-import { hashEllipsis } from "../index";
+import hashEllipsis from "../hashEllipsis";
 
 export default function getMotionBreadcrumbName(id, motion = {}) {
   if (!isNil(motion?.motionIndex)) {

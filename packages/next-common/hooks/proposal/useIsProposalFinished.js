@@ -1,11 +1,10 @@
 import { useDetailType } from "next-common/context/page";
-import { useOnchainData, useTimelineData } from "next-common/context/post";
+import { useTimelineData } from "next-common/context/post";
 import { useEffect, useState } from "react";
 import { detailPageCategory } from "next-common/utils/consts/business/category";
 import useReferendumVotingFinishHeight from "next-common/context/post/referenda/useReferendumVotingFinishHeight";
 import { isNil } from "lodash-es";
 import useIsDemocracyVoteFinished from "next-common/context/post/democracy/referendum/isVoteFinished";
-import { isMotionEnded } from "next-common/utils";
 import useIsDemocracyProposalFinished from "next-common/hooks/democracy/proposal/useIsDemocracyProposalFinished";
 import useIsDemocracyExternalFinished from "next-common/hooks/democracy/external/useIsDemocracyExternalFinished";
 import useIsTreasuryProposalFinished from "next-common/hooks/treasury/proposal/useIsTreasuryProposalFinished";
@@ -18,11 +17,9 @@ export default function useIsProposalFinished() {
   const type = useDetailType();
   const timeline = useTimelineData();
   const [isFinished, setIsFinished] = useState(null);
-  const onchainData = useOnchainData();
 
   const openGovReferendumFinishedHeight = useReferendumVotingFinishHeight();
   const isDemocracyReferendumVoteFinished = useIsDemocracyVoteFinished();
-  const isMotionEnd = isMotionEnded(onchainData);
   const isDemocracyProposalFinished = useIsDemocracyProposalFinished();
   const isDemocracyExternalFinished = useIsDemocracyExternalFinished();
   const isTreasuryProposalFinished = useIsTreasuryProposalFinished();
@@ -55,15 +52,6 @@ export default function useIsProposalFinished() {
       setIsFinished(isBountyFinished);
     } else if (type === detailPageCategory.TREASURY_CHILD_BOUNTY) {
       setIsFinished(isChildBountyFinished);
-    } else if (
-      [
-        detailPageCategory.COUNCIL_MOTION,
-        detailPageCategory.FINANCIAL_MOTION,
-        detailPageCategory.ALLIANCE_MOTION,
-        detailPageCategory.TECH_COMM_MOTION,
-      ].includes(type)
-    ) {
-      setIsFinished(isMotionEnd);
     } else {
       // set false as default, so we will subscribe proposal post detail by default
       setIsFinished(false);
@@ -80,7 +68,6 @@ export default function useIsProposalFinished() {
     isTipFinished,
     isBountyFinished,
     isChildBountyFinished,
-    isMotionEnd,
   ]);
 
   return isFinished;

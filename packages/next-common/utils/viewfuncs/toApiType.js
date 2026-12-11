@@ -1,6 +1,18 @@
 import { detailPageCategory } from "next-common/utils/consts/business/category";
 
+const motionDetailTypes = new Set([
+  detailPageCategory.COUNCIL_MOTION,
+  detailPageCategory.FINANCIAL_MOTION,
+  detailPageCategory.TECH_COMM_MOTION,
+  detailPageCategory.ALLIANCE_MOTION,
+  detailPageCategory.COMMUNITY_MOTION,
+]);
+
 export default function toApiType(type) {
+  if (motionDetailTypes.has(type)) {
+    throw new Error("Motion API path must be provided by post resource");
+  }
+
   if (type === detailPageCategory.GOV2_REFERENDUM) {
     return "gov2/referendums";
   } else if (type === detailPageCategory.FELLOWSHIP_REFERENDUM) {
@@ -31,26 +43,12 @@ export default function toApiType(type) {
     return "treasury/spends";
   }
 
-  if (type === detailPageCategory.COUNCIL_MOTION) {
-    return "motions";
-  }
-  if (type === detailPageCategory.TECH_COMM_MOTION) {
-    return "tech-comm/motions";
-  }
-
   if (type === detailPageCategory.PA_POST) {
     return "polkassembly-discussions";
   }
 
-  if (type === detailPageCategory.ALLIANCE_MOTION) {
-    return "alliance/motions";
-  }
   if (type === detailPageCategory.ALLIANCE_ANNOUNCEMENT) {
     return "alliance/announcements";
-  }
-
-  if (type === detailPageCategory.FINANCIAL_MOTION) {
-    return "financial-motions";
   }
 
   return type;
