@@ -11,6 +11,8 @@ import { RightBarWrapper } from "next-common/components/layout/sidebar/rightBarW
 import useChainOrScanHeight from "next-common/hooks/height";
 import dynamicPopup from "next-common/lib/dynamic/popup";
 import useIsCollectiveMember from "next-common/utils/hooks/collectives/useIsCollectiveMember";
+import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
+import { getTipperMembersSnapshot } from "./snapshot";
 
 const CloseTipPopup = dynamicPopup(() => import("./closeTipPopup"));
 
@@ -46,6 +48,7 @@ export default function Tipper() {
   const tipCanClose = !!closeFromHeight && latestHeight > closeFromHeight;
   const tipCanRetract = isSameAddress(chainData.finder, realAddress);
   const tipHash = chainData.hash;
+  const membersSnapshot = getTipperMembersSnapshot(chainData, tipIsFinal);
 
   let closeTipAction = null;
   if (tipCanClose) {
@@ -104,7 +107,9 @@ export default function Tipper() {
   return (
     <>
       <RightBarWrapper>
-        <TipperList tipHash={tipHash} />
+        <MigrationConditionalApiProvider indexer={membersSnapshot.indexer}>
+          <TipperList tipHash={tipHash} snapshot={membersSnapshot} />
+        </MigrationConditionalApiProvider>
         {!hideActionButtons && action}
       </RightBarWrapper>
       {showEndorsePopup && (

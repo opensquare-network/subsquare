@@ -181,12 +181,7 @@ export const estimateBlocksTimeInDays = (blocks, blockTime) => {
   return formatTimeDuration(value, { withUnitSpace: true, showMonths: false });
 };
 
-export function isMotionEnded(motion) {
-  const { state, name } = motion?.state || {};
-  return ["Closed", "Approved", "Executed", "Disapproved"].includes(
-    state || name,
-  );
-}
+export { default as isMotionEnded } from "./motion/isMotionEnded";
 
 export function isPolkadotKeyRegisteredUser(user) {
   return (
