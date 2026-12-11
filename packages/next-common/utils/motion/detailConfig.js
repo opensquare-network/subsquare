@@ -29,6 +29,8 @@ const motionDetailConfigMap = {
   [collectivePallets.communityCouncil]: {
     apiPath: "community-council/motions",
     memberTitle: "collective",
+    membersPath: "/community-council/members",
+    membersLabel: "councilors",
     treasuryProposalBasePath: "/community-treasury/proposals",
   },
   [collectivePallets.allianceMotion]: {

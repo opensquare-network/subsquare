@@ -22,9 +22,12 @@ describe("getMotionDetailConfig", () => {
       membersLabel: "councilors",
     });
     expect(
-      getMotionDetailConfig(collectivePallets.communityCouncil)
-        .treasuryProposalBasePath,
-    ).toBe("/community-treasury/proposals");
+      getMotionDetailConfig(collectivePallets.communityCouncil),
+    ).toMatchObject({
+      membersPath: "/community-council/members",
+      membersLabel: "councilors",
+      treasuryProposalBasePath: "/community-treasury/proposals",
+    });
     expect(
       getMotionDetailConfig(collectivePallets.allianceMotion)
         .showAnnouncementNavigation,
