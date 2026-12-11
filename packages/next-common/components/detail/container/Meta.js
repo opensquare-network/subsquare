@@ -7,7 +7,6 @@ import {
   usePostResource,
   usePostState,
 } from "../../../context/post";
-import { getMotionStateArgs } from "../../../utils/collective/result";
 import { getGov2ReferendumStateArgs } from "../../../utils/gov2/result";
 import { detailPageCategory } from "../../../utils/consts/business/category";
 import { useDetailType } from "../../../context/page";
@@ -34,13 +33,6 @@ export default function PostMeta() {
   let stateArgs;
   if (resource?.capabilities?.getStateArgs) {
     stateArgs = resource.capabilities.getStateArgs(post);
-  } else if (
-    [
-      detailPageCategory.COUNCIL_MOTION,
-      detailPageCategory.TECH_COMM_MOTION,
-    ].includes(detailType)
-  ) {
-    stateArgs = getMotionStateArgs(post.onchainData.state);
   } else if (
     [
       detailPageCategory.GOV2_REFERENDUM,
