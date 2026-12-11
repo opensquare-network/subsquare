@@ -2,8 +2,10 @@ import { useDetailType, usePageProps } from "next-common/context/page";
 import { usePost } from "next-common/context/post";
 import { detailPageCategory } from "next-common/utils/consts/business/category";
 import { hashEllipsis } from "next-common/utils";
-import getMotionBreadcrumbName from "next-common/utils/collective/breadcrumbName";
 import getAnnouncementBreadcrumbName from "next-common/utils/alliance/announcementBread";
+import { useCollectiveContext } from "next-common/context/collective";
+import { getMotionDetailConfig } from "next-common/utils/motion/detailConfig";
+import getMotionBreadcrumbs from "next-common/utils/motion/breadcrumbs";
 
 const treasury = { content: "Treasury" };
 
@@ -30,16 +32,15 @@ function getHashField(chainHash, pageId) {
   return null;
 }
 
-function getMotionField(detail, pageId) {
-  return {
-    content: getMotionBreadcrumbName(pageId, detail),
-  };
-}
-
 export default function useBreadcrumbs() {
   const type = useDetailType();
   const post = usePost();
   const { id } = usePageProps();
+  const { pallet } = useCollectiveContext();
+
+  if (pallet) {
+    return getMotionBreadcrumbs(getMotionDetailConfig(pallet), post, id);
+  }
 
   if (detailPageCategory.POST === type) {
     return [
@@ -162,61 +163,6 @@ export default function useBreadcrumbs() {
       },
       getHashField(post?.hash, id),
     ].filter(Boolean);
-  } else if (detailPageCategory.FINANCIAL_MOTION === type) {
-    return [
-      {
-        content: "Financial",
-      },
-      {
-        content: "Motions",
-        path: "/financial-council/motions",
-      },
-      getMotionField(post, id),
-    ];
-  } else if (detailPageCategory.COUNCIL_MOTION === type) {
-    return [
-      {
-        content: "Council",
-      },
-      {
-        content: "Motions",
-        path: "/council/motions",
-      },
-      getMotionField(post, id),
-    ];
-  } else if (detailPageCategory.TECH_COMM_MOTION === type) {
-    return [
-      {
-        content: "Tech.Comm.",
-      },
-      {
-        content: "Proposals",
-        path: "/techcomm/proposals",
-      },
-      getMotionField(post, id),
-    ];
-  } else if (detailPageCategory.ALLIANCE_MOTION === type) {
-    return [
-      {
-        content: "Alliance",
-      },
-      {
-        content: "Motions",
-        path: "/alliance/motions",
-      },
-      getMotionField(post, id),
-    ];
-  } else if (detailPageCategory.COMMUNITY_MOTION === type) {
-    return [
-      {
-        content: "Community Council",
-      },
-      {
-        content: "Motions",
-        path: "/community-council/motions",
-      },
-      getMotionField(post, id),
-    ];
   } else if (detailPageCategory.DEMOCRACY_EXTERNAL === type) {
     return [
       {

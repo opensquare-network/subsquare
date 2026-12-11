@@ -5,6 +5,8 @@ import { OptionItem, OptionWrapper } from "../internalDropdown/styled";
 import { getShare2SNStext } from "../../utils/post/share";
 import { usePost } from "../../context/post";
 import { useDetailType } from "../../context/page";
+import { useCollectiveContext } from "next-common/context/collective";
+import { getMotionDetailConfig } from "next-common/utils/motion/detailConfig";
 import { Item } from "../actions/styled";
 import { SystemShare } from "@osn/icons/subsquare";
 import { useClickAway } from "react-use";
@@ -45,7 +47,11 @@ const ShareItem = styled.span`
 export default function Share() {
   const post = usePost();
   const type = useDetailType();
-  const text = getShare2SNStext(post, type);
+  const { pallet } = useCollectiveContext();
+  const motionShareLabel = pallet
+    ? getMotionDetailConfig(pallet).shareLabel
+    : null;
+  const text = getShare2SNStext(post, type, motionShareLabel);
 
   const ref = useRef();
   const [copyState, setCopyState] = useState(false);

@@ -45,13 +45,7 @@ export function addressEllipsis(address, start, end) {
   return textEllipsis(address, start || 4, end || 4);
 }
 
-export function hashEllipsis(hash = "") {
-  if (!hash) {
-    return hash;
-  }
-
-  return hash.slice(0, 6);
-}
+export { default as hashEllipsis } from "./hashEllipsis";
 
 export function toPrecision(value, decimals = 0, fixed) {
   const normalized = BigNumber(value).dividedBy(Math.pow(10, decimals));
