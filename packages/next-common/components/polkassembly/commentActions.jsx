@@ -12,8 +12,7 @@ import {
   useRootCommentContext,
   useRootCommentData,
 } from "../comment/rootComment";
-import { useDetailType } from "next-common/context/page";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { useCommentBehavior } from "next-common/context/post/commentBehavior";
 import useMentionList from "next-common/utils/hooks/useMentionList";
 import { useComment } from "../comment/context";
 import { Wrapper, GreyWrapper, GreyItem } from "./styled";
@@ -64,8 +63,7 @@ export default function PolkassemblyCommentActions({
     }, 100);
   };
 
-  const postType = useDetailType();
-  const isPolkassemblyDiscussion = postType === detailPageCategory.PA_POST;
+  const { isPolkassemblyDiscussion } = useCommentBehavior();
 
   let editor = null;
 

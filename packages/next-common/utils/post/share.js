@@ -1,11 +1,11 @@
 import { detailPageCategory } from "../consts/business/category";
 
-export const getShare2SNStext = (post, type, motionShareLabel) => {
+export const getShare2SNStext = (post, type, resourceShare) => {
   const chain = process.env.NEXT_PUBLIC_CHAIN;
 
   let category = "";
-  if (motionShareLabel) {
-    category = `${motionShareLabel} #${post.motionIndex}:`;
+  if (resourceShare) {
+    category = `${resourceShare.label} #${resourceShare.index}:`;
   } else if (detailPageCategory.DEMOCRACY_PROPOSAL === type) {
     category = `Public proposal #${post.proposalIndex}:`;
   } else if (detailPageCategory.DEMOCRACY_REFERENDUM === type) {

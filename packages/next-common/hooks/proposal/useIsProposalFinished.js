@@ -2,8 +2,6 @@ import { useDetailType } from "next-common/context/page";
 import { useTimelineData } from "next-common/context/post";
 import { useEffect, useState } from "react";
 import { detailPageCategory } from "next-common/utils/consts/business/category";
-import useReferendumVotingFinishHeight from "next-common/context/post/referenda/useReferendumVotingFinishHeight";
-import { isNil } from "lodash-es";
 import useIsDemocracyVoteFinished from "next-common/context/post/democracy/referendum/isVoteFinished";
 import useIsDemocracyProposalFinished from "next-common/hooks/democracy/proposal/useIsDemocracyProposalFinished";
 import useIsDemocracyExternalFinished from "next-common/hooks/democracy/external/useIsDemocracyExternalFinished";
@@ -18,7 +16,6 @@ export default function useIsProposalFinished() {
   const timeline = useTimelineData();
   const [isFinished, setIsFinished] = useState(null);
 
-  const openGovReferendumFinishedHeight = useReferendumVotingFinishHeight();
   const isDemocracyReferendumVoteFinished = useIsDemocracyVoteFinished();
   const isDemocracyProposalFinished = useIsDemocracyProposalFinished();
   const isDemocracyExternalFinished = useIsDemocracyExternalFinished();
@@ -29,14 +26,7 @@ export default function useIsProposalFinished() {
   const isTreasurySpendFinished = useIsTreasurySpendFinished();
 
   useEffect(() => {
-    if (
-      [
-        detailPageCategory.GOV2_REFERENDUM,
-        detailPageCategory.FELLOWSHIP_REFERENDUM,
-      ].includes(type)
-    ) {
-      setIsFinished(!isNil(openGovReferendumFinishedHeight));
-    } else if (type === detailPageCategory.DEMOCRACY_REFERENDUM) {
+    if (type === detailPageCategory.DEMOCRACY_REFERENDUM) {
       setIsFinished(isDemocracyReferendumVoteFinished);
     } else if (type === detailPageCategory.DEMOCRACY_PROPOSAL) {
       setIsFinished(isDemocracyProposalFinished);
@@ -59,7 +49,6 @@ export default function useIsProposalFinished() {
   }, [
     type,
     timeline,
-    openGovReferendumFinishedHeight,
     isDemocracyReferendumVoteFinished,
     isDemocracyProposalFinished,
     isDemocracyExternalFinished,

@@ -1,6 +1,5 @@
 import Loading from "next-common/components/loading";
-import { useDetailType } from "next-common/context/page";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { useCommentBehavior } from "next-common/context/post/commentBehavior";
 import usePostCommentsFilterReady from "next-common/hooks/usePostCommentsFilterReady";
 import { DropdownFilter } from "next-common/components/dropdownFilter";
 import CommentsSorter, { defaultSortBy, sortByQueryName } from "./sorter";
@@ -64,12 +63,9 @@ export function DiscussionCommentsFilter() {
 }
 
 export default function CommentsFilter() {
-  const detailType = useDetailType();
+  const { mode } = useCommentBehavior();
 
-  if (
-    detailType === detailPageCategory.GOV2_REFERENDUM ||
-    detailType === detailPageCategory.DEMOCRACY_REFERENDUM
-  ) {
+  if (mode === "referendum") {
     return <ReferendaCommentsFilter />;
   }
 

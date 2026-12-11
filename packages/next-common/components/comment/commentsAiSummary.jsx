@@ -6,9 +6,8 @@ import { SystemAiSummary } from "@osn/icons/subsquare";
 import { backendApi } from "next-common/services/nextApi";
 import { cn } from "next-common/utils";
 import { usePost } from "next-common/context/post";
-import { usePageProperties } from "next-common/context/page";
+import { useCommentBehavior } from "next-common/context/post/commentBehavior";
 import { useSwitchCommentTabs } from "next-common/context/post/switchComment";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
 import { shouldShowCommentsAiSummary } from "next-common/utils/comment";
 import { Skeleton } from "next-common/components/skeleton";
 
@@ -151,18 +150,13 @@ function CommentsAiSummaryPopover({ postType, postId }) {
   );
 }
 
-const directPostTypes = {
-  [detailPageCategory.POST]: "post",
-  [detailPageCategory.FELLOWSHIP_APPLICATION]: "fellowshipApplication",
-};
-
 export default function CommentsAiSummary({ commentsData }) {
   const post = usePost();
-  const { type } = usePageProperties();
+  const { directPostType } = useCommentBehavior();
   const { activeTab } = useSwitchCommentTabs() || {};
 
   const refToPost = post?.refToPost;
-  const postType = refToPost?.postType || directPostTypes[type];
+  const postType = refToPost?.postType || directPostType;
   const postId = refToPost?.postId ? String(refToPost.postId) : post?._id;
   const enoughComments = useMemo(
     () => shouldShowCommentsAiSummary(commentsData?.items, postType),

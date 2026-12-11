@@ -1,5 +1,4 @@
-import { useDetailType } from "next-common/context/page";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { useCommentBehavior } from "next-common/context/post/commentBehavior";
 import ReferendaVoteTag from "./referendaVoteTag";
 import DemocracyReferendaVoteTag from "./democracyReferendaVoteTag";
 import { isKintsugiChain } from "next-common/utils/chain";
@@ -8,17 +7,17 @@ import KintDemocracyReferendaVoteTag from "./kintDemocracyReferendaVoteTag";
 import FellowshipReferendaVoteTag from "./fellowshipReferendaVoteTag";
 
 export default function VoteTag() {
-  const type = useDetailType();
+  const { voteTagKind } = useCommentBehavior();
   const chain = useChain();
 
-  if (type === detailPageCategory.GOV2_REFERENDUM) {
+  if (voteTagKind === "openGov") {
     return <ReferendaVoteTag />;
-  } else if (type === detailPageCategory.DEMOCRACY_REFERENDUM) {
+  } else if (voteTagKind === "democracy") {
     if (isKintsugiChain(chain)) {
       return <KintDemocracyReferendaVoteTag />;
     }
     return <DemocracyReferendaVoteTag />;
-  } else if (type === detailPageCategory.FELLOWSHIP_REFERENDUM) {
+  } else if (voteTagKind === "fellowship") {
     return <FellowshipReferendaVoteTag />;
   }
 

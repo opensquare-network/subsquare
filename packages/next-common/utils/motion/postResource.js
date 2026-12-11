@@ -10,7 +10,10 @@ export default function createMotionPostResource(config) {
         return getMotionBreadcrumbs(config, post, pageId);
       },
       getShareText(post) {
-        return getShare2SNStext(post, undefined, config.shareLabel);
+        return getShare2SNStext(post, undefined, {
+          index: post?.motionIndex,
+          label: config.shareLabel,
+        });
       },
       getStateArgs(post) {
         return getMotionStateArgs(post?.onchainData?.state);

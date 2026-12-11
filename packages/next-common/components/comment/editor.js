@@ -14,8 +14,7 @@ import { usePost } from "next-common/context/post";
 import { useCommentActions } from "next-common/sima/context/commentActions";
 import { newErrorToast } from "next-common/store/reducers/toastSlice";
 import { useDispatch } from "react-redux";
-import { useDetailType } from "next-common/context/page";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { useCommentBehavior } from "next-common/context/post/commentBehavior";
 import { getRealField } from "next-common/sima/actions/common";
 import WatchOnlyTooltip from "next-common/components/watchOnly/tooltip";
 import { useIsWatchOnly } from "next-common/context/connectedAccount";
@@ -46,7 +45,7 @@ function escapeLinkText(text) {
 
 function useShouldUseSima(toReplyComment) {
   const post = usePost();
-  const type = useDetailType();
+  const { shouldUsePostDataSourceForSima } = useCommentBehavior();
   const { supportSima } = useCommentActions();
 
   if (!supportSima) {
@@ -57,7 +56,7 @@ function useShouldUseSima(toReplyComment) {
     return toReplyComment.dataSource === "sima";
   }
 
-  if (type === detailPageCategory.POST) {
+  if (shouldUsePostDataSourceForSima) {
     return post?.dataSource === "sima";
   }
 
