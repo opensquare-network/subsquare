@@ -2,7 +2,11 @@ import React from "react";
 import TypeTag from "../common/TypeTag";
 import UpdatedTime from "../common/UpdatedTime";
 import Tag from "../../tags/state/tag";
-import { usePost, usePostState } from "../../../context/post";
+import {
+  usePost,
+  usePostResource,
+  usePostState,
+} from "../../../context/post";
 import { getMotionStateArgs } from "../../../utils/collective/result";
 import { getGov2ReferendumStateArgs } from "../../../utils/gov2/result";
 import { detailPageCategory } from "../../../utils/consts/business/category";
@@ -25,9 +29,12 @@ export default function PostMeta() {
   const postState = usePostState();
   const detailType = useDetailType();
   const post = usePost();
+  const resource = usePostResource();
 
   let stateArgs;
-  if (
+  if (resource?.capabilities?.getStateArgs) {
+    stateArgs = resource.capabilities.getStateArgs(post);
+  } else if (
     [
       detailPageCategory.COUNCIL_MOTION,
       detailPageCategory.TECH_COMM_MOTION,

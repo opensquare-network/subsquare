@@ -1,11 +1,8 @@
 import { useDetailType, usePageProps } from "next-common/context/page";
-import { usePost } from "next-common/context/post";
+import { usePost, usePostResource } from "next-common/context/post";
 import { detailPageCategory } from "next-common/utils/consts/business/category";
 import { hashEllipsis } from "next-common/utils";
 import getAnnouncementBreadcrumbName from "next-common/utils/alliance/announcementBread";
-import { useCollectiveContext } from "next-common/context/collective";
-import { getMotionDetailConfig } from "next-common/utils/motion/detailConfig";
-import getMotionBreadcrumbs from "next-common/utils/motion/breadcrumbs";
 
 const treasury = { content: "Treasury" };
 
@@ -35,11 +32,12 @@ function getHashField(chainHash, pageId) {
 export default function useBreadcrumbs() {
   const type = useDetailType();
   const post = usePost();
+  const resource = usePostResource();
   const { id } = usePageProps();
-  const { pallet } = useCollectiveContext();
+  const getResourceBreadcrumbs = resource?.capabilities?.getBreadcrumbs;
 
-  if (pallet) {
-    return getMotionBreadcrumbs(getMotionDetailConfig(pallet), post, id);
+  if (getResourceBreadcrumbs) {
+    return getResourceBreadcrumbs(post, id);
   }
 
   if (detailPageCategory.POST === type) {

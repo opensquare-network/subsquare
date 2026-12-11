@@ -23,4 +23,13 @@ describe("getShare2SNStext motion display config", () => {
       ),
     ).toBe(`[polkadot] ${shareLabel} #12:Test motion`);
   });
+
+  it("keeps the detail type fallback for non-motion pages", () => {
+    expect(
+      getShare2SNStext(
+        { proposalIndex: 3, title: "Test proposal" },
+        "treasury/proposals",
+      ),
+    ).toBe("[polkadot] Treasury proposal #3:Test proposal");
+  });
 });
