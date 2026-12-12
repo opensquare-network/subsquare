@@ -6,7 +6,7 @@ import {
 import Link from "next-common/components/link";
 
 export default function ReasonLink({ text, hideText = false }) {
-  if (!text) {
+  if (!text || typeof text !== "string") {
     return null;
   }
 

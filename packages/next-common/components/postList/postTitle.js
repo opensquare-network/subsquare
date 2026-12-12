@@ -3,13 +3,15 @@ import ReasonLink from "../reasonLink";
 import Link from "next-common/components/link";
 import { cn, isExternalLink } from "next-common/utils";
 import React from "react";
+import getPostTitleText from "next-common/utils/post/getPostTitleText";
 export default function ListPostTitle({
   data = {},
   href,
   className = "",
   ellipsis = false,
 }) {
-  let title = data.title?.trim() || "--";
+  const titleText = getPostTitleText(data.title);
+  const title = titleText || "--";
 
   return (
     <p
@@ -35,7 +37,7 @@ export default function ListPostTitle({
       >
         {title}
       </Link>
-      <ReasonLink text={data.title} hideText={true} />
+      <ReasonLink text={titleText} hideText={true} />
     </p>
   );
 }

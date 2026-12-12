@@ -3,6 +3,7 @@ import { isNil } from "lodash-es";
 import ReasonLink from "next-common/components/reasonLink";
 import Link from "next-common/components/link";
 import { cn, isExternalLink } from "next-common/utils";
+import getPostTitleText from "next-common/utils/post/getPostTitleText";
 
 export default function PostItemTitle({
   data = {},
@@ -10,7 +11,8 @@ export default function PostItemTitle({
   className = "",
   ellipsis = false,
 }) {
-  let title = data.title?.trim() || "--";
+  const titleText = getPostTitleText(data.title);
+  const title = titleText || "--";
 
   return (
     <p
@@ -36,7 +38,7 @@ export default function PostItemTitle({
       >
         {title}
       </Link>
-      <ReasonLink text={data.title} hideText={true} />
+      <ReasonLink text={titleText} hideText={true} />
     </p>
   );
 }
