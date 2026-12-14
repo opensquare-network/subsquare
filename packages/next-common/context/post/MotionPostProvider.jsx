@@ -8,7 +8,7 @@ export default function MotionPostProvider({ children, post }) {
   const resource = useMemo(() => createMotionPostResource(config), [config]);
 
   return (
-    <PostProvider post={post} resource={resource}>
+    <PostProvider key={post?._id} post={post} resource={resource}>
       {children}
     </PostProvider>
   );

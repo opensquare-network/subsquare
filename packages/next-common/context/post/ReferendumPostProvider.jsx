@@ -17,7 +17,7 @@ export default function ReferendumPostProvider({ children, post }) {
   );
 
   return (
-    <PostProvider post={post} resource={resource}>
+    <PostProvider key={post?._id} post={post} resource={resource}>
       <CommentBehaviorProvider behavior={commentBehavior}>
         {children}
       </CommentBehaviorProvider>
