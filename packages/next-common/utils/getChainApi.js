@@ -18,7 +18,7 @@ export async function getChainApi(endpoints, runtime) {
 }
 
 export async function getChainApiAt(api, blockHeightOrHash) {
-  if (!blockHeightOrHash) {
+  if (blockHeightOrHash == null || blockHeightOrHash === "") {
     return api;
   } else if (/^\d+$/.test(blockHeightOrHash)) {
     const blockHash = await api.rpc.chain.getBlockHash(blockHeightOrHash);

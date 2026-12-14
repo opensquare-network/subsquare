@@ -11,7 +11,7 @@ import { SecondaryCardDetail } from "next-common/components/styled/containers/se
 import AddressUser from "next-common/components/user/addressUser";
 import { useMemo, useState } from "react";
 import useCollectiveMotionVotes from "next-common/hooks/collective/useCollectiveVotes";
-import { isMotionEnded, isSameAddress } from "next-common/utils";
+import { isSameAddress } from "next-common/utils";
 import { useConditionalContextPrime } from "next-common/utils/hooks/usePrime";
 import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
 import useMotionDetailConfig from "next-common/hooks/motion/useMotionDetailConfig";
@@ -52,12 +52,14 @@ const VoterAddr = styled.div`
 
 export default function Voters() {
   const onchainData = useOnchainData();
-  const motionEnd = isMotionEnded(onchainData);
-  const { indexer } = getMotionMembersSnapshot(onchainData);
+  const { indexer, historical } = getMotionMembersSnapshot(onchainData);
 
   return (
-    <MigrationConditionalApiProvider indexer={indexer}>
-      {motionEnd ? <VotersEnded /> : <VotersOngoing />}
+    <MigrationConditionalApiProvider
+      indexer={indexer}
+      requireHistorical={historical}
+    >
+      {historical ? <VotersEnded /> : <VotersOngoing />}
     </MigrationConditionalApiProvider>
   );
 }

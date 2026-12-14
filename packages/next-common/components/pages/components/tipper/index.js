@@ -107,7 +107,10 @@ export default function Tipper() {
   return (
     <>
       <RightBarWrapper>
-        <MigrationConditionalApiProvider indexer={membersSnapshot.indexer}>
+        <MigrationConditionalApiProvider
+          indexer={membersSnapshot.indexer}
+          requireHistorical={membersSnapshot.historical}
+        >
           <TipperList tipHash={tipHash} snapshot={membersSnapshot} />
         </MigrationConditionalApiProvider>
         {!hideActionButtons && action}
