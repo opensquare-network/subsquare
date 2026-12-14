@@ -1,7 +1,8 @@
 import { startCase } from "lodash-es";
+import getPostTitleText from "next-common/utils/post/getPostTitleText";
 
 export function getGov2ReferendumTitle(detail) {
-  const title = detail?.title?.trim();
+  const title = getPostTitleText(detail?.title);
   if (title) {
     return title;
   }

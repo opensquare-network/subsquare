@@ -15,6 +15,7 @@ import { getOngoingReferendumStatus } from "next-common/utils/referenda";
 import { isNil } from "lodash-es";
 import BigNumber from "bignumber.js";
 import { SEVEN_DAYS_MS } from "next-common/utils/constants";
+import getPostTitleText from "next-common/utils/post/getPostTitleText";
 
 const SOURCE = "referenda";
 
@@ -58,7 +59,7 @@ function ReferendumEventContent({ index, type, estimatedTime }) {
     [index],
   );
 
-  const title = data?.title?.trim() || `Referenda #${index}`;
+  const title = getPostTitleText(data?.title) || `Referenda #${index}`;
 
   return (
     <>
@@ -68,7 +69,9 @@ function ReferendumEventContent({ index, type, estimatedTime }) {
         </Link>
       </Tooltip>
       <span>
-        {`\u00a0will ${getReferendumActionText(type)} in ${estimatedTime ?? ""}`}
+        {`\u00a0will ${getReferendumActionText(type)} in ${
+          estimatedTime ?? ""
+        }`}
       </span>
     </>
   );

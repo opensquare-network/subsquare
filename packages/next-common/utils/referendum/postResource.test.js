@@ -25,18 +25,22 @@ describe("createReferendumPostResource", () => {
     },
   );
 
-  it("uses the resolved referendum title when the stored title is empty", () => {
-    const resource = createReferendumPostResource(
-      getReferendumDetailConfig(referendaPallets.openGov),
-    );
-    const post = {
-      referendumIndex: 7,
-      title: "",
-      onchainData: { trackInfo: { name: "root" } },
-    };
+  it.each(["", "   ", ["legacy"], { text: "legacy" }, 42])(
+    "falls back to the track and index for detail and share titles with %j",
+    (title) => {
+      const resource = createReferendumPostResource(
+        getReferendumDetailConfig(referendaPallets.openGov),
+      );
+      const post = {
+        referendumIndex: 7,
+        title,
+        onchainData: { trackInfo: { name: "root" } },
+      };
 
-    expect(resource.capabilities.getShareText(post)).toBe(
-      "[polkadot] Referendum #7:[Root] Referendum #7",
-    );
-  });
+      expect(resource.capabilities.getTitle(post)).toBe("[Root] Referendum #7");
+      expect(resource.capabilities.getShareText(post)).toBe(
+        "[polkadot] Referendum #7:[Root] Referendum #7",
+      );
+    },
+  );
 });

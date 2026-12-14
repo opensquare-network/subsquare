@@ -1,7 +1,8 @@
 import { startCase } from "lodash-es";
+import getPostTitleText from "next-common/utils/post/getPostTitleText";
 
 export default function getTreasuryProposalTitle(item) {
-  let title = item.title?.trim();
+  const title = getPostTitleText(item?.title);
   if (title) {
     return title;
   }

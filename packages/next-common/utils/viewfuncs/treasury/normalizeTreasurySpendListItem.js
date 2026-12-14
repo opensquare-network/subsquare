@@ -1,3 +1,4 @@
+import getPostTitleText from "next-common/utils/post/getPostTitleText";
 import { getPostLastActivityAt } from "next-common/utils/viewfuncs/postUpdatedTime";
 import {
   fellowshipTreasurySpendBaseUrl,
@@ -5,12 +6,7 @@ import {
 } from "next-common/utils/postBaseUrl";
 
 function getSpendDefaultTitle(item) {
-  let title = item.title?.trim();
-  if (title) {
-    return title;
-  }
-
-  return `Treasury spend ${item.index}`;
+  return getPostTitleText(item.title) || `Treasury spend ${item.index}`;
 }
 
 export default function normalizeTreasurySpendListItem(chain, item) {

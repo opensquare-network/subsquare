@@ -5,6 +5,7 @@ import { useChainSettings } from "next-common/context/chain";
 import useSpendCountdowns from "next-common/hooks/treasury/useSpendCountdowns";
 import { fetchTreasuryItemData } from "next-common/services/treasuryItemsData";
 import Tooltip from "next-common/components/tooltip";
+import getPostTitleText from "next-common/utils/post/getPostTitleText";
 
 const SOURCE = "treasury-spend";
 
@@ -22,7 +23,8 @@ function TreasurySpendEventContent({ spend }) {
     [spend.index],
   );
 
-  const title = data?.title?.trim() || `Treasury spend #${spend.index}`;
+  const title =
+    getPostTitleText(data?.title) || `Treasury spend #${spend.index}`;
 
   return (
     <>
