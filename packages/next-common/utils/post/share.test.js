@@ -16,14 +16,10 @@ describe("getShare2SNStext motion display config", () => {
     const post = { motionIndex: 12, title: "Test motion" };
 
     expect(
-      getShare2SNStext(
-        post,
-        undefined,
-        {
-          index: post.motionIndex,
-          label: getMotionDetailConfig(pallet).shareLabel,
-        },
-      ),
+      getShare2SNStext(post, undefined, {
+        index: post.motionIndex,
+        label: getMotionDetailConfig(pallet).shareLabel,
+      }),
     ).toBe(`[polkadot] ${shareLabel} #12:Test motion`);
   });
 
@@ -31,8 +27,8 @@ describe("getShare2SNStext motion display config", () => {
     expect(
       getShare2SNStext(
         { proposalIndex: 3, title: "Test proposal" },
-        "treasury/proposals",
+        "democracy/proposals",
       ),
-    ).toBe("[polkadot] Treasury proposal #3:Test proposal");
+    ).toBe("[polkadot] Public proposal #3:Test proposal");
   });
 });

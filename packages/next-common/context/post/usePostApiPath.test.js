@@ -14,7 +14,6 @@ describe("resolvePostApiPath", () => {
       [detailPageCategory.DEMOCRACY_EXTERNAL, "democracy/externals"],
       [detailPageCategory.TREASURY_BOUNTY, "treasury/bounties"],
       [detailPageCategory.TREASURY_CHILD_BOUNTY, "treasury/child-bounties"],
-      [detailPageCategory.TREASURY_PROPOSAL, "treasury/proposals"],
       [detailPageCategory.TREASURY_TIP, "treasury/tips"],
       [detailPageCategory.TREASURY_SPEND, "treasury/spends"],
       [detailPageCategory.PA_POST, "polkassembly-discussions"],
@@ -45,6 +44,15 @@ describe("resolvePostApiPath", () => {
   ])("requires an explicit resource for referendum type %s", (detailType) => {
     expect(() => resolvePostApiPath(null, detailType)).toThrow(
       "Referendum API path must be provided by post resource",
+    );
+  });
+
+  it.each([
+    detailPageCategory.TREASURY_PROPOSAL,
+    detailPageCategory.COMMUNITY_TREASURY_PROPOSAL,
+  ])("requires an explicit resource for %s", (type) => {
+    expect(() => resolvePostApiPath(null, type)).toThrow(
+      "Treasury proposal API path must be provided by post resource",
     );
   });
 

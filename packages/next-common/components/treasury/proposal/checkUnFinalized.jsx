@@ -2,10 +2,11 @@ import React from "react";
 import { backendApi } from "next-common/services/nextApi";
 import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
 import { useTreasuryPapiPallet } from "next-common/context/treasury";
-import { kebabCase } from "lodash-es";
+import usePostApiPath from "next-common/context/post/usePostApiPath";
 
 export default function CheckUnFinalized({ id }) {
   const pallet = useTreasuryPapiPallet();
+  const apiPath = usePostApiPath();
 
   return (
     <CheckUnFinalizedBase
@@ -14,11 +15,9 @@ export default function CheckUnFinalized({ id }) {
           return;
         }
 
-        return api.query[pallet].Proposals.getValue(parseInt(id));
+        return api.query[pallet].Proposals.getValue(Number(id));
       }}
-      serverPostFetcher={() =>
-        backendApi.fetch(`${kebabCase(pallet)}/proposals/${id}`)
-      }
+      serverPostFetcher={() => backendApi.fetch(`${apiPath}/${id}`)}
     />
   );
 }

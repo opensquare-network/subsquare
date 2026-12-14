@@ -30,6 +30,7 @@ export function getTimelineStatus(type, method) {
       }
       break;
     case detailPageCategory.TREASURY_PROPOSAL:
+    case detailPageCategory.COMMUNITY_TREASURY_PROPOSAL:
       switch (method) {
         case "SpendApproved":
           return { value: "Approved", type };

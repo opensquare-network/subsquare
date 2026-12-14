@@ -1,6 +1,16 @@
-import { usePostState } from "next-common/context/post";
+import {
+  useOnchainData,
+  usePostResource,
+  usePostState,
+} from "next-common/context/post";
 
 export default function useIsTreasuryProposalFinished() {
   const state = usePostState();
-  return ["Awarded", "Rejected", "Approved", "Removed"].includes(state);
+  const { isFinal } = useOnchainData();
+  const { stopOnApproval } = usePostResource().capabilities.treasuryProposal;
+  return (
+    isFinal === true ||
+    ["Awarded", "Rejected", "Removed"].includes(state) ||
+    (stopOnApproval && state === "Approved")
+  );
 }

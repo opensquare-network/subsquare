@@ -23,6 +23,15 @@ export default function toApiType(type) {
     throw new Error("Referendum API path must be provided by post resource");
   }
 
+  if (
+    type === detailPageCategory.TREASURY_PROPOSAL ||
+    type === detailPageCategory.COMMUNITY_TREASURY_PROPOSAL
+  ) {
+    throw new Error(
+      "Treasury proposal API path must be provided by post resource",
+    );
+  }
+
   if (type === detailPageCategory.DEMOCRACY_REFERENDUM) {
     return "democracy/referendums";
   }
@@ -37,8 +46,6 @@ export default function toApiType(type) {
     return "treasury/bounties";
   } else if (type === detailPageCategory.TREASURY_CHILD_BOUNTY) {
     return "treasury/child-bounties";
-  } else if (type === detailPageCategory.TREASURY_PROPOSAL) {
-    return "treasury/proposals";
   } else if (type === detailPageCategory.TREASURY_TIP) {
     return "treasury/tips";
   } else if (type === detailPageCategory.TREASURY_SPEND) {
