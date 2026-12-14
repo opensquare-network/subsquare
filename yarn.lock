@@ -10716,10 +10716,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"css-what@npm:^6.1.0":
-  version: 6.1.0
-  resolution: "css-what@npm:6.1.0"
-  checksum: 10c0/a09f5a6b14ba8dcf57ae9a59474722e80f20406c53a61e9aedb0eedc693b135113ffe2983f4efc4b5065ae639442e9ae88df24941ef159c218b231011d733746
+"css-what@npm:8.1.0":
+  version: 8.1.0
+  resolution: "css-what@npm:8.1.0"
+  checksum: 10c0/f80793a21b45e94df6f917b94d952d937b7a3d5ae1eabdf9d1bfaa3b0b41e3d0e4c1c2fd21e367bf96b955d5411eba6169c36cf12f63032b9b112e51f27cf20b
   languageName: node
   linkType: hard
 

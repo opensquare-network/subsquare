@@ -9,6 +9,7 @@
   "resolutions": {
     "cross-spawn@npm:^7.0.3": "7.1.1",
     "cross-spawn@npm:^7.0.6": "7.1.1",
+    "css-what@npm:^6.1.0": "8.1.0",
     "decode-uri-component": "0.5.1",
     "deepmerge": "workspace:^",
     "deepmerge-ts": "8.0.2",
