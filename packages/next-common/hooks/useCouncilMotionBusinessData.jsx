@@ -8,11 +8,7 @@ import Proposal from "next-common/components/proposal";
 import useBlockPreimage from "next-common/hooks/preimages/useBlockPreimage";
 import RawCallProvider from "next-common/context/call/raw";
 import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
-import useMotionDetailConfig from "next-common/hooks/motion/useMotionDetailConfig";
-
-function getTreasuryProposalLink(basePath, proposalIndex) {
-  return `${basePath}/${proposalIndex}`;
-}
+import useMotionCapabilities from "next-common/hooks/motion/useMotionCapabilities";
 
 function ExternalCall({ preimage }) {
   const { hash } = preimage || {};
@@ -27,7 +23,7 @@ function ExternalCall({ preimage }) {
 
 export function useCouncilMotionBusinessData() {
   const motion = usePostOnChainData();
-  const { treasuryProposalBasePath } = useMotionDetailConfig();
+  const { getTreasuryProposalLink } = useMotionCapabilities();
 
   const business = [];
 
@@ -41,10 +37,7 @@ export function useCouncilMotionBusinessData() {
           "Link to",
           <Link
             key="proposal-link"
-            href={getTreasuryProposalLink(
-              treasuryProposalBasePath,
-              proposal.proposalIndex,
-            )}
+            href={getTreasuryProposalLink(proposal.proposalIndex)}
           >{`Treasury Proposal #${proposal.proposalIndex}`}</Link>,
         ],
         [

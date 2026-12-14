@@ -6,10 +6,10 @@ import DetailLabels from "../labels";
 import React from "react";
 import ReferendaTrack from "./track";
 
-export default function ReferendaPostMeta({ section = "referenda" }) {
+export default function ReferendaPostMeta() {
   return (
     <PostMetaBase state={<ReferendaState />}>
-      <ReferendaTrack section={section} />
+      <ReferendaTrack />
       <UpdatedTime />
       <CommentsMeta />
       <DetailLabels />

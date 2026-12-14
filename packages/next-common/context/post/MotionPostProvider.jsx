@@ -1,7 +1,7 @@
 import { PostProvider } from "next-common/context/post";
 import useMotionDetailConfig from "next-common/hooks/motion/useMotionDetailConfig";
 import createMotionPostResource from "next-common/utils/motion/postResource";
-import { useMemo } from "react";
+import React, { useMemo } from "react";
 
 export default function MotionPostProvider({ children, post }) {
   const config = useMotionDetailConfig();

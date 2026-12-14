@@ -8,17 +8,15 @@ import {
 } from "next-common/components/comment/filter";
 import { DropdownUrlFilterProvider } from "next-common/components/dropdownFilter/context";
 import useCommentComponent from "next-common/components/useCommentComponent";
-import { useDetailType, usePageProps } from "next-common/context/page";
-import { usePost, usePostResource } from "next-common/context/post";
+import { usePageProps } from "next-common/context/page";
+import { usePost } from "next-common/context/post";
 import { CommentsProvider } from "next-common/context/post/comments";
 import { EditorProvider } from "next-common/context/post/editor";
 import { PolkassemblyCommentRepliesProvider } from "next-common/hooks/polkassembly/usePolkassemblyCommentReply";
 import { usePostCommentsData } from "next-common/hooks/usePostComments";
 import { usePostCommentsFilteredData } from "next-common/hooks/usePostCommentsFilteredData";
 import { usePostCommentsSimpleFilteredData } from "next-common/hooks/usePostCommentsSimpleFilteredData";
-import { CommentBehaviorProvider } from "next-common/context/post/commentBehavior";
 import { useCommentBehavior } from "next-common/context/post/commentBehavior";
-import { getCommentBehavior } from "next-common/utils/comment/behavior";
 
 function CommentsWithFilterContent({ children }) {
   const { commentsData, loading } = usePostCommentsFilteredData();
@@ -65,7 +63,7 @@ export function CommentsContent({ children }) {
   );
 }
 
-function ContentWithCommentImpl({ children }) {
+export default function ContentWithComment({ children }) {
   const { comments } = usePageProps();
   const post = usePost();
   const { mode } = useCommentBehavior();
@@ -119,20 +117,5 @@ function ContentWithCommentImpl({ children }) {
         {content}
       </PolkassemblyCommentRepliesProvider>
     </CommentsProvider>
-  );
-}
-
-export default function ContentWithComment({ children }) {
-  const detailType = useDetailType();
-  const resource = usePostResource();
-  const behavior = useMemo(
-    () => getCommentBehavior(detailType, resource?.capabilities?.comments),
-    [detailType, resource?.capabilities?.comments],
-  );
-
-  return (
-    <CommentBehaviorProvider behavior={behavior}>
-      <ContentWithCommentImpl>{children}</ContentWithCommentImpl>
-    </CommentBehaviorProvider>
   );
 }

@@ -4,10 +4,12 @@ import TriangleRight from "next-common/assets/imgs/icons/arrow-triangle-right.sv
 import Link from "next-common/components/link";
 import { useOnchainData } from "next-common/context/post";
 import { isNil } from "lodash-es";
+import useMotionCapabilities from "next-common/hooks/motion/useMotionCapabilities";
 
 export function CommunityTreasuryProposalLink({ proposalIndex }) {
+  const { getTreasuryProposalLink } = useMotionCapabilities();
   return (
-    <Link href={`/community-treasury/proposals/${proposalIndex}`}>
+    <Link href={getTreasuryProposalLink(proposalIndex)}>
       {`Treasury Proposal #${proposalIndex}`}
     </Link>
   );

@@ -12,10 +12,8 @@ import {
   gov2ReferendaAppendantApi,
 } from "next-common/services/url";
 import { EmptyList } from "next-common/utils/constants";
-import CheckUnFinalized from "next-common/components/pages/components/gov2/checkUnFinalized";
-import ReferendumDetailBreadcrumb, {
-  ReferendumDetailBreadcrumbBase,
-} from "next-common/components/referenda/detailBreadcrumb";
+import CheckUnFinalized from "next-common/components/referenda/checkUnFinalized";
+import ReferendumDetailBreadcrumb from "next-common/components/referenda/detailBreadcrumb";
 import DetailLayout from "next-common/components/layout/DetailLayout/referendaDetailLayout";
 import DefaultDetailLayout from "next-common/components/layout/DetailLayout";
 import { fetchDetailComments } from "next-common/services/detail";
@@ -24,72 +22,32 @@ import { isNumericId } from "next-common/utils/routeParams";
 import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
 import { usePageProps } from "next-common/context/page";
 import { ReferendumContent } from "next-common/components/pages/components/referenda/referendaContent";
-import { ReferendaPalletProvider } from "next-common/context/referenda/pallet";
-import { referendaPallets } from "next-common/context/referenda/pallet";
-
-function UnFinalizedBreadcrumb({ id }) {
-  return <ReferendumDetailBreadcrumbBase referendumIndex={id} track={null} />;
-}
-
-function ReferendumPageCommon({ breadcrumbs, postContent }) {
-  const detail = usePost();
-  const title = usePostTitle();
-
-  const desc = getMetaDesc(detail);
-
-  const seoInfo = {
-    title,
-    desc,
-    ogImage: getBannerUrl(detail?.bannerCid),
-  };
-
-  return (
-    <DetailLayout seoInfo={seoInfo} breadcrumbs={breadcrumbs} hasSidebar>
-      {postContent}
-    </DetailLayout>
-  );
-}
-
-function ReferendumNullPage() {
-  const { id } = usePageProps();
-  const detail = usePost();
-  const title = usePostTitle();
-  const desc = getMetaDesc(detail);
-  const seoInfo = {
-    title,
-    desc,
-    ogImage: getBannerUrl(detail?.bannerCid),
-  };
-
-  return (
-    <DefaultDetailLayout
-      hasSidebar
-      seoInfo={seoInfo}
-      breadcrumbs={<UnFinalizedBreadcrumb id={id} />}
-    >
-      <CheckUnFinalized id={id} />
-    </DefaultDetailLayout>
-  );
-}
-
-function ReferendumPageWithPost({ id }) {
-  return (
-    <ReferendumPageCommon
-      breadcrumbs={<ReferendumDetailBreadcrumb />}
-      postContent={<ReferendumContent key={id} />}
-    />
-  );
-}
+import {
+  ReferendaPalletProvider,
+  referendaPallets,
+} from "next-common/context/referenda/pallet";
 
 function ReferendumPageImpl() {
-  const detail = usePost();
   const { id } = usePageProps();
+  const detail = usePost();
+  const title = usePostTitle();
+  const Layout = detail ? DetailLayout : DefaultDetailLayout;
 
-  if (!detail) {
-    return <ReferendumNullPage />;
-  }
+  const seoInfo = {
+    title,
+    desc: getMetaDesc(detail),
+    ogImage: getBannerUrl(detail?.bannerCid),
+  };
 
-  return <ReferendumPageWithPost id={id} />;
+  return (
+    <Layout
+      hasSidebar
+      seoInfo={seoInfo}
+      breadcrumbs={<ReferendumDetailBreadcrumb />}
+    >
+      {detail ? <ReferendumContent key={id} /> : <CheckUnFinalized id={id} />}
+    </Layout>
+  );
 }
 
 export default function ReferendumPage({ detail }) {

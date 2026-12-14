@@ -4,7 +4,7 @@ import styled from "styled-components";
 import useIsCollectiveMember from "next-common/utils/hooks/collectives/useIsCollectiveMember";
 import PrimaryButton from "next-common/lib/button/primary";
 import Close from "./close";
-import useMotionDetailConfig from "next-common/hooks/motion/useMotionDetailConfig";
+import useMotionCapabilities from "next-common/hooks/motion/useMotionCapabilities";
 
 const Description = styled.div`
   font-size: 12px;
@@ -22,7 +22,7 @@ export default function Action({ setShowPopup }) {
   const motionIsFinal = isMotionEnded(onchainData);
 
   const { isMember: userCanVote } = useIsCollectiveMember();
-  const { memberTitle } = useMotionDetailConfig();
+  const { memberTitle } = useMotionCapabilities();
 
   if (motionIsFinal) {
     return <Description>This vote has been closed.</Description>;

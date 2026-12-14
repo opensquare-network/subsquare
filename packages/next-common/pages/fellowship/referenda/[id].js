@@ -7,15 +7,17 @@ import {
   fellowshipTracksApi,
 } from "next-common/services/url";
 import { EmptyList } from "next-common/utils/constants";
-import { usePost, usePostTitle } from "next-common/context/post";
+import {
+  usePost,
+  usePostResource,
+  usePostTitle,
+} from "next-common/context/post";
 import ReferendumPostProvider from "next-common/context/post/ReferendumPostProvider";
 import { getBannerUrl } from "next-common/utils/banner";
 import getMetaDesc from "next-common/utils/post/getMetaDesc";
-import ReferendumDetailBreadcrumb, {
-  ReferendumDetailBreadcrumbBase,
-} from "next-common/components/referenda/detailBreadcrumb";
+import ReferendumDetailBreadcrumb from "next-common/components/referenda/detailBreadcrumb";
 import FellowshipReferendumSideBar from "next-common/components/pages/components/fellowship/referendum/sidebar";
-import CheckUnFinalized from "next-common/components/pages/components/fellowship/checkUnFinalized";
+import CheckUnFinalized from "next-common/components/referenda/checkUnFinalized";
 import FellowshipReferendaDetail from "next-common/components/detail/fellowship";
 import useSubscribeReferendumDetail from "next-common/hooks/referendum/useSubscribeReferendumDetail";
 import DetailLayout from "next-common/components/layout/DetailLayout";
@@ -44,6 +46,7 @@ import { MaybeUseSwitchComment } from "next-common/components/detail/fellowship/
 
 function FellowshipContent() {
   const post = usePost();
+  const { section } = usePostResource().capabilities;
   const { fellowshipParams } = usePageProps();
 
   useSubReferendumInfo();
@@ -51,7 +54,7 @@ function FellowshipContent() {
   useSubscribeReferendumDetail(post?.referendumIndex);
 
   return (
-    <CollectivesProvider section="fellowship" params={fellowshipParams}>
+    <CollectivesProvider section={section} params={fellowshipParams}>
       <MaybeUseSwitchComment>
         <DropdownUrlFilterProvider
           defaultFilterValues={discussionDefaultFilterValues}
@@ -68,11 +71,7 @@ function FellowshipContent() {
   );
 }
 
-function UnFinalizedBreadcrumb({ id }) {
-  return <ReferendumDetailBreadcrumbBase referendumIndex={id} track={null} />;
-}
-
-function ReferendumPageCommon({ breadcrumbs, postContent }) {
+function ReferendumPageCommon({ children }) {
   const detail = usePost();
   const title = usePostTitle();
 
@@ -83,8 +82,12 @@ function ReferendumPageCommon({ breadcrumbs, postContent }) {
   };
 
   return (
-    <DetailLayout breadcrumbs={breadcrumbs} seoInfo={seoInfo} hasSidebar>
-      {postContent}
+    <DetailLayout
+      breadcrumbs={<ReferendumDetailBreadcrumb />}
+      seoInfo={seoInfo}
+      hasSidebar
+    >
+      {children}
     </DetailLayout>
   );
 }
@@ -92,10 +95,9 @@ function ReferendumPageCommon({ breadcrumbs, postContent }) {
 function ReferendumNullPage() {
   const { id } = usePageProps();
   return (
-    <ReferendumPageCommon
-      breadcrumbs={<UnFinalizedBreadcrumb id={id} />}
-      postContent={<CheckUnFinalized id={id} />}
-    />
+    <ReferendumPageCommon>
+      <CheckUnFinalized id={id} />
+    </ReferendumPageCommon>
   );
 }
 
@@ -104,10 +106,9 @@ function ReferendumPageWithPost() {
 
   return (
     <MigrationConditionalApiProvider indexer={indexer}>
-      <ReferendumPageCommon
-        breadcrumbs={<ReferendumDetailBreadcrumb />}
-        postContent={<FellowshipContent />}
-      />
+      <ReferendumPageCommon>
+        <FellowshipContent />
+      </ReferendumPageCommon>
     </MigrationConditionalApiProvider>
   );
 }

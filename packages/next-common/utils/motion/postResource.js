@@ -6,8 +6,17 @@ export default function createMotionPostResource(config) {
   return {
     apiPath: config.apiPath,
     capabilities: {
-      getBreadcrumbs(post, pageId) {
-        return getMotionBreadcrumbs(config, post, pageId);
+      getBreadcrumbs(post, options) {
+        return getMotionBreadcrumbs(config, post, options);
+      },
+      motion: {
+        memberTitle: config.memberTitle,
+        membersPath: config.membersPath,
+        membersLabel: config.membersLabel,
+        showAnnouncementNavigation: !!config.showAnnouncementNavigation,
+        getTreasuryProposalLink(proposalIndex) {
+          return `${config.treasuryProposalBasePath}/${proposalIndex}`;
+        },
       },
       getShareText(post) {
         return getShare2SNStext(post, undefined, {

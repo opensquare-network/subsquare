@@ -11,13 +11,6 @@ import { PostProvider } from "next-common/context/post";
 import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
 import NotFoundDetail from "next-common/components/notFoundDetail";
 import { PolkassemblyCommentRepliesProvider } from "next-common/hooks/polkassembly/usePolkassemblyCommentReply";
-import { CommentBehaviorProvider } from "next-common/context/post/commentBehavior";
-import { getCommentBehavior } from "next-common/utils/comment/behavior";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
-
-// The comment tree on this page is rendered without ContentWithComment, so the
-// behavior it relies on has to be provided here.
-const commentBehavior = getCommentBehavior(detailPageCategory.PA_POST);
 
 export default function PostDetailPage({ detail }) {
   if (!detail) {
@@ -44,27 +37,25 @@ function PostsPageImpl({ detail }) {
   const desc = getMetaDesc(detail);
   return (
     <PostProvider post={detail}>
-      <CommentBehaviorProvider behavior={commentBehavior}>
-        <DetailLayout
-          seoInfo={{
-            title: detail?.title,
-            desc,
-            ogImage: getBannerUrl(detail?.bannerCid),
-          }}
+      <DetailLayout
+        seoInfo={{
+          title: detail?.title,
+          desc,
+          ogImage: getBannerUrl(detail?.bannerCid),
+        }}
+      >
+        <DetailItem postReactions={postReactions} />
+        <PolkassemblyCommentRepliesProvider
+          polkassemblyPostType="discussion"
+          polkassemblyId={polkassemblyId}
         >
-          <DetailItem postReactions={postReactions} />
-          <PolkassemblyCommentRepliesProvider
-            polkassemblyPostType="discussion"
-            polkassemblyId={polkassemblyId}
-          >
-            <PolkassemblyComments
-              isLoading={loadingComments}
-              comments={comments}
-              paId={polkassemblyId}
-            />
-          </PolkassemblyCommentRepliesProvider>
-        </DetailLayout>
-      </CommentBehaviorProvider>
+          <PolkassemblyComments
+            isLoading={loadingComments}
+            comments={comments}
+            paId={polkassemblyId}
+          />
+        </PolkassemblyCommentRepliesProvider>
+      </DetailLayout>
     </PostProvider>
   );
 }

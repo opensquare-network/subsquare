@@ -14,7 +14,7 @@ import useCollectiveMotionVotes from "next-common/hooks/collective/useCollective
 import { isSameAddress } from "next-common/utils";
 import { useConditionalContextPrime } from "next-common/utils/hooks/usePrime";
 import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
-import useMotionDetailConfig from "next-common/hooks/motion/useMotionDetailConfig";
+import useMotionCapabilities from "next-common/hooks/motion/useMotionCapabilities";
 import dynamicPopup from "next-common/lib/dynamic/popup";
 import { getMotionMembersSnapshot } from "./snapshot";
 
@@ -99,7 +99,7 @@ function VotersOngoing() {
 }
 
 function VotersContent({ votes = [], threshold, prime }) {
-  const { membersPath, membersLabel } = useMotionDetailConfig();
+  const { membersPath, membersLabel } = useMotionCapabilities();
   const onchainData = useOnchainData();
   const { historical, snapshot } = getMotionMembersSnapshot(onchainData);
   const [showMembers, setShowMembers] = useState(false);

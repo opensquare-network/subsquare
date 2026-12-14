@@ -1,0 +1,192 @@
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import useBreadcrumbs from "next-common/components/layout/DetailLayout/useBreadcrumbs";
+import CheckUnFinalized from "next-common/components/referenda/checkUnFinalized";
+import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
+import { backendApi } from "next-common/services/nextApi";
+import getDetailPageProperties from "next-common/lib/pages/detail";
+import { useReferendaPallet } from "next-common/context/referenda/pallet";
+import referendaPallets from "next-common/utils/referendum/pallets";
+import { PostProvider, usePostStateArgs } from "./index";
+import { useCommentBehavior } from "./commentBehavior";
+import usePostApiPath from "./usePostApiPath";
+import MotionPostProvider from "./MotionPostProvider";
+import ReferendumPostProvider from "./ReferendumPostProvider";
+
+let page;
+vi.mock("next-common/services/nextApi", () => ({
+  backendApi: { fetch: vi.fn() },
+}));
+vi.mock("next-common/components/checkUnFinalizedBase", () => ({
+  default: vi.fn(() => null),
+}));
+vi.mock("next-common/context/page", () => ({
+  usePageProperties: () => page,
+  useDetailType: () => page.type,
+  usePageProps: () => page.props,
+}));
+vi.mock("next-common/context/referenda/pallet", () => ({
+  useReferendaPallet: vi.fn(),
+}));
+vi.mock("next-common/context/collective", async (importOriginal) => ({
+  ...(await importOriginal()),
+  useCollectivePallet: () => "communityCouncil",
+}));
+
+function readDetail(Provider, route, post, track) {
+  const id = route.split("/").pop();
+  page = {
+    ...getDetailPageProperties({ resolvedUrl: route, query: { id } }),
+    props: { id },
+  };
+  let detail;
+  function Probe() {
+    detail = {
+      behavior: useCommentBehavior(),
+      breadcrumbs: useBreadcrumbs({ track }),
+      apiPath: usePostApiPath(),
+      stateArgs: usePostStateArgs(),
+    };
+    return null;
+  }
+  renderToStaticMarkup(
+    <Provider post={post}>
+      <Probe />
+    </Provider>,
+  );
+  return detail;
+}
+
+describe("detail provider integration", () => {
+  it("keeps Democracy state, comment filters and API routing without a resource", () => {
+    const detail = readDetail(PostProvider, "/democracy/referenda/4", {
+      referendumIndex: 4,
+      onchainData: { state: { state: "Executed" }, timeline: [] },
+    });
+    expect(detail.stateArgs).toEqual({ isOk: true });
+    expect(detail.behavior).toMatchObject({
+      mode: "referendum",
+      voteTagKind: "democracy",
+    });
+    expect(detail.apiPath).toBe("democracy/referendums");
+    expect(detail.breadcrumbs.at(-1).content).toBe("#4");
+  });
+
+  it("supports embedded posts without a detail page and honors resource overrides", () => {
+    page = {};
+    const resource = {
+      detailType: "referenda",
+      capabilities: { comments: { showDownVote: false } },
+    };
+    function Comment() {
+      const behavior = useCommentBehavior();
+      expect(behavior).toMatchObject({
+        detailType: "referenda",
+        showDownVote: false,
+        voteTagKind: "openGov",
+      });
+      return null;
+    }
+    renderToStaticMarkup(
+      <PostProvider resource={resource}>
+        <Comment />
+      </PostProvider>,
+    );
+  });
+
+  it("provides Polkassembly behavior without a ContentWithComment wrapper", () => {
+    const { behavior } = readDetail(PostProvider, "/polkassembly/posts/7", {
+      polkassemblyId: 7,
+    });
+    expect(behavior).toMatchObject({
+      isPolkassemblyDiscussion: true,
+      isUniversal: false,
+    });
+  });
+
+  it.each([
+    [referendaPallets.openGov, "Referenda", "gov2/referendums"],
+    [
+      referendaPallets.fellowship,
+      "FellowshipReferenda",
+      "fellowship/referenda",
+    ],
+    [
+      referendaPallets.ambassador,
+      "AmbassadorReferenda",
+      "ambassador/referenda",
+    ],
+  ])(
+    "checks the correct storage and API for a pending %s post",
+    async (pallet, storage, path) => {
+      page = {};
+      useReferendaPallet.mockReturnValue(pallet);
+      renderToStaticMarkup(
+        <ReferendumPostProvider post={null}>
+          <CheckUnFinalized id="0" />
+        </ReferendumPostProvider>,
+      );
+      const { onChainDataFetcher, serverPostFetcher } =
+        CheckUnFinalizedBase.mock.lastCall[0];
+      const getValue = vi.fn();
+      const checkPallet = vi.fn(() => true);
+      const query = { [storage]: { ReferendumInfoFor: { getValue } } };
+      await onChainDataFetcher({ query }, checkPallet);
+      expect(checkPallet).toHaveBeenCalledWith(storage, "ReferendumInfoFor");
+      expect(getValue).toHaveBeenCalledWith(0);
+      await serverPostFetcher();
+      expect(backendApi.fetch).toHaveBeenLastCalledWith(`${path}/0`);
+    },
+  );
+
+  it.each([
+    [referendaPallets.openGov, "referenda", "referendum", "openGov"],
+    [
+      referendaPallets.fellowship,
+      "fellowship/referenda",
+      "discussion",
+      "fellowship",
+    ],
+    [referendaPallets.ambassador, "ambassador/referenda", "discussion", null],
+  ])(
+    "uses the %s resource for comments, state and breadcrumbs",
+    (pallet, type, mode, voteTagKind) => {
+      useReferendaPallet.mockReturnValue(pallet);
+      const post = {
+        referendumIndex: 0,
+        onchainData: {
+          state: { name: "Executed", args: { result: { ok: null } } },
+          trackInfo: { id: 1, name: "root" },
+        },
+      };
+      const read = (detail, track) =>
+        readDetail(ReferendumPostProvider, `/${type}/7`, detail, track);
+      const { behavior, breadcrumbs, stateArgs } = read(post);
+      expect(behavior).toMatchObject({ detailType: type, mode, voteTagKind });
+      expect(stateArgs).toEqual({ isOk: true });
+      expect(breadcrumbs[1].path).toMatch(/\/tracks\/1$/);
+      expect(breadcrumbs.at(-1).content).toBe("#0");
+      expect(read(post, { id: 0, name: "root" }).breadcrumbs[1].path).toMatch(
+        /\/tracks\/0$/,
+      );
+      const pending = read(null);
+      expect(pending.breadcrumbs).toHaveLength(2);
+      expect(pending.breadcrumbs.at(-1).content).toBe("#7");
+    },
+  );
+
+  it("uses the motion resource before the post is available and after it loads", () => {
+    const route = "/community-council/motions/100_0xabcdef";
+    const pending = readDetail(MotionPostProvider, route, null);
+    expect(pending.apiPath).toBe("community-council/motions");
+    expect(pending.breadcrumbs.at(-1).content).toBe("0xabcd");
+    const detail = readDetail(MotionPostProvider, route, {
+      motionIndex: 0,
+      onchainData: { state: "Executed" },
+    });
+    expect(detail.breadcrumbs.at(-1).content).toBe(0);
+    expect(detail.stateArgs).toEqual({ isOk: true });
+    expect(detail.behavior.mode).toBe("discussion");
+  });
+});

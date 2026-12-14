@@ -35,10 +35,14 @@ describe("getReferendumBreadcrumbs", () => {
       const config = getReferendumDetailConfig(pallet);
 
       expect(
-        getReferendumBreadcrumbs(config, {
-          referendumIndex: 7,
-          track: { id: 0, name: "root" },
-        }),
+        getReferendumBreadcrumbs(
+          config,
+          { referendumIndex: 7 },
+          {
+            id: "7",
+            track: { id: 0, name: "root" },
+          },
+        ),
       ).toEqual([
         { content: listLabel, path: listPath },
         { content: trackLabel, path: trackPath },
@@ -55,8 +59,8 @@ describe("getReferendumBreadcrumbs", () => {
     const config = getReferendumDetailConfig(referendaPallets.ambassador);
 
     expect(
-      getReferendumBreadcrumbs(config, {
-        referendumIndex: 9,
+      getReferendumBreadcrumbs(config, null, {
+        id: "9",
         track: null,
       }),
     ).toEqual([

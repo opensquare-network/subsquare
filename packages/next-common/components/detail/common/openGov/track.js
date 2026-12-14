@@ -1,13 +1,13 @@
-import { useOnchainData } from "../../../../context/post";
+import { useOnchainData, usePostResource } from "../../../../context/post";
 import LinkInfo from "../../../styled/linkInfo";
 import Gov2TrackTag from "../../../gov2/trackTag";
 import React from "react";
 import Link from "next-common/components/link";
 
-export default function ReferendaTrack({ section = "referenda" }) {
+export default function ReferendaTrack() {
   const onchain = useOnchainData();
   const { name: trackName, id: trackId } = onchain?.trackInfo || {};
-  let href = `/${section}/tracks/${trackId}`;
+  const href = usePostResource().capabilities.getTrackPath(trackId);
 
   return (
     <div>

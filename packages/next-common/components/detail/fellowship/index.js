@@ -29,7 +29,7 @@ export default function FellowshipReferendaDetail() {
         )
       }
       title={<PostTitle />}
-      meta={<ReferendaPostMeta section="fellowship" />}
+      meta={<ReferendaPostMeta />}
     >
       <MaybeSimaDiscussionArticleContent />
       <FellowshipReferendaDetailEvidence />

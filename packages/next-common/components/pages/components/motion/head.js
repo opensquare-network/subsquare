@@ -15,7 +15,7 @@ import {
 } from "next-common/utils/viewfuncs/motion";
 import Info from "next-common/components/styled/info";
 import { isNil } from "lodash-es";
-import { getMotionStateArgs } from "next-common/utils/collective/result";
+import { usePostStateArgs } from "next-common/context/post";
 import AnnouncementNavigate from "./announcementNavigate";
 import MaliciousHead from "next-common/components/detail/maliciousHead";
 import { CountDownWrapper } from "next-common/components/detail/common/styled";
@@ -59,7 +59,7 @@ export default function MotionHead({ motion }) {
   const commentsCount =
     (motion.commentsCount || 0) + (motion.polkassemblyCommentsCount || 0);
 
-  const stateArgs = getMotionStateArgs(motion.onchainData.state);
+  const stateArgs = usePostStateArgs();
 
   return (
     <div>

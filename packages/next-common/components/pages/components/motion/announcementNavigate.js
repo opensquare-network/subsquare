@@ -3,7 +3,7 @@ import { NavigationWrapper } from "next-common/components/detail/navigation/navi
 import React from "react";
 import Link from "next-common/components/link";
 import TriangleRight from "next-common/assets/imgs/icons/arrow-triangle-right.svg";
-import useMotionDetailConfig from "next-common/hooks/motion/useMotionDetailConfig";
+import useMotionCapabilities from "next-common/hooks/motion/useMotionCapabilities";
 
 function MotionNavigator({ index }) {
   return <div>{`Motion #${index}`}</div>;
@@ -22,7 +22,7 @@ function AnnouncementNavigator({ cid, height }) {
 
 export default function AnnouncementNavigate() {
   const chainData = usePostOnChainData();
-  const { showAnnouncementNavigation } = useMotionDetailConfig();
+  const { showAnnouncementNavigation } = useMotionCapabilities();
   if (!showAnnouncementNavigation) {
     return null;
   }

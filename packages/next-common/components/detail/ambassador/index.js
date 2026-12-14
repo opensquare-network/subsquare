@@ -38,7 +38,7 @@ export default function AmbassadorReferendaDetail() {
     <DetailContentBase
       head={!isEditing && <NonEditingHead />}
       title={<PostTitle />}
-      meta={<ReferendaPostMeta section="ambassador" />}
+      meta={<ReferendaPostMeta />}
     >
       <MaybeSimaDiscussionArticleContent />
 

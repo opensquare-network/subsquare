@@ -2,16 +2,11 @@ import React from "react";
 import TypeTag from "../common/TypeTag";
 import UpdatedTime from "../common/UpdatedTime";
 import Tag from "../../tags/state/tag";
-import {
-  usePost,
-  usePostResource,
-  usePostState,
-} from "../../../context/post";
+import { usePost, usePostStateArgs, usePostState } from "../../../context/post";
 import { detailPageCategory } from "../../../utils/consts/business/category";
 import { useDetailType } from "../../../context/page";
 import IpfsLink from "../../alliance/ipfsLink";
 import PostLabels from "../../postLabels";
-import { getDemocracyStateArgs } from "../../../utils/democracy/result";
 import PostMetaBase from "./postMeta/metaBase";
 import CommentsMeta from "./postMeta/comments";
 import dynamic from "next/dynamic";
@@ -27,17 +22,7 @@ export default function PostMeta() {
   const postState = usePostState();
   const detailType = useDetailType();
   const post = usePost();
-  const resource = usePostResource();
-
-  let stateArgs;
-  if (resource?.capabilities?.getStateArgs) {
-    stateArgs = resource.capabilities.getStateArgs(post);
-  } else if (detailPageCategory.DEMOCRACY_REFERENDUM === detailType) {
-    stateArgs = getDemocracyStateArgs(
-      post.onchainData.state,
-      post.onchainData.timeline,
-    );
-  }
+  const stateArgs = usePostStateArgs();
 
   const isFellowshipApplication =
     detailType === detailPageCategory.FELLOWSHIP_APPLICATION;

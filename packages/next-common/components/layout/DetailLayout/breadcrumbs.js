@@ -25,22 +25,17 @@ export function Breadcrumbs({ breadcrumbs, hasSidebar, className = "" }) {
   );
 }
 
-export default function BreadcrumbsWithDefault({
-  breadcrumbs,
-  hasSidebar,
-  className = "",
-}) {
-  const defaultBreadcrumbs = useBreadcrumbs();
-  if (!breadcrumbs && !defaultBreadcrumbs) {
-    return null;
-  }
+function DefaultBreadcrumbs(props) {
+  const breadcrumbs = useBreadcrumbs();
+  return breadcrumbs ? (
+    <Breadcrumbs {...props} breadcrumbs={breadcrumbs} />
+  ) : null;
+}
 
-  const finalBreadcrumbs = breadcrumbs || defaultBreadcrumbs;
-  return (
-    <Breadcrumbs
-      breadcrumbs={finalBreadcrumbs}
-      hasSidebar={hasSidebar}
-      className={className}
-    />
+export default function BreadcrumbsWithDefault(props) {
+  return props.breadcrumbs ? (
+    <Breadcrumbs {...props} />
+  ) : (
+    <DefaultBreadcrumbs {...props} />
   );
 }

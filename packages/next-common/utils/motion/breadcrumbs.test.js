@@ -4,6 +4,11 @@ import { getMotionDetailConfig } from "next-common/utils/motion/detailConfig";
 import getMotionBreadcrumbs from "./breadcrumbs";
 
 describe("getMotionBreadcrumbs", () => {
+  it.each([0, "0", "42"])("uses the pending motion's route ID %j", (id) => {
+    const config = getMotionDetailConfig(collectivePallets.council);
+    expect(getMotionBreadcrumbs(config, null, { id }).at(-1).content).toBe(id);
+  });
+
   it.each([
     [collectivePallets.council, "Council", "Motions", "/council/motions"],
     [
@@ -49,7 +54,7 @@ describe("getMotionBreadcrumbs", () => {
         getMotionBreadcrumbs(
           getMotionDetailConfig(pallet),
           { motionIndex: 8 },
-          "ignored",
+          { id: "ignored" },
         ),
       ).toEqual([
         { content: sectionLabel },

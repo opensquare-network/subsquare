@@ -1,11 +1,15 @@
 import { startCase } from "lodash-es";
 
+export function getReferendumTrackPath(config, trackId) {
+  return `${config.breadcrumb.tracksPath}/${trackId}`;
+}
+
 export default function getReferendumBreadcrumbs(
   config,
-  { referendumIndex, track },
+  post,
+  { id, track = post?.onchainData?.trackInfo } = {},
 ) {
-  const { itemLabel, listLabel, listPath, showTrackId, tracksPath } =
-    config.breadcrumb;
+  const { itemLabel, listLabel, listPath, showTrackId } = config.breadcrumb;
 
   return [
     { content: listLabel, path: listPath },
@@ -14,11 +18,11 @@ export default function getReferendumBreadcrumbs(
           content: `${showTrackId ? `[${track.id}] ` : ""}${startCase(
             track.name,
           )}`,
-          path: `${tracksPath}/${track.id}`,
+          path: getReferendumTrackPath(config, track.id),
         }
       : null,
     {
-      content: `#${referendumIndex}`,
+      content: `#${post?.referendumIndex ?? id}`,
       itemLabel,
       hideItemLabelOnMobile: config.section !== "referenda",
     },

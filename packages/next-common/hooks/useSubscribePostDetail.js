@@ -1,13 +1,12 @@
-import { useDetailType } from "next-common/context/page";
+import usePostApiPath from "next-common/context/post/usePostApiPath";
 import useIsProposalFinished from "next-common/hooks/proposal/useIsProposalFinished";
 import useSubscribePost from "next-common/hooks/useSubscribePost";
-import { toApiType } from "next-common/utils/viewfuncs";
 import { isNil } from "lodash-es";
 
 export default function useSubscribePostDetail(postId) {
-  const type = useDetailType();
+  const apiPath = usePostApiPath();
   const isFinished = useIsProposalFinished();
-  const url = isNil(postId) ? null : `${toApiType(type)}/${postId}`;
+  const url = isNil(postId) ? null : `${apiPath}/${postId}`;
 
   useSubscribePost(url, isFinished);
 }

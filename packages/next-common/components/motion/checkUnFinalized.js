@@ -3,11 +3,11 @@ import { backendApi } from "next-common/services/nextApi";
 import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
 import { useCollectivePallet } from "next-common/context/collective";
 import { upperFirst } from "lodash-es";
-import useMotionDetailConfig from "next-common/hooks/motion/useMotionDetailConfig";
+import usePostApiPath from "next-common/context/post/usePostApiPath";
 
 export default function CheckUnFinalized({ id }) {
   const pallet = useCollectivePallet();
-  const { apiPath } = useMotionDetailConfig();
+  const apiPath = usePostApiPath();
 
   const findMotion = useCallback(
     async (api, checkPallet) => {

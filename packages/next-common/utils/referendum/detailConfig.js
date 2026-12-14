@@ -64,6 +64,14 @@ const referendumDetailConfigMap = {
   },
 };
 
+// Legacy consumers without a post resource use the same rules as the detail pages.
+export const referendumCommentsByType = Object.fromEntries(
+  Object.values(referendumDetailConfigMap).map(({ detailType, comments }) => [
+    detailType,
+    comments,
+  ]),
+);
+
 export function getReferendumDetailConfig(pallet) {
   const config = referendumDetailConfigMap[pallet];
   if (!config) {

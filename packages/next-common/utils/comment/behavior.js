@@ -1,4 +1,5 @@
 import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { referendumCommentsByType } from "next-common/utils/referendum/detailConfig";
 
 const defaultBehavior = Object.freeze({
   canSaveDefaultFilter: false,
@@ -14,17 +15,7 @@ const defaultBehavior = Object.freeze({
 });
 
 const legacyBehaviorMap = {
-  [detailPageCategory.GOV2_REFERENDUM]: {
-    canSaveDefaultFilter: true,
-    mode: "referendum",
-    showDownVote: true,
-    showDvTag: true,
-    voteTagKind: "openGov",
-  },
-  [detailPageCategory.FELLOWSHIP_REFERENDUM]: {
-    voteTagKind: "fellowship",
-  },
-  [detailPageCategory.AMBASSADOR_REFERENDUM]: {},
+  ...referendumCommentsByType,
   [detailPageCategory.DEMOCRACY_REFERENDUM]: {
     mode: "referendum",
     voteTagKind: "democracy",
@@ -44,13 +35,10 @@ const legacyBehaviorMap = {
 };
 
 export function getCommentBehavior(detailType, resourceComments) {
-  const legacyBehavior = legacyBehaviorMap[detailType] || {};
-  const resourceBehavior = resourceComments || {};
-
   return {
     ...defaultBehavior,
     detailType,
-    ...legacyBehavior,
-    ...resourceBehavior,
+    ...legacyBehaviorMap[detailType],
+    ...resourceComments,
   };
 }

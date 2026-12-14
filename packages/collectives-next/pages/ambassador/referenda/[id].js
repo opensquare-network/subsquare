@@ -10,18 +10,19 @@ import { getNullDetailProps } from "next-common/services/detail/nullDetail";
 import { fetchDetailComments } from "next-common/services/detail";
 import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
 import { EmptyList } from "next-common/utils/constants";
-import { usePost, usePostTitle } from "next-common/context/post";
+import {
+  usePost,
+  usePostResource,
+  usePostTitle,
+} from "next-common/context/post";
 import ReferendumPostProvider from "next-common/context/post/ReferendumPostProvider";
 import { usePageProps } from "next-common/context/page";
 import getMetaDesc from "next-common/utils/post/getMetaDesc";
 import { getBannerUrl } from "next-common/utils/banner";
 import DetailLayout from "next-common/components/layout/DetailLayout";
-import {
-  ReferendumDetailBreadcrumbBase,
-} from "next-common/components/referenda/detailBreadcrumb";
-import { useTrack } from "next-common/context/post/gov2/track";
+import ReferendumDetailBreadcrumb from "next-common/components/referenda/detailBreadcrumb";
 import ContentWithComment from "next-common/components/detail/common/contentWithComment";
-import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
+import CheckUnFinalized from "next-common/components/referenda/checkUnFinalized";
 import AmbassadorReferendaDetail from "next-common/components/detail/ambassador";
 import FellowshipReferendumSideBar from "next-common/components/pages/components/fellowship/referendum/sidebar";
 import CollectivesProvider from "next-common/context/collectives/collectives";
@@ -37,6 +38,7 @@ import AmbassadorReferendaDetailMultiTabs from "next-common/components/pages/com
 
 function AmbassadorContent() {
   const post = usePost();
+  const { section } = usePostResource().capabilities;
   const { ambassadorParams } = usePageProps();
 
   useSubReferendumInfo();
@@ -45,7 +47,7 @@ function AmbassadorContent() {
   return (
     <OffChainArticleActionsProvider>
       <OffChainCommentActionsProvider>
-        <CollectivesProvider section="ambassador" params={ambassadorParams}>
+        <CollectivesProvider section={section} params={ambassadorParams}>
           <ContentWithComment>
             <AmbassadorReferendaDetail />
             <FellowshipReferendumSideBar />
@@ -57,7 +59,8 @@ function AmbassadorContent() {
   );
 }
 
-function ReferendumPageCommon({ breadcrumbs, postContent }) {
+function ReferendumPageImpl() {
+  const { id } = usePageProps();
   const detail = usePost();
   const title = usePostTitle();
 
@@ -68,59 +71,14 @@ function ReferendumPageCommon({ breadcrumbs, postContent }) {
   };
 
   return (
-    <DetailLayout breadcrumbs={breadcrumbs} seoInfo={seoInfo} hasSidebar>
-      {postContent}
+    <DetailLayout
+      breadcrumbs={<ReferendumDetailBreadcrumb />}
+      seoInfo={seoInfo}
+      hasSidebar
+    >
+      {detail ? <AmbassadorContent /> : <CheckUnFinalized id={id} />}
     </DetailLayout>
   );
-}
-
-function ReferendumPageWithPost() {
-  const track = useTrack();
-  const post = usePost();
-
-  return (
-    <ReferendumPageCommon
-      breadcrumbs={
-        <ReferendumDetailBreadcrumbBase
-          track={track}
-          referendumIndex={post?.referendumIndex}
-        />
-      }
-      postContent={<AmbassadorContent />}
-    />
-  );
-}
-
-function ReferendumPageImpl() {
-  const detail = usePost();
-  const { id } = usePageProps();
-  if (!detail) {
-    return (
-      <ReferendumPageCommon
-        breadcrumbs={
-          <ReferendumDetailBreadcrumbBase referendumIndex={id} track={null} />
-        }
-        postContent={
-          <CheckUnFinalizedBase
-            onChainDataFetcher={async (api, checkPallet) => {
-              if (!checkPallet("AmbassadorReferenda", "ReferendumInfoFor")) {
-                return;
-              }
-
-              return api.query.AmbassadorReferenda.ReferendumInfoFor.getValue(
-                parseInt(id),
-              );
-            }}
-            serverPostFetcher={() =>
-              backendApi.fetch(getAmbassadorReferendumUrl(id))
-            }
-          />
-        }
-      />
-    );
-  }
-
-  return <ReferendumPageWithPost />;
 }
 
 export default function ReferendumPage({ detail }) {

@@ -1,7 +1,7 @@
 import { useDetailType, usePageProps } from "next-common/context/page";
 import { usePost, usePostResource } from "next-common/context/post";
 import { detailPageCategory } from "next-common/utils/consts/business/category";
-import { hashEllipsis } from "next-common/utils";
+import hashEllipsis from "next-common/utils/hashEllipsis";
 import getAnnouncementBreadcrumbName from "next-common/utils/alliance/announcementBread";
 
 const treasury = { content: "Treasury" };
@@ -29,7 +29,7 @@ function getHashField(chainHash, pageId) {
   return null;
 }
 
-export default function useBreadcrumbs() {
+export default function useBreadcrumbs({ track } = {}) {
   const type = useDetailType();
   const post = usePost();
   const resource = usePostResource();
@@ -37,7 +37,7 @@ export default function useBreadcrumbs() {
   const getResourceBreadcrumbs = resource?.capabilities?.getBreadcrumbs;
 
   if (getResourceBreadcrumbs) {
-    return getResourceBreadcrumbs(post, id);
+    return getResourceBreadcrumbs(post, { id, track });
   }
 
   if (detailPageCategory.POST === type) {

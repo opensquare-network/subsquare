@@ -33,9 +33,7 @@ describe("createMotionPostResource", () => {
   ])(
     "provides capabilities for %s",
     (pallet, apiPath, sectionLabel, shareLabel) => {
-      const resource = createMotionPostResource(
-        getMotionDetailConfig(pallet),
-      );
+      const resource = createMotionPostResource(getMotionDetailConfig(pallet));
       const post = {
         motionIndex: 9,
         title: "Test motion",
@@ -43,13 +41,24 @@ describe("createMotionPostResource", () => {
       };
 
       expect(resource.apiPath).toBe(apiPath);
-      expect(resource.capabilities.getBreadcrumbs(post, "ignored")).toEqual(
+      expect(
+        resource.capabilities.getBreadcrumbs(post, { id: "ignored" }),
+      ).toEqual(
         expect.arrayContaining([{ content: sectionLabel }, { content: 9 }]),
       );
       expect(resource.capabilities.getShareText(post)).toBe(
         `[polkadot] ${shareLabel} #9:Test motion`,
       );
       expect(resource.capabilities.getStateArgs(post)).toEqual({ isOk: true });
+      const { motion } = resource.capabilities;
+      expect(motion.showAnnouncementNavigation).toBe(
+        pallet === collectivePallets.allianceMotion,
+      );
+      expect(motion.getTreasuryProposalLink(0)).toBe(
+        pallet === collectivePallets.communityCouncil
+          ? "/community-treasury/proposals/0"
+          : "/treasury/proposals/0",
+      );
     },
   );
 });

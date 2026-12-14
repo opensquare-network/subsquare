@@ -16,6 +16,10 @@ describe("createReferendumPostResource", () => {
       };
 
       expect(resource.apiPath).toBe(config.apiPath);
+      expect(resource.detailType).toBe(config.detailType);
+      expect(resource.capabilities.getTrackPath(0)).toBe(
+        `${config.breadcrumb.tracksPath}/0`,
+      );
       expect(resource.capabilities.comments).toBe(config.comments);
       expect(resource.capabilities.section).toBe(config.section);
       expect(resource.capabilities.getTitle(post)).toBe("Test referendum");

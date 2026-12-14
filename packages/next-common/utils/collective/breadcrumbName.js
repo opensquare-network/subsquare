@@ -10,7 +10,7 @@ export default function getMotionBreadcrumbName(id, motion = {}) {
     return hashEllipsis(motion?.hash);
   }
 
-  if (id?.match(/^[0-9]+$/)) {
+  if (/^[0-9]+$/.test(id)) {
     return id;
   }
 
