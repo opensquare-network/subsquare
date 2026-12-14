@@ -5,7 +5,6 @@ import { detailPageCategory } from "next-common/utils/consts/business/category";
 import useIsDemocracyVoteFinished from "next-common/context/post/democracy/referendum/isVoteFinished";
 import useIsDemocracyProposalFinished from "next-common/hooks/democracy/proposal/useIsDemocracyProposalFinished";
 import useIsDemocracyExternalFinished from "next-common/hooks/democracy/external/useIsDemocracyExternalFinished";
-import useIsTreasuryProposalFinished from "next-common/hooks/treasury/proposal/useIsTreasuryProposalFinished";
 import useIsTipFinished from "next-common/hooks/treasury/tip/useIsTipFinished";
 import useIsBountyFinished from "next-common/hooks/treasury/bounty/useIsBountyFinished";
 import useIsChildBountyFinished from "next-common/hooks/treasury/bounty/useIsChildBountyFinished";
@@ -19,7 +18,6 @@ export default function useIsProposalFinished() {
   const isDemocracyReferendumVoteFinished = useIsDemocracyVoteFinished();
   const isDemocracyProposalFinished = useIsDemocracyProposalFinished();
   const isDemocracyExternalFinished = useIsDemocracyExternalFinished();
-  const isTreasuryProposalFinished = useIsTreasuryProposalFinished();
   const isTipFinished = useIsTipFinished();
   const isBountyFinished = useIsBountyFinished();
   const isChildBountyFinished = useIsChildBountyFinished();
@@ -32,8 +30,6 @@ export default function useIsProposalFinished() {
       setIsFinished(isDemocracyProposalFinished);
     } else if (type === detailPageCategory.DEMOCRACY_EXTERNAL) {
       setIsFinished(isDemocracyExternalFinished);
-    } else if (type === detailPageCategory.TREASURY_PROPOSAL) {
-      setIsFinished(isTreasuryProposalFinished);
     } else if (type === detailPageCategory.TREASURY_SPEND) {
       setIsFinished(isTreasurySpendFinished);
     } else if (type === detailPageCategory.TREASURY_TIP) {
@@ -52,7 +48,6 @@ export default function useIsProposalFinished() {
     isDemocracyReferendumVoteFinished,
     isDemocracyProposalFinished,
     isDemocracyExternalFinished,
-    isTreasuryProposalFinished,
     isTreasurySpendFinished,
     isTipFinished,
     isBountyFinished,

@@ -1,5 +1,9 @@
 import { upperFirst } from "lodash-es";
-import { createContext, useContext } from "react";
+import React, { createContext, useContext } from "react";
+import {
+  treasuryProposalBaseUrl,
+  communityTreasuryProposalBaseUrl,
+} from "next-common/utils/postBaseUrl";
 
 const TreasuryContext = createContext(null);
 const defaultPallet = "treasury";
@@ -27,7 +31,7 @@ export function useTreasuryPapiPallet() {
 }
 
 export function useTreasuryProposalListUrl(pallet) {
-  return "communityTreasury" === pallet
-    ? "/community-treasury/proposals"
-    : "/treasury/proposals";
+  return pallet === "communityTreasury"
+    ? communityTreasuryProposalBaseUrl
+    : treasuryProposalBaseUrl;
 }

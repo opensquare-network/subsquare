@@ -12,7 +12,6 @@ import PostTitle from "next-common/components/detail/common/Title";
 import ReferendumNavigation from "next-common/components/detail/navigation/ReferendumNavigation";
 import DemocracyProposalNavigation from "next-common/components/detail/navigation/democracyProposal";
 import ExternalNavigation from "next-common/components/detail/navigation/external";
-import TreasuryProposalNavigation from "next-common/components/detail/navigation/treasuryProposalNavigation";
 import ReferendaReferendumNavigation from "next-common/components/detail/navigation/referendaReferendumNavigation";
 import AnnouncementNavigation from "next-common/components/detail/navigation/announcementNavigation";
 import ReferendumVoteEndCountDown from "next-common/components/democracy/referendum/voteEndCountDown";
@@ -33,10 +32,6 @@ export default function DetailHeader({ countDown = null }) {
 
         {type === detailPageCategory.GOV2_REFERENDUM && (
           <ReferendaReferendumNavigation />
-        )}
-
-        {type === detailPageCategory.TREASURY_PROPOSAL && (
-          <TreasuryProposalNavigation />
         )}
 
         {type === detailPageCategory.DEMOCRACY_EXTERNAL && (

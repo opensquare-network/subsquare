@@ -21,7 +21,6 @@ export default function TypeTag({ type }) {
   } else if (
     [
       detailPageCategory.TREASURY_TIP,
-      detailPageCategory.TREASURY_PROPOSAL,
       detailPageCategory.TREASURY_BOUNTY,
       detailPageCategory.TREASURY_CHILD_BOUNTY,
     ].includes(type)

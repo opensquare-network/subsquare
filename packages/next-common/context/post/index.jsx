@@ -11,7 +11,6 @@ import { CommentBehaviorProvider } from "./commentBehavior";
 import { getCommentBehavior } from "next-common/utils/comment/behavior";
 import { getDemocracyStateArgs } from "next-common/utils/democracy/result";
 import { detailPageCategory } from "../../utils/consts/business/category";
-import getTreasuryProposalTitle from "next-common/utils/viewfuncs/treasury/getTreasuryProposalTitle";
 import getAnnouncementTitle from "../../utils/alliance/title";
 import sortTimeline from "next-common/utils/timeline/sort";
 
@@ -85,14 +84,11 @@ export function usePostTitle() {
     return resource.capabilities.getTitle(post);
   }
 
-  let title = post?.title || "--";
-  if (detailPageCategory.TREASURY_PROPOSAL === type) {
-    title = getTreasuryProposalTitle(post);
-  } else if (detailPageCategory.ALLIANCE_ANNOUNCEMENT === type) {
-    title = getAnnouncementTitle(post);
+  if (detailPageCategory.ALLIANCE_ANNOUNCEMENT === type) {
+    return getAnnouncementTitle(post);
   }
 
-  return title;
+  return post?.title || "--";
 }
 
 export function usePostOnChainData() {
