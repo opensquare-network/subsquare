@@ -1,7 +1,6 @@
 import { useDetailType, usePageProps } from "next-common/context/page";
 import { usePost, usePostResource } from "next-common/context/post";
 import { detailPageCategory } from "next-common/utils/consts/business/category";
-import getAnnouncementBreadcrumbName from "next-common/utils/alliance/announcementBread";
 
 export default function useBreadcrumbs({ track } = {}) {
   const type = useDetailType();
@@ -32,19 +31,6 @@ export default function useBreadcrumbs({ track } = {}) {
       },
       {
         content: "#" + post?.polkassemblyId,
-      },
-    ];
-  } else if (detailPageCategory.ALLIANCE_ANNOUNCEMENT === type) {
-    return [
-      {
-        content: "Alliance",
-      },
-      {
-        content: "Announcements",
-        path: "/alliance/announcements",
-      },
-      {
-        content: getAnnouncementBreadcrumbName(id, post),
       },
     ];
   } else if (detailPageCategory.FELLOWSHIP_SALARY_CYCLES === type) {

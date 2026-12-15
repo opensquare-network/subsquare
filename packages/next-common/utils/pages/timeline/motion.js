@@ -104,6 +104,9 @@ export function createMotionTimelineData(
         };
       }
       case "Executed": {
+        if (item.args?.dispatchResult == null) {
+          return getTimelineItemCommonData(item, motion, type);
+        }
         return {
           ...getTimelineItemCommonData(item, motion, type),
           data: getMotionExecutedResult(item.args?.dispatchResult),

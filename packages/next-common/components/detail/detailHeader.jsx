@@ -10,7 +10,6 @@ import { detailPageCategory } from "next-common/utils/consts/business/category";
 import PostMeta from "next-common/components/detail/container/Meta";
 import PostTitle from "next-common/components/detail/common/Title";
 import ReferendaReferendumNavigation from "next-common/components/detail/navigation/referendaReferendumNavigation";
-import AnnouncementNavigation from "next-common/components/detail/navigation/announcementNavigation";
 import { useDetailType } from "next-common/context/page";
 import { useSelector } from "react-redux";
 import { isEditingPostSelector } from "next-common/store/reducers/userSlice";
@@ -26,7 +25,6 @@ export default function DetailHeader({ countDown = null }) {
           <ReferendaReferendumNavigation />
         )}
 
-        <AnnouncementNavigation />
         {countDown}
         <PostTitle />
         <div className="py-2" />

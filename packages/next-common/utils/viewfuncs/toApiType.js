@@ -69,7 +69,7 @@ export default function toApiType(type) {
   }
 
   if (type === detailPageCategory.ALLIANCE_ANNOUNCEMENT) {
-    return "alliance/announcements";
+    throw new Error("Announcement API path must be provided by post resource");
   }
 
   return type;

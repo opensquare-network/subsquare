@@ -5,7 +5,6 @@ import Tag from "../../tags/state/tag";
 import { usePost, usePostStateArgs, usePostState } from "../../../context/post";
 import { detailPageCategory } from "../../../utils/consts/business/category";
 import { useDetailType } from "../../../context/page";
-import IpfsLink from "../../alliance/ipfsLink";
 import PostLabels from "../../postLabels";
 import PostMetaBase from "./postMeta/metaBase";
 import CommentsMeta from "./postMeta/comments";
@@ -18,7 +17,7 @@ const FellowshipApplicationTag = dynamic(
   },
 );
 
-export default function PostMeta() {
+export default function PostMeta({ children }) {
   const postState = usePostState();
   const detailType = useDetailType();
   const post = usePost();
@@ -43,9 +42,7 @@ export default function PostMeta() {
       <TypeTag type={detailType} />
       <UpdatedTime />
       <CommentsMeta />
-      {detailPageCategory.ALLIANCE_ANNOUNCEMENT === detailType && (
-        <IpfsLink cid={post.cid} />
-      )}
+      {children}
       <PostLabels labels={post.labels} />
     </PostMetaBase>
   );

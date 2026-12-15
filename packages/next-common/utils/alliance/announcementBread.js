@@ -1,4 +1,5 @@
 import { CID } from "multiformats/cid";
+import { getAnnouncementCid } from "./announcement";
 
 function isCID(value) {
   try {
@@ -13,7 +14,7 @@ export default function getAnnouncementBreadcrumbName(
   id = "",
   announcement = {},
 ) {
-  const cid = announcement?.cid;
+  const cid = getAnnouncementCid(announcement);
   if (cid) {
     return `${cid.slice(0, 4)}...${cid.slice(-4)}`;
   }

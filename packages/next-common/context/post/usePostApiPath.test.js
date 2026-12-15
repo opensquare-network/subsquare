@@ -8,14 +8,17 @@ describe("resolvePostApiPath", () => {
   });
 
   it("keeps legacy detail type mapping for other pages", () => {
-    const cases = [
-      [detailPageCategory.PA_POST, "polkassembly-discussions"],
-      [detailPageCategory.ALLIANCE_ANNOUNCEMENT, "alliance/announcements"],
-    ];
+    const cases = [[detailPageCategory.PA_POST, "polkassembly-discussions"]];
 
     for (const [detailType, apiPath] of cases) {
       expect(resolvePostApiPath(null, detailType)).toBe(apiPath);
     }
+  });
+
+  it("requires a resource for Alliance announcements", () => {
+    expect(() =>
+      resolvePostApiPath(null, detailPageCategory.ALLIANCE_ANNOUNCEMENT),
+    ).toThrow("Announcement API path must be provided by post resource");
   });
 
   it.each([
