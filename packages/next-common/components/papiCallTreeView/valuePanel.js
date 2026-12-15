@@ -1,4 +1,5 @@
 import dynamic from "next/dynamic";
+import treasuryPallets from "next-common/utils/treasury/pallets";
 import { balanceTypes } from "next-common/components/democracy/metadata/normalize";
 import ValueDisplay from "next-common/components/valueDisplay";
 import { useChain, useChainSettings } from "next-common/context/chain";
@@ -83,7 +84,7 @@ const CanShowBalanceFilters = [
     "democracy",
     "slots",
     "staking",
-    "treasury",
+    treasuryPallets.standard,
   ].map((section) => ({
     section,
   })),

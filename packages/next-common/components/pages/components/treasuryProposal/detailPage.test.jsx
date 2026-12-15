@@ -14,7 +14,21 @@ import useBreadcrumbs from "next-common/components/layout/DetailLayout/useBreadc
 import TreasuryProposalNavigation from "next-common/components/detail/navigation/treasuryProposalNavigation";
 import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
 import TreasuryProposalDetailPage from "./detailPage";
+import treasuryPallets from "next-common/utils/treasury/pallets";
 import useTreasuryTimelineData from "./useTimelineData";
+import TreasuryProposalsDetailMultiTabs from "../tabs/treasuryProposalsDetailMultiTabs";
+import DetailTabs from "next-common/components/tabs";
+
+vi.mock("next/router", () => ({
+  useRouter: () => ({ query: { id: "0", tab: "timeline" } }),
+}));
+vi.mock("next-common/components/tabs", () => ({ default: vi.fn(() => null) }));
+vi.mock("next-common/lib/dynamic/clientOnly", () => ({
+  default: () => () => null,
+}));
+vi.mock("next-common/hooks/useTabSwitch", () => ({
+  useTimelineTabSwitch: () => ({ isCompact: true }),
+}));
 
 vi.mock("next-common/context/page", () => ({
   usePageProperties: () => ({}),
@@ -134,20 +148,39 @@ function render(pallet, detail) {
 
 describe.each([
   [
-    "treasury",
+    treasuryPallets.standard,
     "Treasury",
     "treasury/proposals",
     "/referenda/0",
     "[polkadot] Treasury proposal #0:Grant",
   ],
   [
-    "communityTreasury",
+    treasuryPallets.community,
     "CommunityTreasury",
     "community-treasury/proposals",
     "/community-council/motions/0",
     "[polkadot] Grant",
   ],
 ])("%s proposal detail", (pallet, storage, path, link, share) => {
+  it("keeps the proposal metadata, compact mode and timeline deep link", () => {
+    const detail = proposal("Awarded");
+    act(() =>
+      root.render(
+        <TreasuryProposalDetailPage pallet={pallet} detail={detail}>
+          <TreasuryProposalsDetailMultiTabs />
+        </TreasuryProposalDetailPage>,
+      ),
+    );
+    const { tabs, activeTabValue } = DetailTabs.mock.calls[0][0];
+    expect(activeTabValue).toBe("timeline");
+    expect(tabs.map((tab) => tab.value)).toEqual(["metadata", "timeline"]);
+    expect(tabs[0].content.props.treasuryProposal).toBe(detail.onchainData);
+    expect(tabs[1].content.props.children[1].props).toMatchObject({
+      compact: true,
+      indent: false,
+    });
+  });
+
   it("uses the pallet for navigation, comments, share text, breadcrumbs and polling", async () => {
     render(
       pallet,
@@ -179,7 +212,9 @@ describe.each([
   it("preserves the untitled proposal fallback and hides missing links", () => {
     render(pallet, { ...proposal("Proposed"), title: ["legacy"] });
     const fallback =
-      pallet === "treasury" ? "Untitled - treasury proposal #0" : "--";
+      pallet === treasuryPallets.standard
+        ? "Untitled - treasury proposal #0"
+        : "--";
     expect(container.querySelector("section").textContent).toBe(
       `#0 ${fallback}`,
     );
@@ -207,7 +242,7 @@ describe.each([
       }),
     );
     const { timeline, section } = container.querySelector("section").dataset;
-    const community = pallet === "communityTreasury";
+    const community = pallet === treasuryPallets.community;
     expect(section).toBe(community ? "Community Treasury" : "Treasury");
     const rows = JSON.parse(timeline);
     expect(rows).toHaveLength(2);
@@ -236,7 +271,7 @@ describe.each([
 });
 
 it("keeps polling approved community proposals until the award is recorded", async () => {
-  render("communityTreasury", proposal("Approved", { isFinal: false }));
+  render(treasuryPallets.community, proposal("Approved", { isFinal: false }));
   backendApi.fetch.mockResolvedValueOnce({
     result: proposal("Awarded", { isFinal: true }),
   });
@@ -246,7 +281,7 @@ it("keeps polling approved community proposals until the award is recorded", asy
 });
 
 it("preserves the standard treasury stop-on-approval rule", async () => {
-  render("treasury", proposal("Approved"));
+  render(treasuryPallets.standard, proposal("Approved"));
   await vi.advanceTimersByTimeAsync(12000);
   expect(backendApi.fetch).not.toHaveBeenCalled();
 });
@@ -258,7 +293,7 @@ it("keeps both timeline entries for an OpenGov award and resolves its track titl
     track: { name: "small_tipper" },
     timeline: [{ indexer: { blockTime: 10 }, method: "SpendApproved" }],
   });
-  render("treasury", { ...post, title: "" });
+  render(treasuryPallets.standard, { ...post, title: "" });
   const tabs = container.querySelector("section");
   expect(tabs.textContent).toBe("#0 [Small Tipper] Referendum #0");
   expect(JSON.parse(tabs.dataset.timeline).map((item) => item.status)).toEqual([

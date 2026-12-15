@@ -1,10 +1,11 @@
 import React from "react";
 import Link from "next-common/components/link";
+import treasuryPallets from "next-common/utils/treasury/pallets";
 
 export default function extractTreasuryFields(call = {}) {
   const { section, method, args = [] } = call || {};
   if (
-    "treasury" !== section ||
+    section !== treasuryPallets.standard ||
     !["approveProposal", "rejectProposal"].includes(method)
   ) {
     return [];

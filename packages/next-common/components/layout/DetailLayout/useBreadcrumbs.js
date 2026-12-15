@@ -60,24 +60,6 @@ export default function useBreadcrumbs({ track } = {}) {
         content: "#" + post?.polkassemblyId,
       },
     ];
-  } else if (detailPageCategory.TREASURY_SPEND === type) {
-    return [
-      treasury,
-      {
-        content: "Spends",
-        path: "/treasury/spends",
-      },
-      getIndexField(post?.index, id),
-    ];
-  } else if (detailPageCategory.FELLOWSHIP_TREASURY_SPEND === type) {
-    return [
-      treasury,
-      {
-        content: "Spends",
-        path: "/fellowship/treasury/spends",
-      },
-      getIndexField(post?.index, id),
-    ];
   } else if (detailPageCategory.TREASURY_TIP === type) {
     return [
       treasury,

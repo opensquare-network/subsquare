@@ -16,7 +16,7 @@ export default function TreasurySpendValidCountdown() {
     isNil(validFrom) ||
     isNil(indexer?.blockHeight) ||
     isNil(latestHeight) ||
-    latestHeight > validFrom
+    latestHeight >= validFrom
   ) {
     return null;
   }

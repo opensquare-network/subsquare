@@ -1,4 +1,5 @@
 import { detailPageCategory } from "next-common/utils/consts/business/category";
+import treasuryPallets from "../pallets";
 import {
   communityMotionBaseUrl,
   communityTreasuryProposalBaseUrl,
@@ -7,7 +8,7 @@ import {
 } from "next-common/utils/postBaseUrl";
 
 const configs = {
-  treasury: {
+  [treasuryPallets.standard]: {
     detailType: detailPageCategory.TREASURY_PROPOSAL,
     apiPath: "treasury/proposals",
     sectionLabel: "Treasury",
@@ -18,7 +19,7 @@ const configs = {
     stopOnApproval: true,
     shareLabel: "Treasury proposal",
   },
-  communityTreasury: {
+  [treasuryPallets.community]: {
     detailType: detailPageCategory.COMMUNITY_TREASURY_PROPOSAL,
     apiPath: "community-treasury/proposals",
     sectionLabel: "Community Treasury",

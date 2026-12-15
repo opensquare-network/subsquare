@@ -1,4 +1,5 @@
 import React from "react";
+import treasuryPallets from "next-common/utils/treasury/pallets";
 import getTreasurySpendBusiness from "next-common/components/pages/components/gov2/business/treasurySpend";
 import { useChainSettings } from "next-common/context/chain";
 import { useOnchainData } from "next-common/context/post";
@@ -31,7 +32,7 @@ function extractReferendaLink(call = {}) {
 
 function extractTreasury(call = {}) {
   const { section, method, args = [] } = call;
-  if ("treasury" !== section) {
+  if (section !== treasuryPallets.standard) {
     return null;
   }
 

@@ -5,6 +5,7 @@ import { useAssetHubApi } from "next-common/hooks/chain/useAssetHubApi";
 import BalanceWithFiat from "./balanceWithFiat";
 import { AvailableItem, ToBeAwardedItem } from ".";
 import { useContextApi } from "next-common/context/api";
+import treasuryPallets from "next-common/utils/treasury/pallets";
 import useCall from "next-common/utils/hooks/useCall";
 import {
   ActiveReferendaProvider,
@@ -21,8 +22,9 @@ import { StatemintFellowShipTreasuryAccount } from "next-common/hooks/treasury/u
 
 function useAllSpends() {
   const api = useContextApi();
+  const pallet = useTreasuryPallet();
   const { value: spends, loading } = useCall(
-    api?.query?.fellowshipTreasury?.spends?.entries,
+    api?.query?.[pallet]?.spends?.entries,
     [],
   );
 
@@ -132,7 +134,7 @@ export default function FellowshipTreasurySummary() {
 
   return (
     <ActiveReferendaProvider pallet="fellowshipReferenda">
-      <TreasuryProvider pallet="fellowshipTreasury">
+      <TreasuryProvider pallet={treasuryPallets.fellowship}>
         <SummaryLayout>
           <FellowshipTreasuryAvailableItem price={price} />
           <RequestingItem price={price} />

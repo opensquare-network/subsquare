@@ -2,6 +2,7 @@ import RecentProposals from "./recentProposals";
 import { useChain } from "next-common/context/chain";
 import TreasuryStats from "./treasuryStats";
 import WithPallet from "next-common/components/common/withPallet";
+import treasuryPallets from "next-common/utils/treasury/pallets";
 import MembersInduction from "./fellowship/membersInduction";
 import CollectivesProvider from "next-common/context/collectives/collectives";
 import PolkadotTreasuryStats from "./polkadotTreasuryStats";
@@ -57,7 +58,7 @@ export default function Overview() {
         </CollectivesProvider>
       </WithPallet>
 
-      <WithPallet pallet="treasury">
+      <WithPallet pallet={treasuryPallets.standard}>
         <ConditionTreasuryStats />
       </WithPallet>
 

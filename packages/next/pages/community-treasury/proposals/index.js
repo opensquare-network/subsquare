@@ -11,6 +11,9 @@ import {
   useTreasuryProposalListUrl,
 } from "next-common/context/treasury";
 import NewTreasuryProposal from "next-common/components/treasury/proposal/newTreasuryProposal";
+import treasuryPallets from "next-common/utils/treasury/pallets";
+
+const pallet = treasuryPallets.community;
 
 export default function ProposalsPage({ proposals, chain }) {
   const { showNewTreasuryProposalButton } = useChainSettings();
@@ -22,7 +25,6 @@ export default function ProposalsPage({ proposals, chain }) {
   const category = "Community Treasury Proposals";
   const seoInfo = { title: category, desc: category };
 
-  const pallet = "communityTreasury";
   const treasuryProposalListUrl = useTreasuryProposalListUrl(pallet);
 
   return (

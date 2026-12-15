@@ -1,5 +1,6 @@
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
 import WithPallet from "next-common/components/common/withPallet";
+import treasuryPallets from "next-common/utils/treasury/pallets";
 import CollectivesProvider from "next-common/context/collectives/collectives";
 import { useNavCollapsed } from "next-common/context/nav";
 import { cn } from "next-common/utils";
@@ -23,7 +24,7 @@ export default function MultipleColumnCard() {
     }
     return {
       fellowshipCore: !isNil(api?.query?.fellowshipCore),
-      fellowshipTreasury: !isNil(api?.query?.fellowshipTreasury),
+      fellowshipTreasury: !isNil(api?.query?.[treasuryPallets.fellowship]),
       fellowshipSalary: !isNil(api?.query?.fellowshipSalary),
     };
   }, [api]);
@@ -56,7 +57,7 @@ export default function MultipleColumnCard() {
       </div>
       <div className="flex flex-col gap-4 flex-1">
         <div className="grow flex flex-col">
-          <WithPallet pallet="fellowshipTreasury">
+          <WithPallet pallet={treasuryPallets.fellowship}>
             <WithPallet pallet="fellowshipSalary">
               <FellowshipFinanceOverview />
             </WithPallet>

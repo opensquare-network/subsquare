@@ -19,7 +19,7 @@ export function TreasurySpendByDemocracyProposalNavigation() {
   const onchainData = useOnchainData();
   const { isByDemocracy, democracyReferendumDetail, index } = onchainData;
 
-  if (!isByDemocracy) {
+  if (!isByDemocracy || !democracyReferendumDetail) {
     return null;
   }
 

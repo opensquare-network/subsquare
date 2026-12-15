@@ -116,6 +116,7 @@ it("defaults to metadata and excludes empty motion timelines", () => {
   expect(tabs.map((tab) => tab.value)).toEqual(["metadata", "timeline"]);
   expect(tabs[0].content.props.id).toBe(0);
   expect(tabs[1].activeCount).toBe(2);
+  expect(tabs[1].content.props.children[1].props.indent).toBe(true);
 });
 
 it("keeps the indexed multi-asset value available after storage removal and honors the tab URL", () => {

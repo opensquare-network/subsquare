@@ -3,6 +3,7 @@ import { backendApi } from "next-common/services/nextApi";
 import { EmptyList } from "next-common/utils/constants";
 import { fetchOpenGovTracksProps } from "./tracks";
 import { getTreasuryProposalServerSideProps } from "./treasuryProposal";
+import treasuryPallets from "next-common/utils/treasury/pallets";
 
 vi.mock("next-common/lib", () => ({
   withCommonProps:
@@ -23,8 +24,8 @@ beforeEach(() => {
 });
 
 describe.each([
-  ["treasury", "treasury/proposals"],
-  ["communityTreasury", "community-treasury/proposals"],
+  [treasuryPallets.standard, "treasury/proposals"],
+  [treasuryPallets.community, "community-treasury/proposals"],
 ])("%s proposal SSR", (pallet, path) => {
   const load = getTreasuryProposalServerSideProps(pallet);
 
@@ -70,9 +71,12 @@ it("keeps Kintsugi's summary-only loader and empty comments fallback", async () 
   backendApi.fetch
     .mockResolvedValueOnce({ result: detail })
     .mockResolvedValueOnce({});
-  const load = getTreasuryProposalServerSideProps("treasury", async () => ({
-    summary: { count: 2 },
-  }));
+  const load = getTreasuryProposalServerSideProps(
+    treasuryPallets.standard,
+    async () => ({
+      summary: { count: 2 },
+    }),
+  );
   const result = await load({ query: { id: "2" } });
   expect(result.props).toEqual({
     detail,

@@ -1,6 +1,6 @@
 import React from "react";
 import { usePost } from "next-common/context/post";
-import BountyTabs from "./bountyTabs";
+import TreasuryDetailTabs from "./treasuryDetailTabs";
 
 export default function ChildBountyDetailTabs({ Metadata, timelineData }) {
   const { index, parentBountyId, onchainData } = usePost();
@@ -12,7 +12,7 @@ export default function ChildBountyDetailTabs({ Metadata, timelineData }) {
     ...(value != null && { value }),
   };
   return (
-    <BountyTabs
+    <TreasuryDetailTabs
       metadata={
         <Metadata
           id={index}

@@ -1,8 +1,9 @@
 import TreasuryProposalDetailPage from "next-common/components/pages/components/treasuryProposal/detailPage";
 import TreasuryProposalsDetailMultiTabs from "next-common/components/pages/components/tabs/treasuryProposalsDetailMultiTabs";
 import { getTreasuryProposalServerSideProps } from "next-common/services/serverSide/treasuryProposal";
+import treasuryPallets from "next-common/utils/treasury/pallets";
 
-const pallet = "communityTreasury";
+const pallet = treasuryPallets.community;
 
 export default function ProposalPage({ detail }) {
   return (

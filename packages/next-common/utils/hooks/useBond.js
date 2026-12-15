@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import BigNumber from "bignumber.js";
 import { useContextApi } from "next-common/context/api";
+import treasuryPallets from "next-common/utils/treasury/pallets";
 
 export default function useBond({
-  treasuryPallet = "treasury",
+  treasuryPallet = treasuryPallets.standard,
   proposalValue,
 }) {
   const api = useContextApi();
