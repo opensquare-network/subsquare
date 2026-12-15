@@ -9,7 +9,7 @@ import ElectorateIcon from "../../../assets/imgs/icons/electorate.svg";
 import ValueDisplay from "../../../components/valueDisplay";
 import VotesCount from "../../../components/democracy/referendum/votesCount";
 import { useChainSettings } from "../../../context/chain";
-import useMaybeFetchElectorate from "../../../utils/hooks/referenda/useMaybeFetchElectorate";
+import useDemocracyReferendum from "next-common/context/democracy/referenda/status";
 import { useSelector } from "react-redux";
 import {
   allAyeSelector,
@@ -55,7 +55,7 @@ export default function TallyInfo({ tally }) {
   const allNay = useSelector(allNaySelector);
 
   const node = useChainSettings(post.indexer?.blockHeight);
-  const electorate = useMaybeFetchElectorate();
+  const { electorate } = useDemocracyReferendum();
   const [turnoutPercentage, setTurnoutPercentage] = useState();
   const decimals = node.decimals;
   const symbol = node.voteSymbol ?? node.symbol;
@@ -100,7 +100,9 @@ export default function TallyInfo({ tally }) {
         <Header>
           <TurnoutIcon />
           Turnout
-          {!isNil(turnoutPercentage) && <VotesCount>{turnoutPercentage}%</VotesCount>}
+          {!isNil(turnoutPercentage) && (
+            <VotesCount>{turnoutPercentage}%</VotesCount>
+          )}
         </Header>
         <Value>
           <ValueDisplay value={nTurnout} symbol={symbol} />

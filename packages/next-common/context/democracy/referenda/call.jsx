@@ -19,8 +19,9 @@ function getPreimageHash({ preImage, preimage, meta, hash, proposalHash }) {
     : value?.lookup?.hash ?? value?.legacy?.hash;
 }
 
-function useDemocracyReferendumCall() {
-  const hash = getPreimageHash(useOnchainData());
+function useDemocracyReferendumCall(proposalHash) {
+  const data = useOnchainData();
+  const hash = proposalHash ?? getPreimageHash(data);
   const api = useConditionalContextApi();
   const error = useConditionalContextApiError();
   const [result, setResult] = useState(null);
@@ -46,8 +47,8 @@ function useDemocracyReferendumCall() {
   };
 }
 
-export default function DemocracyReferendumCallProvider({ children }) {
-  const { call, isLoading } = useDemocracyReferendumCall();
+export default function DemocracyReferendumCallProvider({ children, hash }) {
+  const { call, isLoading } = useDemocracyReferendumCall(hash);
 
   return (
     <RawCallProvider call={call} isLoading={isLoading}>

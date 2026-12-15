@@ -1,5 +1,6 @@
 import BigNumber from "bignumber.js";
 import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { getExecutionArgs } from "next-common/utils/democracy/result";
 
 BigNumber.config({ EXPONENTIAL_AT: 36 });
 
@@ -17,11 +18,7 @@ export function getTimelineStatus(type, method, args) {
           return {
             value: method,
             type,
-            args: {
-              isOk:
-                args?.result === true ||
-                Object.hasOwn(args?.result ?? {}, "ok"),
-            },
+            args: getExecutionArgs(args?.result),
           };
       }
   }

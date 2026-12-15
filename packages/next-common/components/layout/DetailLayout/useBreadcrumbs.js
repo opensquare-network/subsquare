@@ -3,12 +3,6 @@ import { usePost, usePostResource } from "next-common/context/post";
 import { detailPageCategory } from "next-common/utils/consts/business/category";
 import getAnnouncementBreadcrumbName from "next-common/utils/alliance/announcementBread";
 
-function getIndexField(chainIndex, pageId) {
-  return {
-    content: `#${chainIndex ?? pageId}`,
-  };
-}
-
 export default function useBreadcrumbs({ track } = {}) {
   const type = useDetailType();
   const post = usePost();
@@ -39,17 +33,6 @@ export default function useBreadcrumbs({ track } = {}) {
       {
         content: "#" + post?.polkassemblyId,
       },
-    ];
-  } else if (detailPageCategory.DEMOCRACY_REFERENDUM === type) {
-    return [
-      {
-        content: "Democracy",
-      },
-      {
-        content: "Referenda",
-        path: "/democracy/referenda",
-      },
-      getIndexField(post?.referendumIndex, id),
     ];
   } else if (detailPageCategory.ALLIANCE_ANNOUNCEMENT === type) {
     return [

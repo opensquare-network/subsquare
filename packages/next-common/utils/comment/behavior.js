@@ -1,5 +1,6 @@
 import { detailPageCategory } from "next-common/utils/consts/business/category";
 import { referendumCommentsByType } from "next-common/utils/referendum/detailConfig";
+import { democracyReferendumConfig } from "next-common/utils/democracy/referendum/detailConfig";
 
 const defaultBehavior = Object.freeze({
   canSaveDefaultFilter: false,
@@ -16,10 +17,7 @@ const defaultBehavior = Object.freeze({
 
 const legacyBehaviorMap = {
   ...referendumCommentsByType,
-  [detailPageCategory.DEMOCRACY_REFERENDUM]: {
-    mode: "referendum",
-    voteTagKind: "democracy",
-  },
+  [democracyReferendumConfig.detailType]: democracyReferendumConfig.comments,
   [detailPageCategory.POST]: {
     directPostType: "post",
     isUniversal: false,

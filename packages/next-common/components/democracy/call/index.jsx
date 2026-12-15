@@ -1,4 +1,3 @@
-import { useDemocracyReferendumHash } from "next-common/hooks/democracy/useDemocracyReferendumHash";
 import KvList from "../../listInfo/kvList";
 import Proposal from "../../proposal";
 import { useChain } from "next-common/context/chain";
@@ -8,12 +7,16 @@ import extractTreasuryFields from "next-common/components/democracy/call/treasur
 import Copyable from "next-common/components/copyable";
 import extractRemarkMetaFields from "next-common/components/common/call/remarks";
 
-export default function ReferendumCall({ call, shorten, onchainData = {} }) {
-  const hash = useDemocracyReferendumHash();
+export default function ReferendumCall({
+  call,
+  shorten,
+  onchainData = {},
+  hash,
+}) {
   const chain = useChain();
   const preImageHash = onchainData.preImage?.hash;
 
-  const data = [["Hash", <Copyable key="hash">{hash}</Copyable>]];
+  const data = [["Hash", hash ? <Copyable key="hash">{hash}</Copyable> : "--"]];
   if (call) {
     data.push([
       <Proposal

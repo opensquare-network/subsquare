@@ -1,197 +1,48 @@
-import React, { useEffect, useState } from "react";
-import { withCommonProps } from "next-common/lib";
-import { anyOf, isNumericId, isObjectId } from "next-common/utils/routeParams";
-import { backendApi } from "next-common/services/nextApi";
-import { EmptyList } from "next-common/utils/constants";
-import DetailItem from "components/detailItem";
-import Vote from "components/referenda/vote";
-import Timeline from "next-common/components/timeline";
-import { getDemocracyTimelineData } from "utils/timeline/democracyUtil";
-import getMetaDesc from "next-common/utils/post/getMetaDesc";
-import ReferendumMetadata from "next-common/components/democracy/metadata";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
-import useMaybeFetchElectorate from "next-common/utils/hooks/referenda/useMaybeFetchElectorate";
-import useFetchVotesWithOngoing from "next-common/utils/hooks/referenda/useFetchVotesWithOngoing";
-import { getBannerUrl } from "next-common/utils/banner";
-import { PostProvider, usePost } from "next-common/context/post";
-import { useDispatch, useSelector } from "react-redux";
-import { isNil } from "lodash-es";
-import CheckUnFinalized from "next-common/components/democracy/referendum/checkUnFinalized";
-import { clearVotes } from "next-common/store/reducers/democracy/votes";
-import useDemocracyVotesFromServer from "next-common/utils/hooks/referenda/useDemocracyVotesFromServer";
-import useSubscribePostDetail from "next-common/hooks/useSubscribePostDetail";
-import DetailLayout from "next-common/components/layout/DetailLayout";
-import DetailMultiTabs from "next-common/components/detail/detailMultiTabs";
-import { useIsTimelineCompact } from "next-common/components/detail/detailMultiTabs/timelineModeTabs";
-import useInlineCall from "next-common/components/democracy/metadata/useInlineCall";
-import ReferendumCall from "next-common/components/democracy/call";
-import DemocracyReferendaVotesBubble from "components/referenda/votesBubble";
-import { fetchDetailComments } from "next-common/services/detail";
-import { getNullDetailProps } from "next-common/services/detail/nullDetail";
-import ContentWithComment from "next-common/components/detail/common/contentWithComment";
+import { useMemo } from "react";
+import { useOnchainData } from "next-common/context/post";
 import { usePageProps } from "next-common/context/page";
-import useSubDemocracyReferendumStatus from "next-common/hooks/democracy/useSubDemocracyReferendumStatus";
-import useSetReferendumStatus from "next-common/hooks/democracy/useSetReferendumStatus";
-import { referendumStatusSelector } from "next-common/store/reducers/referendumSlice";
-import MaybeSimaContent from "next-common/components/detail/maybeSimaContent";
+import DemocracyReferendumDetailPage from "next-common/components/pages/components/democracyReferendum/detailPage";
+import DemocracyReferendumTabs from "next-common/components/pages/components/democracyReferendum/detailTabs";
+import { KintsugiReferendumNavigation } from "next-common/components/detail/navigation/ReferendumNavigation";
+import Vote from "components/referenda/vote";
+import VotesBubble from "components/referenda/votesBubble";
+import { getDemocracyTimelineData } from "utils/timeline/democracyUtil";
+import { getReferendumTimeline } from "next-common/utils/democracy/referendum/timeline";
+import sortTimeline from "next-common/utils/timeline/sort";
+import { getKintsugiReferendumServerSideProps } from "next-common/services/serverSide/democracyReferendum";
 
-function ReferendumContent({ timelineData, setTimelineData }) {
-  const dispatch = useDispatch();
-  const post = usePost();
+function KintsugiReferendumTabs() {
+  const { timeline } = useOnchainData();
   const { publicProposal } = usePageProps();
-
-  useSubscribePostDetail(post?.referendumIndex);
-  useSetReferendumStatus();
-  useSubDemocracyReferendumStatus(post?.referendumIndex);
-
-  const referendumStatus = useSelector(referendumStatusSelector);
-  const proposal = referendumStatus?.proposal;
-
-  useMaybeFetchElectorate(post?.onchainData);
-  useDemocracyVotesFromServer(post.referendumIndex);
-  useFetchVotesWithOngoing(post?.onchainData);
-
-  useEffect(() => {
-    return () => dispatch(clearVotes());
-  }, [dispatch]);
-
-  useEffect(() => {
-    const proposalTimeline = publicProposal?.onchainData?.timeline || [];
-    const referendumTimeline = post?.onchainData?.timeline || [];
-    setTimelineData([
-      ...getDemocracyTimelineData(
-        proposalTimeline,
-        detailPageCategory.DEMOCRACY_PROPOSAL,
-      ),
-      ...getDemocracyTimelineData(
-        referendumTimeline,
-        detailPageCategory.DEMOCRACY_REFERENDUM,
-      ),
-    ]);
-  }, [publicProposal, post, setTimelineData]);
-
-  const { call: inlineCall } = useInlineCall(proposal);
-  const call = post?.onchainData?.preImage?.call || inlineCall;
-
-  const isTimelineCompact = useIsTimelineCompact();
-
-  return (
-    <MaybeSimaContent>
-      <ContentWithComment>
-        <DetailItem />
-
-        <Vote
-          referendumInfo={post?.onchainData?.info}
-          referendumIndex={post?.referendumIndex}
-        />
-
-        <DetailMultiTabs
-          call={
-            (call || inlineCall) && (
-              <ReferendumCall
-                call={call || inlineCall}
-                shorten={post?.onchainData?.preImage?.shorten}
-                onchainData={post?.onchainData}
-              />
-            )
-          }
-          metadata={
-            <ReferendumMetadata
-              proposer={post?.proposer || (post.authors || [])[0]}
-              status={referendumStatus ?? {}}
-              onchainData={post?.onchainData}
-            />
-          }
-          timeline={
-            <Timeline data={timelineData} compact={isTimelineCompact} />
-          }
-          timelineCount={timelineData.length}
-          votesBubble={<DemocracyReferendaVotesBubble />}
-        />
-      </ContentWithComment>
-    </MaybeSimaContent>
+  const proposalTimeline = publicProposal?.onchainData?.timeline;
+  const timelineData = useMemo(
+    () =>
+      sortTimeline([
+        ...getDemocracyTimelineData(proposalTimeline ?? []),
+        ...getReferendumTimeline(timeline),
+      ]),
+    [proposalTimeline, timeline],
   );
-}
-
-function ReferendumContentWithNullGuard() {
-  const post = usePost();
-  const { id } = usePageProps();
-  const [timelineData, setTimelineData] = useState([]);
-
-  if (!post) {
-    return <CheckUnFinalized id={id} />;
-  }
-
   return (
-    <ReferendumContent
+    <DemocracyReferendumTabs
+      kintsugi
       timelineData={timelineData}
-      setTimelineData={setTimelineData}
-      key={id}
+      votesBubble={<VotesBubble />}
     />
   );
 }
 
-function DemocracyReferendumPageImpl() {
-  const detail = usePost();
-  const desc = getMetaDesc(detail);
-  const seoInfo = {
-    title: detail?.title,
-    desc,
-    ogImage: getBannerUrl(detail?.bannerCid),
-  };
-
+export default function ReferendumPage({ detail }) {
   return (
-    <DetailLayout seoInfo={seoInfo} hasSidebar>
-      <ReferendumContentWithNullGuard />
-    </DetailLayout>
+    <DemocracyReferendumDetailPage
+      kintsugi
+      detail={detail}
+      Vote={Vote}
+      navigation={<KintsugiReferendumNavigation />}
+    >
+      <KintsugiReferendumTabs />
+    </DemocracyReferendumDetailPage>
   );
 }
 
-export default function DemocracyReferendumPage({ detail }) {
-  return (
-    <PostProvider post={detail}>
-      <DemocracyReferendumPageImpl />
-    </PostProvider>
-  );
-}
-
-export const getServerSideProps = withCommonProps(
-  async (context) => {
-    const { id } = context.query;
-
-    const { result: detail } = await backendApi.fetch(
-      `democracy/referendums/${id}`,
-    );
-
-    if (!detail) {
-      return getNullDetailProps(id, { publicProposal: null });
-    }
-
-    let publicProposal;
-    if (!isNil(detail.proposalIndex)) {
-      const { result } = await backendApi.fetch(
-        `democracy/proposals/${detail.proposalIndex}`,
-      );
-      publicProposal = result;
-    }
-
-    const comments = await fetchDetailComments(
-      `democracy/referendums/${detail?._id}/comments`,
-      context,
-    );
-
-    const { result: summary } = await backendApi.fetch("overview/summary");
-
-    return {
-      props: {
-        id,
-        detail: detail ?? null,
-        publicProposal: publicProposal ?? null,
-        comments: comments ?? EmptyList,
-        summary: summary ?? {},
-      },
-    };
-  },
-  // A democracy referendum is addressed by its numeric referendum index, or by its post id.
-  { validateParams: { id: anyOf(isNumericId, isObjectId) } },
-);
+export const getServerSideProps = getKintsugiReferendumServerSideProps;

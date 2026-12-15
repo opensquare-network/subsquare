@@ -4,7 +4,7 @@ import { usePageProps } from "next-common/context/page";
 import { PublicProposalTabs } from "next-common/components/pages/components/democracyProposal/publicTabs";
 import sortTimeline from "next-common/utils/timeline/sort";
 import { getDemocracyTimelineData } from "utils/timeline/democracyUtil";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { getReferendumTimeline } from "next-common/utils/democracy/referendum/timeline";
 import Business from "./business";
 
 export default function KintsugiPublicProposalTabs() {
@@ -15,10 +15,7 @@ export default function KintsugiPublicProposalTabs() {
     () =>
       sortTimeline([
         ...getDemocracyTimelineData(timeline ?? []),
-        ...getDemocracyTimelineData(
-          referendumTimeline ?? [],
-          detailPageCategory.DEMOCRACY_REFERENDUM,
-        ),
+        ...getReferendumTimeline(referendumTimeline),
       ]),
     [timeline, referendumTimeline],
   );

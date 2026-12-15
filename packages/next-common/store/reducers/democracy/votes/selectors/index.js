@@ -9,7 +9,6 @@ export const showVotesNumberSelector = createSelector(
   allVotesSelector,
   (allVotes) => !!allVotes,
 );
-export const votesTriggerSelector = (state) => state[name].votesTrigger;
 
 export const allAyeSelector = createSelector(allVotesSelector, (allVotes) =>
   (allVotes || []).filter((v) => v.aye),

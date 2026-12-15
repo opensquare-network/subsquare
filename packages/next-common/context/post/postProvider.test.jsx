@@ -13,6 +13,8 @@ import { useCommentBehavior } from "./commentBehavior";
 import usePostApiPath from "./usePostApiPath";
 import MotionPostProvider from "./MotionPostProvider";
 import ReferendumPostProvider from "./ReferendumPostProvider";
+import DemocracyReferendumPostProvider from "./DemocracyReferendumPostProvider";
+import PendingDemocracyReferendum from "next-common/components/democracy/referendum/checkUnFinalized";
 
 let page;
 vi.mock("next-common/services/nextApi", () => ({
@@ -59,11 +61,43 @@ function readDetail(Provider, route, post, track) {
 }
 
 describe("detail provider integration", () => {
-  it("keeps Democracy state, comment filters and API routing without a resource", () => {
-    const detail = readDetail(PostProvider, "/democracy/referenda/4", {
-      referendumIndex: 4,
-      onchainData: { state: { state: "Executed" }, timeline: [] },
-    });
+  it.each(["0", "631b005926905684f9e8b850", "123456789012345678901234"])(
+    "checks pending Democracy referendum %s without treating an ObjectId as an index",
+    async (id) => {
+      page = { props: { id } };
+      renderToStaticMarkup(
+        <DemocracyReferendumPostProvider post={null}>
+          <PendingDemocracyReferendum id={id} />
+        </DemocracyReferendumPostProvider>,
+      );
+      const { onChainDataFetcher, serverPostFetcher } =
+        CheckUnFinalizedBase.mock.calls.at(-1)[0];
+      const getValue = vi.fn();
+      await onChainDataFetcher(
+        { query: { Democracy: { ReferendumInfoOf: { getValue } } } },
+        () => true,
+      );
+      if (id === "0") expect(getValue).toHaveBeenCalledWith(0);
+      else expect(getValue).not.toHaveBeenCalled();
+      await serverPostFetcher();
+      expect(backendApi.fetch).toHaveBeenLastCalledWith(
+        `democracy/referendums/${id}`,
+      );
+    },
+  );
+
+  it("provides Democracy state, comment filters and API routing through the resource", () => {
+    const detail = readDetail(
+      DemocracyReferendumPostProvider,
+      "/democracy/referenda/4",
+      {
+        referendumIndex: 4,
+        onchainData: {
+          state: { state: "Executed", data: [4, true] },
+          timeline: [],
+        },
+      },
+    );
     expect(detail.stateArgs).toEqual({ isOk: true });
     expect(detail.behavior).toMatchObject({
       mode: "referendum",

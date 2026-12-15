@@ -14,16 +14,10 @@ import Loading from "next-common/components/loading";
 import PrimaryButton from "next-common/lib/button/primary";
 import { SecondaryCardDetail } from "next-common/components/styled/containers/secondaryCard";
 import { TitleContainer } from "next-common/components/styled/containers/titleContainer";
-import { useSelector } from "react-redux";
-import {
-  electorateSelector,
-  isLoadingElectorateSelector,
-  referendumStatusSelector,
-} from "next-common/store/reducers/referendumSlice";
+import useDemocracyReferendum from "next-common/context/democracy/referenda/status";
 import { useChain, useChainSettings } from "next-common/context/chain";
 import MyVote from "./myVote";
 import TallyInfo from "next-common/components/referenda/tally/info";
-import useLatestDemocracyTally from "next-common/hooks/democracy/tally";
 import { capitalize } from "lodash-es";
 import { RightBarWrapper } from "next-common/components/layout/sidebar/rightBarWrapper";
 import VotesInfo from "./votesInfo";
@@ -109,19 +103,29 @@ const NaysBar = styled.div`
   height: 100%;
 `;
 
-function Vote({ referendumInfo, referendumIndex }) {
+function Vote() {
   const chain = useChain();
   const [showVote, setShowVote] = useState(false);
-  const tally = useLatestDemocracyTally();
-
-  const electorate = useSelector(electorateSelector);
-  const isElectorateLoading = useSelector(isLoadingElectorateSelector);
-  const referendumStatus = useSelector(referendumStatusSelector);
+  const {
+    index: referendumIndex,
+    status: referendumStatus,
+    electorate,
+    loadingElectorate,
+    voteFinished,
+    approved,
+  } = useDemocracyReferendum();
+  const { tally, threshold } = referendumStatus;
 
   const node = useChainSettings(chain);
   const decimals = node.decimals;
 
-  const isPassing = calcPassing(referendumStatus, electorate);
+  const isPassing =
+    !voteFinished &&
+    tally &&
+    threshold &&
+    calcPassing(referendumStatus, electorate);
+  const canVote =
+    !voteFinished && !node.hideActionButtons && referendumIndex != null;
 
   const nAyes = toPrecision(tally?.ayes ?? 0, decimals);
   const nNays = toPrecision(tally?.nays ?? 0, decimals);
@@ -145,7 +149,7 @@ function Vote({ referendumInfo, referendumIndex }) {
       <SecondaryCardDetail>
         <Title className="!px-0">
           <span>Votes</span>
-          <div>{isElectorateLoading ? <Loading size={16} /> : null}</div>
+          <div>{loadingElectorate ? <Loading size={16} /> : null}</div>
         </Title>
 
         <BarWrapper>
@@ -194,12 +198,13 @@ function Vote({ referendumInfo, referendumIndex }) {
 
         <TallyInfo tally={tally} />
 
-        {referendumInfo?.finished?.approved && <PassStatus>Passed</PassStatus>}
-        {referendumInfo?.finished?.approved === false && (
+        {voteFinished && approved === true && <PassStatus>Passed</PassStatus>}
+        {voteFinished && approved === false && (
           <RejectStatus>Failed</RejectStatus>
         )}
-        {referendumInfo &&
-          !referendumInfo.finished &&
+        {!voteFinished &&
+          tally &&
+          threshold &&
           (isPassing ? (
             <PassStatus>Passing</PassStatus>
           ) : (
@@ -213,7 +218,7 @@ function Vote({ referendumInfo, referendumIndex }) {
         <MyVote />
       </WithAddress>
 
-      {!referendumInfo?.finished && (
+      {canVote && (
         <PrimaryButton
           className="w-full"
           onClick={() => {
@@ -229,7 +234,7 @@ function Vote({ referendumInfo, referendumIndex }) {
       </ExternalLink>
 
       <VoteSuccessfulProvider VoteSuccessfulPopup={VoteSuccessfulPopup}>
-        {showVote && (
+        {canVote && showVote && (
           <Popup
             onClose={() => setShowVote(false)}
             referendumIndex={referendumIndex}
