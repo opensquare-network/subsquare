@@ -8,7 +8,7 @@ import { cn } from "next-common/utils";
 export default function PostTitle() {
   const post = usePost();
   const title = usePostTitle();
-  const index = post.index || post.motionIndex;
+  const index = post.index ?? post.motionIndex;
   const isEditing = useSelector(isEditingPostSelector);
 
   return (

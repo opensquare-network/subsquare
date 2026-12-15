@@ -11,10 +11,20 @@ import {
 } from "../bounty/bountyStatistics/proposalsPopup/context";
 import TreasuryBountiesDetailMultiTabs from "./treasuryBountiesDetailMultiTabs";
 import MultiAssetBountiesDetailMultiTabs from "./multiAssetBountiesDetailMultiTabs";
+import TreasuryChildBountiesDetailMultiTabs from "./treasuryChildBountiesDetailMultiTabs";
+import MultiAssetChildBountiesDetailMultiTabs from "./multiAssetChildBountiesDetailMultiTabs";
 
 vi.mock("next/router", () => ({ useRouter: vi.fn() }));
 vi.mock("next-common/context/page", () => ({ usePageProps: vi.fn() }));
-vi.mock("next-common/context/post", () => ({ usePost: vi.fn() }));
+vi.mock("next-common/context/post", () => ({
+  usePost: vi.fn(),
+  useOnchainData: () => usePost().onchainData,
+  usePostOnChainData: () => usePost().onchainData,
+}));
+vi.mock("next-common/components/styled/anchor", () => ({ default: "a" }));
+vi.mock("next-common/components/treasury/common/countdown", () => ({
+  default: () => null,
+}));
 vi.mock("next-common/context/chain", () => ({ useChain: () => "polkadot" }));
 vi.mock("next-common/components/tabs", () => ({ default: vi.fn(() => null) }));
 vi.mock("next-common/lib/dynamic/clientOnly", () => ({
@@ -139,3 +149,41 @@ it("keeps the indexed multi-asset value available after storage removal and hono
   });
   expect(tabs[1].activeCount).toBe(1);
 });
+
+it.each([
+  [TreasuryChildBountiesDetailMultiTabs, "Added", "/treasury/bounties/0"],
+  [
+    MultiAssetChildBountiesDetailMultiTabs,
+    "ChildBountyCreated",
+    "/treasury/multi-asset-bounties/0",
+  ],
+])(
+  "keeps zero indices and indexed fields for %s after storage removal",
+  (Component, method, parentPath) => {
+    useRouter.mockReturnValue({ query: { id: "0_0_42", tab: "timeline" } });
+    usePost.mockReturnValue({
+      index: 0,
+      parentBountyId: 0,
+      onchainData: {
+        meta: null,
+        value: "0",
+        assetKind: "USDC",
+        address: "account",
+        timeline: [
+          { method, args: { parentBountyId: 0 }, indexer: { blockTime: 1 } },
+        ],
+      },
+    });
+    renderToStaticMarkup(<Component />);
+    const { tabs, activeTabValue } = Tabs.mock.calls[0][0];
+    expect(activeTabValue).toBe("timeline");
+    expect(tabs.map((tab) => tab.value)).toEqual(["metadata", "timeline"]);
+    expect(tabs[0].content.props).toMatchObject({
+      id: 0,
+      meta: { parentBounty: 0, value: "0" },
+      address: "account",
+    });
+    const timeline = tabs[1].content.props.children[1].props.data;
+    expect(timeline[0].data.parentBountyId.props.href).toBe(parentPath);
+  },
+);

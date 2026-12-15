@@ -1,7 +1,13 @@
-import { usePostState } from "next-common/context/post";
+import {
+  useOnchainData,
+  usePostResource,
+  usePostState,
+} from "next-common/context/post";
 
 export default function useIsChildBountyFinished() {
   const state = usePostState();
 
-  return ["Rejected", "Canceled", "Claimed", "Removed"].includes(state);
+  const { isFinal } = useOnchainData();
+  const { finalStates } = usePostResource().capabilities.childBounty;
+  return isFinal === true || finalStates.includes(state);
 }

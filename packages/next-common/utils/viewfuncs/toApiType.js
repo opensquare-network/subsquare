@@ -44,14 +44,14 @@ export default function toApiType(type) {
 
   if (
     type === detailPageCategory.TREASURY_BOUNTY ||
-    type === detailPageCategory.MULTI_ASSET_BOUNTY
+    type === detailPageCategory.MULTI_ASSET_BOUNTY ||
+    type === detailPageCategory.TREASURY_CHILD_BOUNTY ||
+    type === detailPageCategory.MULTI_ASSET_CHILD_BOUNTY
   ) {
     throw new Error("Bounty API path must be provided by post resource");
   }
 
-  if (type === detailPageCategory.TREASURY_CHILD_BOUNTY) {
-    return "treasury/child-bounties";
-  } else if (type === detailPageCategory.TREASURY_TIP) {
+  if (type === detailPageCategory.TREASURY_TIP) {
     return "treasury/tips";
   } else if (type === detailPageCategory.TREASURY_SPEND) {
     return "treasury/spends";

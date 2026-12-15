@@ -1,33 +1,31 @@
 import { useEffect, useState } from "react";
-import { useContextPapiApi } from "next-common/context/papi";
+import { useContextPapi } from "next-common/context/papi";
 
 export function useChildBountyStatus(parentBountyId, childBountyId) {
-  const papi = useContextPapiApi();
-  const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { api: papi, checkPallet } = useContextPapi();
+  const [status, setStatus] = useState(null);
 
   useEffect(() => {
-    if (!papi || !parentBountyId || !childBountyId) {
+    setStatus(null);
+    if (
+      !papi ||
+      parentBountyId == null ||
+      childBountyId == null ||
+      !checkPallet("ChildBounties", "ChildBounties")
+    ) {
       return;
     }
 
-    setLoading(true);
     const sub = papi.query.ChildBounties.ChildBounties.watchValue(
       parentBountyId,
       childBountyId,
-    ).subscribe(({ value }) => {
-      setResult(value ?? null);
-      setLoading(false);
+    ).subscribe({
+      next: ({ value }) => setStatus(value?.status ?? null),
+      error: () => setStatus(null),
     });
 
-    return () => {
-      sub?.unsubscribe?.();
-    };
-  }, [papi, parentBountyId, childBountyId]);
+    return () => sub.unsubscribe();
+  }, [papi, parentBountyId, childBountyId, checkPallet]);
 
-  if (loading || !result) {
-    return null;
-  }
-
-  return result.status ?? null;
+  return status;
 }
