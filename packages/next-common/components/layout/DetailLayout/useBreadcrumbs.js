@@ -97,24 +97,6 @@ export default function useBreadcrumbs({ track } = {}) {
       },
       getIndexField(post?.index, id),
     ].filter(Boolean);
-  } else if (detailPageCategory.MULTI_ASSET_BOUNTY === type) {
-    return [
-      treasury,
-      {
-        content: "Multi-Asset Bounties",
-        path: "/treasury/multi-asset-bounties",
-      },
-      getIndexField(post?.bountyIndex, id),
-    ];
-  } else if (detailPageCategory.TREASURY_BOUNTY === type) {
-    return [
-      treasury,
-      {
-        content: "Bounties",
-        path: "/treasury/bounties",
-      },
-      getIndexField(post?.bountyIndex, id),
-    ];
   } else if (detailPageCategory.TREASURY_CHILD_BOUNTY === type) {
     return [
       treasury,

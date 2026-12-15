@@ -1,5 +1,5 @@
 import SymbolBalance from "next-common/components/values/symbolBalance";
-import { useEffect, useState } from "react";
+import React, { useMemo } from "react";
 import formatTime from "next-common/utils/viewfuncs/formatDate";
 import { getTimelineStatus } from "next-common/utils/pages";
 import { detailPageCategory } from "next-common/utils/consts/business/category";
@@ -48,8 +48,7 @@ const getTimelineData = (args, method) => {
 };
 
 export default function useBountyTimelineData(bounty) {
-  const [timelineData, setTimelineData] = useState([]);
-  useEffect(() => {
+  return useMemo(() => {
     const data = (bounty?.timeline || []).map((item) => {
       const indexer = item.extrinsicIndexer ?? item.indexer;
       return {
@@ -64,12 +63,12 @@ export default function useBountyTimelineData(bounty) {
     });
 
     const motions =
-      bounty?.motions?.map((motion) => {
-        return createMotionTimelineData(motion, true, "/council/motions");
-      }) ?? [];
+      bounty?.motions
+        ?.filter((motion) => motion?.timeline?.length)
+        .map((motion) => {
+          return createMotionTimelineData(motion, true, "/council/motions");
+        }) ?? [];
 
-    setTimelineData(sortTimeline([...data, ...motions].filter(Boolean)));
+    return sortTimeline([...data, ...motions]);
   }, [bounty]);
-
-  return timelineData;
 }

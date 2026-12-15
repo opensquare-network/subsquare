@@ -12,7 +12,6 @@ describe("resolvePostApiPath", () => {
       [detailPageCategory.DEMOCRACY_REFERENDUM, "democracy/referendums"],
       [detailPageCategory.DEMOCRACY_PROPOSAL, "democracy/proposals"],
       [detailPageCategory.DEMOCRACY_EXTERNAL, "democracy/externals"],
-      [detailPageCategory.TREASURY_BOUNTY, "treasury/bounties"],
       [detailPageCategory.TREASURY_CHILD_BOUNTY, "treasury/child-bounties"],
       [detailPageCategory.TREASURY_TIP, "treasury/tips"],
       [detailPageCategory.TREASURY_SPEND, "treasury/spends"],
@@ -53,6 +52,15 @@ describe("resolvePostApiPath", () => {
   ])("requires an explicit resource for %s", (type) => {
     expect(() => resolvePostApiPath(null, type)).toThrow(
       "Treasury proposal API path must be provided by post resource",
+    );
+  });
+
+  it.each([
+    detailPageCategory.TREASURY_BOUNTY,
+    detailPageCategory.MULTI_ASSET_BOUNTY,
+  ])("requires a bounty resource for %s", (type) => {
+    expect(() => resolvePostApiPath(null, type)).toThrow(
+      "Bounty API path must be provided by post resource",
     );
   });
 
