@@ -1,0 +1,141 @@
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, expect, it, vi } from "vitest";
+import { useRouter } from "next/router";
+import { usePageProps } from "next-common/context/page";
+import { usePost } from "next-common/context/post";
+import Tabs from "next-common/components/tabs";
+import {
+  fetchBountyChildBounties,
+  fetchMultiAssetChildBounties,
+} from "../bounty/bountyStatistics/proposalsPopup/context";
+import TreasuryBountiesDetailMultiTabs from "./treasuryBountiesDetailMultiTabs";
+import MultiAssetBountiesDetailMultiTabs from "./multiAssetBountiesDetailMultiTabs";
+
+vi.mock("next/router", () => ({ useRouter: vi.fn() }));
+vi.mock("next-common/context/page", () => ({ usePageProps: vi.fn() }));
+vi.mock("next-common/context/post", () => ({ usePost: vi.fn() }));
+vi.mock("next-common/context/chain", () => ({ useChain: () => "polkadot" }));
+vi.mock("next-common/components/tabs", () => ({ default: vi.fn(() => null) }));
+vi.mock("next-common/lib/dynamic/clientOnly", () => ({
+  default: () => () => null,
+}));
+vi.mock("next-common/hooks/useTabSwitch", () => ({
+  useTimelineTabSwitch: () => ({ isCompact: false }),
+}));
+vi.mock("next-common/components/values/symbolBalance", () => ({
+  default: () => null,
+}));
+vi.mock("next-common/components/user/addressUser", () => ({
+  default: () => null,
+}));
+vi.mock(
+  "next-common/components/treasury/multiAssetBounty/assetDisplay",
+  () => ({ default: () => null }),
+);
+vi.mock("next-common/utils/xcm/address", () => ({
+  extractAddressFromXcmAccountLocation: vi.fn(),
+}));
+vi.mock("next-common/utils/pages/timeline/motion", () => ({
+  createMotionTimelineData: (motion) => motion.timeline,
+}));
+vi.mock("../bounty/bountyStatistics", () => ({ default: () => null }));
+vi.mock("../bounty/bountyStatistics/proposalsPopup/context", () => ({
+  default: React.createContext(null),
+  fetchBountyChildBounties: vi.fn(),
+  fetchMultiAssetChildBounties: vi.fn(),
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  useRouter.mockReturnValue({ query: { id: "0" }, replace: vi.fn() });
+  usePageProps.mockReturnValue({
+    childBounties: { total: 0 },
+    statistics: null,
+  });
+  usePost.mockReturnValue({
+    bountyIndex: 0,
+    onchainData: { meta: { value: 42 } },
+  });
+});
+
+it.each([
+  [TreasuryBountiesDetailMultiTabs, fetchBountyChildBounties],
+  [MultiAssetBountiesDetailMultiTabs, fetchMultiAssetChildBounties],
+])(
+  "selects the child list by default and provides its statistics fetcher for %s",
+  (Component, fetcher) => {
+    const childBounties = { total: 3, items: [] };
+    usePageProps.mockReturnValue({ childBounties, statistics: { total: 2 } });
+    renderToStaticMarkup(<Component />);
+    const { tabs, activeTabValue, onTabClick } = Tabs.mock.calls[0][0];
+    expect(activeTabValue).toBe("child_bounties");
+    expect(tabs.map((tab) => tab.value)).toEqual([
+      "child_bounties",
+      "metadata",
+      "timeline",
+      "statistics",
+    ]);
+    expect(tabs[0].content.props.childBounties).toBe(childBounties);
+    expect(tabs[3].content.props.value).toBe(fetcher);
+    onTabClick(tabs[2]);
+    expect(useRouter.mock.results[0].value.replace).toHaveBeenCalledWith(
+      { query: { id: "0", tab: "timeline" } },
+      null,
+      { shallow: true },
+    );
+  },
+);
+
+it("defaults to metadata and excludes empty motion timelines", () => {
+  usePost.mockReturnValue({
+    bountyIndex: 0,
+    onchainData: {
+      timeline: [
+        { method: "BountyClaimed", args: {}, indexer: { blockTime: 2 } },
+      ],
+      motions: [
+        { timeline: [] },
+        { timeline: [{ indexer: { blockTime: 1 } }] },
+      ],
+    },
+  });
+  renderToStaticMarkup(<TreasuryBountiesDetailMultiTabs />);
+  const { tabs, activeTabValue } = Tabs.mock.calls[0][0];
+  expect(activeTabValue).toBe("metadata");
+  expect(tabs.map((tab) => tab.value)).toEqual(["metadata", "timeline"]);
+  expect(tabs[0].content.props.id).toBe(0);
+  expect(tabs[1].activeCount).toBe(2);
+});
+
+it("keeps the indexed multi-asset value available after storage removal and honors the tab URL", () => {
+  useRouter.mockReturnValue({ query: { id: "0", tab: "timeline" } });
+  usePost.mockReturnValue({
+    bountyIndex: 0,
+    onchainData: {
+      meta: null,
+      value: "42000000",
+      assetKind: "USDC",
+      address: "account",
+      description: "Rewards",
+      timeline: [
+        {
+          method: "BountyPayoutProcessed",
+          args: {},
+          indexer: { blockTime: 1 },
+        },
+      ],
+    },
+  });
+  renderToStaticMarkup(<MultiAssetBountiesDetailMultiTabs />);
+  const { tabs, activeTabValue } = Tabs.mock.calls[0][0];
+  expect(activeTabValue).toBe("timeline");
+  expect(tabs[0].content.props).toEqual({
+    id: 0,
+    meta: { value: "42000000" },
+    assetKind: "USDC",
+    address: "account",
+    description: "Rewards",
+  });
+  expect(tabs[1].activeCount).toBe(1);
+});

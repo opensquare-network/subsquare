@@ -6,7 +6,6 @@ import useIsDemocracyVoteFinished from "next-common/context/post/democracy/refer
 import useIsDemocracyProposalFinished from "next-common/hooks/democracy/proposal/useIsDemocracyProposalFinished";
 import useIsDemocracyExternalFinished from "next-common/hooks/democracy/external/useIsDemocracyExternalFinished";
 import useIsTipFinished from "next-common/hooks/treasury/tip/useIsTipFinished";
-import useIsBountyFinished from "next-common/hooks/treasury/bounty/useIsBountyFinished";
 import useIsChildBountyFinished from "next-common/hooks/treasury/bounty/useIsChildBountyFinished";
 import useIsTreasurySpendFinished from "next-common/hooks/treasury/spend/useIsTreasurySpendFinished";
 
@@ -19,7 +18,6 @@ export default function useIsProposalFinished() {
   const isDemocracyProposalFinished = useIsDemocracyProposalFinished();
   const isDemocracyExternalFinished = useIsDemocracyExternalFinished();
   const isTipFinished = useIsTipFinished();
-  const isBountyFinished = useIsBountyFinished();
   const isChildBountyFinished = useIsChildBountyFinished();
   const isTreasurySpendFinished = useIsTreasurySpendFinished();
 
@@ -34,8 +32,6 @@ export default function useIsProposalFinished() {
       setIsFinished(isTreasurySpendFinished);
     } else if (type === detailPageCategory.TREASURY_TIP) {
       setIsFinished(isTipFinished);
-    } else if (type === detailPageCategory.TREASURY_BOUNTY) {
-      setIsFinished(isBountyFinished);
     } else if (type === detailPageCategory.TREASURY_CHILD_BOUNTY) {
       setIsFinished(isChildBountyFinished);
     } else {
@@ -50,7 +46,6 @@ export default function useIsProposalFinished() {
     isDemocracyExternalFinished,
     isTreasurySpendFinished,
     isTipFinished,
-    isBountyFinished,
     isChildBountyFinished,
   ]);
 

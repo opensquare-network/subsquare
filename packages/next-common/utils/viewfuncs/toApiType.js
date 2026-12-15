@@ -42,9 +42,14 @@ export default function toApiType(type) {
     return "democracy/externals";
   }
 
-  if (type === detailPageCategory.TREASURY_BOUNTY) {
-    return "treasury/bounties";
-  } else if (type === detailPageCategory.TREASURY_CHILD_BOUNTY) {
+  if (
+    type === detailPageCategory.TREASURY_BOUNTY ||
+    type === detailPageCategory.MULTI_ASSET_BOUNTY
+  ) {
+    throw new Error("Bounty API path must be provided by post resource");
+  }
+
+  if (type === detailPageCategory.TREASURY_CHILD_BOUNTY) {
     return "treasury/child-bounties";
   } else if (type === detailPageCategory.TREASURY_TIP) {
     return "treasury/tips";

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import React, { useMemo } from "react";
 import formatTime from "next-common/utils/viewfuncs/formatDate";
 import { getTimelineStatus } from "next-common/utils/pages";
 import { detailPageCategory } from "next-common/utils/consts/business/category";
@@ -54,10 +54,9 @@ const getTimelineData = (args = {}, method, chain) => {
 };
 
 export default function useMultiAssetBountyTimelineData(bounty) {
-  const [timelineData, setTimelineData] = useState([]);
   const chain = useChain();
 
-  useEffect(() => {
+  return useMemo(() => {
     const data = (bounty?.timeline || []).map((item) => {
       const indexer = item.extrinsicIndexer ?? item.indexer;
       return {
@@ -71,8 +70,6 @@ export default function useMultiAssetBountyTimelineData(bounty) {
       };
     });
 
-    setTimelineData(sortTimeline(data.filter(Boolean)));
+    return sortTimeline(data);
   }, [bounty, chain]);
-
-  return timelineData;
 }

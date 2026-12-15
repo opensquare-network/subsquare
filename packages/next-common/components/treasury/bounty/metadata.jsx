@@ -41,7 +41,7 @@ function BountyMetadata({ id, meta, address }) {
 
   const metadata = meta ? Object.entries(meta) : [];
 
-  if (id) {
+  if (id != null) {
     metadata.unshift(["Id", `#${id}`]);
   }
 
