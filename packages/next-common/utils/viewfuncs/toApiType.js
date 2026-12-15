@@ -35,11 +35,13 @@ export default function toApiType(type) {
   if (type === detailPageCategory.DEMOCRACY_REFERENDUM) {
     return "democracy/referendums";
   }
-  if (type === detailPageCategory.DEMOCRACY_PROPOSAL) {
-    return "democracy/proposals";
-  }
-  if (type === detailPageCategory.DEMOCRACY_EXTERNAL) {
-    return "democracy/externals";
+  if (
+    type === detailPageCategory.DEMOCRACY_PROPOSAL ||
+    type === detailPageCategory.DEMOCRACY_EXTERNAL
+  ) {
+    throw new Error(
+      "Democracy proposal API path must be provided by post resource",
+    );
   }
 
   if (

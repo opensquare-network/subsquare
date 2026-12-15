@@ -5,13 +5,10 @@ export const getShare2SNStext = (post, type, resourceShare) => {
 
   let category = "";
   if (resourceShare) {
-    category = `${resourceShare.label} #${resourceShare.index}:`;
-  } else if (detailPageCategory.DEMOCRACY_PROPOSAL === type) {
-    category = `Public proposal #${post.proposalIndex}:`;
+    const { label, index } = resourceShare;
+    category = index == null ? `${label}:` : `${label} #${index}:`;
   } else if (detailPageCategory.DEMOCRACY_REFERENDUM === type) {
     category = `Referendum #${post.referendumIndex}:`;
-  } else if (detailPageCategory.DEMOCRACY_EXTERNAL === type) {
-    category = "External proposal:";
   } else if (detailPageCategory.ALLIANCE_ANNOUNCEMENT === type) {
     category = `Alliance announcement #${post.cid}:`;
   }

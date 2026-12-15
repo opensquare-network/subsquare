@@ -1,11 +1,15 @@
 import React, { useCallback } from "react";
 import { backendApi } from "next-common/services/nextApi";
 import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
+import usePostApiPath from "next-common/context/post/usePostApiPath";
+import { getPublicProposalStorageIndex } from "next-common/utils/democracy/proposal/id";
 
 export default function CheckUnFinalized({ id }) {
+  const apiPath = usePostApiPath();
+  const proposalIndex = getPublicProposalStorageIndex(id);
   const getPublicProposal = useCallback(
     async (api, checkPallet) => {
-      if (!checkPallet("Democracy", "PublicProps")) {
+      if (proposalIndex == null || !checkPallet("Democracy", "PublicProps")) {
         return;
       }
 
@@ -13,15 +17,15 @@ export default function CheckUnFinalized({ id }) {
       if (!proposals) {
         return;
       }
-      return proposals.find(([index]) => Number(index) === parseInt(id));
+      return proposals.find(([index]) => Number(index) === proposalIndex);
     },
-    [id],
+    [proposalIndex],
   );
 
   return (
     <CheckUnFinalizedBase
       onChainDataFetcher={getPublicProposal}
-      serverPostFetcher={() => backendApi.fetch(`democracy/proposals/${id}`)}
+      serverPostFetcher={() => backendApi.fetch(`${apiPath}/${id}`)}
     />
   );
 }

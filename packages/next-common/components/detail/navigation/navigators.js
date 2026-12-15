@@ -5,6 +5,7 @@ import TriangleRight from "../../../assets/imgs/icons/arrow-triangle-right.svg";
 import { getMotionId, shortMotionId } from "../../../utils/motion";
 import styled from "styled-components";
 import { NoticeWrapper } from "../../styled/containers/titleContainer";
+import { getExternalProposalId } from "next-common/utils/democracy/proposal/id";
 
 export function ReferendumLink({ referendumIndex }) {
   return (
@@ -54,15 +55,19 @@ export function DemocracyExternalNavigator({
   isLink = true,
   hasTriangle = true,
 }) {
-  let link = (
-    <Link passHref={true} href={`/democracy/externals/${blockHeight}_${hash}`}>
-      {`External #${hash.slice(0, 6)}`}
-    </Link>
-  );
-
-  if (!isLink) {
-    link = `External #${hash?.slice(0, 6)}`;
-  }
+  const id = getExternalProposalId({
+    indexer: { blockHeight },
+    externalProposalHash: hash,
+  });
+  const label = `External #${hash?.slice(0, 6) ?? ""}`;
+  const link =
+    isLink && id ? (
+      <Link passHref href={`/democracy/externals/${id}`}>
+        {label}
+      </Link>
+    ) : (
+      label
+    );
 
   return (
     <div>

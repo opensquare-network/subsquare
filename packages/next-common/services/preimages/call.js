@@ -8,7 +8,7 @@ async function getHexByRestful(hash) {
     {},
     { timeout: 15 * 1000 },
   );
-  if (error) {
+  if (error || !result) {
     return null;
   }
 

@@ -10,8 +10,6 @@ describe("resolvePostApiPath", () => {
   it("keeps legacy detail type mapping for other pages", () => {
     const cases = [
       [detailPageCategory.DEMOCRACY_REFERENDUM, "democracy/referendums"],
-      [detailPageCategory.DEMOCRACY_PROPOSAL, "democracy/proposals"],
-      [detailPageCategory.DEMOCRACY_EXTERNAL, "democracy/externals"],
       [detailPageCategory.PA_POST, "polkassembly-discussions"],
       [detailPageCategory.ALLIANCE_ANNOUNCEMENT, "alliance/announcements"],
     ];
@@ -69,6 +67,15 @@ describe("resolvePostApiPath", () => {
   ])("requires a treasury spend resource for %s", (type) => {
     expect(() => resolvePostApiPath(null, type)).toThrow(
       "Treasury spend API path must be provided by post resource",
+    );
+  });
+
+  it.each([
+    detailPageCategory.DEMOCRACY_PROPOSAL,
+    detailPageCategory.DEMOCRACY_EXTERNAL,
+  ])("requires a democracy proposal resource for %s", (type) => {
+    expect(() => resolvePostApiPath(null, type)).toThrow(
+      "Democracy proposal API path must be provided by post resource",
     );
   });
 

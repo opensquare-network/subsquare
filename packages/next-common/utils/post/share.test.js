@@ -26,9 +26,9 @@ describe("getShare2SNStext motion display config", () => {
   it("keeps the detail type fallback for non-motion pages", () => {
     expect(
       getShare2SNStext(
-        { proposalIndex: 3, title: "Test proposal" },
-        "democracy/proposals",
+        { referendumIndex: 3, title: "Test referendum" },
+        "democracy/referenda",
       ),
-    ).toBe("[polkadot] Public proposal #3:Test proposal");
+    ).toBe("[polkadot] Referendum #3:Test referendum");
   });
 });

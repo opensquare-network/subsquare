@@ -6,21 +6,22 @@ import { EmptyList } from "next-common/utils/constants";
 import { isNumericId } from "next-common/utils/routeParams";
 import { fetchOpenGovTracksProps } from "./tracks";
 
-export function getTreasuryDetailServerSideProps(
+export function getPostDetailServerSideProps(
   { apiPath, validateId = isNumericId, normalizePost },
   fetchExtraProps = fetchOpenGovTracksProps,
+  pendingProps,
 ) {
   return withCommonProps(
     async (context) => {
       const { id } = context.query;
       const { result: detail } = await backendApi.fetch(`${apiPath}/${id}`);
       if (!detail) {
-        return getNullDetailProps(id);
+        return getNullDetailProps(id, pendingProps);
       }
 
       const [comments, extraProps] = await Promise.all([
         fetchDetailComments(`${apiPath}/${detail._id}/comments`, context),
-        fetchExtraProps(),
+        fetchExtraProps(detail, context),
       ]);
       return {
         props: {

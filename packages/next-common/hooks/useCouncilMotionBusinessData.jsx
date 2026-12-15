@@ -9,6 +9,7 @@ import useBlockPreimage from "next-common/hooks/preimages/useBlockPreimage";
 import RawCallProvider from "next-common/context/call/raw";
 import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
 import useMotionCapabilities from "next-common/hooks/motion/useMotionCapabilities";
+import { getExternalProposalId } from "next-common/utils/democracy/proposal/id";
 
 function ExternalCall({ preimage }) {
   const { hash } = preimage || {};
@@ -105,7 +106,7 @@ export function useCouncilMotionBusinessData() {
           "Link to",
           <Link
             key="external-link"
-            href={`/democracy/externals/${external?.indexer?.blockHeight}_${external?.proposalHash}`}
+            href={`/democracy/externals/${getExternalProposalId(external)}`}
           >{`Democracy External #${external?.proposalHash?.slice(
             0,
             6,
@@ -137,7 +138,7 @@ export function useCouncilMotionBusinessData() {
           "Link to",
           <Link
             key="external-link"
-            href={`/democracy/externals/${external?.indexer?.blockHeight}_${external?.proposalHash}`}
+            href={`/democracy/externals/${getExternalProposalId(external)}`}
           >{`Democracy External #${external?.proposalHash?.slice(
             0,
             6,

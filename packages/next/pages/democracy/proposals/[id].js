@@ -1,122 +1,20 @@
-import DetailItem from "next-common/components/pages/components/detailItem";
-import { withCommonProps } from "next-common/lib";
-import { anyOf, isNumericId, isObjectId } from "next-common/utils/routeParams";
-import { backendApi } from "next-common/services/nextApi";
-import { EmptyList } from "next-common/utils/constants";
-import getMetaDesc from "next-common/utils/post/getMetaDesc";
-import Second from "next-common/components/publicProposal/second";
-import { getBannerUrl } from "next-common/utils/banner";
-import { PostProvider, usePost } from "next-common/context/post";
-import CheckUnFinalized from "next-common/components/democracy/publicProposal/checkUnFinalized";
-import useSubscribePostDetail from "next-common/hooks/useSubscribePostDetail";
-import DetailLayout from "next-common/components/layout/DetailLayout";
-import { fetchDetailComments } from "next-common/services/detail";
-import { getNullDetailProps } from "next-common/services/detail/nullDetail";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
-import ContentWithComment from "next-common/components/detail/common/contentWithComment";
-import { usePageProps } from "next-common/context/page";
-import useIsDemocracyProposalFinished from "next-common/hooks/democracy/proposal/useIsDemocracyProposalFinished";
-import MaybeSimaContent from "next-common/components/detail/maybeSimaContent";
-import DemocracyPublicProposalsDetailMultiTabs from "next-common/components/pages/components/tabs/democracyPublicProposalsDetailMultiTabs";
-import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
-import { useSelector } from "react-redux";
-import { blockTimeSelector } from "next-common/store/reducers/chainSlice";
+import DemocracyProposalDetailPage from "next-common/components/pages/components/democracyProposal/detailPage";
+import StandardPublicProposalTabs from "next-common/components/pages/components/democracyProposal/publicTabs";
+import DemocracyProposalNavigation from "next-common/components/detail/navigation/democracyProposal";
+import { publicProposalConfig } from "next-common/utils/democracy/proposal/detailConfig";
+import { getPostDetailServerSideProps } from "next-common/services/serverSide/postDetail";
 
-function PublicProposalContent() {
-  const post = usePost();
-
-  useSubscribePostDetail(post?.proposalIndex);
-
-  const publicProposal = post?.onchainData;
-  const isEnded = useIsDemocracyProposalFinished();
-
-  const timeline = publicProposal?.timeline;
-  const indexer = timeline?.[timeline?.length - 1]?.indexer || {};
-  const blockTime = useSelector(blockTimeSelector);
-
-  const lastIndexer = isEnded
-    ? {
-        blockTime: indexer?.blockTime - blockTime,
-        blockHeight: indexer?.blockHeight - 1,
-      }
-    : null;
-
+export default function PublicProposalPage({ detail }) {
   return (
-    <MaybeSimaContent>
-      <ContentWithComment>
-        <DetailItem />
-        <MigrationConditionalApiProvider indexer={lastIndexer}>
-          <Second />
-        </MigrationConditionalApiProvider>
-        <DemocracyPublicProposalsDetailMultiTabs />
-      </ContentWithComment>
-    </MaybeSimaContent>
-  );
-}
-
-function DemocracyProposalContentWithNullGuard() {
-  const detail = usePost();
-  const { id } = usePageProps();
-
-  if (!detail) {
-    return <CheckUnFinalized id={id} />;
-  }
-
-  return <PublicProposalContent />;
-}
-
-function DemocracyProposalPageImpl() {
-  const detail = usePost();
-  const desc = getMetaDesc(detail);
-
-  return (
-    <DetailLayout
-      seoInfo={{
-        title: detail?.title,
-        desc,
-        ogImage: getBannerUrl(detail?.bannerCid),
-      }}
-      hasSidebar
+    <DemocracyProposalDetailPage
+      config={publicProposalConfig}
+      detail={detail}
+      navigation={<DemocracyProposalNavigation />}
     >
-      <DemocracyProposalContentWithNullGuard />
-    </DetailLayout>
+      <StandardPublicProposalTabs />
+    </DemocracyProposalDetailPage>
   );
 }
 
-export default function DemocracyProposalPage({ detail }) {
-  return (
-    <PostProvider post={detail}>
-      <DemocracyProposalPageImpl />
-    </PostProvider>
-  );
-}
-
-export const getServerSideProps = withCommonProps(
-  async (context) => {
-    const { id } = context.query;
-    const { result: detail } = await backendApi.fetch(
-      `democracy/proposals/${id}`,
-    );
-
-    if (!detail) {
-      return getNullDetailProps(id);
-    }
-
-    const comments = await fetchDetailComments(
-      `democracy/proposals/${detail._id}/comments`,
-      context,
-    );
-
-    const tracksProps = await fetchOpenGovTracksProps();
-
-    return {
-      props: {
-        detail,
-        comments: comments ?? EmptyList,
-        ...tracksProps,
-      },
-    };
-  },
-  // A public proposal is addressed by its numeric proposal index, or by its post id.
-  { validateParams: { id: anyOf(isNumericId, isObjectId) } },
-);
+export const getServerSideProps =
+  getPostDetailServerSideProps(publicProposalConfig);

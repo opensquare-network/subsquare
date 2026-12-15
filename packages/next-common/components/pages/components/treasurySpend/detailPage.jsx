@@ -11,7 +11,7 @@ import MaybeSimaContent from "next-common/components/detail/maybeSimaContent";
 import ContentWithComment from "next-common/components/detail/common/contentWithComment";
 import TreasurySpendDetail from "next-common/components/detail/treasury/spend";
 import TreasurySpendPayout from "next-common/components/detail/treasury/spend/payout";
-import TreasuryDetailTabs from "next-common/components/pages/components/tabs/treasuryDetailTabs";
+import PostDetailTabs from "next-common/components/pages/components/tabs/postDetailTabs";
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
 import useTreasurySpendTimelineData from "next-common/hooks/treasury/spend/useTreasurySpendTimelineData";
 import useSubscribeTreasurySpendDetail from "next-common/hooks/treasury/spend/useSubscribeTreasurySpendDetail";
@@ -30,7 +30,7 @@ function SpendContent() {
         <PapiProvider>
           <TreasurySpendDetail />
           <TreasurySpendPayout />
-          <TreasuryDetailTabs
+          <PostDetailTabs
             metadata={<Metadata spend={spend} />}
             timelineData={timelineData}
             indent={false}

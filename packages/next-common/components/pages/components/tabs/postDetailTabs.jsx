@@ -9,17 +9,17 @@ const Timeline = dynamicClientOnly(() =>
   import("next-common/components/timeline"),
 );
 
-export default function TreasuryDetailTabs({
+export default function PostDetailTabs({
   metadata,
   timelineData,
   indent = true,
-  leadingTab,
+  leadingTabs = [],
   trailingTab,
 }) {
   const router = useRouter();
   const { component: timeLineTabSwitch, isCompact } = useTimelineTabSwitch();
   const tabs = [
-    leadingTab,
+    ...leadingTabs,
     {
       value: "metadata",
       label: "Metadata",
@@ -49,7 +49,10 @@ export default function TreasuryDetailTabs({
   return (
     <div>
       <Tabs
-        activeTabValue={router.query.tab || tabs[0].value}
+        activeTabValue={
+          tabs.find((tab) => tab.value === router.query.tab)?.value ??
+          tabs[0].value
+        }
         onTabClick={handleTabClick}
         tabs={tabs}
       />

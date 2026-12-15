@@ -38,7 +38,7 @@ function getTimelineData(args, method) {
       let result;
       if (typeof rawResult === "boolean") {
         result = rawResult;
-      } else if (typeof args.result === "object") {
+      } else if (rawResult && typeof rawResult === "object") {
         result = Object.keys(rawResult)[0];
       } else {
         result = JSON.stringify(rawResult);
@@ -53,10 +53,16 @@ export function getDemocracyTimelineData(
   timeline,
   type = detailPageCategory.DEMOCRACY_PROPOSAL,
 ) {
-  return timeline.map((item) => ({
-    time: formatTime(item.indexer.blockTime),
-    indexer: item.indexer,
-    status: getTimelineStatus(type, item.method ?? item.name, item.args),
-    data: getTimelineData(item.args, item.method ?? item.name),
-  }));
+  return timeline
+    .filter((item) => item?.indexer)
+    .map((item) => ({
+      time: formatTime(item.indexer.blockTime),
+      indexer: item.indexer,
+      status: getTimelineStatus(
+        type,
+        item.method ?? item.name,
+        item.args ?? {},
+      ),
+      data: getTimelineData(item.args ?? {}, item.method ?? item.name),
+    }));
 }

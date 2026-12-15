@@ -15,6 +15,7 @@ import { isNil } from "lodash-es";
 import { formatTimeAgo } from "next-common/utils/viewfuncs/formatTimeAgo";
 import { getChildBountyIndex } from "next-common/utils/viewfuncs/treasury/childBounty";
 import { getTipDetailId } from "next-common/utils/treasury/tip/id";
+import { getExternalProposalId } from "next-common/utils/democracy/proposal/id";
 import { tipBaseUrl } from "next-common/utils/postBaseUrl";
 import correctionIpfsEndpointPlugin from "next-common/utils/previewerPlugins/correctionIpfsEndpoint";
 
@@ -184,7 +185,7 @@ const getCommentSource = (comment) => {
       "Democracy External Proposals",
       comment.democracy.title ||
         `Proposal #${hashEllipsis(comment?.democracy.externalProposalHash)}`,
-      `/democracy/externals/${comment?.democracy.indexer.blockHeight}_${comment?.democracy.externalProposalHash}`,
+      `/democracy/externals/${getExternalProposalId(comment.democracy)}`,
     ];
   }
   if (!isNil(comment?.democracy?.referendumIndex)) {
