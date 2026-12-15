@@ -6,7 +6,7 @@ import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
 import { fetchList } from "next-common/services/list";
 import NewCouncilMotionProposalButton from "next-common/components/summary/newCouncilMotionProposalButton";
 import CollectiveProvider from "next-common/context/collective";
-import Chains from "next-common/utils/consts/chains";
+import useCouncilPallet from "next-common/hooks/collective/useCouncilPallet";
 import { TreasuryProvider } from "next-common/context/treasury";
 import { useChainSettings } from "next-common/context/chain";
 import CouncilMotionsPostList from "next-common/components/postList/councilMotionsPostList";
@@ -24,10 +24,7 @@ export default function MotionsPage({ motions, chain }) {
   const category = businessCategory.councilMotions;
   const seoInfo = { title: category, desc: category };
 
-  let pallet = "council";
-  if ([Chains.acala, Chains.karura].includes(chain)) {
-    pallet = "generalCouncil";
-  }
+  const pallet = useCouncilPallet();
 
   return (
     <TreasuryProvider>

@@ -12,6 +12,7 @@ const Timeline = dynamicClientOnly(() =>
 export default function PostDetailTabs({
   metadata,
   timelineData,
+  timelineCount = timelineData.length,
   indent = true,
   leadingTabs = [],
   trailingTab,
@@ -29,7 +30,7 @@ export default function PostDetailTabs({
     {
       value: "timeline",
       label: "Timeline",
-      activeCount: timelineData.length,
+      activeCount: timelineCount,
       content: (
         <div>
           {timeLineTabSwitch}

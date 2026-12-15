@@ -1,5 +1,3 @@
-import { usePostOnChainData } from "next-common/context/post";
-import { isMotionEnded } from "next-common/utils";
 import styled from "styled-components";
 import useIsCollectiveMember from "next-common/utils/hooks/collectives/useIsCollectiveMember";
 import PrimaryButton from "next-common/lib/button/primary";
@@ -17,16 +15,16 @@ const Description = styled.div`
   }
 `;
 
-export default function Action({ setShowPopup }) {
-  const onchainData = usePostOnChainData();
-  const motionIsFinal = isMotionEnded(onchainData);
-
-  const { isMember: userCanVote } = useIsCollectiveMember();
-  const { memberTitle } = useMotionCapabilities();
-
-  if (motionIsFinal) {
+export default function Action({ ended, setShowPopup }) {
+  if (ended) {
     return <Description>This vote has been closed.</Description>;
   }
+  return <VotingActions setShowPopup={setShowPopup} />;
+}
+
+function VotingActions({ setShowPopup }) {
+  const { isMember: userCanVote } = useIsCollectiveMember();
+  const { memberTitle } = useMotionCapabilities();
 
   let action;
   if (userCanVote) {

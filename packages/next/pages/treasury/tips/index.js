@@ -11,7 +11,7 @@ import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
 import { fetchList } from "next-common/services/list";
 import { TreasuryProvider } from "next-common/context/treasury";
 import CollectiveProvider from "next-common/context/collective";
-import useTipCouncil from "next-common/hooks/treasury/tip/useTipCouncil";
+import useCouncilPallet from "next-common/hooks/collective/useCouncilPallet";
 import { tipDetailConfig } from "next-common/utils/treasury/tip/detailConfig";
 
 export default function TipsPage({ tips }) {
@@ -24,7 +24,7 @@ export default function TipsPage({ tips }) {
 
   const seoInfo = { title: "Treasury Tips", desc: "Treasury Tips" };
 
-  const pallet = useTipCouncil();
+  const pallet = useCouncilPallet();
 
   return (
     <CollectiveProvider pallet={pallet}>

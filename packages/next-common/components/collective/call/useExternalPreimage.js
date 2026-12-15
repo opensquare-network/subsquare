@@ -1,38 +1,17 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import normalizeCall from "next-common/components/democracy/metadata/normalize";
-import getExternalProposalHash from "next-common/components/collective/call/external";
-import { isNil } from "lodash-es";
-import { useConditionalContextApi } from "next-common/context/migration/conditionalApi";
-
-async function queryPreimage(api, hash, len) {
-  const raw = await api.query.preimage.preimageFor([hash, len]);
-  if (!raw.isSome) {
-    return null;
-  }
-
-  const bytes = raw.unwrap();
-  const hex = bytes.toHex();
-  const proposal = api.registry.createType("Proposal", bytes);
-  return {
-    hex,
-    normalized: normalizeCall(proposal),
-  };
-}
+import useBlockPreimage from "next-common/hooks/preimages/useBlockPreimage";
+import getExternalProposalHash from "./external";
 
 export default function useExternalPreimage(call) {
-  const api = useConditionalContextApi();
-  const [preimage, setPreimage] = useState(null);
-
-  const { hash, len } = getExternalProposalHash(call) || {};
-  useEffect(() => {
-    if (!api || !hash || isNil(len)) {
-      return;
+  const { hash, len } = getExternalProposalHash(call) ?? {};
+  const { preimage, hex } = useBlockPreimage(len == null ? null : hash, len);
+  return useMemo(() => {
+    if (!preimage) return null;
+    try {
+      return { hash, hex, normalized: normalizeCall(preimage) };
+    } catch {
+      return null;
     }
-
-    queryPreimage(api, hash, len).then((preimage) => {
-      setPreimage(preimage);
-    });
-  }, [api, hash, len]);
-
-  return preimage;
+  }, [hash, preimage, hex]);
 }

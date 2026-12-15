@@ -1,6 +1,8 @@
 import { collectivePallets } from "next-common/context/collective";
+import { detailPageCategory } from "next-common/utils/consts/business/category";
 
 const councilConfig = {
+  detailType: detailPageCategory.COUNCIL_MOTION,
   apiPath: "motions",
   breadcrumb: {
     sectionLabel: "Council",
@@ -15,6 +17,7 @@ const councilConfig = {
 };
 
 const techCommConfig = {
+  detailType: detailPageCategory.TECH_COMM_MOTION,
   apiPath: "tech-comm/motions",
   breadcrumb: {
     sectionLabel: "Tech.Comm.",
@@ -32,6 +35,7 @@ const motionDetailConfigMap = {
   [collectivePallets.council]: councilConfig,
   [collectivePallets.generalCouncil]: councilConfig,
   [collectivePallets.financialCouncil]: {
+    detailType: detailPageCategory.FINANCIAL_MOTION,
     apiPath: "financial-motions",
     breadcrumb: {
       sectionLabel: "Financial",
@@ -45,6 +49,7 @@ const motionDetailConfigMap = {
   [collectivePallets.technicalCommittee]: techCommConfig,
   [collectivePallets.technicalCollective]: techCommConfig,
   [collectivePallets.communityCouncil]: {
+    detailType: detailPageCategory.COMMUNITY_MOTION,
     apiPath: "community-council/motions",
     breadcrumb: {
       sectionLabel: "Community Council",
@@ -58,6 +63,7 @@ const motionDetailConfigMap = {
     treasuryProposalBasePath: "/community-treasury/proposals",
   },
   [collectivePallets.allianceMotion]: {
+    detailType: detailPageCategory.ALLIANCE_MOTION,
     apiPath: "alliance/motions",
     breadcrumb: {
       sectionLabel: "Alliance",
@@ -72,10 +78,9 @@ const motionDetailConfigMap = {
 };
 
 export function getMotionDetailConfig(pallet) {
-  const config = motionDetailConfigMap[pallet];
-  if (!config) {
+  if (!Object.hasOwn(motionDetailConfigMap, pallet)) {
     throw new Error(`Unknown motion collective pallet: ${pallet}`);
   }
 
-  return config;
+  return motionDetailConfigMap[pallet];
 }

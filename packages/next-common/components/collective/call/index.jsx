@@ -15,12 +15,12 @@ export default function CollectiveCall({ call }) {
 
   const preimage = useExternalPreimage(call);
   if (preimage) {
-    const { hex, normalized } = preimage;
+    const { hex, normalized, hash } = preimage;
     data.push([
       <Proposal
-        key={"call"}
+        key="external-call"
         title="Proposal"
-        preImageHash={motion.hash}
+        preImageHash={hash}
         preImageHex={hex}
         call={normalized}
         indexer={motion?.indexer}

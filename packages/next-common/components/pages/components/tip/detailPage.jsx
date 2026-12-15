@@ -12,7 +12,7 @@ import TipDetail from "next-common/components/detail/treasury/tip";
 import Tipper from "../tipper";
 import PostDetailTabs from "../tabs/postDetailTabs";
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
-import useTipCouncil from "next-common/hooks/treasury/tip/useTipCouncil";
+import useCouncilPallet from "next-common/hooks/collective/useCouncilPallet";
 import useSubscribeTipDetail from "next-common/hooks/treasury/tip/useSubscribeTipDetail";
 import useTipMeta from "next-common/hooks/treasury/tip/useTipMeta";
 import { isTipFinished } from "next-common/utils/treasury/tip/state";
@@ -53,7 +53,7 @@ function TipLayout() {
 }
 
 export default function TreasuryTipDetailPage({ detail }) {
-  const council = useTipCouncil();
+  const council = useCouncilPallet();
   return (
     <CollectiveProvider pallet={council}>
       <TreasuryProvider>
