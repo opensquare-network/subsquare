@@ -39,6 +39,8 @@ const ClientOnlySystemUpgrade = dynamic(
 );
 
 export function AppShell({ Component, pageProps }) {
+  // withCommonProps serializes page data only in pageProperties.props.
+  // Restore it before splitting out providers so common fields and route IDs win.
   const {
     connectedAccount,
     user,
@@ -50,7 +52,7 @@ export function AppShell({ Component, pageProps }) {
     navSubmenuVisible,
     pathname,
     ...otherProps
-  } = pageProps;
+  } = { ...pageProps.pageProperties?.props, ...pageProps };
 
   return (
     <>

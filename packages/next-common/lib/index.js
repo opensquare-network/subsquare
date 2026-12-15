@@ -84,7 +84,6 @@ export function withCommonProps(
     return {
       ...props,
       props: {
-        ...(props?.props || {}),
         pathname,
         chain: process.env.CHAIN,
         user: user ?? null,
