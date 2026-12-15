@@ -6,11 +6,9 @@ import React, {
   useReducer,
 } from "react";
 import { isEqual } from "lodash-es";
-import { useDetailType, usePageProperties } from "../page";
+import { usePageProperties } from "../page";
 import { CommentBehaviorProvider } from "./commentBehavior";
 import { getCommentBehavior } from "next-common/utils/comment/behavior";
-import { detailPageCategory } from "../../utils/consts/business/category";
-import getAnnouncementTitle from "../../utils/alliance/title";
 import sortTimeline from "next-common/utils/timeline/sort";
 
 const PostContext = createContext(null);
@@ -82,14 +80,9 @@ export function usePostResource() {
 export function usePostTitle() {
   const post = usePost();
   const resource = usePostResource();
-  const type = useDetailType();
 
   if (resource?.capabilities?.getTitle) {
     return resource.capabilities.getTitle(post);
-  }
-
-  if (detailPageCategory.ALLIANCE_ANNOUNCEMENT === type) {
-    return getAnnouncementTitle(post);
   }
 
   return post?.title || "--";

@@ -23,12 +23,7 @@ describe("getShare2SNStext motion display config", () => {
     ).toBe(`[polkadot] ${shareLabel} #12:Test motion`);
   });
 
-  it("keeps the Alliance announcement fallback", () => {
-    expect(
-      getShare2SNStext(
-        { cid: "abc", title: "Update" },
-        "alliance/announcements",
-      ),
-    ).toBe("[polkadot] Alliance announcement #abc:Update");
+  it("keeps the plain share text for pages without a resource", () => {
+    expect(getShare2SNStext({ title: "Update" })).toBe("[polkadot] Update");
   });
 });

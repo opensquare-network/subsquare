@@ -20,7 +20,7 @@ export default function PostDetailTabs({
   const { component: timeLineTabSwitch, isCompact } = useTimelineTabSwitch();
   const tabs = [
     ...leadingTabs,
-    {
+    metadata && {
       value: "metadata",
       label: "Metadata",
       tooltip: tabsTooltipContentMap.metadata,
