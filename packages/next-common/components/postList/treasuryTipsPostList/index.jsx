@@ -1,3 +1,4 @@
+import React from "react";
 import Pagination from "next-common/components/pagination/index.js";
 import ListTitleBar from "../../listTitleBar";
 import MaybeEmpty from "next-common/components/emptyList";
@@ -7,12 +8,13 @@ import PostItem from "./postItem";
 import useHasTips from "next-common/hooks/treasury/useHasTips";
 import { useChainSettings } from "next-common/context/chain";
 import NewTipButton from "next-common/components/treasury/tip/newTipButton";
+import { tipDetailConfig } from "next-common/utils/treasury/tip/detailConfig";
 
 export function NewTipButtonExtra() {
-  const { hideActionButtons } = useChainSettings();
+  const { hideActionButtons, modules } = useChainSettings();
   const hasTips = useHasTips();
 
-  if (!hideActionButtons && hasTips) {
+  if (hideActionButtons || modules?.treasury?.tips?.archived || !hasTips) {
     return null;
   }
 
@@ -31,7 +33,7 @@ export default function TreasuryTipsPostList({
       <ListWrapper>
         <ListTitleBar
           title={title}
-          link="/treasury/tips"
+          link={tipDetailConfig.listPath}
           titleCount={titleCount}
           titleExtra={titleExtra}
         />

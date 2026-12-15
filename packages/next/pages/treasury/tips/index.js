@@ -10,10 +10,9 @@ import TreasurySummary from "next-common/components/summary/treasurySummary";
 import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
 import { fetchList } from "next-common/services/list";
 import { TreasuryProvider } from "next-common/context/treasury";
-import CollectiveProvider, {
-  collectivePallets,
-} from "next-common/context/collective";
-import Chains from "next-common/utils/consts/chains";
+import CollectiveProvider from "next-common/context/collective";
+import useTipCouncil from "next-common/hooks/treasury/tip/useTipCouncil";
+import { tipDetailConfig } from "next-common/utils/treasury/tip/detailConfig";
 
 export default function TipsPage({ tips }) {
   const chain = useChain();
@@ -25,10 +24,7 @@ export default function TipsPage({ tips }) {
 
   const seoInfo = { title: "Treasury Tips", desc: "Treasury Tips" };
 
-  let pallet = collectivePallets.council;
-  if ([Chains.acala, Chains.karura].includes(chain)) {
-    pallet = collectivePallets.generalCouncil;
-  }
+  const pallet = useTipCouncil();
 
   return (
     <CollectiveProvider pallet={pallet}>
@@ -41,7 +37,7 @@ export default function TipsPage({ tips }) {
             {
               value: "tips",
               label: "Tips",
-              url: "/treasury/tips",
+              url: tipDetailConfig.listPath,
             },
             integrations?.doTreasury && {
               value: "statistics",
@@ -67,7 +63,7 @@ export default function TipsPage({ tips }) {
 }
 
 export const getServerSideProps = withCommonProps(async (context) => {
-  const tips = await fetchList("treasury/tips", context);
+  const tips = await fetchList(tipDetailConfig.apiPath, context);
   const tracksProps = await fetchOpenGovTracksProps();
 
   return {

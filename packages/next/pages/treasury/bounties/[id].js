@@ -4,7 +4,7 @@ import BountySidebar from "next-common/components/pages/components/bounty/sideba
 import TreasuryBountiesDetailMultiTabs from "next-common/components/pages/components/tabs/treasuryBountiesDetailMultiTabs";
 import Appendants from "next-common/components/appendants/bounty";
 import { BountyAppendantsProvider } from "next-common/context/bountyAppendants";
-import BountyActionsProvider from "next-common/components/pages/components/bounty/actionsProvider";
+import OffChainPostActionsProvider from "next-common/noSima/context/postActionsProvider";
 import { getBountyServerSideProps } from "next-common/services/serverSide/bounty";
 
 const pallet = "bounties";
@@ -14,7 +14,7 @@ export default function BountyPage({ detail }) {
     <BountyDetailPage
       pallet={pallet}
       detail={detail}
-      ActionsProvider={BountyActionsProvider}
+      ActionsProvider={OffChainPostActionsProvider}
     >
       <BountyAppendantsProvider>
         <BountyDetail />

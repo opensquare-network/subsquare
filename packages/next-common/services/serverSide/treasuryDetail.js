@@ -7,7 +7,7 @@ import { isNumericId } from "next-common/utils/routeParams";
 import { fetchOpenGovTracksProps } from "./tracks";
 
 export function getTreasuryDetailServerSideProps(
-  { apiPath },
+  { apiPath, validateId = isNumericId, normalizePost },
   fetchExtraProps = fetchOpenGovTracksProps,
 ) {
   return withCommonProps(
@@ -23,9 +23,13 @@ export function getTreasuryDetailServerSideProps(
         fetchExtraProps(),
       ]);
       return {
-        props: { detail, comments: comments ?? EmptyList, ...extraProps },
+        props: {
+          detail: normalizePost ? normalizePost(detail) : detail,
+          comments: comments ?? EmptyList,
+          ...extraProps,
+        },
       };
     },
-    { validateParams: { id: isNumericId } },
+    { validateParams: { id: validateId } },
   );
 }

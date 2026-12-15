@@ -14,6 +14,8 @@ import { hashEllipsis, textEllipsis } from "next-common/utils";
 import { isNil } from "lodash-es";
 import { formatTimeAgo } from "next-common/utils/viewfuncs/formatTimeAgo";
 import { getChildBountyIndex } from "next-common/utils/viewfuncs/treasury/childBounty";
+import { getTipDetailId } from "next-common/utils/treasury/tip/id";
+import { tipBaseUrl } from "next-common/utils/postBaseUrl";
 import correctionIpfsEndpointPlugin from "next-common/utils/previewerPlugins/correctionIpfsEndpoint";
 
 const Wrapper = styled(HoverSecondaryCard)`
@@ -137,10 +139,11 @@ const getCommentSource = (comment) => {
   }
   if (comment?.tip) {
     const tipHash = comment?.tip.hash;
+    const tipId = getTipDetailId(comment.tip);
     return [
       "Treasury Tips",
       comment?.tip.title || `Tip #${hashEllipsis(tipHash)}`,
-      `/treasury/tips/${comment?.tip.height}_${tipHash}`,
+      tipId ? `${tipBaseUrl}/${tipId}` : tipBaseUrl,
     ];
   }
   if (comment?.childBounty) {

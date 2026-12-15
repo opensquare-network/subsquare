@@ -4,12 +4,10 @@ import SymbolBalance from "next-common/components/values/symbolBalance";
 import Flex from "next-common/components/styled/flex";
 import { StatisticTitleContainer } from "next-common/components/styled/containers/titleContainer";
 import Statistics from "next-common/components/styled/paragraph/statistic";
-import useTipMeta from "next-common/utils/hooks/useTipMeta";
 import MemberLinks from "next-common/components/pages/components/motion/vote/memberLinks";
-import useTipThreshold from "next-common/context/post/treasury/tip/tipThreshold";
 import { SecondaryCardDetail } from "next-common/components/styled/containers/secondaryCard";
 import AddressUser from "next-common/components/user/addressUser";
-import { useState } from "react";
+import React, { useState } from "react";
 import dynamicPopup from "next-common/lib/dynamic/popup";
 
 const MembersPopup = dynamicPopup(() =>
@@ -70,20 +68,9 @@ function Items({ tips, windowWidth }) {
   );
 }
 
-function Threshold({ tipsLength }) {
-  const tipThreshold = useTipThreshold();
-
-  return (
-    <Statistics>
-      {tipsLength}/{tipThreshold}
-    </Statistics>
-  );
-}
-
-export default function TipperList({ tipHash, snapshot }) {
+export default function TipperList({ tips = [], tippersCount, snapshot }) {
   const windowWidth = useWindowWidthContext();
-  const { tipMeta } = useTipMeta(tipHash);
-  const tips = tipMeta?.tips || [];
+  const threshold = tippersCount == null ? "--" : Math.ceil(tippersCount / 2);
   const [showTippers, setShowTippers] = useState(false);
   const description = snapshot?.historical
     ? snapshot.snapshot === "start"
@@ -96,7 +83,9 @@ export default function TipperList({ tipHash, snapshot }) {
       <StatisticTitleContainer className="!px-0">
         <Flex>
           <span>Tippers</span>
-          <Threshold tipsLength={tips.length} />
+          <Statistics>
+            {tips.length}/{threshold}
+          </Statistics>
         </Flex>
       </StatisticTitleContainer>
       <Items tips={tips} windowWidth={windowWidth} />

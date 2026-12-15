@@ -1,17 +1,24 @@
-const terminalMethods = new Set(["TipClosed", "TipRetracted", "TipSlashed"]);
+import { isTerminalTipState } from "next-common/utils/treasury/tip/state";
 
 function hasBlockReference(indexer) {
   return indexer?.blockHash != null || indexer?.blockHeight != null;
 }
 
 function getTerminalIndexer(tip) {
-  if (hasBlockReference(tip?.state?.indexer)) {
+  if (
+    isTerminalTipState(tip?.state) &&
+    hasBlockReference(tip?.state?.indexer)
+  ) {
     return tip.state.indexer;
   }
 
   return [...(tip?.timeline || [])]
     .reverse()
-    .find((item) => terminalMethods.has(item?.method))?.indexer;
+    .find(
+      (item) =>
+        isTerminalTipState(item?.method ?? item?.name) &&
+        hasBlockReference(item?.indexer),
+    )?.indexer;
 }
 
 export function getTipperMembersSnapshot(tip, finished) {
