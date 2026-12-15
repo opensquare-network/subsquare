@@ -14,6 +14,9 @@ import {
 import businessCategory from "next-common/utils/consts/business/category";
 import TreasuryProposalsSummary from "next-common/components/summary/treasuryProposalsSummary";
 import { PapiProvider } from "next-common/context/papi";
+import treasuryPallets from "next-common/utils/treasury/pallets";
+
+const pallet = treasuryPallets.standard;
 
 export default function ProposalsPage({ proposals, chain }) {
   const { integrations } = useChainSettings();
@@ -25,7 +28,6 @@ export default function ProposalsPage({ proposals, chain }) {
   const category = businessCategory.treasuryProposals;
   const seoInfo = { title: category, desc: category };
 
-  const pallet = "treasury";
   const treasuryProposalListUrl = useTreasuryProposalListUrl(pallet);
 
   return (

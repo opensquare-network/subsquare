@@ -11,6 +11,7 @@ import CollectiveProvider, {
 } from "next-common/context/collective";
 import NewCouncilMotionProposalButton from "next-common/components/summary/newCouncilMotionProposalButton";
 import { TreasuryProvider } from "next-common/context/treasury";
+import treasuryPallets from "next-common/utils/treasury/pallets";
 
 export default function MotionsPage({ motions }) {
   const chainSettings = useChainSettings();
@@ -24,7 +25,7 @@ export default function MotionsPage({ motions }) {
   };
 
   return (
-    <TreasuryProvider pallet="communityTreasury">
+    <TreasuryProvider pallet={treasuryPallets.community}>
       <CollectiveProvider pallet={collectivePallets.communityCouncil}>
         <ListLayout
           title={chainSettings.name}

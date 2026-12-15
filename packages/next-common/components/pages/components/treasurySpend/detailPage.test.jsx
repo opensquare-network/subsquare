@@ -14,6 +14,7 @@ import useBreadcrumbs from "next-common/components/layout/DetailLayout/useBreadc
 import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
 import Tabs from "next-common/components/tabs";
 import TreasurySpendDetailPage from "./detailPage";
+import treasuryPallets from "next-common/utils/treasury/pallets";
 
 vi.mock("next-common/context/page", () => ({
   usePageProperties: () => ({}),
@@ -174,9 +175,9 @@ function render(pallet, detail) {
 }
 
 describe.each([
-  ["treasury", "Treasury", "treasury/spends", "/referenda/0"],
+  [treasuryPallets.standard, "Treasury", "treasury/spends", "/referenda/0"],
   [
-    "fellowshipTreasury",
+    treasuryPallets.fellowship,
     "FellowshipTreasury",
     "fellowship/treasury/spends",
     "/fellowship/referenda/0",
@@ -195,7 +196,7 @@ describe.each([
     });
     expect(container.querySelector("nav a").getAttribute("href")).toBe(link);
     expect(container.textContent.includes("Democracy")).toBe(
-      pallet === "treasury",
+      pallet === treasuryPallets.standard,
     );
   });
 

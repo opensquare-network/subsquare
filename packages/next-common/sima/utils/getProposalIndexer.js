@@ -1,4 +1,5 @@
 import { isNil } from "lodash-es";
+import treasuryPallets from "next-common/utils/treasury/pallets";
 
 export function getOpenGovReferendaIndexer(post) {
   return {
@@ -20,7 +21,7 @@ export function getFellowshipReferendaIndexer(post) {
 
 export function getTreasuryProposalIndexer(post) {
   return {
-    pallet: "treasury",
+    pallet: treasuryPallets.standard,
     object: "proposals",
     proposed_height: post.indexer.blockHeight,
     id: post.proposalIndex,
@@ -29,7 +30,7 @@ export function getTreasuryProposalIndexer(post) {
 
 export function getCommunityTreasuryProposalIndexer(post) {
   return {
-    pallet: "communityTreasury",
+    pallet: treasuryPallets.community,
     object: "proposals",
     proposed_height: post.indexer.blockHeight,
     id: post.proposalIndex,
@@ -38,7 +39,7 @@ export function getCommunityTreasuryProposalIndexer(post) {
 
 export function getTreasurySpendIndexer(post) {
   return {
-    pallet: "treasury",
+    pallet: treasuryPallets.standard,
     object: "spends",
     proposed_height: post.indexer.blockHeight,
     id: post.index,
@@ -47,7 +48,7 @@ export function getTreasurySpendIndexer(post) {
 
 export function getFellowshipTreasurySpendIndexer(post) {
   return {
-    pallet: "fellowshipTreasury",
+    pallet: treasuryPallets.fellowship,
     object: "spends",
     proposed_height: post.indexer.blockHeight,
     id: post.index,

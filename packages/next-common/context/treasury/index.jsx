@@ -1,14 +1,18 @@
-import { upperFirst } from "lodash-es";
 import React, { createContext, useContext } from "react";
+import treasuryPallets, {
+  getTreasuryPapiPallet,
+} from "next-common/utils/treasury/pallets";
 import {
   treasuryProposalBaseUrl,
   communityTreasuryProposalBaseUrl,
 } from "next-common/utils/postBaseUrl";
 
 const TreasuryContext = createContext(null);
-const defaultPallet = "treasury";
 
-export function TreasuryProvider({ pallet = defaultPallet, children }) {
+export function TreasuryProvider({
+  pallet = treasuryPallets.standard,
+  children,
+}) {
   return (
     <TreasuryContext.Provider value={{ pallet }}>
       {children}
@@ -26,12 +30,11 @@ export function useTreasuryPallet() {
 }
 
 export function useTreasuryPapiPallet() {
-  const pallet = useTreasuryPallet();
-  return upperFirst(pallet);
+  return getTreasuryPapiPallet(useTreasuryPallet());
 }
 
 export function useTreasuryProposalListUrl(pallet) {
-  return pallet === "communityTreasury"
+  return pallet === treasuryPallets.community
     ? communityTreasuryProposalBaseUrl
     : treasuryProposalBaseUrl;
 }

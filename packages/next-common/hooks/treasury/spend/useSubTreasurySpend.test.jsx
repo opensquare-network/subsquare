@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { TreasuryProvider } from "next-common/context/treasury";
 import { useContextPapi } from "next-common/context/papi";
 import useSubTreasurySpend from "./useSubTreasurySpend";
+import treasuryPallets from "next-common/utils/treasury/pallets";
 
 vi.mock("next-common/context/papi", () => ({ useContextPapi: vi.fn() }));
 
@@ -58,7 +59,7 @@ it("watches spend zero at the best block and clears the result on storage remova
     api: { query: { Treasury: { Spends: spends } } },
     checkPallet: () => true,
   });
-  render("treasury", 0);
+  render(treasuryPallets.standard, 0);
   expect(spends.watchValue).toHaveBeenCalledWith(0, { at: "best" });
   expect(container.textContent).toBe("loading");
   spends.emit({ amount: "100" });
@@ -80,13 +81,13 @@ it("discards the old result when changing index or pallet and clears it on error
     },
     checkPallet,
   });
-  render("treasury", 1);
+  render(treasuryPallets.standard, 1);
   regular.emit({ amount: "100" });
-  render("treasury", 2);
+  render(treasuryPallets.standard, 2);
   expect(regular.unsubscribe).toHaveBeenCalledOnce();
   expect(container.textContent).toBe("loading");
   regular.emit({ amount: "200" });
-  render("fellowshipTreasury", 2);
+  render(treasuryPallets.fellowship, 2);
   expect(regular.unsubscribe).toHaveBeenCalledTimes(2);
   expect(container.textContent).toBe("loading");
   expect(checkPallet).toHaveBeenCalledWith("FellowshipTreasury", "Spends");
@@ -104,9 +105,9 @@ it("does not watch missing storage or a missing spend ID", () => {
     api: { query: { Treasury: { Spends: spends } } },
     checkPallet,
   });
-  render("treasury", 0);
+  render(treasuryPallets.standard, 0);
   expect(container.textContent).toBe("unavailable");
   checkPallet.mockReturnValue(true);
-  render("treasury", null);
+  render(treasuryPallets.standard, null);
   expect(spends.watchValue).not.toHaveBeenCalled();
 });

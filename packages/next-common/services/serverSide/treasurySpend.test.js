@@ -3,6 +3,7 @@ import { backendApi } from "next-common/services/nextApi";
 import { EmptyList } from "next-common/utils/constants";
 import { fetchOpenGovTracksProps } from "./tracks";
 import { getTreasurySpendServerSideProps } from "./treasurySpend";
+import treasuryPallets from "next-common/utils/treasury/pallets";
 
 vi.mock("next-common/lib", () => ({
   withCommonProps:
@@ -27,8 +28,8 @@ beforeEach(() => {
 });
 
 describe.each([
-  ["treasury", "treasury/spends"],
-  ["fellowshipTreasury", "fellowship/treasury/spends"],
+  [treasuryPallets.standard, "treasury/spends"],
+  [treasuryPallets.fellowship, "fellowship/treasury/spends"],
 ])("%s spend SSR", (pallet, path) => {
   const load = getTreasurySpendServerSideProps(pallet);
   const detail = { _id: "post-id", index: 0 };

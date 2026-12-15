@@ -1,17 +1,18 @@
 import { detailPageCategory } from "next-common/utils/consts/business/category";
+import treasuryPallets from "../pallets";
 import {
   fellowshipTreasurySpendBaseUrl,
   treasurySpendBaseUrl,
 } from "next-common/utils/postBaseUrl";
 
 const configs = {
-  treasury: {
+  [treasuryPallets.standard]: {
     detailType: detailPageCategory.TREASURY_SPEND,
     apiPath: "treasury/spends",
     listPath: treasurySpendBaseUrl,
     navigation: "governance",
   },
-  fellowshipTreasury: {
+  [treasuryPallets.fellowship]: {
     detailType: detailPageCategory.FELLOWSHIP_TREASURY_SPEND,
     apiPath: "fellowship/treasury/spends",
     listPath: fellowshipTreasurySpendBaseUrl,

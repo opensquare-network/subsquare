@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useContextPapi } from "next-common/context/papi";
+import treasuryPallets, {
+  getTreasuryPapiPallet,
+} from "next-common/utils/treasury/pallets";
 import {
   getDynamicBuilder,
   getLookupFn,
@@ -9,12 +12,16 @@ import {
   unifyMetadata,
 } from "@polkadot-api/substrate-bindings";
 
+const treasuryPallet = getTreasuryPapiPallet(treasuryPallets.standard);
+
 function isSpendAssetCall(decoded) {
-  return decoded?.type === "Treasury" && decoded?.value?.type === "spend";
+  return decoded?.type === treasuryPallet && decoded?.value?.type === "spend";
 }
 
 function isSpendLocalCall(decoded) {
-  return decoded?.type === "Treasury" && decoded?.value?.type === "spend_local";
+  return (
+    decoded?.type === treasuryPallet && decoded?.value?.type === "spend_local"
+  );
 }
 
 function extractSpendAssetInfo(decoded) {

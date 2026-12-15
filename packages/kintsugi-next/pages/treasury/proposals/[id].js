@@ -4,8 +4,9 @@ import TreasuryProposalDetailPage from "next-common/components/pages/components/
 import DetailMultiTabs from "next-common/components/detail/detailMultiTabs";
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
 import { getTreasuryProposalServerSideProps } from "next-common/services/serverSide/treasuryProposal";
+import treasuryPallets from "next-common/utils/treasury/pallets";
 
-const pallet = "treasury";
+const pallet = treasuryPallets.standard;
 const Timeline = dynamicClientOnly(() =>
   import("components/treasuryProposal/timeline"),
 );
