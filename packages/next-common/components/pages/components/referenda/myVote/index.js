@@ -1,12 +1,12 @@
-import useDemocracyVoteFinishedHeight from "next-common/context/post/democracy/referendum/voteFinishedHeight";
+import useDemocracyReferendum from "next-common/context/democracy/referenda/status";
 import MyVoteOnFinishedDemocracyReferendum from "./finished";
 import MyVoteOnActiveReferendum from "./active";
 import PopupOpenStateProvider from "next-common/context/popup/switch";
 
 export default function NewMyVote() {
-  const finishHeight = useDemocracyVoteFinishedHeight();
+  const { voteFinished } = useDemocracyReferendum();
 
-  if (finishHeight) {
+  if (voteFinished) {
     return <MyVoteOnFinishedDemocracyReferendum />;
   } else {
     return (

@@ -21,9 +21,11 @@ export default function CheckUnFinalizedBase({
       return;
     }
 
+    let cancelled = false;
     // Check if the proposal is present on-chain
     onChainDataFetcher(api, checkPallet)
       .then((onchainData) => {
+        if (cancelled) return;
         if (onchainData == null) {
           // Proposal is not exist, show 404
           setIsNotFound(true);
@@ -34,8 +36,11 @@ export default function CheckUnFinalizedBase({
         setIsUnFinalized(true);
       })
       .catch(() => {
-        setIsNotFound(true);
+        if (!cancelled) setIsNotFound(true);
       });
+    return () => {
+      cancelled = true;
+    };
   }, [api, checkPallet, onChainDataFetcher]);
 
   const checkServerPostAvailable = useCallback(async () => {
@@ -59,8 +64,10 @@ export default function CheckUnFinalizedBase({
 
     // Check if server post available
     let timeoutId = null;
+    let cancelled = false;
     const checkAndRefresh = async () => {
       const available = await checkServerPostAvailable();
+      if (cancelled) return;
       if (available) {
         // Refresh page once server post is available
         router.replace(router.asPath);
@@ -71,6 +78,7 @@ export default function CheckUnFinalizedBase({
     checkAndRefresh();
 
     return () => {
+      cancelled = true;
       clearTimeout(timeoutId);
     };
   }, [isUnFinalized, checkServerPostAvailable, router]);

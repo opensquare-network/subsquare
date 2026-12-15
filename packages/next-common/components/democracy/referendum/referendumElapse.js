@@ -1,42 +1,32 @@
 import React from "react";
-import { referendumVoteFinishedStatusArray } from "../../../utils/democracy/referendum";
+import {
+  getDemocracyVoteInfo,
+  getIndexedReferendumStatus,
+} from "../../../utils/democracy/referendum";
 import { useEstimateBlocksTime } from "../../../utils/hooks";
 import CountDown from "../../_CountDown";
 import { bigNumber2Locale } from "../../../utils";
 import useChainOrScanHeight from "next-common/hooks/height";
 
-function getMeta(onchain) {
-  if (onchain.meta) {
-    return onchain.meta;
-  }
-
-  if (onchain.status) {
-    return onchain.status;
-  }
-
-  if (onchain.info?.ongoing) {
-    return onchain.info.ongoing;
-  }
-
-  throw new Error(`Can not get meta of referendum ${onchain.referendumIndex}`);
-}
-
 export default function ReferendumElapse({ detail }) {
   const blockHeight = useChainOrScanHeight();
-  const onchain = detail?.onchainData;
-  const timeline = onchain.timeline || [];
-  const isFinished = (timeline || []).some((item) =>
-    referendumVoteFinishedStatusArray.includes(item.method),
-  );
+  const onchain = detail?.onchainData ?? {};
+  const { voteFinished } = getDemocracyVoteInfo(onchain);
   const startHeight = onchain.indexer?.blockHeight;
-  const meta = getMeta(onchain);
+  const meta = getIndexedReferendumStatus(onchain);
   const estimatedBlocksTime = useEstimateBlocksTime(meta.end - blockHeight);
 
-  if (isFinished || !blockHeight || !estimatedBlocksTime) {
+  if (
+    voteFinished ||
+    !blockHeight ||
+    !estimatedBlocksTime ||
+    meta.end == null ||
+    startHeight == null
+  ) {
     return null;
   }
 
-  if (blockHeight > meta.end) {
+  if (meta.end <= startHeight || blockHeight >= meta.end) {
     return null;
   }
 

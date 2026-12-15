@@ -9,7 +9,6 @@ describe("resolvePostApiPath", () => {
 
   it("keeps legacy detail type mapping for other pages", () => {
     const cases = [
-      [detailPageCategory.DEMOCRACY_REFERENDUM, "democracy/referendums"],
       [detailPageCategory.PA_POST, "polkassembly-discussions"],
       [detailPageCategory.ALLIANCE_ANNOUNCEMENT, "alliance/announcements"],
     ];
@@ -33,6 +32,7 @@ describe("resolvePostApiPath", () => {
 
   it.each([
     detailPageCategory.GOV2_REFERENDUM,
+    detailPageCategory.DEMOCRACY_REFERENDUM,
     detailPageCategory.FELLOWSHIP_REFERENDUM,
     detailPageCategory.AMBASSADOR_REFERENDUM,
   ])("requires an explicit resource for referendum type %s", (detailType) => {

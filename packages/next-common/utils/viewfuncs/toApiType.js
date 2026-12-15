@@ -9,6 +9,7 @@ const motionDetailTypes = new Set([
 ]);
 
 const referendumDetailTypes = new Set([
+  detailPageCategory.DEMOCRACY_REFERENDUM,
   detailPageCategory.GOV2_REFERENDUM,
   detailPageCategory.FELLOWSHIP_REFERENDUM,
   detailPageCategory.AMBASSADOR_REFERENDUM,
@@ -32,9 +33,6 @@ export default function toApiType(type) {
     );
   }
 
-  if (type === detailPageCategory.DEMOCRACY_REFERENDUM) {
-    return "democracy/referendums";
-  }
   if (
     type === detailPageCategory.DEMOCRACY_PROPOSAL ||
     type === detailPageCategory.DEMOCRACY_EXTERNAL

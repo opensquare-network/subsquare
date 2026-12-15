@@ -1,11 +1,11 @@
-import { useOnchainData, usePostState } from "next-common/context/post";
+import { useOnchainData } from "next-common/context/post";
 import { CountDownWrapper } from "next-common/components/detail/common/styled";
 import { useEstimateBlocksTime } from "next-common/utils/hooks";
 import { bigNumber2Locale } from "next-common/utils";
 import BigNumber from "bignumber.js";
 import CountDown from "next-common/components/_CountDown";
 import React from "react";
-import useDemocracyVoteFinishedHeight from "next-common/context/post/democracy/referendum/voteFinishedHeight";
+import useDemocracyReferendum from "next-common/context/democracy/referenda/status";
 import useChainOrScanHeight from "next-common/hooks/height";
 import { useChainSettings } from "next-common/context/chain";
 
@@ -16,8 +16,14 @@ function ExecutionCountdown() {
   const estimatedBlocksTime = useEstimateBlocksTime(
     willExecuteAt - blockHeight,
   );
-  const voteFinishedHeight = useDemocracyVoteFinishedHeight();
-  if (!willExecuteAt || !blockHeight || blockHeight >= willExecuteAt) {
+  const { voteFinishedHeight } = useDemocracyReferendum();
+  if (
+    voteFinishedHeight == null ||
+    !willExecuteAt ||
+    willExecuteAt <= voteFinishedHeight ||
+    !blockHeight ||
+    blockHeight >= willExecuteAt
+  ) {
     return;
   }
 
@@ -41,11 +47,11 @@ export default function ExecutionCountdownGuard() {
   const { indexer } = useOnchainData();
   const { assethubMigration = {} } = useChainSettings();
   const migrationBlockTime = assethubMigration?.timestamp || 0;
-  const state = usePostState();
+  const { awaitingExecution } = useDemocracyReferendum();
 
   if (
-    ["Executed"].includes(state) ||
-    (migrationBlockTime && indexer.blockTime < migrationBlockTime)
+    !awaitingExecution ||
+    (migrationBlockTime && indexer?.blockTime < migrationBlockTime)
   ) {
     return;
   }

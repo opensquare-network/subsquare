@@ -1,24 +1,16 @@
-export function getDemocracyStateArgs(state = {}, timeline = []) {
-  const { state: name, data } = state;
-  if (name !== "Executed") {
-    return null;
-  }
+export function getDemocracyStateArgs(state, timeline = []) {
+  if ((state?.state ?? state?.name) !== "Executed") return null;
+  const executed = timeline?.find(
+    (item) => (item?.method ?? item?.name) === "Executed",
+  );
+  return getExecutionArgs(state.data?.[1] ?? executed?.args?.result);
+}
 
-  // By democracy executed event
-  if (data) {
-    const dispatchResult = data[1];
-    if (typeof dispatchResult === "boolean") {
-      return dispatchResult;
-    } else {
-      return Object.keys(dispatchResult).includes("ok");
-    }
+export function getExecutionArgs(result) {
+  if (typeof result === "boolean") return { isOk: result };
+  if (result && typeof result === "object") {
+    if (Object.hasOwn(result, "ok")) return { isOk: true };
+    if (Object.hasOwn(result, "err")) return { isOk: false };
   }
-
-  // By scheduler#Dispatched event
-  const executed = timeline.find(item => item.method === "Executed");
-  let isOk = true;
-  if (executed) {
-    isOk = Object.keys(executed.args.result).includes("ok");
-  }
-  return { isOk };
+  return null;
 }

@@ -10,6 +10,7 @@ import {
 } from "next-common/context/migration/conditionalApi";
 import getCallByPreimageHash from "next-common/services/preimages/call";
 import CallProvider from "./call";
+import useReferendumCall from "next-common/hooks/democracy/referendum/useReferendumCall";
 
 vi.mock("next-common/context/post", () => ({ useOnchainData: vi.fn() }));
 vi.mock("next-common/context/migration/conditionalApi", () => ({
@@ -39,6 +40,37 @@ async function render(api, data) {
   await act(async () => root.render(<CallProvider />));
   return container.textContent;
 }
+
+it("decodes inline bytes against the selected block and drops stale calls when the runtime changes", async () => {
+  const createType = vi.fn().mockReturnValue({
+    hash: "0x01",
+    section: "system",
+    method: "remark",
+    args: [],
+    callIndex: new Uint8Array([0, 1]),
+  });
+  useConditionalContextApi.mockReturnValue({ registry: { createType } });
+  let decoded;
+  function Probe({ proposal }) {
+    decoded = useReferendumCall({}, { proposal });
+    return null;
+  }
+  const inline = { inline: "0x0001" };
+  await act(async () => root.render(<Probe proposal={inline} />));
+  expect(createType).toHaveBeenCalledWith("Proposal", "0x0001");
+  expect(decoded).toMatchObject({
+    hash: "0x01",
+    call: { section: "system", method: "remark" },
+  });
+  useConditionalContextApi.mockReturnValue(null);
+  await act(async () => root.render(<Probe proposal={inline} />));
+  expect(decoded.call).toBeUndefined();
+  expect(decoded.hash).toBeUndefined();
+  await act(async () =>
+    root.render(<Probe proposal={{ lookup: { hash: "0x02" } }} />),
+  );
+  expect(decoded.hash).toBe("0x02");
+});
 
 it.each([
   { preImage: { hash: "0x12" } },

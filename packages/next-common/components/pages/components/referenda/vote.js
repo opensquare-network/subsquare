@@ -3,21 +3,13 @@ import styled from "styled-components";
 import Loading from "next-common/components/loading";
 import { SecondaryCardDetail } from "next-common/components/styled/containers/secondaryCard";
 import { TitleContainer } from "next-common/components/styled/containers/titleContainer";
-import { useSelector } from "react-redux";
-import {
-  electorateSelector,
-  isLoadingElectorateSelector,
-} from "next-common/store/reducers/referendumSlice";
+import useDemocracyReferendum from "next-common/context/democracy/referenda/status";
 import SubLink from "next-common/components/styled/subLink";
 import VoteBar from "next-common/components/referenda/voteBar";
 import TallyInfo from "next-common/components/referenda/tally/info";
 import MyVote from "./myVote";
 import PrimaryButton from "next-common/lib/button/primary";
 import useIsDemocracyPassing from "next-common/context/post/democracy/referendum/passing";
-import useIsDemocracyVoteFinished from "next-common/context/post/democracy/referendum/isVoteFinished";
-import useDemocracyThreshold from "next-common/context/post/democracy/referendum/threshold";
-import useIsDemocracyPassed from "next-common/context/post/democracy/referendum/result";
-import useLatestDemocracyTally from "next-common/hooks/democracy/tally";
 import { useChainSettings } from "next-common/context/chain";
 import Calls from "./voteCalls";
 import { RightBarWrapper } from "next-common/components/layout/sidebar/rightBarWrapper";
@@ -64,43 +56,40 @@ const RejectStatus = styled(Status)`
   background: var(--red100);
 `;
 
-function Vote({ referendumIndex }) {
+function Vote() {
   const [showVote, setShowVote] = useState(false);
   const [showFlattenedVotesList, setShowFlattenedVotesList] = useState(false);
   const [showNestedVotesList, setShowNestedVotesList] = useState(false);
-  const tally = useLatestDemocracyTally();
-  const isPassing = useIsDemocracyPassing(tally);
-  const threshold = useDemocracyThreshold();
-  const isPassed = useIsDemocracyPassed();
+  const {
+    index: referendumIndex,
+    status: { tally, threshold },
+    approved,
+    voteFinished,
+    electorate,
+    loadingElectorate,
+  } = useDemocracyReferendum();
+  const isPassing = useIsDemocracyPassing();
   const { useVoteCall, hideActionButtons } = useChainSettings();
 
-  const isElectorateLoading = useSelector(isLoadingElectorateSelector);
-  const electorate = useSelector(electorateSelector);
-
-  const isVoteFinished = useIsDemocracyVoteFinished();
-
-  let finishedResult;
-  if (isVoteFinished) {
-    finishedResult = isPassed ? (
-      <PassStatus>Passed</PassStatus>
-    ) : (
-      <RejectStatus>Failed</RejectStatus>
-    );
-  }
+  const canVote =
+    !voteFinished && !hideActionButtons && referendumIndex != null;
 
   return (
     <RightBarWrapper>
       <SecondaryCardDetail>
         <Title className="!px-0">
           <span>Votes</span>
-          <div>{isElectorateLoading ? <Loading size={16} /> : null}</div>
+          <div>{loadingElectorate ? <Loading size={16} /> : null}</div>
         </Title>
 
         <VoteBar tally={tally} electorate={electorate} threshold={threshold} />
         <TallyInfo tally={tally} />
 
-        {finishedResult}
-        {!isVoteFinished &&
+        {voteFinished && approved === true && <PassStatus>Passed</PassStatus>}
+        {voteFinished && approved === false && (
+          <RejectStatus>Failed</RejectStatus>
+        )}
+        {isPassing != null &&
           (isPassing ? (
             <PassStatus>Passing</PassStatus>
           ) : (
@@ -125,7 +114,7 @@ function Vote({ referendumIndex }) {
         <MyVote />
       </WithAddress>
 
-      {!isVoteFinished && !hideActionButtons && (
+      {canVote && (
         <PrimaryButton
           onClick={() => {
             setShowVote(true);
@@ -136,7 +125,7 @@ function Vote({ referendumIndex }) {
       )}
 
       <VoteSuccessfulProvider VoteSuccessfulPopup={VoteSuccessfulPopup}>
-        {showVote && (
+        {canVote && showVote && (
           <VotePopup
             onClose={() => setShowVote(false)}
             referendumIndex={referendumIndex}

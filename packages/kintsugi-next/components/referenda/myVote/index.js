@@ -11,7 +11,7 @@ import useSubMyDemocracyVote from "hooks/democracy/useSubMyDemocracyVote";
 import { usePost } from "next-common/context/post";
 import { useState } from "react";
 import { isNil } from "lodash-es";
-import useDemocracyVoteFinishedHeight from "next-common/context/post/democracy/referendum/voteFinishedHeight";
+import useDemocracyReferendum from "next-common/context/democracy/referenda/status";
 import dynamicPopup from "next-common/lib/dynamic/popup";
 
 const RemoveDemocracyVotePopup = dynamicPopup(() =>
@@ -40,8 +40,8 @@ export default function MyVote() {
   let { vote } = useSubMyDemocracyVote(referendumIndex, realAddress);
   const hasOnchainVote = !isNil(vote);
 
-  const finishHeight = useDemocracyVoteFinishedHeight();
-  if (finishHeight) {
+  const { voteFinished } = useDemocracyReferendum();
+  if (voteFinished) {
     vote = allVotes?.find((vote) => vote.account === realAddress);
   }
 

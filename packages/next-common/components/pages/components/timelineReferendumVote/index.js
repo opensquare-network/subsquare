@@ -2,7 +2,10 @@ import VoteBar from "next-common/components/referenda/voteBar";
 import useReferendumStatus from "./useReferendumStatus";
 import useMaybeFetchElectorate from "./useMaybeFetchElectorate";
 import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
-import extractVoteInfo from "next-common/utils/democracy/referendum";
+import {
+  getDemocracyVoteInfo,
+  getIndexedReferendumStatus,
+} from "next-common/utils/democracy/referendum";
 
 function TimelineOngoingReferendumVoteImpl({ referendum }) {
   const referendumStatus = useReferendumStatus(referendum);
@@ -19,8 +22,7 @@ function TimelineOngoingReferendumVoteImpl({ referendum }) {
 }
 
 function TimelineEndedReferendumVoteImpl({ referendum }) {
-  const referendumStatus =
-    referendum?.status || referendum?.info?.ongoing || referendum?.meta;
+  const referendumStatus = getIndexedReferendumStatus(referendum);
   const electorate = referendumStatus?.tally?.electorate;
 
   return (
@@ -34,9 +36,8 @@ function TimelineEndedReferendumVoteImpl({ referendum }) {
 }
 
 export default function TimelineReferendumVote({ referendum }) {
-  const { voteFinished, voteFinishedIndexer } = extractVoteInfo(
-    referendum?.timeline,
-  );
+  const { voteFinished, voteFinishedIndexer } =
+    getDemocracyVoteInfo(referendum);
 
   if (voteFinished) {
     return <TimelineEndedReferendumVoteImpl referendum={referendum} />;

@@ -1,5 +1,4 @@
-import { useOnchainData, usePostState } from "next-common/context/post";
-import { getDemocracyStateArgs } from "next-common/utils/democracy/result";
+import { usePostStateArgs, usePostState } from "next-common/context/post";
 import { DemocracyReferendumTag } from "next-common/components/tags/state/democracy";
 import PostMetaBase from "next-common/components/detail/container/postMeta/metaBase";
 import UpdatedTime from "next-common/components/detail/common/UpdatedTime";
@@ -9,9 +8,8 @@ import DetailLabels from "next-common/components/detail/common/labels";
 import { DemocracyTag } from "next-common/components/tags/business";
 
 function DemocracyReferendumState() {
-  const onchain = useOnchainData();
   const state = usePostState();
-  const args = getDemocracyStateArgs(onchain.state, onchain.timeline);
+  const args = usePostStateArgs();
 
   return <DemocracyReferendumTag state={state} args={args} />;
 }

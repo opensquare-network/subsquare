@@ -9,7 +9,6 @@ import { isEqual } from "lodash-es";
 import { useDetailType, usePageProperties } from "../page";
 import { CommentBehaviorProvider } from "./commentBehavior";
 import { getCommentBehavior } from "next-common/utils/comment/behavior";
-import { getDemocracyStateArgs } from "next-common/utils/democracy/result";
 import { detailPageCategory } from "../../utils/consts/business/category";
 import getAnnouncementTitle from "../../utils/alliance/title";
 import sortTimeline from "next-common/utils/timeline/sort";
@@ -113,17 +112,7 @@ export function usePostState() {
 export function usePostStateArgs() {
   const post = usePost();
   const resource = usePostResource();
-  const { type } = usePageProperties();
-  const getStateArgs = resource?.capabilities?.getStateArgs;
-  if (getStateArgs) {
-    return getStateArgs(post);
-  }
-  if (type === detailPageCategory.DEMOCRACY_REFERENDUM) {
-    return getDemocracyStateArgs(
-      post.onchainData.state,
-      post.onchainData.timeline,
-    );
-  }
+  return resource?.capabilities?.getStateArgs?.(post);
 }
 
 export function usePostStateInfo() {

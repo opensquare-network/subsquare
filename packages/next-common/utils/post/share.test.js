@@ -23,12 +23,12 @@ describe("getShare2SNStext motion display config", () => {
     ).toBe(`[polkadot] ${shareLabel} #12:Test motion`);
   });
 
-  it("keeps the detail type fallback for non-motion pages", () => {
+  it("keeps the Alliance announcement fallback", () => {
     expect(
       getShare2SNStext(
-        { referendumIndex: 3, title: "Test referendum" },
-        "democracy/referenda",
+        { cid: "abc", title: "Update" },
+        "alliance/announcements",
       ),
-    ).toBe("[polkadot] Referendum #3:Test referendum");
+    ).toBe("[polkadot] Alliance announcement #abc:Update");
   });
 });

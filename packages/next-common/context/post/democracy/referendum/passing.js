@@ -1,15 +1,18 @@
 import BigNumber from "bignumber.js";
-import useDemocracyThreshold from "./threshold";
 import compareRationals from "../../../../utils/democracy/rational";
-import { useSelector } from "react-redux";
-import { electorateSelector } from "../../../../store/reducers/referendumSlice";
+import useDemocracyReferendum from "next-common/context/democracy/referenda/status";
 
-export default function useIsDemocracyPassing(tally) {
-  const threshold = useDemocracyThreshold();
-  const electorate = useSelector(electorateSelector);
+export default function useIsDemocracyPassing() {
+  const {
+    status: { threshold, tally },
+    voteFinished,
+    electorate,
+  } = useDemocracyReferendum();
+  if (voteFinished || !threshold || !tally) return null;
 
   const ayes = new BigNumber(tally.ayes);
   const nays = new BigNumber(tally.nays);
+  if (!ayes.isFinite() || !nays.isFinite()) return null;
 
   if (threshold.toLowerCase() === "simplemajority") {
     return ayes.gt(nays);
@@ -19,6 +22,12 @@ export default function useIsDemocracyPassing(tally) {
   const sqrtTurnout = turnout.sqrt();
   const sqrtElectorate = new BigNumber(electorate).sqrt();
 
+  if (
+    !sqrtTurnout.isFinite() ||
+    !sqrtElectorate.isFinite() ||
+    sqrtElectorate.isZero()
+  )
+    return null;
   if (sqrtTurnout.isZero()) {
     return false;
   }
