@@ -1,122 +1,24 @@
-import { withCommonProps } from "next-common/lib";
-import { backendApi } from "next-common/services/nextApi";
-import { EmptyList } from "next-common/utils/constants";
-import getMetaDesc from "next-common/utils/post/getMetaDesc";
-import { getBannerUrl } from "next-common/utils/banner";
-import { PostProvider, usePost } from "next-common/context/post";
+import ChildBountyDetailPage from "next-common/components/pages/components/childBounty/detailPage";
 import MultiAssetChildBountyDetail from "next-common/components/detail/treasury/multiAssetChildBounty";
-import useSubscribePostDetail from "next-common/hooks/useSubscribePostDetail";
-import DetailLayout from "next-common/components/layout/DetailLayout";
-import { fetchDetailComments } from "next-common/services/detail";
-import { getNullDetailProps } from "next-common/services/detail/nullDetail";
-import {
-  anyOf,
-  isNumericSegmentsId,
-  isObjectId,
-} from "next-common/utils/routeParams";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
-import ContentWithComment from "next-common/components/detail/common/contentWithComment";
 import MultiAssetChildBountySidebar from "next-common/components/pages/components/multiAssetChildBounty/sidebar";
-import { TreasuryProvider } from "next-common/context/treasury";
 import MultiAssetChildBountiesDetailMultiTabs from "next-common/components/pages/components/tabs/multiAssetChildBountiesDetailMultiTabs";
 import MaybeSimaContent from "next-common/components/detail/maybeSimaContent";
-import { usePageProps } from "next-common/context/page";
-import CheckUnFinalized from "next-common/components/pages/components/multiAssetChildBounty/checkUnFinalized";
+import { getChildBountyServerSideProps } from "next-common/services/serverSide/childBounty";
 
-function MultiAssetChildBountyContent() {
-  const detail = usePost();
-  const parentBountyId = detail?.parentBountyId;
-  const index = detail?.index;
-
-  useSubscribePostDetail(
-    `${parentBountyId}_${index}_${detail?.indexer?.blockHeight}`,
-  );
-
-  return (
-    <MaybeSimaContent>
-      <ContentWithComment>
-        <MultiAssetChildBountyDetail />
-        <MultiAssetChildBountySidebar />
-        <MultiAssetChildBountiesDetailMultiTabs />
-      </ContentWithComment>
-    </MaybeSimaContent>
-  );
-}
-
-function MultiAssetChildBountyContentWithNullGuard() {
-  const { id } = usePageProps();
-  const detail = usePost();
-
-  if (!detail) {
-    return <CheckUnFinalized id={id} />;
-  }
-
-  return <MultiAssetChildBountyContent />;
-}
-
-function MultiAssetChildBountyPageImpl() {
-  const post = usePost();
-  const desc = getMetaDesc(post);
-  const hasSidebar = !!(
-    post?.onchainData?.address ||
-    post?.onchainData?.curator ||
-    post?.onchainData?.beneficiary
-  );
-
-  return (
-    <DetailLayout
-      seoInfo={{
-        title: post?.title,
-        desc,
-        ogImage: getBannerUrl(post?.bannerCid),
-      }}
-      hasSidebar={hasSidebar}
-    >
-      <MultiAssetChildBountyContentWithNullGuard />
-    </DetailLayout>
-  );
-}
+const pallet = "multiAssetBounties";
 
 export default function MultiAssetChildBountyPage({ detail }) {
   return (
-    <PostProvider post={detail}>
-      <TreasuryProvider>
-        <MultiAssetChildBountyPageImpl />
-      </TreasuryProvider>
-    </PostProvider>
+    <ChildBountyDetailPage
+      pallet={pallet}
+      detail={detail}
+      ActionsProvider={MaybeSimaContent}
+    >
+      <MultiAssetChildBountyDetail />
+      <MultiAssetChildBountySidebar />
+      <MultiAssetChildBountiesDetailMultiTabs />
+    </ChildBountyDetailPage>
   );
 }
 
-export const getServerSideProps = withCommonProps(
-  async (context) => {
-    const { id } = context.query;
-    const [parentBountyId] = id.split("_");
-    const [{ result: detail }, { result: parentBounty }, tracksProps] =
-      await Promise.all([
-        backendApi.fetch(`treasury/multi-asset-child-bounties/${id}`),
-        backendApi.fetch(`treasury/multi-asset-bounties/${parentBountyId}`),
-        fetchOpenGovTracksProps(),
-      ]);
-
-    if (!detail) {
-      return getNullDetailProps(id, {});
-    }
-
-    const comments = await fetchDetailComments(
-      `treasury/multi-asset-child-bounties/${detail._id}/comments`,
-      context,
-    );
-
-    return {
-      props: {
-        detail,
-        parentBounty: parentBounty ?? null,
-        comments: comments ?? EmptyList,
-        ...tracksProps,
-      },
-    };
-  },
-  // A multi asset child bounty is addressed by `<parentBountyId>_<index>`, by
-  // `<parentBountyId>_<index>_<blockHeight>`, or by its post id.
-  { validateParams: { id: anyOf(isNumericSegmentsId, isObjectId) } },
-);
+export const getServerSideProps = getChildBountyServerSideProps(pallet);

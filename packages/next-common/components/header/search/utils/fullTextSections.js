@@ -1,4 +1,8 @@
 import markdownToText from "./markdownToText";
+import {
+  getChildBountyDisplayIndex,
+  getChildBountyIndex,
+} from "next-common/utils/viewfuncs/treasury/childBounty";
 import { ItemType, formatItems } from "./items";
 import { normalizeWikiResults, WIKI_SEARCH_TYPE } from "./wiki";
 
@@ -218,15 +222,4 @@ function normalizeProjects(projects = []) {
       content: project.description ?? "-",
     }))
     .sort((a, b) => b.fiatAtFinal - a.fiatAtFinal);
-}
-
-function getChildBountyIndex(item) {
-  const base = `${item.parentBountyId}_${item.index}`;
-  return item.hasSameParentAndIndex
-    ? `${base}_${item.indexerBlockHeight}`
-    : base;
-}
-
-function getChildBountyDisplayIndex(item) {
-  return `${item.parentBountyId}_${item.index}`;
 }

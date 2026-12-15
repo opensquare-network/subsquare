@@ -5,15 +5,14 @@ import { detailPageCategory } from "next-common/utils/consts/business/category";
 import TreasuryCountDown from "next-common/components/treasury/common/countdown";
 import SymbolBalance from "next-common/components/values/symbolBalance";
 import formatTime from "next-common/utils/viewfuncs/formatDate";
-import { useCallback, useMemo } from "react";
+import React, { useCallback, useMemo } from "react";
 import AddressUser from "next-common/components/user/addressUser";
 import { usePostOnChainData } from "next-common/context/post";
 
-// Logic course from packages/next/components/childBounty/timeline.js
 export default function useTreasuryChildBountiesTimelineData() {
   const onchainData = usePostOnChainData();
   const getTimelineData = useCallback(
-    (args, method, indexer) => {
+    (args = {}, method, indexer) => {
       switch (method) {
         case "Added":
           return {
@@ -31,7 +30,7 @@ export default function useTreasuryChildBountiesTimelineData() {
         case "proposeCurator":
         case "acceptCurator":
           return {
-            Curator: <AddressUser add={args.curator.id ?? args.curator} />,
+            Curator: <AddressUser add={args.curator?.id ?? args.curator} />,
           };
         case "proposeBounty":
           return {

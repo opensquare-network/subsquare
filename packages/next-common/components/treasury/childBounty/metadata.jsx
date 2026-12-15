@@ -3,7 +3,7 @@ import { StatisticTitleContainer } from "next-common/components/styled/container
 import Flex from "next-common/components/styled/flex";
 import { useOnchainData, usePostState } from "next-common/context/post";
 import { useScreenSize } from "next-common/utils/hooks/useScreenSize";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import ValueDisplay from "next-common/components/valueDisplay";
 import { toPrecision } from "next-common/utils";
 import { useChainSettings } from "next-common/context/chain";
@@ -15,7 +15,6 @@ import {
   SideInfoItemName,
   SideInfoItemValue,
 } from "next-common/components/detail/common/sidebar";
-import { useContextPapiApi } from "next-common/context/papi";
 
 const Info = styled.div`
   display: flex;
@@ -24,40 +23,6 @@ const Info = styled.div`
 `;
 
 const WRAPPER_WIDTH = 300;
-
-function MetaGuard({ children }) {
-  const state = usePostState();
-  const { parentBountyId, index: childBountyId } = useOnchainData();
-  const papi = useContextPapiApi();
-  const [result, setResult] = useState(null);
-
-  useEffect(() => {
-    if (!papi || !parentBountyId || !childBountyId) {
-      return;
-    }
-
-    const sub = papi.query.ChildBounties.ChildBounties.watchValue(
-      parentBountyId,
-      childBountyId,
-    ).subscribe(({ value }) => {
-      setResult(value ?? null);
-    });
-
-    return () => {
-      sub?.unsubscribe?.();
-    };
-  }, [papi, parentBountyId, childBountyId]);
-
-  const shouldShow = useMemo(() => {
-    if (result?.status?.type === "PendingPayout") {
-      return true;
-    }
-
-    return ["PendingPayout", "Claimed"].includes(state);
-  }, [state, result]);
-
-  return shouldShow ? children : null;
-}
 
 function Meta() {
   const onChain = useOnchainData();
@@ -91,7 +56,10 @@ function Meta() {
           <SideInfoItemValue>
             <ValueDisplay
               className={"font-medium"}
-              value={toPrecision(onChain.meta?.value ?? 0, decimals)}
+              value={toPrecision(
+                onChain.meta?.value ?? onChain.value ?? 0,
+                decimals,
+              )}
               symbol={symbol}
             />
           </SideInfoItemValue>
@@ -100,7 +68,10 @@ function Meta() {
           <SideInfoItemName>Curator fee</SideInfoItemName>
           <SideInfoItemValue>
             <ValueDisplay
-              value={toPrecision(onChain.meta?.fee ?? 0, decimals)}
+              value={toPrecision(
+                onChain.meta?.fee ?? onChain.fee ?? 0,
+                decimals,
+              )}
               symbol={symbol}
             />
           </SideInfoItemValue>
@@ -118,10 +89,10 @@ function Meta() {
   );
 }
 
-export default function ChildBountyMeta() {
-  return (
-    <MetaGuard>
-      <Meta />
-    </MetaGuard>
-  );
+export default function ChildBountyMeta({ status }) {
+  const state = usePostState();
+  const visible =
+    status?.type === "PendingPayout" ||
+    ["PendingPayout", "Claimed"].includes(state);
+  return visible ? <Meta /> : null;
 }

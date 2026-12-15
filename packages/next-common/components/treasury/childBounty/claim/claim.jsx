@@ -3,17 +3,13 @@ import { useState } from "react";
 import PrimaryButton from "next-common/lib/button/primary";
 import useAhmLatestHeight from "next-common/hooks/ahm/useAhmLatestheight";
 import dynamicPopup from "next-common/lib/dynamic/popup";
-import { useChildBountyStatus } from "../useChildBountyStatus";
 
 const Popup = dynamicPopup(() => import("./popup"));
 
-export default function Claim() {
+export default function Claim({ status }) {
   const onChain = useOnchainData();
   const [showPopup, setShowPopup] = useState(false);
   const chainHeight = useAhmLatestHeight();
-  const { parentBountyId, index } = useOnchainData();
-
-  const status = useChildBountyStatus(parentBountyId, index);
   if (status?.type !== "PendingPayout") {
     return null;
   }

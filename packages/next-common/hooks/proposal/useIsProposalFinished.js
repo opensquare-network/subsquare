@@ -6,7 +6,6 @@ import useIsDemocracyVoteFinished from "next-common/context/post/democracy/refer
 import useIsDemocracyProposalFinished from "next-common/hooks/democracy/proposal/useIsDemocracyProposalFinished";
 import useIsDemocracyExternalFinished from "next-common/hooks/democracy/external/useIsDemocracyExternalFinished";
 import useIsTipFinished from "next-common/hooks/treasury/tip/useIsTipFinished";
-import useIsChildBountyFinished from "next-common/hooks/treasury/bounty/useIsChildBountyFinished";
 import useIsTreasurySpendFinished from "next-common/hooks/treasury/spend/useIsTreasurySpendFinished";
 
 export default function useIsProposalFinished() {
@@ -18,7 +17,6 @@ export default function useIsProposalFinished() {
   const isDemocracyProposalFinished = useIsDemocracyProposalFinished();
   const isDemocracyExternalFinished = useIsDemocracyExternalFinished();
   const isTipFinished = useIsTipFinished();
-  const isChildBountyFinished = useIsChildBountyFinished();
   const isTreasurySpendFinished = useIsTreasurySpendFinished();
 
   useEffect(() => {
@@ -32,8 +30,6 @@ export default function useIsProposalFinished() {
       setIsFinished(isTreasurySpendFinished);
     } else if (type === detailPageCategory.TREASURY_TIP) {
       setIsFinished(isTipFinished);
-    } else if (type === detailPageCategory.TREASURY_CHILD_BOUNTY) {
-      setIsFinished(isChildBountyFinished);
     } else {
       // set false as default, so we will subscribe proposal post detail by default
       setIsFinished(false);
@@ -46,7 +42,6 @@ export default function useIsProposalFinished() {
     isDemocracyExternalFinished,
     isTreasurySpendFinished,
     isTipFinished,
-    isChildBountyFinished,
   ]);
 
   return isFinished;

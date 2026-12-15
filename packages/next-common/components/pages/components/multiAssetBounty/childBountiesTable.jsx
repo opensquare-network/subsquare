@@ -1,4 +1,5 @@
 import Anchor from "next-common/components/styled/anchor";
+import { getChildBountyIndex } from "next-common/utils/viewfuncs/treasury/childBounty";
 import { toPrecision } from "next-common/utils";
 import businessCategory from "next-common/utils/consts/business/category";
 import { MultiAssetChildBountyTag } from "next-common/components/tags/state/treasury";
@@ -19,10 +20,12 @@ function ChildBountyValue({ value, assetKind }) {
   return <ValueDisplay value={toPrecision(value, decimals)} symbol={symbol} />;
 }
 
-function CBLink({ title, parentBountyId, index, children }) {
+function CBLink({ title, bounty, children }) {
   return (
     <Anchor
-      href={`/treasury/multi-asset-child-bounties/${parentBountyId}_${index}`}
+      href={`/treasury/multi-asset-child-bounties/${getChildBountyIndex(
+        bounty,
+      )}`}
       title={title}
     >
       {children}
@@ -48,16 +51,10 @@ export default function MultiAssetChildBountiesTable({ childBounties }) {
         )}
       >
         <div className="w-[160px] text-textSecondary">
-          <CBLink parentBountyId={bounty.parentBountyId} index={bounty.index}>
-            #{bounty.index}
-          </CBLink>
+          <CBLink bounty={bounty}>#{bounty.index}</CBLink>
         </div>
         <div className="flex-1 w-full text-textPrimary!">
-          <CBLink
-            title={bounty.title}
-            parentBountyId={bounty.parentBountyId}
-            index={bounty.index}
-          >
+          <CBLink title={bounty.title} bounty={bounty}>
             {bounty.title}
           </CBLink>
         </div>

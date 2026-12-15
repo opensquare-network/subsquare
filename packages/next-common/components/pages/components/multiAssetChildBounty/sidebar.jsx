@@ -24,6 +24,7 @@ import MultiAssetChildBountyCloseBounty from "next-common/components/treasury/mu
 import MultiAssetChildBountyPaymentAction from "next-common/components/treasury/multiAssetChildBounty/paymentAction";
 import SplitMoreContent from "next-common/components/splitMoreContent";
 import UnassignCurator from "next-common/components/treasury/multiAssetBounty/unassignCurator";
+import useIsChildBountyFinished from "next-common/hooks/treasury/bounty/useIsChildBountyFinished";
 
 function MultiAssetChildBountySidebarBalance() {
   const { address, assetKind } = useOnchainData();
@@ -68,9 +69,10 @@ function MultiAssetChildBountySidebarBalance() {
 }
 
 function MultiAssetChildBountySidebar() {
-  const { address, curator } = useOnchainData();
+  const { address, curator, beneficiary } = useOnchainData();
+  const finished = useIsChildBountyFinished();
 
-  if (!address && !curator) {
+  if (!address && !curator && !beneficiary) {
     return null;
   }
 
@@ -82,22 +84,24 @@ function MultiAssetChildBountySidebar() {
         <BountySidebarCurator />
       </CuratorProvider>
 
-      <SplitMoreContent
-        more={
-          <>
-            <MultiAssetChildBountyCloseBounty />
-            <UnassignCurator isChild phase="Active" />
-            <UnassignCurator isChild phase="Active" remove />
-          </>
-        }
-      >
-        <MultiAssetChildBountyProposeCurator />
-        <MultiAssetChildBountyAcceptCurator />
-        <UnassignCurator isChild phase="Funded" />
-        <UnassignCurator isChild phase="Funded" remove />
-        <MultiAssetChildBountyAward />
-        <MultiAssetChildBountyPaymentAction />
-      </SplitMoreContent>
+      {!finished && (
+        <SplitMoreContent
+          more={
+            <>
+              <MultiAssetChildBountyCloseBounty />
+              <UnassignCurator isChild phase="Active" />
+              <UnassignCurator isChild phase="Active" remove />
+            </>
+          }
+        >
+          <MultiAssetChildBountyProposeCurator />
+          <MultiAssetChildBountyAcceptCurator />
+          <UnassignCurator isChild phase="Funded" />
+          <UnassignCurator isChild phase="Funded" remove />
+          <MultiAssetChildBountyAward />
+          <MultiAssetChildBountyPaymentAction />
+        </SplitMoreContent>
+      )}
     </RightBarWrapper>
   );
 }

@@ -13,14 +13,14 @@ function useSubParentBountyData(bountyIndex) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!papi || !bountyIndex) {
+    if (!papi || bountyIndex == null) {
       return;
     }
 
     setLoading(true);
     const sub = papi.query.Bounties.Bounties.watchValue(bountyIndex).subscribe(
-      (result) => {
-        setData(result ?? null);
+      ({ value }) => {
+        setData(value ?? null);
         setLoading(false);
       },
     );
@@ -36,30 +36,6 @@ function useSubParentBountyData(bountyIndex) {
   };
 }
 
-function useSubChildBountyIsAdded(parentBountyId, index) {
-  const papi = useContextPapiApi();
-  const [isAdded, setIsAdded] = useState(false);
-
-  useEffect(() => {
-    if (!papi || !parentBountyId || !index) {
-      return;
-    }
-
-    const sub = papi.query.ChildBounties.ChildBounties.watchValue(
-      parentBountyId,
-      index,
-    ).subscribe(({ value: result }) => {
-      setIsAdded(result?.status?.type === "Added");
-    });
-
-    return () => {
-      sub?.unsubscribe?.();
-    };
-  }, [papi, parentBountyId, index]);
-
-  return isAdded;
-}
-
 function isParentBountyCurator(status = {}, address) {
   const { curator } = status?.value ?? {};
   if (curator && isSameAddress(curator, address)) {
@@ -70,33 +46,20 @@ function isParentBountyCurator(status = {}, address) {
 
 export default function ProposeCurator() {
   const address = useRealAddress();
-  const [isDisabled, setIsDisabled] = useState(true);
-  const [disabledTooltip, setDisabledTooltip] = useState("");
   const { showPopupFn, component: ProposeCuratorPopup } =
     useProposeCuratorPopup();
-  const { parentBountyId, index } = useOnchainData();
+  const { parentBountyId } = useOnchainData();
   const { status, loading } = useSubParentBountyData(parentBountyId);
-  const isAddedState = useSubChildBountyIsAdded(parentBountyId, index);
 
-  // The dispatch origin for this call must be curator of parent bounty.
-  useEffect(() => {
-    if (loading) {
-      return;
-    }
-
-    const isParentCurator = isParentBountyCurator(status, address);
-    setIsDisabled(!isParentCurator);
-
-    if (!isParentCurator) {
-      const disabledTooltipContent =
-        "Only parent bounty curator can propose a curator";
-      setDisabledTooltip(disabledTooltipContent);
-    }
-  }, [loading, address, status]);
-
-  if (!address || !isAddedState) {
+  if (!address) {
     return null;
   }
+
+  const isDisabled = loading || !isParentBountyCurator(status, address);
+  const disabledTooltip =
+    !loading && isDisabled
+      ? "Only parent bounty curator can propose a curator"
+      : "";
 
   return (
     <>

@@ -4,21 +4,10 @@ import BountySidebar from "next-common/components/pages/components/bounty/sideba
 import TreasuryBountiesDetailMultiTabs from "next-common/components/pages/components/tabs/treasuryBountiesDetailMultiTabs";
 import Appendants from "next-common/components/appendants/bounty";
 import { BountyAppendantsProvider } from "next-common/context/bountyAppendants";
-import { OffChainArticleActionsProvider } from "next-common/noSima/context/articleActionsProvider";
-import { OffChainCommentActionsProvider } from "next-common/noSima/context/commentActionsProvider";
+import BountyActionsProvider from "next-common/components/pages/components/bounty/actionsProvider";
 import { getBountyServerSideProps } from "next-common/services/serverSide/bounty";
 
 const pallet = "bounties";
-
-function BountyActionsProvider({ children }) {
-  return (
-    <OffChainArticleActionsProvider>
-      <OffChainCommentActionsProvider>
-        {children}
-      </OffChainCommentActionsProvider>
-    </OffChainArticleActionsProvider>
-  );
-}
 
 export default function BountyPage({ detail }) {
   return (

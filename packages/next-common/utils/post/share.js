@@ -12,8 +12,6 @@ export const getShare2SNStext = (post, type, resourceShare) => {
     category = `Referendum #${post.referendumIndex}:`;
   } else if (detailPageCategory.DEMOCRACY_EXTERNAL === type) {
     category = "External proposal:";
-  } else if (detailPageCategory.TREASURY_CHILD_BOUNTY === type) {
-    category = `Child bounty #${post.index}:`;
   } else if (detailPageCategory.TREASURY_TIP === type) {
     category = `Tip #${post.index}:`;
   } else if (detailPageCategory.ALLIANCE_ANNOUNCEMENT === type) {
