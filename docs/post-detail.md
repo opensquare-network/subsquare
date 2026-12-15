@@ -1,0 +1,48 @@
+# Post detail pages
+
+The three Pages Router applications share the detail infrastructure in `packages/next-common`. Paths below are relative to that package unless an app is named.
+
+## Follow a request
+
+1. The route picks a business configuration and a server loader. `lib/index.js` validates route parameters before querying the backend. Match the backend lookup rules in `utils/routeParams.js`. A valid route can still point to an unindexed record.
+2. `services/serverSide/postDetail.js` fetches the detail, then loads comments by the post's `_id` and extra page data concurrently. It returns `detail`, `comments` and the extras. An absent detail skips those dependent queries. Choose a dedicated loader when the page needs a different request graph.
+3. `withCommonProps` stores the loader result under `pageProperties.props`. `components/pages/appShell.jsx` restores the component props during rendering, with common fields and route parameters taking precedence. `usePageProps()` reads the original loader snapshot. Keep private request data out of both the snapshot and common props.
+4. A business provider in `context/post` supplies a resource to `PostProvider`. A stable post key isolates state across routes. `usePost()` reads the current detail after refreshes and edits. Use the page snapshot for initial comments and auxiliary data such as tracks. A post refresh does not automatically refresh a related record from that snapshot.
+5. A business hook chooses the current URL and a stop condition. `hooks/useSubscribePost.js` skips overlapping requests and aborts pending requests on cleanup. `context/post/update.js` ignores late results and dispatches a replacement post. A terminal state can still allow manual reloads after an edit.
+
+## Where changes belong
+
+| Concern                                                                 | Implementation                                                                                                                                                                                                                                     |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Route IDs, API path, pallet and terminal events                         | Business config and pure helpers under `utils/`. Keep index zero valid. Distinguish route IDs, storage keys and comment IDs.                                                                                                                       |
+| Title, share text, breadcrumbs, state tag arguments and comment options | Business `postResource.js`. `context/post/resolvePostApiPath.js` keeps explicit fallbacks for remaining legacy pages.                                                                                                                              |
+| Data normalization                                                      | The resource's `normalizePost` capability applies to initial and refreshed posts. Reuse the same pure normalizer in the loader when SSR consumers need normalized fields. Avoid editing the shared post or timeline in place.                      |
+| Page structure                                                          | Use `DetailLayout`, `DetailContentBase` and `ContentWithComment` with the appropriate action providers. `DetailContentBase` handles editing. `PostDetailTabs` accepts optional metadata, leading tabs, timeline rows and an optional trailing tab. |
+| Chain state                                                             | Scope subscriptions to API, pallet and index. Release a late unsubscribe handle even after cleanup. Discard stale callbacks and cancel timers. Keep the chain-specific vote representation in its own provider or hook.                            |
+
+## Business differences
+
+| Pages                                        | Behavior to preserve                                                                                                                                                                                                                |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Motion                                       | Resolve the collective pallet through `utils/motion/detailConfig.js`. Chain storage expects a hash. A server route may instead use an index, a height and hash, or an ObjectId. Kintsugi TechComm has a separate body and timeline. |
+| OpenGov, Fellowship and Ambassador referenda | Respect pallet-specific tracks and comment behavior. Fellowship can load both evidence and referendum comments. The Ambassador loader retains tracks on missing details.                                                            |
+| Treasury Proposal, Spend and Tip             | These use the shared loader. Community proposal approval can precede the award. Tips may have historical authors and a composite ID.                                                                                                |
+| Bounty and Child Bounty                      | Keep dedicated loaders for child lists, parent lookups and appendants. Multi-asset payment and refund confirmation can lag the visible status.                                                                                      |
+| Democracy proposals                          | Public and external routes have different ID formats. Ended public proposals use historical Second data. Preserve linked records and summary loading on Kintsugi.                                                                   |
+| Democracy referenda                          | `democracy/referendums` serves details and `democracy/referenda` serves votes. Voting can finish before execution. Check scanner flags, legacy events and finished info. Kintsugi uses escrow supply and a distinct sidebar.        |
+| Alliance announcements                       | Resolve a height and CID or an ObjectId. Merge `onchainData.timeline` with `onchainData.motion.timeline`. Removal ends polling. A completed linked motion alone does not.                                                           |
+
+## Review checklist
+
+- Test invalid routes, zero IDs, missing and partial data, and comment pagination. Confirm which API failures the loader treats as a missing detail.
+- Reuse the same mounted page to switch between records. Exercise a slow old response and a delayed subscription handle. Check linked data, terminal states and unmount cleanup.
+- Verify the server HTML, `__NEXT_DATA__`, hydration, shallow tabs and client navigation. Use a build with page generation for `/_next/data` requests. Compare raw and compressed bytes separately.
+- Run `yarn vitest run` and `yarn lint`. Build the affected apps with their own chain and endpoint settings. Each `NEXT_PUBLIC_*` value is fixed at build time.
+
+## Remaining migration candidates
+
+1. Consolidate Motion loaders and page layouts. Move render-time `motion.status` assignments into a pure selector or normalizer. Preserve pallet-specific links, pending checks and Kintsugi's separate content.
+2. Share the three Discussion routes while retaining UID and ObjectId lookup, user-specific poll votes, Sima action selection and the missing-post view. Discussions need no block polling.
+3. Reuse the shared loader for Fellowship Application. Keep applicant breadcrumbs, membership subscriptions, status refresh and application-specific comments.
+4. Give Polkassembly its own resource and scope outstanding reactions and replies to the current post. Keep the external comment API separate from standard post comments.
+5. Review independent track requests and loader error handling across apps. Distinguish backend outages from missing and unindexed records before changing the common empty state.
