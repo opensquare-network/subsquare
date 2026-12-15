@@ -8,22 +8,21 @@ import { toPrecisionNumber } from "next-common/utils";
 import ExternalLink from "next-common/components/externalLink";
 import BeneficiaryDetailButton from "next-common/components/pages/components/gov2/business/beneficiaryDetailButton";
 
-function Beneficiary({ parachain, beneficiary, beneficiaryLocation }) {
-  if (!beneficiary) {
-    return (
-      <BeneficiaryDetailButton beneficiaryLocation={beneficiaryLocation} />
-    );
-  }
-
-  if (parachain !== "assethub") {
-    return <AddressUser add={beneficiary} />;
-  }
-
-  let link = `https://assethub-polkadot.statescan.io/#/accounts/${beneficiary}`;
+function Beneficiary({ beneficiary, beneficiaryLocation, beneficiaryLink }) {
+  if (!beneficiary && !beneficiaryLocation) return null;
   return (
     <>
-      <AddressUser add={beneficiary} />
-      <ExternalLink href={link}>Check the beneficiary</ExternalLink>
+      <span className="text-textTertiary">to</span>
+      {beneficiary ? (
+        <AddressUser add={beneficiary} />
+      ) : (
+        <BeneficiaryDetailButton beneficiaryLocation={beneficiaryLocation} />
+      )}
+      {beneficiaryLink && (
+        <ExternalLink href={beneficiaryLink}>
+          Check the beneficiary
+        </ExternalLink>
+      )}
     </>
   );
 }
@@ -33,7 +32,7 @@ export default function TreasurySpendMetadata({ spend = {} }) {
   const proposer = spend?.proposer;
   const { validFrom, expireAt } = meta;
   const {
-    parachain,
+    beneficiaryLink,
     amount,
     symbol,
     decimals,
@@ -56,22 +55,21 @@ export default function TreasurySpendMetadata({ spend = {} }) {
           value={toPrecisionNumber(amount, decimals)}
           symbol={symbol}
         />
-        <span className="text-textTertiary">to</span>
         <Beneficiary
-          parachain={parachain}
+          beneficiaryLink={beneficiaryLink}
           beneficiary={beneficiary}
           beneficiaryLocation={beneficiaryLocation}
         />
       </div>,
     ]);
   }
-  if (validFrom) {
+  if (validFrom != null) {
     data.push([
       "Valid From",
       <HeightWithTime height={validFrom} key="valid-from" />,
     ]);
   }
-  if (expireAt) {
+  if (expireAt != null) {
     data.push([
       "Expire At",
       <HeightWithTime height={expireAt} key="expire-at" />,

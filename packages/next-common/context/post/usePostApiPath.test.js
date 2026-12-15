@@ -13,7 +13,6 @@ describe("resolvePostApiPath", () => {
       [detailPageCategory.DEMOCRACY_PROPOSAL, "democracy/proposals"],
       [detailPageCategory.DEMOCRACY_EXTERNAL, "democracy/externals"],
       [detailPageCategory.TREASURY_TIP, "treasury/tips"],
-      [detailPageCategory.TREASURY_SPEND, "treasury/spends"],
       [detailPageCategory.PA_POST, "polkassembly-discussions"],
       [detailPageCategory.ALLIANCE_ANNOUNCEMENT, "alliance/announcements"],
     ];
@@ -62,6 +61,15 @@ describe("resolvePostApiPath", () => {
   ])("requires a bounty resource for %s", (type) => {
     expect(() => resolvePostApiPath(null, type)).toThrow(
       "Bounty API path must be provided by post resource",
+    );
+  });
+
+  it.each([
+    detailPageCategory.TREASURY_SPEND,
+    detailPageCategory.FELLOWSHIP_TREASURY_SPEND,
+  ])("requires a treasury spend resource for %s", (type) => {
+    expect(() => resolvePostApiPath(null, type)).toThrow(
+      "Treasury spend API path must be provided by post resource",
     );
   });
 

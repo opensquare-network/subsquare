@@ -6,7 +6,7 @@ import { usePageProps } from "next-common/context/page";
 import getMetaDesc from "next-common/utils/post/getMetaDesc";
 import { getBannerUrl } from "next-common/utils/banner";
 import DetailLayout from "next-common/components/layout/DetailLayout";
-import CheckUnFinalized from "next-common/components/treasury/proposal/checkUnFinalized";
+import CheckUnFinalized from "next-common/components/treasury/checkUnFinalized";
 import MaybeSimaContent from "next-common/components/detail/maybeSimaContent";
 import ContentWithComment from "next-common/components/detail/common/contentWithComment";
 import TreasuryProposalDetail from "next-common/components/detail/treasury/proposal";
@@ -38,7 +38,7 @@ function ProposalLayout({ children }) {
       {post ? (
         <ProposalContent>{children}</ProposalContent>
       ) : (
-        <CheckUnFinalized id={id} />
+        <CheckUnFinalized key={id} id={id} storage="Proposals" />
       )}
     </DetailLayout>
   );

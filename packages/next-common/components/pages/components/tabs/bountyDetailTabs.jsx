@@ -1,5 +1,5 @@
 import React from "react";
-import BountyTabs from "./bountyTabs";
+import TreasuryDetailTabs from "./treasuryDetailTabs";
 import { usePageProps } from "next-common/context/page";
 import BountyStatistics from "next-common/components/pages/components/bounty/bountyStatistics";
 import ChildBountiesContext from "next-common/components/pages/components/bounty/bountyStatistics/proposalsPopup/context";
@@ -28,11 +28,11 @@ export default function BountyDetailTabs({
   };
 
   return (
-    <BountyTabs
+    <TreasuryDetailTabs
       metadata={metadata}
       timelineData={timelineData}
-      childTab={childTab}
-      statisticsTab={statisticsTab}
+      leadingTab={childTab}
+      trailingTab={statisticsTab}
     />
   );
 }

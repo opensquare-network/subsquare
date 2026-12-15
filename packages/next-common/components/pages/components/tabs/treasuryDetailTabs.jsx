@@ -9,16 +9,17 @@ const Timeline = dynamicClientOnly(() =>
   import("next-common/components/timeline"),
 );
 
-export default function BountyTabs({
+export default function TreasuryDetailTabs({
   metadata,
   timelineData,
-  childTab,
-  statisticsTab,
+  indent = true,
+  leadingTab,
+  trailingTab,
 }) {
   const router = useRouter();
   const { component: timeLineTabSwitch, isCompact } = useTimelineTabSwitch();
   const tabs = [
-    childTab,
+    leadingTab,
     {
       value: "metadata",
       label: "Metadata",
@@ -32,11 +33,11 @@ export default function BountyTabs({
       content: (
         <div>
           {timeLineTabSwitch}
-          <Timeline data={timelineData} compact={isCompact} />
+          <Timeline data={timelineData} indent={indent} compact={isCompact} />
         </div>
       ),
     },
-    statisticsTab,
+    trailingTab,
   ].filter(Boolean);
 
   function handleTabClick(tab) {

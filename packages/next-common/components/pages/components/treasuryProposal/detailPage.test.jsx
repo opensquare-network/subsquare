@@ -15,6 +15,19 @@ import TreasuryProposalNavigation from "next-common/components/detail/navigation
 import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
 import TreasuryProposalDetailPage from "./detailPage";
 import useTreasuryTimelineData from "./useTimelineData";
+import TreasuryProposalsDetailMultiTabs from "../tabs/treasuryProposalsDetailMultiTabs";
+import DetailTabs from "next-common/components/tabs";
+
+vi.mock("next/router", () => ({
+  useRouter: () => ({ query: { id: "0", tab: "timeline" } }),
+}));
+vi.mock("next-common/components/tabs", () => ({ default: vi.fn(() => null) }));
+vi.mock("next-common/lib/dynamic/clientOnly", () => ({
+  default: () => () => null,
+}));
+vi.mock("next-common/hooks/useTabSwitch", () => ({
+  useTimelineTabSwitch: () => ({ isCompact: true }),
+}));
 
 vi.mock("next-common/context/page", () => ({
   usePageProperties: () => ({}),
@@ -148,6 +161,25 @@ describe.each([
     "[polkadot] Grant",
   ],
 ])("%s proposal detail", (pallet, storage, path, link, share) => {
+  it("keeps the proposal metadata, compact mode and timeline deep link", () => {
+    const detail = proposal("Awarded");
+    act(() =>
+      root.render(
+        <TreasuryProposalDetailPage pallet={pallet} detail={detail}>
+          <TreasuryProposalsDetailMultiTabs />
+        </TreasuryProposalDetailPage>,
+      ),
+    );
+    const { tabs, activeTabValue } = DetailTabs.mock.calls[0][0];
+    expect(activeTabValue).toBe("timeline");
+    expect(tabs.map((tab) => tab.value)).toEqual(["metadata", "timeline"]);
+    expect(tabs[0].content.props.treasuryProposal).toBe(detail.onchainData);
+    expect(tabs[1].content.props.children[1].props).toMatchObject({
+      compact: true,
+      indent: false,
+    });
+  });
+
   it("uses the pallet for navigation, comments, share text, breadcrumbs and polling", async () => {
     render(
       pallet,

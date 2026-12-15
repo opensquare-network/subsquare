@@ -51,10 +51,17 @@ export default function toApiType(type) {
     throw new Error("Bounty API path must be provided by post resource");
   }
 
+  if (
+    type === detailPageCategory.TREASURY_SPEND ||
+    type === detailPageCategory.FELLOWSHIP_TREASURY_SPEND
+  ) {
+    throw new Error(
+      "Treasury spend API path must be provided by post resource",
+    );
+  }
+
   if (type === detailPageCategory.TREASURY_TIP) {
     return "treasury/tips";
-  } else if (type === detailPageCategory.TREASURY_SPEND) {
-    return "treasury/spends";
   }
 
   if (type === detailPageCategory.PA_POST) {

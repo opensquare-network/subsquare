@@ -4,18 +4,18 @@ import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
 import { useTreasuryPapiPallet } from "next-common/context/treasury";
 import usePostApiPath from "next-common/context/post/usePostApiPath";
 
-export default function CheckUnFinalized({ id }) {
+export default function CheckUnFinalized({ id, storage }) {
   const pallet = useTreasuryPapiPallet();
   const apiPath = usePostApiPath();
 
   return (
     <CheckUnFinalizedBase
       onChainDataFetcher={async (api, checkPallet) => {
-        if (!checkPallet(pallet, "Proposals")) {
+        if (!checkPallet(pallet, storage)) {
           return;
         }
 
-        return api.query[pallet].Proposals.getValue(Number(id));
+        return api.query[pallet][storage].getValue(Number(id));
       }}
       serverPostFetcher={() => backendApi.fetch(`${apiPath}/${id}`)}
     />

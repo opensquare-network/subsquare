@@ -1,4 +1,4 @@
-import { useOnchainData, usePostState } from "next-common/context/post";
+import { useOnchainData } from "next-common/context/post";
 import { useEstimateBlocksTime } from "next-common/utils/hooks";
 import { isNil } from "lodash-es";
 import { CountDownWrapper } from "next-common/components/detail/common/styled";
@@ -14,15 +14,13 @@ export default function TreasurySpendExpireCountdown() {
   const latestHeight = useAhmLatestHeight();
   const estimatedBlocksTime = useEstimateBlocksTime(expireAt - latestHeight);
   const { timestamp } = useBlockTimestamp(expireAt);
-  const state = usePostState();
 
   if (
     isNil(expireAt) ||
     isNil(indexer?.blockHeight) ||
     isNil(validFrom) ||
     isNil(latestHeight) ||
-    latestHeight < validFrom ||
-    ["Paid", "Processed"].includes(state)
+    latestHeight < validFrom
   ) {
     return null;
   }

@@ -1,4 +1,4 @@
-import { useOnchainData, usePostState } from "next-common/context/post";
+import { useOnchainData } from "next-common/context/post";
 import PrimaryButton from "next-common/lib/button/primary";
 import { useRef, useState } from "react";
 import dynamicPopup from "next-common/lib/dynamic/popup";
@@ -17,13 +17,8 @@ export default function TreasurySpendPay() {
   const [payoutLoading, setPayoutLoading] = useState(false);
   const [payoutDone, setPayoutDone] = useState(false);
   const flowStartedRef = useRef(false);
-  const state = usePostState();
   const pallet = useTreasuryPallet();
   const { index } = useOnchainData() || {};
-
-  if (["Paid", "Processed"].includes(state)) {
-    return null;
-  }
 
   const onOpen = () => {
     setShowPopup(true);
