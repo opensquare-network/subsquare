@@ -1,7 +1,6 @@
 // kintsugi detail header, extracted from detail item
 import { detailPageCategory } from "next-common/utils/consts/business/category";
 import PostTitle from "next-common/components/detail/common/Title";
-import { KintsugiDemocracyProposalNavigation } from "next-common/components/detail/navigation/democracyProposal";
 import { KintsugiReferendumNavigation } from "next-common/components/detail/navigation/ReferendumNavigation";
 import PostMeta from "next-common/components/detail/container/Meta";
 import ReferendumVoteEndCountDown from "next-common/components/democracy/referendum/voteEndCountDown";
@@ -23,9 +22,6 @@ export default function DetailHeader() {
               <DemocracyPreimageWarning />
               <ReferendumVoteEndCountDown />
             </>
-          )}
-          {type === detailPageCategory.DEMOCRACY_PROPOSAL && (
-            <KintsugiDemocracyProposalNavigation />
           )}
           {type === detailPageCategory.DEMOCRACY_REFERENDUM && (
             <KintsugiReferendumNavigation />

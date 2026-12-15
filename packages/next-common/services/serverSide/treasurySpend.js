@@ -1,6 +1,6 @@
 import { getTreasurySpendDetailConfig } from "next-common/utils/treasury/spend/detailConfig";
-import { getTreasuryDetailServerSideProps } from "./treasuryDetail";
+import { getPostDetailServerSideProps } from "./postDetail";
 
 export function getTreasurySpendServerSideProps(pallet) {
-  return getTreasuryDetailServerSideProps(getTreasurySpendDetailConfig(pallet));
+  return getPostDetailServerSideProps(getTreasurySpendDetailConfig(pallet));
 }

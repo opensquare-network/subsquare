@@ -8,6 +8,7 @@ import {
 } from "./navigators";
 import { usePost } from "next-common/context/post";
 import { ExternalTreasurySpendNavigator } from "./democracyNavigator";
+import { getExternalProposalHash } from "next-common/utils/democracy/proposal/id";
 
 export default function ExternalNavigation() {
   const post = usePost();
@@ -20,7 +21,7 @@ export default function ExternalNavigation() {
         <CouncilMotionNavigator key={key} motion={motion} hasTriangle={false} />
       ))}
       <DemocracyExternalNavigator
-        hash={post?.externalProposalHash}
+        hash={getExternalProposalHash(post)}
         isLink={false}
       />
       {external?.techCommMotions?.map((techCommMotion, key) => (
@@ -32,7 +33,9 @@ export default function ExternalNavigation() {
         <CouncilMotionNavigator key={key} motion={motion} />
       ))}
 
-      <DemocracyReferendumNavigator referendumIndex={post?.referendumIndex} />
+      <DemocracyReferendumNavigator
+        referendumIndex={post?.referendumIndex ?? external?.referendumIndex}
+      />
       <ExternalTreasurySpendNavigator external={external} />
     </NavigationWrapper>
   );

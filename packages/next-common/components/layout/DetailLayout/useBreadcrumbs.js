@@ -1,30 +1,12 @@
 import { useDetailType, usePageProps } from "next-common/context/page";
 import { usePost, usePostResource } from "next-common/context/post";
 import { detailPageCategory } from "next-common/utils/consts/business/category";
-import hashEllipsis from "next-common/utils/hashEllipsis";
 import getAnnouncementBreadcrumbName from "next-common/utils/alliance/announcementBread";
 
 function getIndexField(chainIndex, pageId) {
   return {
     content: `#${chainIndex ?? pageId}`,
   };
-}
-
-function getHashField(chainHash, pageId) {
-  if (chainHash) {
-    return {
-      content: `#${hashEllipsis(chainHash)}`,
-    };
-  }
-
-  const hash = pageId?.split("_").pop();
-  if (hash) {
-    return {
-      content: `#${hashEllipsis(hash)}`,
-    };
-  }
-
-  return null;
 }
 
 export default function useBreadcrumbs({ track } = {}) {
@@ -58,17 +40,6 @@ export default function useBreadcrumbs({ track } = {}) {
         content: "#" + post?.polkassemblyId,
       },
     ];
-  } else if (detailPageCategory.DEMOCRACY_EXTERNAL === type) {
-    return [
-      {
-        content: "Democracy",
-      },
-      {
-        content: "Externals",
-        path: "/democracy/externals",
-      },
-      getHashField(post?.externalProposalHash, id),
-    ];
   } else if (detailPageCategory.DEMOCRACY_REFERENDUM === type) {
     return [
       {
@@ -79,17 +50,6 @@ export default function useBreadcrumbs({ track } = {}) {
         path: "/democracy/referenda",
       },
       getIndexField(post?.referendumIndex, id),
-    ];
-  } else if (detailPageCategory.DEMOCRACY_PROPOSAL === type) {
-    return [
-      {
-        content: "Democracy",
-      },
-      {
-        content: "Proposals",
-        path: "/democracy/proposals",
-      },
-      getIndexField(post?.proposalIndex, id),
     ];
   } else if (detailPageCategory.ALLIANCE_ANNOUNCEMENT === type) {
     return [

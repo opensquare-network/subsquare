@@ -17,7 +17,11 @@ export function getTimelineStatus(type, method, args) {
           return {
             value: method,
             type,
-            args: { isOk: Object.keys(args.result).includes("ok") },
+            args: {
+              isOk:
+                args?.result === true ||
+                Object.hasOwn(args?.result ?? {}, "ok"),
+            },
           };
       }
   }

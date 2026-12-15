@@ -1,6 +1,6 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import styled from "styled-components";
-import { countBy, isNil } from "lodash-es";
+import { countBy } from "lodash-es";
 import BigNumber from "bignumber.js";
 import Loading from "../../loading";
 import useDepositOf from "../../../utils/hooks/useDepositOf";
@@ -15,6 +15,7 @@ import { SecondaryCardDetail } from "next-common/components/styled/containers/se
 import AddressUser from "next-common/components/user/addressUser";
 import dynamicPopup from "next-common/lib/dynamic/popup";
 import { usePost } from "next-common/context/post";
+import { getPublicProposalIndex } from "next-common/utils/democracy/proposal/id";
 
 const SecondPopup = dynamicPopup(() => import("./popup"));
 
@@ -81,24 +82,42 @@ const ListMore = styled(SubLink)`
   margin-top: 16px !important;
 `;
 
-export default function Second() {
+export default function Second({ finished }) {
   const post = usePost();
-  const publicProposal = post?.onchainData;
-  const proposalIndex = publicProposal?.proposalIndex;
-  const hasTurnIntoReferendum = !isNil(publicProposal.referendumIndex);
-  const state = publicProposal?.state?.state;
-  const hasCanceled = ["Canceled", "Cleared", "Removed"].includes(state);
-
-  if (hasTurnIntoReferendum || hasCanceled) {
-    return (
-      <SecondOfEndedProposal
-        proposalIndex={proposalIndex}
-        hasTurnIntoReferendum={hasTurnIntoReferendum}
+  const proposalIndex = getPublicProposalIndex(post);
+  const referendumIndex =
+    post.referendumIndex ?? post.onchainData.referendumIndex;
+  const [triggerUpdate, setTriggerUpdate] = useState(0);
+  const { seconds, depositRequired, loading, unavailable } = useDepositOf(
+    proposalIndex,
+    triggerUpdate,
+  );
+  const { hideActionButtons } = useChainSettings();
+  return (
+    <RightBarWrapper>
+      <SecondListCard
+        seconds={seconds}
+        depositRequired={depositRequired}
+        isLoadingSeconds={loading}
+        unavailable={unavailable}
       />
-    );
-  }
-
-  return <SecondOfOngoingProposal proposalIndex={proposalIndex} />;
+      {!hideActionButtons && finished && (
+        <Description>
+          {referendumIndex != null
+            ? "This proposal became a referendum."
+            : "This proposal has ended."}
+        </Description>
+      )}
+      {!hideActionButtons && !finished && !loading && !unavailable && (
+        <SecondButton
+          proposalIndex={proposalIndex}
+          depositRequired={depositRequired}
+          seconds={seconds}
+          setTriggerUpdate={setTriggerUpdate}
+        />
+      )}
+    </RightBarWrapper>
+  );
 }
 
 function TotalSeconds({ seconds, depositRequired, isLoadingSeconds }) {
@@ -168,74 +187,34 @@ function SecondList({ seconds, depositRequired }) {
   );
 }
 
-function SecondListCard({ seconds, depositRequired, isLoadingSeconds }) {
+function SecondListCard({
+  seconds,
+  depositRequired,
+  isLoadingSeconds,
+  unavailable,
+}) {
   return (
     <SecondaryCardDetail>
       <Title className="!px-0">
         <div>Second</div>
         <div>
-          <TotalSeconds
-            seconds={seconds}
-            depositRequired={depositRequired}
-            isLoadingSeconds={isLoadingSeconds}
-          />
+          {!unavailable && (
+            <TotalSeconds
+              seconds={seconds}
+              depositRequired={depositRequired}
+              isLoadingSeconds={isLoadingSeconds}
+            />
+          )}
         </div>
       </Title>
-      <SecondList seconds={seconds} depositRequired={depositRequired} />
-    </SecondaryCardDetail>
-  );
-}
-
-function SecondOfEndedProposal({ proposalIndex, hasTurnIntoReferendum }) {
-  //TODO: load deposit data from server side for ended proposal
-  const [seconds, depositRequired, isLoadingSeconds] =
-    useDepositOf(proposalIndex);
-  const node = useChainSettings();
-
-  return (
-    <RightBarWrapper>
-      <SecondListCard
-        seconds={seconds}
-        depositRequired={depositRequired}
-        isLoadingSeconds={isLoadingSeconds}
-      />
-      {!node?.hideActionButtons &&
-        (hasTurnIntoReferendum ? (
-          <Description>
-            This proposal has been turned into referendum.
-          </Description>
-        ) : (
-          <Description>This proposal has been canceled.</Description>
-        ))}
-    </RightBarWrapper>
-  );
-}
-
-function SecondOfOngoingProposal({ proposalIndex }) {
-  const [triggerUpdate, setTriggerUpdate] = useState(0);
-  const [seconds, depositRequired, isLoadingSeconds] = useDepositOf(
-    proposalIndex,
-    triggerUpdate,
-  );
-
-  const node = useChainSettings();
-
-  return (
-    <RightBarWrapper>
-      <SecondListCard
-        seconds={seconds}
-        depositRequired={depositRequired}
-        isLoadingSeconds={isLoadingSeconds}
-      />
-      {!node?.hideActionButtons && (
-        <SecondButton
-          proposalIndex={proposalIndex}
-          depositRequired={depositRequired}
-          seconds={seconds}
-          setTriggerUpdate={setTriggerUpdate}
-        />
+      {unavailable ? (
+        <NoSeconds>Deposit data is unavailable.</NoSeconds>
+      ) : (
+        !isLoadingSeconds && (
+          <SecondList seconds={seconds} depositRequired={depositRequired} />
+        )
       )}
-    </RightBarWrapper>
+    </SecondaryCardDetail>
   );
 }
 

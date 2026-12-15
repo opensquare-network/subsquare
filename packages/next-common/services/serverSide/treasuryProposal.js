@@ -1,8 +1,8 @@
 import { getTreasuryProposalDetailConfig } from "next-common/utils/treasury/proposal/detailConfig";
-import { getTreasuryDetailServerSideProps } from "./treasuryDetail";
+import { getPostDetailServerSideProps } from "./postDetail";
 
 export function getTreasuryProposalServerSideProps(pallet, fetchExtraProps) {
-  return getTreasuryDetailServerSideProps(
+  return getPostDetailServerSideProps(
     getTreasuryProposalDetailConfig(pallet),
     fetchExtraProps,
   );

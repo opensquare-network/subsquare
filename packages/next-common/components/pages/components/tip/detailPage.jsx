@@ -10,7 +10,7 @@ import OffChainPostActionsProvider from "next-common/noSima/context/postActionsP
 import ContentWithComment from "next-common/components/detail/common/contentWithComment";
 import TipDetail from "next-common/components/detail/treasury/tip";
 import Tipper from "../tipper";
-import TreasuryDetailTabs from "../tabs/treasuryDetailTabs";
+import PostDetailTabs from "../tabs/postDetailTabs";
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
 import useTipCouncil from "next-common/hooks/treasury/tip/useTipCouncil";
 import useSubscribeTipDetail from "next-common/hooks/treasury/tip/useSubscribeTipDetail";
@@ -32,7 +32,7 @@ function TipContent() {
       <ContentWithComment>
         <TipDetail closes={finished ? null : meta?.closes} />
         <Tipper meta={meta} finished={finished} />
-        <TreasuryDetailTabs
+        <PostDetailTabs
           metadata={<Metadata tip={tip} />}
           timelineData={timelineData}
         />

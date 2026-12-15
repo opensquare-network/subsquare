@@ -8,12 +8,14 @@ import {
 import { isNil } from "lodash-es";
 import { usePost } from "next-common/context/post";
 import { PublicProposalTreasurySpendNavigator } from "./democracyNavigator";
+import { getPublicProposalIndex } from "next-common/utils/democracy/proposal/id";
 
 export default function DemocracyProposalNavigation() {
   const post = usePost();
   const publicProposal = post?.onchainData;
-  const proposalIndex = post?.proposalIndex;
-  const referendumIndex = post?.referendumIndex;
+  const proposalIndex = getPublicProposalIndex(post);
+  const referendumIndex =
+    post?.referendumIndex ?? publicProposal?.referendumIndex;
 
   return (
     <NavigationWrapper>
@@ -30,17 +32,16 @@ export default function DemocracyProposalNavigation() {
 export function KintsugiDemocracyProposalNavigation() {
   const post = usePost();
   const onchainData = post?.onchainData;
+  const referendumIndex = onchainData?.referendumIndex ?? post?.referendumIndex;
 
   return (
     <NavigationWrapper>
-      <div>{`Proposal #${onchainData?.proposalIndex}`}</div>
+      <div>{`Proposal #${getPublicProposalIndex(post)}`}</div>
       {onchainData?.techCommMotions?.map((techCommMotion, key) => (
         <TechCommMotionNavigator motion={techCommMotion} key={key} />
       ))}
-      {!isNil(onchainData?.referendumIndex) && (
-        <DemocracyReferendumNavigator
-          referendumIndex={onchainData.referendumIndex}
-        />
+      {!isNil(referendumIndex) && (
+        <DemocracyReferendumNavigator referendumIndex={referendumIndex} />
       )}
     </NavigationWrapper>
   );
