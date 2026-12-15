@@ -4,7 +4,6 @@ import copy from "copy-to-clipboard";
 import { OptionItem, OptionWrapper } from "../internalDropdown/styled";
 import { getShare2SNStext } from "../../utils/post/share";
 import { usePost, usePostResource } from "../../context/post";
-import { useDetailType } from "../../context/page";
 import { Item } from "../actions/styled";
 import { SystemShare } from "@osn/icons/subsquare";
 import { useClickAway } from "react-use";
@@ -44,11 +43,10 @@ const ShareItem = styled.span`
 
 export default function Share() {
   const post = usePost();
-  const type = useDetailType();
   const resource = usePostResource();
   const text = resource?.capabilities?.getShareText
     ? resource.capabilities.getShareText(post)
-    : getShare2SNStext(post, type);
+    : getShare2SNStext(post);
 
   const ref = useRef();
   const [copyState, setCopyState] = useState(false);

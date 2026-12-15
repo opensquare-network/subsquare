@@ -19,7 +19,7 @@ export default function createMotionPostResource(config) {
         },
       },
       getShareText(post) {
-        return getShare2SNStext(post, undefined, {
+        return getShare2SNStext(post, {
           index: post?.motionIndex,
           label: config.shareLabel,
         });

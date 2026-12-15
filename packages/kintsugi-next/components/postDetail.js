@@ -1,5 +1,5 @@
 import { usePost } from "next-common/context/post";
-import DetailItem from "components/detailItem";
+import DetailItem from "next-common/components/pages/components/detailItem";
 import ContentWithComment from "next-common/components/detail/common/contentWithComment";
 import SimaPostDetail from "next-common/sima/components/post/postDetail";
 import { OffChainArticleActionsProvider } from "next-common/noSima/context/articleActionsProvider";

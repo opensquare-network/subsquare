@@ -11,6 +11,7 @@ export default function CheckUnFinalized({ id }) {
 
   return (
     <CheckUnFinalizedBase
+      key={id}
       onChainDataFetcher={async (api, checkPallet) => {
         if (!checkPallet(pallet, "ReferendumInfoFor")) {
           return;

@@ -22,11 +22,7 @@ export default function createTreasuryProposalPostResource(config) {
           label: config.shareLabel,
           index: post.proposalIndex,
         };
-        return getShare2SNStext(
-          { title: getPostTitleText(post.title) },
-          undefined,
-          share,
-        );
+        return getShare2SNStext({ title: getPostTitleText(post.title) }, share);
       },
       treasuryProposal: {
         navigation: config.navigation,

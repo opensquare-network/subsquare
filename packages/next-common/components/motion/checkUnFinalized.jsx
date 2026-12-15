@@ -4,6 +4,12 @@ import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
 import { useCollectivePallet } from "next-common/context/collective";
 import { upperFirst } from "lodash-es";
 import usePostApiPath from "next-common/context/post/usePostApiPath";
+import {
+  isNumericId,
+  isBlockHashId,
+  isBlockHeightHashId,
+  isObjectId,
+} from "next-common/utils/routeParams";
 
 export default function CheckUnFinalized({ id }) {
   const pallet = useCollectivePallet();
@@ -21,7 +27,8 @@ export default function CheckUnFinalized({ id }) {
         return;
       }
 
-      if (id?.match(/^[0-9]+$/)) {
+      if (isObjectId(id)) return;
+      if (isNumericId(id)) {
         // If id is a motion index
         if (
           !checkPallet(papiPallet, "Proposals") ||
@@ -45,9 +52,9 @@ export default function CheckUnFinalized({ id }) {
             return await palletApi.ProposalOf.getValue(hash);
           }
         }
-      } else {
-        // If id is a motion hash
-        return await palletApi.ProposalOf.getValue(id);
+      } else if (isBlockHeightHashId(id) || isBlockHashId(id)) {
+        const hash = id.split("_").at(-1);
+        return palletApi.ProposalOf.getValue(hash);
       }
     },
     [id, pallet],
@@ -55,6 +62,7 @@ export default function CheckUnFinalized({ id }) {
 
   return (
     <CheckUnFinalizedBase
+      key={id}
       onChainDataFetcher={findMotion}
       serverPostFetcher={() => backendApi.fetch(`${apiPath}/${id}`)}
     />

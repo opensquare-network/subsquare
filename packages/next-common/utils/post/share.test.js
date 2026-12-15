@@ -16,7 +16,7 @@ describe("getShare2SNStext motion display config", () => {
     const post = { motionIndex: 12, title: "Test motion" };
 
     expect(
-      getShare2SNStext(post, undefined, {
+      getShare2SNStext(post, {
         index: post.motionIndex,
         label: getMotionDetailConfig(pallet).shareLabel,
       }),

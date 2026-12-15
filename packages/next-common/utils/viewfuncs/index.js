@@ -11,7 +11,6 @@ import { getPostLastActivityAt } from "next-common/utils/viewfuncs/postUpdatedTi
 import { isNil } from "lodash-es";
 import { getChildBountyIndex } from "./treasury/childBounty";
 export { getEffectiveNumbers } from "./getEffectiveNumbers";
-export { default as toApiType } from "./toApiType";
 export { isPolkadotAddress } from "./isPolkadotAddress";
 
 export function abbreviateBigNumber(x, fixed = 2) {

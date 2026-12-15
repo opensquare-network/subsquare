@@ -8,7 +8,8 @@ import { backendApi } from "next-common/services/nextApi";
 import getDetailPageProperties from "next-common/lib/pages/detail";
 import { useReferendaPallet } from "next-common/context/referenda/pallet";
 import referendaPallets from "next-common/utils/referendum/pallets";
-import { PostProvider, usePostStateArgs } from "./index";
+import { PostProvider, usePostStateArgs, useTimelineData } from "./index";
+import PendingMotion from "next-common/components/motion/checkUnFinalized";
 import { useCommentBehavior } from "./commentBehavior";
 import usePostApiPath from "./usePostApiPath";
 import MotionPostProvider from "./MotionPostProvider";
@@ -61,6 +62,58 @@ function readDetail(Provider, route, post, track) {
 }
 
 describe("detail provider integration", () => {
+  it("sorts a timeline without mutating the post snapshot", () => {
+    page = {};
+    const timeline = Object.freeze([
+      { indexer: { blockTime: 2 } },
+      { indexer: { blockTime: 1 } },
+    ]);
+    function Probe() {
+      return useTimelineData()
+        .map((item) => item.indexer.blockTime)
+        .join(",");
+    }
+    expect(
+      renderToStaticMarkup(
+        <PostProvider post={{ onchainData: { timeline } }}>
+          <Probe />
+        </PostProvider>,
+      ),
+    ).toBe("1,2");
+    expect(timeline[0].indexer.blockTime).toBe(2);
+  });
+
+  it.each([
+    ["42_0xabcd", "0xabcd"],
+    ["0xabcd", "0xabcd"],
+    ["0", "0xabcd"],
+    ["631b005926905684f9e8b850", null],
+    ["123456789012345678901234", null],
+  ])("queries the pending motion hash for %s", async (id, expected) => {
+    page = {};
+    renderToStaticMarkup(
+      <MotionPostProvider post={null}>
+        <PendingMotion id={id} />
+      </MotionPostProvider>,
+    );
+    const { onChainDataFetcher, serverPostFetcher } =
+      CheckUnFinalizedBase.mock.lastCall[0];
+    const getValue = vi.fn();
+    const CommunityCouncil = {
+      ProposalOf: { getValue },
+      Proposals: { getValue: async () => ["0xabcd"] },
+      Voting: {
+        getEntries: async () => [{ keyArgs: ["0xabcd"], value: { index: 0 } }],
+      },
+    };
+    await onChainDataFetcher({ query: { CommunityCouncil } }, () => true);
+    if (expected) expect(getValue).toHaveBeenCalledWith(expected);
+    else expect(getValue).not.toHaveBeenCalled();
+    await serverPostFetcher();
+    expect(backendApi.fetch).toHaveBeenLastCalledWith(
+      `community-council/motions/${id}`,
+    );
+  });
   it.each(["0", "631b005926905684f9e8b850", "123456789012345678901234"])(
     "checks pending Democracy referendum %s without treating an ObjectId as an index",
     async (id) => {
