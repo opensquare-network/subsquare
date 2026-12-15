@@ -123,8 +123,8 @@ export function useOnchainData() {
 
 export function useTimelineData() {
   const onchainData = useOnchainData();
-  const timeline = onchainData?.timeline || [];
-  return sortTimeline(timeline);
+  const timeline = onchainData.timeline;
+  return useMemo(() => sortTimeline([...(timeline ?? [])]), [timeline]);
 }
 
 export function useReferendumApprovedOrThrow() {

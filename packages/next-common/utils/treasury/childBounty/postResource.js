@@ -31,11 +31,7 @@ export default function createChildBountyPostResource(config) {
           label: config.shareLabel,
           index: post.index,
         };
-        return getShare2SNStext(
-          { title: getPostTitleText(post.title) },
-          undefined,
-          share,
-        );
+        return getShare2SNStext({ title: getPostTitleText(post.title) }, share);
       },
       childBounty: {
         papiPallet: config.papiPallet,

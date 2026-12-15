@@ -39,7 +39,7 @@ function BountyLayout({ children }) {
       {post ? (
         <PapiProvider>{children}</PapiProvider>
       ) : (
-        <CheckUnFinalized id={id} />
+        <CheckUnFinalized key={id} id={id} />
       )}
     </DetailLayout>
   );

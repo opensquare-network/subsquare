@@ -23,7 +23,6 @@ export default function createReferendumPostResource(config) {
       getShareText(post) {
         return getShare2SNStext(
           { ...post, title: getGov2ReferendumTitle(post) },
-          undefined,
           {
             index: post?.referendumIndex,
             label: config.shareLabel,

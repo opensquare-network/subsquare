@@ -19,11 +19,7 @@ export default function createBountyPostResource(config) {
           label: config.shareLabel,
           index: post.bountyIndex,
         };
-        return getShare2SNStext(
-          { title: getPostTitleText(post.title) },
-          undefined,
-          share,
-        );
+        return getShare2SNStext({ title: getPostTitleText(post.title) }, share);
       },
       bounty: {
         papiPallet: config.papiPallet,

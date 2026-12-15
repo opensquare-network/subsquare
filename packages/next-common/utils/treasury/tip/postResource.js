@@ -27,7 +27,6 @@ export const tipPostResource = {
       const index = post.index ?? (hash ? hashEllipsis(hash) : null);
       return getShare2SNStext(
         { title: getPostTitleText(post.title) },
-        undefined,
         index != null ? { label: "Tip", index } : null,
       );
     },

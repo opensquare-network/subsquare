@@ -1,4 +1,4 @@
-export const getShare2SNStext = (post, _type, resourceShare) => {
+export const getShare2SNStext = (post, resourceShare) => {
   const chain = process.env.NEXT_PUBLIC_CHAIN;
 
   let category = "";

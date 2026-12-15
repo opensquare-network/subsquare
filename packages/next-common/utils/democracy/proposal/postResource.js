@@ -17,7 +17,6 @@ export default function createDemocracyProposalPostResource(config) {
       getShareText(post) {
         return getShare2SNStext(
           { title: getPostTitleText(post?.title) },
-          undefined,
           {
             label: config.shareLabel,
             index: config.getShareIndex?.(post),

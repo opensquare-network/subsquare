@@ -2,7 +2,6 @@ import { useOnchainData } from "next-common/context/post";
 import { useDispatch } from "react-redux";
 import { useEffect } from "react";
 import useReferendumVotingFinishHeight from "next-common/context/post/referenda/useReferendumVotingFinishHeight";
-import { useMountedState } from "react-use";
 import {
   clearReferendaReferendumInfo,
   setReferendaReferendumInfo,
@@ -18,47 +17,54 @@ export default function useSubReferendumInfo() {
 
   const dispatch = useDispatch();
   const votingFinishHeight = useReferendumVotingFinishHeight();
-  const isMounted = useMountedState();
   const api = useContextApi();
 
   useEffect(() => {
-    if (!api || votingFinishHeight || !api?.query?.[pallet]) {
+    const subscribe = api?.query?.[pallet]?.referendumInfoFor;
+    if (!subscribe || votingFinishHeight != null || referendumIndex == null) {
       dispatch(setReferendaReferendumInfo(onchain.info));
       return () => dispatch(clearReferendaReferendumInfo());
     }
 
+    let cancelled = false;
     let unsub;
-    api.query[pallet]
-      .referendumInfoFor(referendumIndex, (optionalInfo) => {
-        if (!isMounted() || !optionalInfo.isSome) {
-          return;
-        }
+    async function start() {
+      try {
+        const stop = await subscribe(referendumIndex, (optionalInfo) => {
+          if (cancelled || !optionalInfo?.isSome) {
+            return;
+          }
 
-        const info = optionalInfo.unwrap();
-        if (!info.isOngoing) {
-          return;
-        }
+          const info = optionalInfo.unwrap();
+          if (!info.isOngoing) {
+            return;
+          }
 
-        dispatch(setReferendaReferendumInfo(info.asOngoing.toJSON()));
-        if (pallet === "referenda") {
-          dispatch(triggerFetchVotes());
+          dispatch(setReferendaReferendumInfo(info.asOngoing.toJSON()));
+          if (pallet === "referenda") {
+            dispatch(triggerFetchVotes());
+          }
+        });
+        if (cancelled) stop?.();
+        else unsub = stop;
+      } catch (error) {
+        if (!cancelled) {
+          dispatch(setReferendaReferendumInfo(onchain.info));
+          console.error(error);
         }
-      })
-      .then((result) => {
-        unsub = result;
-      });
+      }
+    }
+    start();
 
     return () => {
-      if (unsub) {
-        unsub();
-      }
+      cancelled = true;
+      unsub?.();
       dispatch(clearReferendaReferendumInfo());
     };
   }, [
     api,
     votingFinishHeight,
     referendumIndex,
-    isMounted,
     pallet,
     dispatch,
     onchain.info,

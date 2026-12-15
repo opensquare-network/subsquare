@@ -24,7 +24,6 @@ vi.mock("next-common/context/page", () => ({
 vi.mock("next-common/services/nextApi", () => ({
   backendApi: { fetch: vi.fn() },
 }));
-vi.mock("next-common/utils/viewfuncs", () => ({ toApiType: vi.fn() }));
 vi.mock("react-redux", () => ({ useSelector: (selector) => selector() }));
 vi.mock("next-common/store/reducers/chainSlice", () => ({
   blockTimeSelector: () => 6000,

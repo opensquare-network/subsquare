@@ -33,7 +33,6 @@ export const democracyReferendumResource = {
     getShareText(post) {
       return getShare2SNStext(
         { title: getPostTitleText(post?.title) },
-        undefined,
         { label: "Referendum", index: getDemocracyReferendumIndex(post) },
       );
     },

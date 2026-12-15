@@ -33,7 +33,6 @@ vi.mock("next-common/context/chain", () => ({
 vi.mock("next-common/services/nextApi", () => ({
   backendApi: { fetch: vi.fn() },
 }));
-vi.mock("next-common/utils/viewfuncs", () => ({ toApiType: vi.fn() }));
 // The server-side tests exercise the SS58 checksum with the real crypto library.
 vi.mock("next-common/utils/viewfuncs/isPolkadotAddress", () => ({
   isPolkadotAddress: (value) => value === author,

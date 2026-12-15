@@ -23,7 +23,6 @@ export const announcementResource = {
     getShareText(post) {
       return getShare2SNStext(
         { title: getPostTitleText(post?.title) },
-        undefined,
         {
           label: "Alliance announcement",
           index: getAnnouncementCid(post),
