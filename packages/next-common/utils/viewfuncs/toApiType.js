@@ -61,7 +61,7 @@ export default function toApiType(type) {
   }
 
   if (type === detailPageCategory.TREASURY_TIP) {
-    return "treasury/tips";
+    throw new Error("Treasury tip API path must be provided by post resource");
   }
 
   if (type === detailPageCategory.PA_POST) {

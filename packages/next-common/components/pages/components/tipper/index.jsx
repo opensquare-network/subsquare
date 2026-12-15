@@ -1,18 +1,19 @@
 import styled from "styled-components";
-import { useState } from "react";
-import { isSameAddress } from "next-common/utils";
+import React, { useState } from "react";
+import { isAddressInGroup, isSameAddress } from "next-common/utils";
 import PrimaryButton from "next-common/lib/button/primary";
 import TipperList from "./tipperList";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
-import useTipIsFinished from "next-common/context/post/treasury/tip/isFinished";
 import { useOnchainData } from "next-common/context/post";
 import { useChainSettings } from "next-common/context/chain";
 import { RightBarWrapper } from "next-common/components/layout/sidebar/rightBarWrapper";
-import useChainOrScanHeight from "next-common/hooks/height";
+import useAhmLatestHeight from "next-common/hooks/ahm/useAhmLatestheight";
 import dynamicPopup from "next-common/lib/dynamic/popup";
-import useIsCollectiveMember from "next-common/utils/hooks/collectives/useIsCollectiveMember";
+import useCollectiveMembers from "next-common/utils/hooks/collectives/useCollectiveMembers";
 import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
 import { getTipperMembersSnapshot } from "./snapshot";
+import { getTipStateLabel } from "next-common/utils/treasury/tip/state";
+import useHasTips from "next-common/hooks/treasury/useHasTips";
 
 const CloseTipPopup = dynamicPopup(() => import("./closeTipPopup"));
 
@@ -33,22 +34,16 @@ const Description = styled.div`
   }
 `;
 
-export default function Tipper() {
-  const chainData = useOnchainData();
+function TipActions({ tipHash, finder, closes, members }) {
   const realAddress = useRealAddress();
   const [showEndorsePopup, setShowEndorsePopup] = useState(false);
   const [showCloseTipPopup, setShowCloseTipPopup] = useState(false);
   const [showRetractTipPopup, setShowRetractTipPopup] = useState(false);
-  const tipIsFinal = useTipIsFinished();
-  const { isMember } = useIsCollectiveMember();
-  const latestHeight = useChainOrScanHeight();
-  const { hideActionButtons } = useChainSettings();
-
-  const closeFromHeight = chainData.meta?.closes;
-  const tipCanClose = !!closeFromHeight && latestHeight > closeFromHeight;
-  const tipCanRetract = isSameAddress(chainData.finder, realAddress);
-  const tipHash = chainData.hash;
-  const membersSnapshot = getTipperMembersSnapshot(chainData, tipIsFinal);
+  const isMember = isAddressInGroup(realAddress, members);
+  const latestHeight = useAhmLatestHeight();
+  const tipCanClose =
+    closes != null && latestHeight != null && latestHeight >= closes;
+  const tipCanRetract = isSameAddress(finder, realAddress);
 
   let closeTipAction = null;
   if (tipCanClose) {
@@ -75,9 +70,7 @@ export default function Tipper() {
   }
 
   let action;
-  if (tipIsFinal) {
-    action = <Description>This tip has been closed.</Description>;
-  } else if (isMember) {
+  if (isMember) {
     action = (
       <>
         {closeTipAction}
@@ -106,15 +99,7 @@ export default function Tipper() {
 
   return (
     <>
-      <RightBarWrapper>
-        <MigrationConditionalApiProvider
-          indexer={membersSnapshot.indexer}
-          requireHistorical={membersSnapshot.historical}
-        >
-          <TipperList tipHash={tipHash} snapshot={membersSnapshot} />
-        </MigrationConditionalApiProvider>
-        {!hideActionButtons && action}
-      </RightBarWrapper>
+      {action}
       {showEndorsePopup && (
         <EndorsePopup
           tipHash={tipHash}
@@ -134,5 +119,67 @@ export default function Tipper() {
         />
       )}
     </>
+  );
+}
+
+function ActiveTipper({ tip, meta, snapshot, hideActionButtons }) {
+  const { members } = useCollectiveMembers();
+  const hasTips = useHasTips();
+  return (
+    <>
+      <TipperList
+        tips={meta?.tips ?? []}
+        tippersCount={members?.length ?? tip.tippersCount}
+        snapshot={snapshot}
+      />
+      {!hideActionButtons && hasTips && tip.hash && (
+        <TipActions
+          tipHash={tip.hash}
+          finder={tip.finder}
+          closes={meta?.closes}
+          members={members}
+        />
+      )}
+    </>
+  );
+}
+
+export default function Tipper({ meta, finished }) {
+  const tip = useOnchainData();
+  const { hideActionButtons, modules } = useChainSettings();
+  const snapshot = getTipperMembersSnapshot(tip, finished);
+  return (
+    <RightBarWrapper>
+      <MigrationConditionalApiProvider
+        indexer={snapshot.indexer}
+        requireHistorical={snapshot.historical}
+      >
+        {finished ? (
+          <>
+            <TipperList
+              tips={meta?.tips ?? []}
+              tippersCount={tip.tippersCount}
+              snapshot={snapshot}
+            />
+            {!hideActionButtons && (
+              <Description>
+                {getTipStateLabel(tip.state) === "Closed"
+                  ? "This tip has been closed."
+                  : "This tip has ended."}
+              </Description>
+            )}
+          </>
+        ) : (
+          <ActiveTipper
+            tip={tip}
+            meta={meta}
+            snapshot={snapshot}
+            hideActionButtons={
+              hideActionButtons || modules?.treasury?.tips?.archived
+            }
+          />
+        )}
+      </MigrationConditionalApiProvider>
+    </RightBarWrapper>
   );
 }

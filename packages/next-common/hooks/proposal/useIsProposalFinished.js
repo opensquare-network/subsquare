@@ -5,7 +5,6 @@ import { detailPageCategory } from "next-common/utils/consts/business/category";
 import useIsDemocracyVoteFinished from "next-common/context/post/democracy/referendum/isVoteFinished";
 import useIsDemocracyProposalFinished from "next-common/hooks/democracy/proposal/useIsDemocracyProposalFinished";
 import useIsDemocracyExternalFinished from "next-common/hooks/democracy/external/useIsDemocracyExternalFinished";
-import useIsTipFinished from "next-common/hooks/treasury/tip/useIsTipFinished";
 
 export default function useIsProposalFinished() {
   const type = useDetailType();
@@ -15,7 +14,6 @@ export default function useIsProposalFinished() {
   const isDemocracyReferendumVoteFinished = useIsDemocracyVoteFinished();
   const isDemocracyProposalFinished = useIsDemocracyProposalFinished();
   const isDemocracyExternalFinished = useIsDemocracyExternalFinished();
-  const isTipFinished = useIsTipFinished();
 
   useEffect(() => {
     if (type === detailPageCategory.DEMOCRACY_REFERENDUM) {
@@ -24,8 +22,6 @@ export default function useIsProposalFinished() {
       setIsFinished(isDemocracyProposalFinished);
     } else if (type === detailPageCategory.DEMOCRACY_EXTERNAL) {
       setIsFinished(isDemocracyExternalFinished);
-    } else if (type === detailPageCategory.TREASURY_TIP) {
-      setIsFinished(isTipFinished);
     } else {
       // set false as default, so we will subscribe proposal post detail by default
       setIsFinished(false);
@@ -36,7 +32,6 @@ export default function useIsProposalFinished() {
     isDemocracyReferendumVoteFinished,
     isDemocracyProposalFinished,
     isDemocracyExternalFinished,
-    isTipFinished,
   ]);
 
   return isFinished;

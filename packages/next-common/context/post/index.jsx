@@ -20,7 +20,12 @@ const PostResourceContext = createContext(null);
 export const POST_UPDATE_ACTION = "UPDATE";
 
 export function PostProvider({ children, post, resource = null }) {
-  const [detail, dispatch] = useReducer(postReducer, post);
+  const [currentPost, dispatch] = useReducer(postReducer, post);
+  const normalizePost = resource?.capabilities?.normalizePost;
+  const detail = useMemo(
+    () => (normalizePost ? normalizePost(currentPost) : currentPost),
+    [currentPost, normalizePost],
+  );
   // Embedded posts can be rendered outside a detail page.
   const { type } = usePageProperties();
   const detailType = resource?.detailType ?? type;

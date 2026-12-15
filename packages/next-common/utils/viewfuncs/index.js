@@ -8,11 +8,11 @@ import {
   communityMotionBaseUrl,
 } from "next-common/utils/postBaseUrl";
 import { getPostLastActivityAt } from "next-common/utils/viewfuncs/postUpdatedTime";
-import { isAddress } from "@polkadot/util-crypto";
 import { isNil } from "lodash-es";
 import { getChildBountyIndex } from "./treasury/childBounty";
 export { getEffectiveNumbers } from "./getEffectiveNumbers";
 export { default as toApiType } from "./toApiType";
+export { isPolkadotAddress } from "./isPolkadotAddress";
 
 export function abbreviateBigNumber(x, fixed = 2) {
   const value = new BigNumber(x);
@@ -57,16 +57,6 @@ export const prettyHTML = (html) => {
   return html
     .replaceAll("data-osn-polka-network", "osn-polka-network")
     .replaceAll("data-osn-polka-address", "osn-polka-address");
-};
-
-const isBase58 = (value) => /^[A-HJ-NP-Za-km-z1-9]*$/.test(value);
-
-export const isPolkadotAddress = (address) => {
-  return (
-    isAddress(address) &&
-    [46, 47, 48, 49].includes(address?.length) &&
-    isBase58(address)
-  );
 };
 
 export const toFinancialMotionsListItem = (item) => {

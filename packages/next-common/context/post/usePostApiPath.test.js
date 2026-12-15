@@ -12,7 +12,6 @@ describe("resolvePostApiPath", () => {
       [detailPageCategory.DEMOCRACY_REFERENDUM, "democracy/referendums"],
       [detailPageCategory.DEMOCRACY_PROPOSAL, "democracy/proposals"],
       [detailPageCategory.DEMOCRACY_EXTERNAL, "democracy/externals"],
-      [detailPageCategory.TREASURY_TIP, "treasury/tips"],
       [detailPageCategory.PA_POST, "polkassembly-discussions"],
       [detailPageCategory.ALLIANCE_ANNOUNCEMENT, "alliance/announcements"],
     ];
@@ -71,6 +70,12 @@ describe("resolvePostApiPath", () => {
     expect(() => resolvePostApiPath(null, type)).toThrow(
       "Treasury spend API path must be provided by post resource",
     );
+  });
+
+  it("requires a resource for treasury tips", () => {
+    expect(() =>
+      resolvePostApiPath(null, detailPageCategory.TREASURY_TIP),
+    ).toThrow("Treasury tip API path must be provided by post resource");
   });
 
   it("rejects a missing resource outside a detail page", () => {

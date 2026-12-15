@@ -4,8 +4,6 @@ import { detailPageCategory } from "next-common/utils/consts/business/category";
 import hashEllipsis from "next-common/utils/hashEllipsis";
 import getAnnouncementBreadcrumbName from "next-common/utils/alliance/announcementBread";
 
-const treasury = { content: "Treasury" };
-
 function getIndexField(chainIndex, pageId) {
   return {
     content: `#${chainIndex ?? pageId}`,
@@ -60,15 +58,6 @@ export default function useBreadcrumbs({ track } = {}) {
         content: "#" + post?.polkassemblyId,
       },
     ];
-  } else if (detailPageCategory.TREASURY_TIP === type) {
-    return [
-      treasury,
-      {
-        content: "Tips",
-        path: "/treasury/tips",
-      },
-      getHashField(post?.hash, id),
-    ].filter(Boolean);
   } else if (detailPageCategory.DEMOCRACY_EXTERNAL === type) {
     return [
       {

@@ -6,6 +6,8 @@ import TipReason from "./tipReason";
 import Tab, { NewTip, ReportAwesome } from "./tab";
 import TipValue from "./tipValue";
 import { getEventData } from "next-common/utils/sendTransaction";
+import { tipDetailConfig } from "next-common/utils/treasury/tip/detailConfig";
+import { getTipDetailId } from "next-common/utils/treasury/tip/id";
 import { useChainSettings } from "next-common/context/chain";
 import { useSignerAccount } from "next-common/components/popupWithSigner/context";
 import SignerWithBalance from "next-common/components/signerPopup/signerWithBalance";
@@ -106,14 +108,15 @@ function PopupContent() {
 
   const onInBlock = useCallback(
     ({ events, blockHash }) => {
-      const eventData = getEventData(events, "tips", "NewTip");
+      const eventData = getEventData(events, tipDetailConfig.pallet, "NewTip");
       if (!eventData || !blockHash) {
         return;
       }
       api?.rpc.chain.getHeader(blockHash).then((header) => {
-        const blockNumber = header.number.toNumber();
-        const [tipHash] = eventData;
-        router.push(`/treasury/tips/${blockNumber}_${tipHash}`);
+        const height = header.number.toNumber();
+        const [hash] = eventData;
+        const id = getTipDetailId({ height, hash });
+        if (id) router.push(`${tipDetailConfig.listPath}/${id}`);
       });
     },
     [api, router],

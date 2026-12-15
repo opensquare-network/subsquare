@@ -2,7 +2,7 @@ import ChildBountyDetailPage from "next-common/components/pages/components/child
 import ChildBountyDetail from "next-common/components/detail/treasury/childBounty";
 import ChildBountySidebar from "next-common/components/pages/components/childBounty/sidebar";
 import TreasuryChildBountiesDetailMultiTabs from "next-common/components/pages/components/tabs/treasuryChildBountiesDetailMultiTabs";
-import BountyActionsProvider from "next-common/components/pages/components/bounty/actionsProvider";
+import OffChainPostActionsProvider from "next-common/noSima/context/postActionsProvider";
 import { PapiProvider } from "next-common/context/papi";
 import { getChildBountyServerSideProps } from "next-common/services/serverSide/childBounty";
 
@@ -13,7 +13,7 @@ export default function ChildBountyPage({ detail }) {
     <ChildBountyDetailPage
       pallet={pallet}
       detail={detail}
-      ActionsProvider={BountyActionsProvider}
+      ActionsProvider={OffChainPostActionsProvider}
     >
       <PapiProvider>
         <ChildBountyDetail />
