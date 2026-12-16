@@ -254,7 +254,7 @@ describe.each([
   it("checks pending spends using the correct pallet and API", async () => {
     render(pallet, null);
     expect(container.querySelector("main").dataset.index).toBe("#0");
-    const { onChainDataFetcher, serverPostFetcher } =
+    const { onChainDataFetcher, serverPostUrl } =
       CheckUnFinalizedBase.mock.calls[0][0];
     const getValue = vi.fn();
     const api = { query: { [storage]: { Spends: { getValue } } } };
@@ -267,8 +267,7 @@ describe.each([
     await onChainDataFetcher(api, checkPallet);
     expect(checkPallet).toHaveBeenCalledWith(storage, "Spends");
     expect(getValue).toHaveBeenCalledWith(0);
-    await serverPostFetcher();
-    expect(backendApi.fetch).toHaveBeenCalledWith(`${path}/0`);
+    expect(serverPostUrl).toBe(`${path}/0`);
   });
 
   it("handles malformed titles and absent referendum links", () => {

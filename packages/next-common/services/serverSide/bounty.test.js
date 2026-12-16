@@ -23,6 +23,25 @@ beforeEach(() => {
   fetchOpenGovTracksProps.mockResolvedValue({ tracks: [1] });
 });
 
+it("does not block comments or navigation on slow bounty statistics", async () => {
+  const slow = Promise.withResolvers();
+  backendApi.fetch.mockImplementation(async (url) => {
+    if (url.endsWith("/statistics")) return slow.promise;
+    if (url === "treasury/bounties/0") return { result: { _id: "post" } };
+    return {};
+  });
+  const result = getBountyServerSideProps("bounties")({ query: { id: "0" } });
+  await vi.waitFor(() =>
+    expect(fetchOpenGovTracksProps).toHaveBeenCalledOnce(),
+  );
+  expect(backendApi.fetch).toHaveBeenCalledWith(
+    "treasury/bounties/post/comments",
+    { page: "last", pageSize: 200 },
+  );
+  slow.resolve({ result: { count: 1 } });
+  expect((await result).props.statistics).toEqual({ count: 1 });
+});
+
 describe.each([
   ["bounties", "treasury/bounties", "child-bounties"],
   [

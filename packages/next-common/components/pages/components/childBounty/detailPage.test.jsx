@@ -134,7 +134,7 @@ describe.each([
     expect(JSON.parse(main.dataset.breadcrumbs)[2].path).toBe(
       `${parentPath}/0`,
     );
-    const { onChainDataFetcher, serverPostFetcher } =
+    const { onChainDataFetcher, serverPostUrl } =
       CheckUnFinalizedBase.mock.calls[0][0];
     const getValue = vi.fn();
     const api = { query: { [storage]: { ChildBounties: { getValue } } } };
@@ -147,8 +147,7 @@ describe.each([
     await onChainDataFetcher(api, checkPallet);
     expect(checkPallet).toHaveBeenCalledWith(storage, "ChildBounties");
     expect(getValue).toHaveBeenCalledWith(0, 0);
-    await serverPostFetcher();
-    expect(backendApi.fetch).toHaveBeenCalledWith(`${path}/0_0_42`);
+    expect(serverPostUrl).toBe(`${path}/0_0_42`);
   });
 
   it.each(["7", "6a13cc0ae9cd953a2f860266"])(

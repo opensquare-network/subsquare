@@ -1,4 +1,5 @@
 import { backendApi } from "next-common/services/nextApi";
+import { EmptyList } from "next-common/utils/constants";
 
 export async function fetchDetailComments(url, context) {
   const { page, page_size: pageSize } = context.query;
@@ -7,5 +8,5 @@ export async function fetchDetailComments(url, context) {
     pageSize: pageSize ?? 200,
   });
 
-  return comments;
+  return comments ?? EmptyList;
 }

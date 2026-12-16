@@ -1,5 +1,4 @@
 import React from "react";
-import { backendApi } from "next-common/services/nextApi";
 import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
 import usePostApiPath from "next-common/context/post/usePostApiPath";
 import { getTipHash } from "next-common/utils/treasury/tip/id";
@@ -14,6 +13,7 @@ export default function CheckUnFinalized({ id }) {
   const hash = getTipHash(id);
   return (
     <CheckUnFinalizedBase
+      canCheck={!!hash}
       onChainDataFetcher={async (api, checkPallet) => {
         if (!hash || !checkPallet(pallet, storage)) {
           return;
@@ -21,7 +21,7 @@ export default function CheckUnFinalized({ id }) {
 
         return api.query[pallet][storage].getValue(hash);
       }}
-      serverPostFetcher={() => backendApi.fetch(`${apiPath}/${id}`)}
+      serverPostUrl={`${apiPath}/${id}`}
     />
   );
 }

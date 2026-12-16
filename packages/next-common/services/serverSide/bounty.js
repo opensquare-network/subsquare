@@ -4,8 +4,7 @@ import {
   gov2TracksApi,
   treasuryBountiesAppendantApi,
 } from "next-common/services/url";
-import { fetchDetailComments } from "next-common/services/detail/comments";
-import { getNullDetailProps } from "next-common/services/detail/nullDetail";
+import { loadPostDetail } from "./postDetail";
 import { EmptyList } from "next-common/utils/constants";
 import { isNumericId } from "next-common/utils/routeParams";
 import { getBountyDetailConfig } from "next-common/utils/treasury/bounty/detailConfig";
@@ -18,13 +17,15 @@ export function getBountyServerSideProps(pallet) {
       const { id } = context.query;
       const path = `${apiPath}/${id}`;
       const [
-        { result: detail },
+        { props },
         { result: childBounties },
         { result: tracksDetail },
         { result: statistics },
         appendants,
       ] = await Promise.all([
-        backendApi.fetch(path),
+        loadPostDetail(context, { apiPath }, fetchOpenGovTracksProps, {
+          childBounties: EmptyList,
+        }),
         backendApi.fetch(`${path}/${childPath}`, { pageSize: 5 }),
         backendApi.fetch(gov2TracksApi),
         backendApi.fetch(`${path}/statistics`),
@@ -33,23 +34,14 @@ export function getBountyServerSideProps(pallet) {
           : null,
       ]);
 
-      if (!detail) {
-        return getNullDetailProps(id, { childBounties: EmptyList });
-      }
-
-      const [comments, tracksProps] = await Promise.all([
-        fetchDetailComments(`${apiPath}/${detail._id}/comments`, context),
-        fetchOpenGovTracksProps(),
-      ]);
+      if (!props.detail) return { props };
       return {
         props: {
-          detail,
+          ...props,
           childBounties: childBounties ?? EmptyList,
-          comments: comments ?? EmptyList,
           tracksDetail: tracksDetail ?? null,
           statistics: statistics ?? null,
           ...(hasAppendants && { appendants: appendants?.result ?? [] }),
-          ...tracksProps,
         },
       };
     },

@@ -1,5 +1,4 @@
 import React from "react";
-import { backendApi } from "next-common/services/nextApi";
 import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
 import { usePostResource } from "next-common/context/post";
 import usePostApiPath from "next-common/context/post/usePostApiPath";
@@ -11,6 +10,7 @@ export default function CheckUnFinalized({ id }) {
   const route = parseChildBountyId(id);
   return (
     <CheckUnFinalizedBase
+      canCheck={!!route}
       onChainDataFetcher={async (api, checkPallet) => {
         if (!route || !checkPallet(papiPallet, "ChildBounties")) {
           return;
@@ -21,7 +21,7 @@ export default function CheckUnFinalized({ id }) {
           route.index,
         );
       }}
-      serverPostFetcher={() => backendApi.fetch(`${apiPath}/${id}`)}
+      serverPostUrl={`${apiPath}/${id}`}
     />
   );
 }

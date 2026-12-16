@@ -49,3 +49,12 @@ it("keeps navigation for a missing post", async () => {
   backendApi.fetch.mockResolvedValue({ error: { status: 404 } });
   expect(await load("15")).toEqual({ props: { detail: null, ...navigation } });
 });
+
+it("distinguishes a failed external post from a missing one", async () => {
+  backendApi.fetch.mockResolvedValue({
+    error: { status: 500, message: "internal detail" },
+  });
+  expect(await load("15")).toEqual({
+    props: { detail: null, detailUnavailable: true, ...navigation },
+  });
+});

@@ -7,6 +7,7 @@ import { expect, it, onTestFinished, vi } from "vitest";
 import { usePageProperties, usePageProps } from "next-common/context/page";
 import { withCommonProps } from "next-common/lib";
 import App from "./appShell";
+import { backendApi } from "next-common/services/nextApi";
 
 vi.mock("next-common/utils/constants", () => ({ CACHE_KEY: {} }));
 vi.mock("next-common/utils/consts/isAssetHubMigrated", () => ({
@@ -14,7 +15,7 @@ vi.mock("next-common/utils/consts/isAssetHubMigrated", () => ({
 }));
 vi.mock("next-common/services/nextApi", () => ({
   default: { fetch: async () => ({ result: { name: "viewer" } }) },
-  backendApi: { fetch: async () => ({ result: { value: 123 } }) },
+  backendApi: { fetch: vi.fn(async () => ({ result: { value: 123 } })) },
 }));
 vi.mock("next-common/context/global", () => import("next-common/context/page"));
 vi.mock("next-common/store", () => ({ store: {} }));
@@ -107,3 +108,35 @@ it("passes through props for pages without withCommonProps", () => {
   const app = <App Component={PlainPage} pageProps={{ message: "hello" }} />;
   expect(renderToString(app)).toContain("hello");
 });
+
+it.each([false, true])(
+  "keeps an outage snapshot for a Next data request (%s) and sends 503 for HTML",
+  async (dataRequest) => {
+    const res = { statusCode: 200, setHeader: vi.fn() };
+    const headers = {
+      "user-agent": "test",
+      ...(dataRequest && { "x-nextjs-data": "1" }),
+    };
+    const page = Promise.withResolvers();
+    backendApi.fetch.mockClear();
+    const pending = withCommonProps(() => page.promise)({
+      res,
+      req: { headers },
+      resolvedUrl: "/referenda/0",
+      query: { id: "0" },
+    });
+    expect(backendApi.fetch).toHaveBeenCalledWith("inspect/relay-scan-height");
+    page.resolve({ props: { detail: null, detailUnavailable: true } });
+    const { props } = await pending;
+    expect(res.statusCode).toBe(dataRequest ? 200 : 503);
+    expect(res.setHeader).toHaveBeenCalledWith(
+      "Cache-Control",
+      "private, no-store",
+    );
+    expect(props.pageProperties.props).toEqual({
+      id: "0",
+      detail: null,
+      detailUnavailable: true,
+    });
+  },
+);

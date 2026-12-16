@@ -341,7 +341,7 @@ it.each([hash, `42_${hash}`])(
   async (id) => {
     usePageProps.mockReturnValue({ id });
     expect(render(null).dataset.hash).toBe("#0xabab");
-    const { onChainDataFetcher, serverPostFetcher } =
+    const { onChainDataFetcher, serverPostUrl } =
       CheckUnFinalizedBase.mock.calls[0][0];
     const getValue = vi.fn();
     const api = { query: { Tips: { Tips: { getValue } } } };
@@ -354,8 +354,7 @@ it.each([hash, `42_${hash}`])(
     await onChainDataFetcher(api, checkPallet);
     expect(checkPallet).toHaveBeenCalledWith("Tips", "Tips");
     expect(getValue).toHaveBeenCalledWith(hash);
-    await serverPostFetcher();
-    expect(backendApi.fetch).toHaveBeenCalledWith(`treasury/tips/${id}`);
+    expect(serverPostUrl).toBe(`treasury/tips/${id}`);
   },
 );
 

@@ -60,17 +60,21 @@ export function withCommonProps(
       { result: userStatus },
       { result: admins },
       scanHeight,
+      relayScanHeight,
     ] = await Promise.all([
       getServerSideProps(context),
       fetchProfile(context?.req),
       fetchUserStatus(context),
       backendApi.fetch(adminsApi),
       fetchScanHeight(),
+      isAssetHubMigrated() ? fetchRelayScanHeight() : null,
     ]);
 
-    let relayScanHeight = null;
-    if (isAssetHubMigrated()) {
-      relayScanHeight = await fetchRelayScanHeight();
+    // Next's client router discards non-2xx data responses. Keep the error
+    // snapshot available on navigation and signal outages on document requests.
+    if (props?.props?.detailUnavailable && context.res) {
+      context.res.setHeader("Cache-Control", "private, no-store");
+      if (!context.req.headers["x-nextjs-data"]) context.res.statusCode = 503;
     }
 
     if (context.resolvedUrl?.startsWith("/settings/") && !user) {

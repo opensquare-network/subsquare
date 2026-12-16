@@ -1,5 +1,4 @@
 import React, { useCallback } from "react";
-import { backendApi } from "next-common/services/nextApi";
 import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
 import usePostApiPath from "next-common/context/post/usePostApiPath";
 import { getExternalHash } from "next-common/utils/democracy/proposal/id";
@@ -26,8 +25,9 @@ export default function CheckUnFinalized({ id }) {
 
   return (
     <CheckUnFinalizedBase
+      canCheck={!!proposalHash}
       onChainDataFetcher={getExternalProposal}
-      serverPostFetcher={() => backendApi.fetch(`${apiPath}/${id}`)}
+      serverPostUrl={`${apiPath}/${id}`}
     />
   );
 }

@@ -1,5 +1,4 @@
 import React from "react";
-import { backendApi } from "next-common/services/nextApi";
 import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
 import { useTreasuryPapiPallet } from "next-common/context/treasury";
 import usePostApiPath from "next-common/context/post/usePostApiPath";
@@ -17,7 +16,7 @@ export default function CheckUnFinalized({ id, storage }) {
 
         return api.query[pallet][storage].getValue(Number(id));
       }}
-      serverPostFetcher={() => backendApi.fetch(`${apiPath}/${id}`)}
+      serverPostUrl={`${apiPath}/${id}`}
     />
   );
 }

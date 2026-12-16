@@ -176,7 +176,7 @@ describe.each([
   it("checks pending bounties using the corresponding chain storage and API", async () => {
     render(pallet, null);
     expect(container.querySelector("article")).toBeNull();
-    const { onChainDataFetcher, serverPostFetcher } =
+    const { onChainDataFetcher, serverPostUrl } =
       CheckUnFinalizedBase.mock.calls[0][0];
     const getValue = vi.fn();
     const api = { query: { [storage]: { Bounties: { getValue } } } };
@@ -189,8 +189,7 @@ describe.each([
     await onChainDataFetcher(api, checkPallet);
     expect(checkPallet).toHaveBeenCalledWith(storage, "Bounties");
     expect(getValue).toHaveBeenCalledWith(9);
-    await serverPostFetcher();
-    expect(backendApi.fetch).toHaveBeenCalledWith(`${path}/9`);
+    expect(serverPostUrl).toBe(`${path}/9`);
   });
 });
 

@@ -1,5 +1,4 @@
 import React, { useCallback } from "react";
-import { backendApi } from "next-common/services/nextApi";
 import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
 import { useCollectivePallet } from "next-common/context/collective";
 import { upperFirst } from "lodash-es";
@@ -63,8 +62,9 @@ export default function CheckUnFinalized({ id }) {
   return (
     <CheckUnFinalizedBase
       key={id}
+      canCheck={!isObjectId(id)}
       onChainDataFetcher={findMotion}
-      serverPostFetcher={() => backendApi.fetch(`${apiPath}/${id}`)}
+      serverPostUrl={`${apiPath}/${id}`}
     />
   );
 }

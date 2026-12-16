@@ -95,6 +95,27 @@ it("loads navigation in parallel with the post and retains it for absent records
   expect(backendApi.fetch).toHaveBeenCalledOnce();
 });
 
+it.each([
+  { error: { status: 503, message: "private diagnostics" } },
+  { result: { _id: {}, poll } },
+  { result: { _id: "  ", poll } },
+])(
+  "keeps navigation and skips comments and votes for an unavailable discussion %j",
+  async (response) => {
+    backendApi.fetch.mockResolvedValueOnce(response);
+    const { props } = await load(context("0"));
+    expect(props).toEqual({
+      ...extras,
+      detail: null,
+      detailUnavailable: true,
+      comments: EmptyList,
+      votes: null,
+      myVote: null,
+    });
+    expect(backendApi.fetch).toHaveBeenCalledOnce();
+  },
+);
+
 it.each([null, detail])(
   "keeps the Kintsugi summary and chain without track requests for %j",
   async (post) => {

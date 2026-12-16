@@ -254,7 +254,7 @@ describe.each([
   it("checks the correct pallet and route while waiting for the post", async () => {
     render(pallet, null);
     expect(container.querySelector("section")).toBeNull();
-    const { onChainDataFetcher, serverPostFetcher } =
+    const { onChainDataFetcher, serverPostUrl } =
       CheckUnFinalizedBase.mock.lastCall[0];
     const checkPallet = vi.fn(() => true);
     const getValue = vi.fn();
@@ -264,8 +264,7 @@ describe.each([
     );
     expect(checkPallet).toHaveBeenCalledWith(storage, "Proposals");
     expect(getValue).toHaveBeenCalledWith(9);
-    await serverPostFetcher();
-    expect(backendApi.fetch).toHaveBeenCalledWith(`${path}/9`);
+    expect(serverPostUrl).toBe(`${path}/9`);
   });
 });
 

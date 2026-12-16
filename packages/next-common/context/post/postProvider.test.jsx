@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 import useBreadcrumbs from "next-common/components/layout/DetailLayout/useBreadcrumbs";
 import CheckUnFinalized from "next-common/components/referenda/checkUnFinalized";
 import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
-import { backendApi } from "next-common/services/nextApi";
 import getDetailPageProperties from "next-common/lib/pages/detail";
 import { useReferendaPallet } from "next-common/context/referenda/pallet";
 import referendaPallets from "next-common/utils/referendum/pallets";
@@ -97,7 +96,7 @@ describe("detail provider integration", () => {
         <PendingMotion id={id} />
       </MotionPostProvider>,
     );
-    const { onChainDataFetcher, serverPostFetcher } =
+    const { onChainDataFetcher, serverPostUrl } =
       CheckUnFinalizedBase.mock.lastCall[0];
     const getValue = vi.fn();
     const CommunityCouncil = {
@@ -110,10 +109,7 @@ describe("detail provider integration", () => {
     await onChainDataFetcher({ query: { CommunityCouncil } }, () => true);
     if (expected) expect(getValue).toHaveBeenCalledWith(expected);
     else expect(getValue).not.toHaveBeenCalled();
-    await serverPostFetcher();
-    expect(backendApi.fetch).toHaveBeenLastCalledWith(
-      `community-council/motions/${id}`,
-    );
+    expect(serverPostUrl).toBe(`community-council/motions/${id}`);
   });
   it.each(["0", "631b005926905684f9e8b850", "123456789012345678901234"])(
     "checks pending Democracy referendum %s without treating an ObjectId as an index",
@@ -124,7 +120,7 @@ describe("detail provider integration", () => {
           <PendingDemocracyReferendum id={id} />
         </DemocracyReferendumPostProvider>,
       );
-      const { onChainDataFetcher, serverPostFetcher } =
+      const { onChainDataFetcher, serverPostUrl } =
         CheckUnFinalizedBase.mock.calls.at(-1)[0];
       const getValue = vi.fn();
       await onChainDataFetcher(
@@ -133,10 +129,7 @@ describe("detail provider integration", () => {
       );
       if (id === "0") expect(getValue).toHaveBeenCalledWith(0);
       else expect(getValue).not.toHaveBeenCalled();
-      await serverPostFetcher();
-      expect(backendApi.fetch).toHaveBeenLastCalledWith(
-        `democracy/referendums/${id}`,
-      );
+      expect(serverPostUrl).toBe(`democracy/referendums/${id}`);
     },
   );
 
@@ -222,7 +215,7 @@ describe("detail provider integration", () => {
           <CheckUnFinalized id="0" />
         </ReferendumPostProvider>,
       );
-      const { onChainDataFetcher, serverPostFetcher } =
+      const { onChainDataFetcher, serverPostUrl } =
         CheckUnFinalizedBase.mock.lastCall[0];
       const getValue = vi.fn();
       const checkPallet = vi.fn(() => true);
@@ -230,8 +223,7 @@ describe("detail provider integration", () => {
       await onChainDataFetcher({ query }, checkPallet);
       expect(checkPallet).toHaveBeenCalledWith(storage, "ReferendumInfoFor");
       expect(getValue).toHaveBeenCalledWith(0);
-      await serverPostFetcher();
-      expect(backendApi.fetch).toHaveBeenLastCalledWith(`${path}/0`);
+      expect(serverPostUrl).toBe(`${path}/0`);
     },
   );
 
