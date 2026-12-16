@@ -38,7 +38,6 @@ export default function PolkassemblyCommentActions({
 
   const users = useMentionList();
 
-  // eslint-disable-next-line react-hooks/refs
   const focusEditor = getFocusEditor(contentType, editorWrapperRef, quillRef);
   const replyTimerRef = useRef();
 
@@ -126,7 +125,7 @@ export default function PolkassemblyCommentActions({
       </Wrapper>
       {showThumbsUpList && thumbsUpReactions.length > 0 && (
         <GreyWrapper style={{ marginTop: 10 }}>
-          {reactions
+          {thumbsUpReactions
             .filter((r) => r.user)
             .map((r, index) => (
               <GreyItem key={index}>

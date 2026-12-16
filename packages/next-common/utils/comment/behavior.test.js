@@ -26,10 +26,6 @@ describe("getCommentBehavior", () => {
       detailPageCategory.DEMOCRACY_REFERENDUM,
       { mode: "referendum", voteTagKind: "democracy" },
     ],
-    [
-      detailPageCategory.PA_POST,
-      { isPolkassemblyDiscussion: true, isUniversal: false },
-    ],
   ])("preserves legacy behavior for %s", (detailType, expected) => {
     expect(getCommentBehavior(detailType)).toMatchObject(expected);
   });

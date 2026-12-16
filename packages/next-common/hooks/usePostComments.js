@@ -1,7 +1,7 @@
 import { useChain } from "next-common/context/chain";
 import { usePost } from "next-common/context/post";
 import { useComments } from "next-common/context/post/comments";
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import { usePolkassemblyPostData } from "./polkassembly/usePolkassemblyPostData";
 import dayjs from "dayjs";
 import { useCommentBehavior } from "next-common/context/post/commentBehavior";
@@ -22,7 +22,7 @@ function mergeComments(
   const newSubsquareComments = cloneDeep(subsquareComments);
 
   for (const polkaItem of polkassemblyComments ?? []) {
-    let mergedReplies = polkaItem.replies || [];
+    let mergedReplies = [...(polkaItem.replies ?? [])];
     if (polkassemblyCommentReplies?.[polkaItem.id]) {
       const replies = polkassemblyCommentReplies[polkaItem.id];
       mergedReplies = [
@@ -86,32 +86,22 @@ export function usePostCommentsData() {
   const { polkassemblyCommentReplies, isPolkassemblyCommentRepliesLoading } =
     usePolkassemblyCommentRepliesContext();
 
-  const [commentsData, setCommentsData] = useState(comments);
   const shouldReadPolkassemblyComments =
     getShouldReadPolkassemblyComments(chain);
 
   const isLoading =
     isPolkassemblyCommentsLoading || isPolkassemblyCommentRepliesLoading;
 
-  useEffect(() => {
-    if (!shouldReadPolkassemblyComments) {
-      setCommentsData(comments);
-      return;
-    }
-
-    if (isLoading) {
-      return;
-    }
-
-    const data = { ...comments };
-
-    data.items = mergeComments(
-      polkassemblyComments,
-      comments.items,
-      polkassemblyCommentReplies,
-    );
-
-    setCommentsData(data);
+  const commentsData = useMemo(() => {
+    if (!shouldReadPolkassemblyComments || isLoading) return comments;
+    return {
+      ...comments,
+      items: mergeComments(
+        polkassemblyComments,
+        comments.items,
+        polkassemblyCommentReplies,
+      ),
+    };
   }, [
     comments,
     polkassemblyComments,

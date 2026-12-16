@@ -1,4 +1,3 @@
-import { detailPageCategory } from "next-common/utils/consts/business/category";
 import { referendumCommentsByType } from "next-common/utils/referendum/detailConfig";
 import { democracyReferendumConfig } from "next-common/utils/democracy/referendum/detailConfig";
 
@@ -18,10 +17,6 @@ const defaultBehavior = Object.freeze({
 const legacyBehaviorMap = {
   ...referendumCommentsByType,
   [democracyReferendumConfig.detailType]: democracyReferendumConfig.comments,
-  [detailPageCategory.PA_POST]: {
-    isPolkassemblyDiscussion: true,
-    isUniversal: false,
-  },
 };
 
 export function getCommentBehavior(detailType, resourceComments) {
