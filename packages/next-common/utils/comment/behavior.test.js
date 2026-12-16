@@ -27,14 +27,6 @@ describe("getCommentBehavior", () => {
       { mode: "referendum", voteTagKind: "democracy" },
     ],
     [
-      detailPageCategory.POST,
-      {
-        directPostType: "post",
-        isUniversal: false,
-        shouldUsePostDataSourceForSima: true,
-      },
-    ],
-    [
       detailPageCategory.PA_POST,
       { isPolkassemblyDiscussion: true, isUniversal: false },
     ],

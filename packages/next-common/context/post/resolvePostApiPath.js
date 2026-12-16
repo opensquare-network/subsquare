@@ -2,7 +2,6 @@ import { detailPageCategory } from "next-common/utils/consts/business/category";
 
 // Only pages that still use a bare PostProvider may infer their API path.
 const legacyTypes = new Set([
-  detailPageCategory.POST,
   detailPageCategory.FELLOWSHIP_APPLICATION,
   detailPageCategory.FELLOWSHIP_EVIDENCE,
   detailPageCategory.FELLOWSHIP_SALARY_CYCLES,

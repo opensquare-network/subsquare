@@ -13,17 +13,7 @@ export default function useBreadcrumbs({ track } = {}) {
     return getResourceBreadcrumbs(post, { id, track });
   }
 
-  if (detailPageCategory.POST === type) {
-    return [
-      {
-        content: "Discussions",
-        path: "/discussions",
-      },
-      {
-        content: "#" + post?.postUid,
-      },
-    ];
-  } else if (detailPageCategory.PA_POST === type) {
+  if (detailPageCategory.PA_POST === type) {
     return [
       {
         content: "Polkassembly",
