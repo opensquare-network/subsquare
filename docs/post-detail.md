@@ -36,6 +36,12 @@ The browser gives the node lookup and each backend check 15 seconds. Changing th
 | Page structure                                                          | Use `DetailLayout`, `DetailContentBase` and `ContentWithComment` with the appropriate action providers. `DetailContentBase` handles editing. `PostDetailTabs` accepts optional metadata, leading tabs, timeline rows and an optional trailing tab. |
 | Chain state                                                             | Scope subscriptions to API, pallet and index. Release a late unsubscribe handle even after cleanup. Discard stale callbacks and cancel timers. Keep the chain-specific vote representation in its own provider or hook.                            |
 
+## Chain subscriptions
+
+`hooks/common/useSubStorage.js` defaults to the active node and uses the raw storage RPC. `useConditionalSubStorage` defaults to the migration provider and keeps the decorated Polkadot.js query. Pass `api: null` while a specific API is pending. An `api.at(hash)` instance performs one read at that block. Keep a missing map argument in its position or set `skip` until all arguments are ready. Zero is a valid index.
+
+`hooks/common/subscriptionStore.js` shares a snapshot within an API instance, chain, query mode and encoded storage key. The first mounted listener starts the request. The last listener schedules cleanup on the next timer tick so a same-turn remount can reuse it. A late handle is released if its entry has already gone away. SSR uses a loading snapshot and starts no RPC. Derive display values from the current snapshot to avoid carrying old account or membership data across transitions.
+
 ## Business differences
 
 Discussions and Fellowship applications use `services/serverSide/offChainPostDetail.js` and `components/detail/common/offChainDetail.jsx`. Navigation data loads independently of the post and remains available on missing pages. Both pages key their editor and comments to the post. Neither needs block polling.

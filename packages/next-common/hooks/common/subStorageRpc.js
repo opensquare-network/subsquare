@@ -65,7 +65,7 @@ function createReturnValue(api, storage, valueU8a) {
   return decodedValue;
 }
 
-export async function subStorageRpc(api, storage, args = [], callback) {
+export async function subStorageRpc(api, storage, storageKey, callback) {
   if (!api || !storage || typeof callback !== "function") {
     throw new Error(
       "Invalid parameters: api, storage, and callback are required",
@@ -83,8 +83,6 @@ export async function subStorageRpc(api, storage, args = [], callback) {
       "'api.rpc.state' or 'api.rpc.state.subscribeStorage' is not available",
     );
   }
-
-  const storageKey = storage.key(...args);
 
   const unsubscribe = await api.rpc.state.subscribeStorage(
     [storageKey],
