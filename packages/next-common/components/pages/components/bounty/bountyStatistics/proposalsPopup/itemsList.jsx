@@ -1,38 +1,76 @@
+import React, { useEffect, useMemo, useState } from "react";
 import { MapDataList } from "next-common/components/dataList";
-import usePaginationComponent from "next-common/components/pagination/usePaginationComponent";
-import { useMemo, useEffect } from "react";
+import Pagination from "next-common/components/pagination";
+import { usePageProps } from "next-common/context/page";
+import { usePost, usePostResource } from "next-common/context/post";
+import SecondaryButton from "next-common/lib/button/secondary";
+import { fetchBountyPayouts } from "next-common/services/detail/bountyPayouts";
+import { getBountyPayoutPage } from "next-common/utils/treasury/bounty/statistics";
+import { childBountyColumnsDef } from "./columns";
 
-export default function ItemsList({
-  items = [],
-  loading = false,
-  columnsDef,
-  noDataText,
-}) {
-  const pageSize = 10;
-  const {
-    page,
-    component: pagination,
-    setPage,
-  } = usePaginationComponent(items?.length || 0, pageSize);
+const pageSize = 10;
 
+function PayoutPage({ payouts, childPath, bountyIndex }) {
+  const [items, setItems] = useState();
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    setPage(1);
-  }, [items, setPage]);
+    const controller = new AbortController();
+    const { signal } = controller;
+    setItems(undefined);
+    fetchBountyPayouts(childPath, bountyIndex, payouts, signal)
+      .catch(() => null)
+      .then((rows) => {
+        if (!signal.aborted) setItems(rows);
+      });
+    return () => controller.abort();
+  }, [childPath, bountyIndex, payouts, attempt]);
 
-  const pagedItems = useMemo(
-    () => items?.slice((page - 1) * pageSize, page * pageSize),
-    [items, page, pageSize],
+  if (items === null) {
+    return (
+      <div className="flex items-center justify-between gap-2" role="alert">
+        Couldn’t load child bounties.
+        <SecondaryButton onClick={() => setAttempt((n) => n + 1)}>
+          Try again
+        </SecondaryButton>
+      </div>
+    );
+  }
+  return (
+    <MapDataList
+      noDataText="No child bounties"
+      loading={items === undefined}
+      data={items ?? []}
+      columnsDef={childBountyColumnsDef}
+    />
   );
+}
 
+export default function ItemsList({ payoutIds }) {
+  const { statistics } = usePageProps();
+  const { bountyIndex } = usePost();
+  const { childPath } = usePostResource().capabilities.bounty;
+  const [page, setPage] = useState(1);
+  const rows = useMemo(
+    () => getBountyPayoutPage(statistics, payoutIds, page, pageSize),
+    [statistics, payoutIds, page],
+  );
   return (
     <>
-      <MapDataList
-        noDataText={noDataText}
-        loading={loading}
-        data={pagedItems}
-        columnsDef={columnsDef}
+      <PayoutPage
+        key={`${childPath}/${bountyIndex}/${page}`}
+        payouts={rows}
+        childPath={childPath}
+        bountyIndex={bountyIndex}
       />
-      {pagination}
+      {payoutIds.length > pageSize && (
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          total={payoutIds.length}
+          buttonMode
+          onPageChange={(_, next) => setPage(next)}
+        />
+      )}
     </>
   );
 }

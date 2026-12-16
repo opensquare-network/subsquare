@@ -91,7 +91,7 @@ export default function Indicators({
           percentage={percentages[index]}
           showPercentage={showPercentage}
           {...(onClick &&
-            !isEmpty(rawData[index]?.childBounties) && {
+            !isEmpty(rawData[index]?.payoutIds) && {
               onClick: () => onClick(index),
             })}
         />

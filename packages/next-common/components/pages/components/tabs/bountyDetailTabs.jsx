@@ -1,15 +1,23 @@
 import React from "react";
 import PostDetailTabs from "./postDetailTabs";
 import { usePageProps } from "next-common/context/page";
-import BountyStatistics from "next-common/components/pages/components/bounty/bountyStatistics";
-import ChildBountiesContext from "next-common/components/pages/components/bounty/bountyStatistics/proposalsPopup/context";
+import { useRouter } from "next/router";
+import dynamic from "next/dynamic";
+
+const BountyStatistics = dynamic(() => import("../bounty/bountyStatistics"), {
+  loading: () => (
+    <div role="status" className="text14Medium text-textSecondary">
+      Loading statistics…
+    </div>
+  ),
+});
 
 export default function BountyDetailTabs({
   metadata,
   timelineData,
   ChildBountiesTable,
-  fetchChildBounties,
 }) {
+  const router = useRouter();
   const { childBounties, statistics } = usePageProps();
   const childTab = childBounties?.total > 0 && {
     value: "child_bounties",
@@ -20,11 +28,9 @@ export default function BountyDetailTabs({
   const statisticsTab = statistics && {
     value: "statistics",
     label: "Statistics",
-    content: (
-      <ChildBountiesContext.Provider value={fetchChildBounties}>
-        <BountyStatistics />
-      </ChildBountiesContext.Provider>
-    ),
+    // Keep direct links server-rendered without mounting hidden charts.
+    lazy: router.query.tab !== "statistics",
+    content: <BountyStatistics />,
   };
 
   return (

@@ -24,14 +24,14 @@ export default function CuratorVSOthersChart() {
       {
         name: "Curator",
         totalPayoutFiatValue: totalCuratorFiat,
-        childBounties: statistics.categories.curator?.childBounties || [],
+        payoutIds: statistics.categories.curator?.payoutIds || [],
       },
       {
         name: "Others",
         totalPayoutFiatValue: totalOthersFiat,
-        childBounties: Object.values(
+        payoutIds: Object.values(
           omit(statistics.categories, "curator"),
-        ).flatMap((category) => category.childBounties || []),
+        ).flatMap((category) => category.payoutIds),
       },
     ],
     [statistics.categories, totalCuratorFiat, totalOthersFiat],

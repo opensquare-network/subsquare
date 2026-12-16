@@ -2,7 +2,6 @@ import React from "react";
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
 import { usePost } from "next-common/context/post";
 import useBountyTimelineData from "../bounty/useBountyTimelineData";
-import { fetchBountyChildBounties } from "../bounty/bountyStatistics/proposalsPopup/context";
 import BountyDetailTabs from "./bountyDetailTabs";
 
 const Metadata = dynamicClientOnly(() =>
@@ -26,7 +25,6 @@ export default function TreasuryBountiesDetailMultiTabs() {
       }
       timelineData={timelineData}
       ChildBountiesTable={ChildBountiesTable}
-      fetchChildBounties={fetchBountyChildBounties}
     />
   );
 }

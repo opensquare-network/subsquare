@@ -8,7 +8,33 @@ import { loadPostDetail } from "./postDetail";
 import { EmptyList } from "next-common/utils/constants";
 import { isNumericId } from "next-common/utils/routeParams";
 import { getBountyDetailConfig } from "next-common/utils/treasury/bounty/detailConfig";
+import { compactBountyStatistics } from "next-common/utils/treasury/bounty/statistics";
+import { pick } from "lodash-es";
 import { fetchOpenGovTracksProps } from "./tracks";
+
+// The preview needs display fields and the inputs to getChildBountyIndex.
+// Full posts, timelines and linked discussions belong on the child pages.
+function childPreview(list) {
+  if (!Array.isArray(list?.items)) return EmptyList;
+  return {
+    ...list,
+    items: list.items.map((item) =>
+      pick(item, [
+        "_id",
+        "index",
+        "parentBountyId",
+        "title",
+        "indexer.blockHeight",
+        "indexerBlockHeight",
+        "hasSameParentAndIndex",
+        "onchainData.hasSameParentAndIndex",
+        "onchainData.value",
+        "onchainData.assetKind",
+        "onchainData.state.state",
+      ]),
+    ),
+  };
+}
 
 export function getBountyServerSideProps(pallet) {
   const { apiPath, childPath, hasAppendants } = getBountyDetailConfig(pallet);
@@ -38,9 +64,9 @@ export function getBountyServerSideProps(pallet) {
       return {
         props: {
           ...props,
-          childBounties: childBounties ?? EmptyList,
+          childBounties: childPreview(childBounties),
           tracksDetail: tracksDetail ?? null,
-          statistics: statistics ?? null,
+          statistics: compactBountyStatistics(statistics),
           ...(hasAppendants && { appendants: appendants?.result ?? [] }),
         },
       };

@@ -18,6 +18,23 @@ vi.mock("next-common/utils/constants", () => ({
 }));
 vi.mock("./tracks", () => ({ fetchOpenGovTracksProps: vi.fn() }));
 
+const statistics = {
+  categories: {
+    others: {
+      totalPayoutFiatValue: "3.10",
+      childBounties: [{ index: 0, blockHeight: 42, payoutFiatValue: "3.10" }],
+    },
+  },
+  curators: {},
+  beneficiaries: {},
+};
+const compact = {
+  categories: { others: { totalPayoutFiatValue: "3.10", payoutIds: [0] } },
+  curators: {},
+  beneficiaries: {},
+  payouts: [[0, 42, "3.10"]],
+};
+
 beforeEach(() => {
   vi.resetAllMocks();
   fetchOpenGovTracksProps.mockResolvedValue({ tracks: [1] });
@@ -38,8 +55,8 @@ it("does not block comments or navigation on slow bounty statistics", async () =
     "treasury/bounties/post/comments",
     { page: "last", pageSize: 200 },
   );
-  slow.resolve({ result: { count: 1 } });
-  expect((await result).props.statistics).toEqual({ count: 1 });
+  slow.resolve({ result: statistics });
+  expect((await result).props.statistics).toEqual(compact);
 });
 
 describe.each([
@@ -58,7 +75,7 @@ describe.each([
     const results = {
       [`${path}/0`]: detail,
       [`${path}/0/${childPath}`]: { items: [{ index: 2 }], total: 1 },
-      [`${path}/0/statistics`]: { total: 3 },
+      [`${path}/0/statistics`]: statistics,
       [`${path}/post-id/comments`]: { items: [{ content: "test" }], total: 1 },
       "gov2/tracks": [{ id: 4 }],
       "treasury/bounties/0/appendants": [{ content: "Note" }],
@@ -81,11 +98,58 @@ describe.each([
       detail,
       childBounties: results[`${path}/0/${childPath}`],
       comments: results[`${path}/post-id/comments`],
-      statistics: { total: 3 },
+      statistics: compact,
       tracksDetail: [{ id: 4 }],
       tracks: [1],
       ...(standard && { appendants: [{ content: "Note" }] }),
     });
+  });
+
+  it("keeps preview values and repeated child links without serializing full child posts", async () => {
+    const preview = {
+      _id: "id",
+      index: 0,
+      parentBountyId: 0,
+      title: "Preview",
+      indexer: { blockHeight: 0 },
+      onchainData: {
+        value: "0",
+        state: { state: "Claimed" },
+        hasSameParentAndIndex: true,
+        ...(!standard && { assetKind: { v5: { interior: "here" } } }),
+      },
+    };
+    const full = {
+      ...preview,
+      rootPost: { content: "full article" },
+      indexer: { blockHeight: 0, blockHash: "hash" },
+      onchainData: { ...preview.onchainData, timeline: [1, 2, 3] },
+    };
+    backendApi.fetch.mockImplementation(async (url) => ({
+      result: {
+        [`${path}/0`]: detail,
+        [`${path}/0/${childPath}`]: {
+          items: [full],
+          total: 10,
+          page: 1,
+          pageSize: 5,
+        },
+        [`${path}/0/statistics`]: {
+          categories: { curator: null },
+          curators: {},
+          beneficiaries: {},
+        },
+      }[url],
+    }));
+    const { props } = await load({ query: { id: "0" } });
+    expect(props.childBounties).toStrictEqual({
+      items: [preview],
+      total: 10,
+      page: 1,
+      pageSize: 5,
+    });
+    expect(props.statistics).toBeNull();
+    expect(full.onchainData.timeline).toEqual([1, 2, 3]);
   });
 
   it("returns serializable fallbacks for missing optional data", async () => {
