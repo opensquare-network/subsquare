@@ -1,6 +1,6 @@
 import ArticleContent from "./articleContent";
 import { usePost } from "next-common/context/post";
-import DetailContentBase from "next-common/components/detail/common/detailBase";
+import { DetailContent } from "next-common/components/detail/common/detailBase";
 import PostTitle from "next-common/components/detail/common/Title";
 import Info from "next-common/components/styled/info";
 import PostMetaBase from "next-common/components/detail/container/postMeta/metaBase";
@@ -17,7 +17,7 @@ export default function DetailItem({ postReactions }) {
   }
 
   return (
-    <DetailContentBase
+    <DetailContent
       title={<PostTitle />}
       meta={
         <PostMetaBase>
@@ -26,11 +26,11 @@ export default function DetailItem({ postReactions }) {
 
             <span>{timeAgo}</span>
           </Info>
-          <Info>{`${post.commentsCount} Comments`}</Info>
+          <Info>{`${post.commentsCount ?? 0} Comments`}</Info>
         </PostMetaBase>
       }
     >
       <ArticleContent className="mt-6" postReactions={postReactions} />
-    </DetailContentBase>
+    </DetailContent>
   );
 }

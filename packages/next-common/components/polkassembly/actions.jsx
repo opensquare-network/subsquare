@@ -22,7 +22,7 @@ export default function PolkassemblyActions({ reactions, extraActions }) {
       </Wrapper>
       {showThumbsUpList && thumbsUpReactions.length > 0 && (
         <GreyWrapper style={{ marginTop: 10 }}>
-          {reactions
+          {thumbsUpReactions
             .filter((r) => r.user)
             .map((r, index) => (
               <GreyItem key={index}>

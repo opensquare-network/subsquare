@@ -18,8 +18,6 @@ export default function resolvePostApiPath(resource, detailType) {
     throw new Error(`Unknown detail page type: ${detailType}`);
   }
 
-  if (detailType === detailPageCategory.PA_POST)
-    return "polkassembly-discussions";
   if (legacyTypes.has(detailType)) return detailType;
   throw new Error(
     `API path must be provided by post resource for ${detailType}`,

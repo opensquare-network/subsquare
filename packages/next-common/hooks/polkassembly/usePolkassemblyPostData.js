@@ -1,91 +1,78 @@
 import { useEffect, useState } from "react";
-import { useMountedState } from "react-use";
+import { uniqBy } from "lodash-es";
+import QuickLRU from "quick-lru";
+import usePolkassemblyPost from "./usePolkassemblyPost";
+import { backendApi } from "next-common/services/nextApi";
 import {
   convertPolkassemblyReaction,
   toPolkassemblyCommentListItem,
 } from "next-common/utils/polkassembly";
-import { useChain } from "next-common/context/chain";
-import { isNil, uniqBy } from "lodash-es";
-import { backendApi } from "next-common/services/nextApi";
-import QuickLRU from "quick-lru";
 
 const dataCache = new QuickLRU({ maxSize: 100 });
+const emptyData = { comments: [], postReactions: [], commentsCount: 0 };
+
+function getPostData(result, chain) {
+  const rows = Array.isArray(result.comments) ? result.comments : [];
+  const comments = uniqBy([...rows].reverse(), "id")
+    .map((item) => toPolkassemblyCommentListItem(chain, item))
+    .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+  return {
+    comments,
+    postReactions: convertPolkassemblyReaction(result.post_reactions, chain),
+    commentsCount: rows.length,
+  };
+}
 
 export function usePolkassemblyPostData({
   polkassemblyId,
-  polkassemblyPostType = "discussion",
+  polkassemblyPostType,
 }) {
-  const chain = useChain();
-  const isMounted = useMountedState();
-  const [comments, setComments] = useState([]);
-  const [postReactions, setPostReactions] = useState([]);
-  const [loadingComments, setLoadingComments] = useState(true);
-  const [commentsCount, setCommentsCount] = useState(0);
+  const post = usePolkassemblyPost(polkassemblyId, polkassemblyPostType);
+  const [response, setResponse] = useState(null);
 
   useEffect(() => {
-    if (isNil(polkassemblyId) || isNil(polkassemblyPostType)) {
-      setLoadingComments(false);
+    if (!post) return;
+    const { chain, type, id } = post;
+    const key = `${chain}:${type}:${id}`;
+    const cached = dataCache.get(key);
+    if (cached) {
+      setResponse({ post, data: cached });
       return;
     }
 
-    const cacheKey = `${polkassemblyPostType}:${polkassemblyId}`;
-    if (dataCache.has(cacheKey)) {
-      const data = dataCache.get(cacheKey);
-      setComments(data.comments);
-      setPostReactions(data.postReactions);
-      setCommentsCount(data.commentsCount);
-      setLoadingComments(false);
-      return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const timer = setTimeout(() => {
+      controller.abort();
+      setResponse({ post, data: emptyData });
+    }, 12000);
+    async function load() {
+      try {
+        const { result } = await backendApi.fetch(
+          "polkassembly-comments",
+          { postId: id, postType: type },
+          { signal },
+        );
+        if (signal.aborted) return;
+        const data = result ? getPostData(result, chain) : emptyData;
+        if (result) dataCache.set(key, data);
+        setResponse({ post, data });
+      } catch (error) {
+        if (!signal.aborted) {
+          console.error(error);
+          setResponse({ post, data: emptyData });
+        }
+      } finally {
+        clearTimeout(timer);
+      }
     }
+    load();
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [post]);
 
-    setLoadingComments(true);
-    backendApi
-      .fetch(
-        "polkassembly-comments",
-        {
-          postId: polkassemblyId,
-          postType: polkassemblyPostType,
-        },
-        {
-          timeout: 12 * 1000,
-        },
-      )
-      .then(({ result }) => {
-        if (isMounted()) {
-          let comments = (result?.comments || [])
-            // .filter((item) => item.comment_source !== "subsquare")
-            .map((item) => toPolkassemblyCommentListItem(chain, item));
-          comments = uniqBy([...comments].reverse(), "id");
-          comments?.sort(
-            (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
-          );
-          const postReactions = convertPolkassemblyReaction(
-            result?.post_reactions,
-            chain,
-          );
-          const commentsCount = result?.comments?.length;
-          dataCache.set(cacheKey, {
-            comments,
-            postReactions,
-            commentsCount,
-          });
-
-          setComments(comments);
-          setPostReactions(postReactions);
-          setCommentsCount(commentsCount);
-        }
-      })
-      .finally(() => {
-        if (isMounted()) {
-          setLoadingComments(false);
-        }
-      });
-  }, [polkassemblyId, polkassemblyPostType, chain, isMounted]);
-
-  return {
-    comments,
-    postReactions,
-    loadingComments,
-    commentsCount,
-  };
+  const data = response?.post === post ? response.data : null;
+  return { ...(data ?? emptyData), loadingComments: !!post && !data };
 }

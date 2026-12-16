@@ -13,6 +13,7 @@ import PendingMotion from "next-common/components/motion/checkUnFinalized";
 import { useCommentBehavior } from "./commentBehavior";
 import usePostApiPath from "./usePostApiPath";
 import MotionPostProvider from "./MotionPostProvider";
+import PolkassemblyPostProvider from "./PolkassemblyPostProvider";
 import ReferendumPostProvider from "./ReferendumPostProvider";
 import DemocracyReferendumPostProvider from "./DemocracyReferendumPostProvider";
 import PendingDemocracyReferendum from "next-common/components/democracy/referendum/checkUnFinalized";
@@ -183,9 +184,16 @@ describe("detail provider integration", () => {
   });
 
   it("provides Polkassembly behavior without a ContentWithComment wrapper", () => {
-    const { behavior } = readDetail(PostProvider, "/polkassembly/posts/7", {
-      polkassemblyId: 7,
-    });
+    const { behavior, breadcrumbs, apiPath } = readDetail(
+      PolkassemblyPostProvider,
+      "/polkassembly/posts/0",
+      { polkassemblyId: 0 },
+    );
+    expect(apiPath).toBe("polkassembly-discussions");
+    expect(breadcrumbs).toEqual([
+      { content: "Polkassembly", path: "/polkassembly/discussions" },
+      { content: "#0" },
+    ]);
     expect(behavior).toMatchObject({
       isPolkassemblyDiscussion: true,
       isUniversal: false,

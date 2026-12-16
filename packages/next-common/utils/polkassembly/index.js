@@ -1,5 +1,4 @@
 import { detailPageCategory } from "../consts/business/category";
-import { flatten } from "lodash-es";
 import { encodeAddressToChain } from "next-common/services/address";
 import { addressEllipsis } from "next-common/utils";
 import { getMotionId } from "next-common/utils/motion";
@@ -58,10 +57,8 @@ export function getPolkassemblyLink(type, post) {
 }
 
 export const convertPolkassemblyReaction = (paReactions, chain) => {
-  const flattened = flatten(
-    Object.entries(paReactions || {}).map(([r, { usernames } = {}]) =>
-      usernames?.map((u) => [r, u]),
-    ),
+  const flattened = Object.entries(paReactions || {}).flatMap(([r, entry]) =>
+    Array.isArray(entry?.usernames) ? entry.usernames.map((u) => [r, u]) : [],
   );
   const reactions = flattened.map(([r, u]) => ({
     reaction: r === "👍" ? 1 : 0,

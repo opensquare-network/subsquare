@@ -38,7 +38,9 @@ export function usePostCommentsFilteredData() {
   const chain = useChain();
 
   const [, setCommentsMerging] = usePostCommentsMerging();
-  const [mergedComments, setMergedComments] = useState(commentsData);
+  const [merged, setMerged] = useState(null);
+  const mergedComments =
+    merged?.source === commentsData ? merged.data : commentsData;
 
   const accountList = useMemo(() => {
     let accounts = commentsData?.items.map(({ author }) => author?.address);
@@ -57,8 +59,12 @@ export function usePostCommentsFilteredData() {
 
   useEffect(() => {
     const data = cloneDeep(commentsData);
+    let cancelled = false;
 
     merge();
+    return () => {
+      cancelled = true;
+    };
 
     async function merge() {
       data.items = await Promise.all(
@@ -107,7 +113,7 @@ export function usePostCommentsFilteredData() {
         }),
       );
 
-      setMergedComments(data);
+      if (!cancelled) setMerged({ source: commentsData, data });
     }
   }, [api, chain, commentsData, getAddressVotesData, chainType]);
 

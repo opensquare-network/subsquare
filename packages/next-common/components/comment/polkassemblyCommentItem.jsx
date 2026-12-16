@@ -28,8 +28,7 @@ function PolkassemblyCommentItemImpl({ isSecondLevel }) {
     }
   }, [hasRouterAnchor]);
 
-  // eslint-disable-next-line react-hooks/immutability
-  comment.content = ensurePolkassemblyRelativeLink(comment.content, chain);
+  const content = ensurePolkassemblyRelativeLink(comment.content || "", chain);
 
   let actionsComponent = null;
   if (isPolkassemblyDiscussion) {
@@ -52,7 +51,7 @@ function PolkassemblyCommentItemImpl({ isSecondLevel }) {
       commentSource={<PolkassemblyCommentSource />}
       content={
         <MarkdownPreviewer
-          content={comment.content || ""}
+          content={content}
           plugins={[renderMentionIdentityUserPlugin(<IdentityOrAddr />)]}
           markedOptions={{
             breaks: true,
@@ -61,7 +60,7 @@ function PolkassemblyCommentItemImpl({ isSecondLevel }) {
       }
       actions={actionsComponent}
       renderReplyItem={(reply) => (
-        <PolkassemblyReplyItem key={reply.id || reply._id} data={reply} />
+        <PolkassemblyReplyItem key={reply.id ?? reply._id} data={reply} />
       )}
     />
   );

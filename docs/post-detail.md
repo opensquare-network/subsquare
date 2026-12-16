@@ -28,6 +28,8 @@ Discussion routes use the UID for breadcrumbs, the post ID for comments and the 
 
 Fellowship applications display the applicant address but use the proposer for authorship. Read the application status from `post.status`. Only active applications expose induction and termination. After induction, wait for the backend status refresh before reloading the original post. The applicant's live rank and core membership determine the period indicators. Rank zero is a candidate.
 
+Polkassembly discussions use `services/serverSide/polkassembly.js` to fetch the post and navigation in parallel. The numeric `polkassemblyId` identifies the post, including ID zero. The browser loads external comments and reactions from `polkassembly-comments` and fetches local replies separately. The external detail page is read-only. Other detail pages can merge local and external comments through `hooks/usePostComments.js`. Both flows scope requests to the chain, post type and ID. Only successful comment responses are cached. Keep the cached arrays and comment objects immutable when merging replies or rewriting links.
+
 All six Motion detail routes share `services/serverSide/motion.js` and `components/pages/components/motion/detailPage.jsx`. The loader returns `detail`. The resource supplies the title and state arguments, and `getMotionStatus` derives the display status without modifying the post. Use the height and hash together for refreshes because different motions can propose the same call.
 
 | Pages                                        | Behavior to preserve                                                                                                                                                                                                                |
@@ -49,5 +51,4 @@ All six Motion detail routes share `services/serverSide/motion.js` and `componen
 
 ## Remaining migration candidates
 
-1. Give Polkassembly its own resource and scope outstanding reactions and replies to the current post. Keep the external comment API separate from standard post comments.
-2. Review independent track requests and loader error handling across apps. Distinguish backend outages from missing and unindexed records before changing the common empty state.
+Review independent track requests and loader error handling across apps. Distinguish backend outages from missing and unindexed records before changing the common empty state.

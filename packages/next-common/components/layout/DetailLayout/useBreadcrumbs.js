@@ -13,17 +13,7 @@ export default function useBreadcrumbs({ track } = {}) {
     return getResourceBreadcrumbs(post, { id, track });
   }
 
-  if (detailPageCategory.PA_POST === type) {
-    return [
-      {
-        content: "Polkassembly",
-        path: "/polkassembly/discussions",
-      },
-      {
-        content: "#" + post?.polkassemblyId,
-      },
-    ];
-  } else if (detailPageCategory.FELLOWSHIP_SALARY_CYCLES === type) {
+  if (detailPageCategory.FELLOWSHIP_SALARY_CYCLES === type) {
     return [
       {
         content: "Fellowship",
