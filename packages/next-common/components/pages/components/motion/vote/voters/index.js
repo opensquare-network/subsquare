@@ -9,8 +9,10 @@ import AyeNay from "next-common/components/collective/AyeNay";
 import styled from "styled-components";
 import { SecondaryCardDetail } from "next-common/components/styled/containers/secondaryCard";
 import AddressUser from "next-common/components/user/addressUser";
-import { useMemo, useState } from "react";
-import useCollectiveMotionVotes from "next-common/hooks/collective/useCollectiveVotes";
+import { useState } from "react";
+import useCollectiveMotionVotes, {
+  useVotesFromDb,
+} from "next-common/hooks/collective/useCollectiveVotes";
 import { isSameAddress } from "next-common/utils";
 import { useConditionalContextPrime } from "next-common/utils/hooks/usePrime";
 import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
@@ -64,21 +66,10 @@ export default function Voters() {
   );
 }
 
-function normalizeVotesFromVoting(voting) {
-  const { ayes = [], nays = [] } = voting || {};
-  return [
-    ...ayes.map((voter) => [voter, true]),
-    ...nays.map((voter) => [voter, false]),
-  ];
-}
-
 function VotersEnded() {
   const onchainData = useOnchainData();
+  const votes = useVotesFromDb();
   const prime = useConditionalContextPrime();
-  const votes = useMemo(
-    () => normalizeVotesFromVoting(onchainData?.voting),
-    [onchainData?.voting],
-  );
   const threshold = onchainData?.voting?.threshold ?? onchainData?.threshold;
 
   return <VotersContent votes={votes} threshold={threshold} prime={prime} />;

@@ -22,6 +22,8 @@ The three Pages Router applications share the detail infrastructure in `packages
 
 ## Business differences
 
+All six Motion detail routes share `services/serverSide/motion.js` and `components/pages/components/motion/detailPage.jsx`. The loader returns `detail`. The resource supplies the title and state arguments, and `getMotionStatus` derives the display status without modifying the post. Use the height and hash together for refreshes because different motions can propose the same call.
+
 | Pages                                        | Behavior to preserve                                                                                                                                                                                                                |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Motion                                       | Resolve the collective pallet through `utils/motion/detailConfig.js`. Chain storage expects a hash. A server route may instead use an index, a height and hash, or an ObjectId. Kintsugi TechComm has a separate body and timeline. |
@@ -41,8 +43,7 @@ The three Pages Router applications share the detail infrastructure in `packages
 
 ## Remaining migration candidates
 
-1. Consolidate Motion loaders and page layouts. Move render-time `motion.status` assignments into a pure selector or normalizer. Preserve pallet-specific links, pending checks and Kintsugi's separate content.
-2. Share the three Discussion routes while retaining UID and ObjectId lookup, user-specific poll votes, Sima action selection and the missing-post view. Discussions need no block polling.
-3. Reuse the shared loader for Fellowship Application. Keep applicant breadcrumbs, membership subscriptions, status refresh and application-specific comments.
-4. Give Polkassembly its own resource and scope outstanding reactions and replies to the current post. Keep the external comment API separate from standard post comments.
-5. Review independent track requests and loader error handling across apps. Distinguish backend outages from missing and unindexed records before changing the common empty state.
+1. Share the three Discussion routes while retaining UID and ObjectId lookup, user-specific poll votes, Sima action selection and the missing-post view. Discussions need no block polling.
+2. Reuse the shared loader for Fellowship Application. Keep applicant breadcrumbs, membership subscriptions, status refresh and application-specific comments.
+3. Give Polkassembly its own resource and scope outstanding reactions and replies to the current post. Keep the external comment API separate from standard post comments.
+4. Review independent track requests and loader error handling across apps. Distinguish backend outages from missing and unindexed records before changing the common empty state.

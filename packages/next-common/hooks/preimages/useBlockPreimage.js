@@ -1,35 +1,52 @@
 import { useEffect, useState } from "react";
-import { createGlobalState } from "react-use";
-import queryPreimageAtBlock from "next-common/hooks/preimages/query";
-import { isNil } from "lodash-es";
-import { useConditionalContextApi } from "next-common/context/migration/conditionalApi";
+import {
+  useConditionalContextApi,
+  useConditionalContextApiError,
+} from "next-common/context/migration/conditionalApi";
+import queryPreimageAtBlock from "./query";
 
-const useCachedResult = createGlobalState({});
-
-export default function useBlockPreimage(hash) {
+export default function useBlockPreimage(hash, len) {
   const api = useConditionalContextApi();
-  const [cachedResult, setCachedResult] = useCachedResult({});
-  const result = cachedResult[hash] || null;
-  const [loading, setLoading] = useState(isNil(result));
-
+  const error = useConditionalContextApiError();
+  const [result, setResult] = useState(null);
   useEffect(() => {
-    if (!api) {
-      return;
-    }
-
-    setLoading(true);
-    queryPreimageAtBlock(api, hash)
-      .then((raw) => {
-        if (raw) {
-          const proposal = api.registry.createType("Proposal", raw);
-          setCachedResult((val) => ({ ...val, [hash]: proposal }));
+    if (!api || !hash || error) return;
+    let cancelled = false;
+    async function load() {
+      let call = null;
+      let hex;
+      try {
+        let raw;
+        if (len == null) {
+          raw = await queryPreimageAtBlock(api, hash);
+        } else {
+          const value = await api.query?.preimage?.preimageFor?.([hash, len]);
+          if (value?.isSome) raw = value.unwrap();
         }
-      })
-      .finally(() => setLoading(false));
-  }, [api, hash, setCachedResult]);
+        if (!cancelled && raw) {
+          call = api.registry.createType("Proposal", raw);
+          if (len != null) hex = raw.toHex();
+        }
+      } catch {
+        // Some historical runtimes lack this storage or cannot decode the call.
+      }
+      if (!cancelled) setResult({ api, hash, len, call, hex });
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [api, error, hash, len]);
 
+  const current =
+    result &&
+    result.api === api &&
+    result.hash === hash &&
+    result.len === len &&
+    !error;
   return {
-    isLoading: loading,
-    preimage: result,
+    preimage: current ? result.call : null,
+    hex: current ? result.hex : null,
+    isLoading: !!hash && !error && !current,
   };
 }

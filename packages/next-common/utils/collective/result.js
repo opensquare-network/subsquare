@@ -6,13 +6,17 @@ export default function getMotionExecutedResult(dispatchResult) {
     return { Result: dispatchResult ? "Succeed" : "Fail" };
   }
 
-  if (Object.keys(dispatchResult).includes("ok")) {
+  if (dispatchResult == null) return;
+  if (Object.hasOwn(dispatchResult, "ok")) {
     return { Result: "Succeed" };
   }
 
-  if (Object.keys(dispatchResult).includes("err")) {
+  if (Object.hasOwn(dispatchResult, "err")) {
+    const error = dispatchResult.err;
+    const reason =
+      typeof error === "string" ? error : Object.keys(error ?? {})[0];
     return {
-      Result: `Error: ${capitalize(Object.keys(dispatchResult.err)[0])}`,
+      Result: reason ? `Error: ${capitalize(reason)}` : "Fail",
     };
   }
 }
@@ -21,23 +25,17 @@ export function isMotionExecutedSucceed(dispatchResult) {
   if (typeof dispatchResult === "boolean") {
     return dispatchResult;
   } else {
-    return Object.keys(dispatchResult).includes("ok");
+    return Object.hasOwn(dispatchResult ?? {}, "ok");
   }
 }
 
-export function getMotionStateArgs(state = {}) {
-  if (typeof state === "string") {
-    if (state === "Executed") {
-      return { isOk: true };
-    }
-    return null;
-  }
-
-  const { state: name, data } = state;
-  if (name !== "Executed" || !data) {
-    return null;
-  }
-
-  const isOk = isMotionExecutedSucceed(data[1]);
-  return { isOk };
+export function getMotionStateArgs(state, timeline) {
+  const name = typeof state === "string" ? state : state?.state ?? state?.name;
+  if (name !== "Executed") return null;
+  const result =
+    state?.data?.[1] ??
+    timeline?.find((item) => (item?.method ?? item?.name) === "Executed")?.args
+      ?.dispatchResult;
+  if (result == null) return typeof state === "string" ? { isOk: true } : null;
+  return { isOk: isMotionExecutedSucceed(result) };
 }

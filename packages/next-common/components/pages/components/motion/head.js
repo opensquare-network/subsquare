@@ -17,7 +17,7 @@ import Info from "next-common/components/styled/info";
 import { isNil } from "lodash-es";
 import { usePostStateArgs } from "next-common/context/post";
 import AnnouncementNavigate from "./announcementNavigate";
-import MaliciousHead from "next-common/components/detail/maliciousHead";
+import { getMotionStatus } from "next-common/utils/motion/isMotionEnded";
 import { CountDownWrapper } from "next-common/components/detail/common/styled";
 import PostUser from "next-common/components/detail/container/postMeta/postUser";
 import tw from "tailwind-styled-components";
@@ -60,10 +60,10 @@ export default function MotionHead({ motion }) {
     (motion.commentsCount || 0) + (motion.polkassemblyCommentsCount || 0);
 
   const stateArgs = usePostStateArgs();
+  const status = getMotionStatus(motion);
 
   return (
     <div>
-      {motion?.isMalicious && <MaliciousHead />}
       {motionEndHeader}
       <DemocracyNavigate motion={motion.onchainData} />
       <AnnouncementNavigate />
@@ -78,9 +78,7 @@ export default function MotionHead({ motion }) {
             <Info>{`${commentsCount} Comments`}</Info>
           )}
         </DividerWrapper>
-        {motion.state && (
-          <CollectiveTag state={motion.state} args={stateArgs} />
-        )}
+        {status && <CollectiveTag state={status} args={stateArgs} />}
       </div>
     </div>
   );

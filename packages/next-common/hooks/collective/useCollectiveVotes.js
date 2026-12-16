@@ -5,20 +5,30 @@ import { useMemo } from "react";
 import { useChain } from "next-common/context/chain";
 import Chains from "next-common/utils/consts/chains";
 import { useConditionalContextApi } from "next-common/context/migration/conditionalApi";
+import isMotionEnded from "next-common/utils/motion/isMotionEnded";
 
 export function useVotesFromDb() {
   const onchainData = useOnchainData();
   const chain = useChain();
 
   return useMemo(() => {
+    const { ayes, nays } = onchainData.voting ?? {};
+    if (isMotionEnded(onchainData) && (ayes || nays)) {
+      return [
+        ...(ayes ?? []).map((voter) => [voter, true]),
+        ...(nays ?? []).map((voter) => [voter, false]),
+      ];
+    }
+
     const singleApprovalMotion = onchainData.threshold === 1;
     if (singleApprovalMotion) {
-      return [[onchainData.authors[0], true]];
+      const author = onchainData.authors?.[0] ?? onchainData.proposer;
+      return author ? [[author, true]] : [];
     }
 
     const timeline = onchainData.timeline || [];
     const rawVoters = timeline
-      .filter((item) => item.method === "Voted")
+      .filter((item) => item?.method === "Voted" && item.args?.voter)
       .map((item) => [item.args.voter, item.args.approve]);
 
     // special data, in kusama before motion 345, proposer has a default aye vote
@@ -26,8 +36,9 @@ export function useVotesFromDb() {
       (Chains.kusama === chain && onchainData.index < 345) ||
       (Chains.polkadot === chain && onchainData.index <= 107)
     ) {
-      const proposed = timeline.find((item) => item.method === "Proposed");
-      rawVoters.unshift([proposed.args.proposer, true]);
+      const proposed = timeline.find((item) => item?.method === "Proposed");
+      const proposer = proposed?.args?.proposer ?? onchainData.proposer;
+      if (proposer) rawVoters.unshift([proposer, true]);
     }
     return Array.from(new Map(rawVoters));
   }, [onchainData, chain]);
@@ -53,25 +64,9 @@ export default function useCollectiveMotionVotes() {
   const { ayes = [], nays = [] } = onchain?.data || {};
 
   return useMemo(() => {
-    const votes = [...dbVotes];
-    for (const voter of ayes) {
-      const vote = votes.find((item) => item[0] === voter);
-      if (!vote) {
-        votes.push([voter, true]);
-      } else {
-        vote[1] = true;
-      }
-    }
-
-    for (const voter of nays) {
-      const vote = votes.find((item) => item[0] === voter);
-      if (!vote) {
-        votes.push([voter, false]);
-      } else {
-        vote[1] = false;
-      }
-    }
-
-    return votes;
+    const votes = new Map(dbVotes);
+    for (const voter of ayes) votes.set(voter, true);
+    for (const voter of nays) votes.set(voter, false);
+    return Array.from(votes);
   }, [dbVotes, ayes, nays]);
 }
