@@ -4,6 +4,14 @@ import useProfileAddress from "next-common/components/profile/useProfileAddress"
 
 const ProfileUserInfoContext = createContext();
 
+export function PublicProfileUserProvider({ user, children }) {
+  return (
+    <ProfileUserInfoContext.Provider value={{ user, isLoading: false }}>
+      {children}
+    </ProfileUserInfoContext.Provider>
+  );
+}
+
 export default function ProfileUserInfoProvider({ children, address }) {
   const profileAddress = useProfileAddress();
   const { user, isLoading, fetch } = useFetchUserInfo(

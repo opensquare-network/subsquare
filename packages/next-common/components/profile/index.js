@@ -16,6 +16,8 @@ import ReviveEvmProfile from "next-common/components/profile/reviveEvm";
 import { usePageProps } from "next-common/context/page";
 import isReviveEvmAddress from "next-common/utils/isRevive";
 import NoData from "../noData";
+import DetailUnavailable from "../detail/common/detailUnavailable";
+import Web2Profile from "./web2Profile";
 
 function ProfilePageImpl({ postListByCategory }) {
   useFetchProfileData();
@@ -40,7 +42,7 @@ function ProfilePageImpl({ postListByCategory }) {
 }
 
 export default function ProfilePage({ postListByCategory }) {
-  const { id } = usePageProps();
+  const { id, web2Profile, detailUnavailable } = usePageProps();
   const address = useProfileAddress();
   const dispatch = useDispatch();
 
@@ -48,6 +50,18 @@ export default function ProfilePage({ postListByCategory }) {
     dispatch(setProfileTransfers(null));
     dispatch(setProfileIdentityTimeline(null));
   }, [dispatch, address]);
+
+  if (detailUnavailable) {
+    return (
+      <ProfileLayout>
+        <DetailUnavailable />
+      </ProfileLayout>
+    );
+  }
+
+  if (web2Profile) {
+    return <Web2Profile key={id} />;
+  }
 
   if (isReviveEvmAddress(id)) {
     return <ReviveEvmProfile />;
