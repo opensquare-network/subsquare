@@ -70,6 +70,8 @@ export function withCommonProps(
       isAssetHubMigrated() ? fetchRelayScanHeight() : null,
     ]);
 
+    if (props?.notFound || props?.redirect) return props;
+
     // Next's client router discards non-2xx data responses. Keep the error
     // snapshot available on navigation and signal outages on document requests.
     if (props?.props?.detailUnavailable && context.res) {

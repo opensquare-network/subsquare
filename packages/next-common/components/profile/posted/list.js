@@ -8,6 +8,7 @@ import { EmptyList } from "next-common/utils/constants";
 import { useChain } from "next-common/context/chain";
 import { pick } from "lodash-es";
 import defaultPostListByCategory from "./postListByCategory";
+import DetailUnavailable from "../../detail/common/detailUnavailable";
 
 const InnerList = ({
   secondCategory,
@@ -65,10 +66,15 @@ export default function List({ id, secondCategory, postListByCategory }) {
         page,
         pageSize: 10,
       })
-      .then(({ result: { items, page, pageSize, total } }) => {
+      .then(({ result }) => {
         if (cancel) {
           return;
         }
+        if (!result) {
+          setData(null);
+          return;
+        }
+        const { items, page, pageSize, total } = result;
 
         setData({
           items: items.map((item) => secondCategory.formatter(chain, item)),
@@ -78,10 +84,12 @@ export default function List({ id, secondCategory, postListByCategory }) {
         });
       })
       .catch((e) => {
+        if (cancel) return;
+        setData(null);
         console.error(e);
       })
       .finally(() => {
-        setIsLoading(false);
+        if (!cancel) setIsLoading(false);
       });
 
     return () => {
@@ -109,6 +117,8 @@ export default function List({ id, secondCategory, postListByCategory }) {
     >
       {isLoading ? (
         <Loading size={16} />
+      ) : !data ? (
+        <DetailUnavailable />
       ) : (
         <InnerList
           secondCategory={secondCategory}
