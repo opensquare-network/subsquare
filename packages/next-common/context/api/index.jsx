@@ -1,41 +1,47 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { useChain, useChainSettings } from "next-common/context/chain";
+import { useChain } from "next-common/context/chain";
 import { currentNodeSelector } from "next-common/store/reducers/nodeSlice";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { getOriginApi } from "next-common/services/chain/api";
-import { useMountedState } from "react-use";
 
 export const ApiContext = createContext(null);
 
 export default function ApiProvider({ children }) {
   const chain = useChain();
   const currentEndpoint = useSelector(currentNodeSelector);
-  const dispatch = useDispatch();
-  const { endpoints } = useChainSettings();
-  const [nowApi, setNowApi] = useState(null);
-  const isMounted = useMountedState();
+  const [connection, setConnection] = useState(null);
 
   useEffect(() => {
-    if (!currentEndpoint) {
-      return;
-    }
+    setConnection(null);
+    if (!currentEndpoint) return;
 
+    let cancelled = false;
     getOriginApi(chain, currentEndpoint)
       .then((api) => {
-        if (isMounted()) {
-          setNowApi(api);
-        }
+        if (!cancelled) setConnection({ chain, currentEndpoint, api });
       })
       .catch((error) => {
+        if (cancelled) return;
         console.error("Failed to getOriginApi", {
           chain,
           currentEndpoint,
           error,
         });
       });
-  }, [currentEndpoint, dispatch, endpoints, chain, isMounted]);
+    return () => {
+      // Origin APIs share the endpoint's WsProvider with other consumers.
+      cancelled = true;
+    };
+  }, [currentEndpoint, chain]);
 
-  return <ApiProviderWithApi api={nowApi}>{children}</ApiProviderWithApi>;
+  const current =
+    connection?.chain === chain &&
+    connection?.currentEndpoint === currentEndpoint;
+  return (
+    <ApiProviderWithApi api={current ? connection.api : null}>
+      {children}
+    </ApiProviderWithApi>
+  );
 }
 
 export function ApiProviderWithApi({ children, api }) {
