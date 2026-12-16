@@ -309,7 +309,7 @@ it.each([publicProposalConfig, externalProposalConfig])(
 
 it("checks unindexed public proposal zero with PublicProps", async () => {
   render(publicProposalConfig, null);
-  const { onChainDataFetcher, serverPostFetcher } =
+  const { onChainDataFetcher, serverPostUrl } =
     CheckUnFinalizedBase.mock.calls[0][0];
   const getValue = vi.fn().mockResolvedValue([
     [1, hash],
@@ -321,8 +321,7 @@ it("checks unindexed public proposal zero with PublicProps", async () => {
       () => true,
     ),
   ).toEqual([0, hash]);
-  await serverPostFetcher();
-  expect(backendApi.fetch).toHaveBeenCalledWith("democracy/proposals/0");
+  expect(serverPostUrl).toBe("democracy/proposals/0");
 });
 
 it.each([hash, `123_${hash}`])(
@@ -330,7 +329,7 @@ it.each([hash, `123_${hash}`])(
   async (id) => {
     usePageProps.mockReturnValue({ id });
     render(externalProposalConfig, null);
-    const { onChainDataFetcher, serverPostFetcher } =
+    const { onChainDataFetcher, serverPostUrl } =
       CheckUnFinalizedBase.mock.calls[0][0];
     const record = [{ value: { hash } }, "SimpleMajority"];
     const getValue = vi
@@ -340,8 +339,7 @@ it.each([hash, `123_${hash}`])(
     const api = { query: { Democracy: { NextExternal: { getValue } } } };
     expect(await onChainDataFetcher(api, () => true)).toEqual(record);
     expect(await onChainDataFetcher(api, () => true)).toBeUndefined();
-    await serverPostFetcher();
-    expect(backendApi.fetch).toHaveBeenCalledWith(`democracy/externals/${id}`);
+    expect(serverPostUrl).toBe(`democracy/externals/${id}`);
   },
 );
 

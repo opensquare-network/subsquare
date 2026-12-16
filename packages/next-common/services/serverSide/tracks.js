@@ -7,8 +7,6 @@ import {
 import getChainSettings from "next-common/utils/consts/settings";
 
 export async function fetchOpenGovTracksProps() {
-  const { result: summary = {} } = await backendApi.fetch("overview/summary");
-
   const {
     modules: {
       referenda: hasReferenda,
@@ -16,32 +14,18 @@ export async function fetchOpenGovTracksProps() {
       ambassador: hasAmbassador,
     } = {},
   } = getChainSettings(process.env.CHAIN);
-  let tracks = [];
-  let fellowshipTracks = [];
-  let ambassadorTracks = [];
-  if (hasReferenda) {
-    const { result: referendaTracks } = await backendApi.fetch(
-      gov2TracksSummaryApi,
-    );
-    tracks = referendaTracks;
-  }
-  if (hasFellowship) {
-    const { result: fellowshipTracksResult } = await backendApi.fetch(
-      fellowshipTracksSummaryApi,
-    );
-    fellowshipTracks = fellowshipTracksResult;
-  }
-  if (hasAmbassador) {
-    const { result: ambassadorTracksResult } = await backendApi.fetch(
-      ambassadorTracksSummaryApi,
-    );
-    ambassadorTracks = ambassadorTracksResult;
-  }
+  const [summary, tracks, fellowshipTracks, ambassadorTracks] =
+    await Promise.all([
+      backendApi.fetch("overview/summary"),
+      hasReferenda ? backendApi.fetch(gov2TracksSummaryApi) : null,
+      hasFellowship ? backendApi.fetch(fellowshipTracksSummaryApi) : null,
+      hasAmbassador ? backendApi.fetch(ambassadorTracksSummaryApi) : null,
+    ]);
 
   return {
-    summary,
-    tracks: tracks ?? [],
-    fellowshipTracks: fellowshipTracks ?? [],
-    ambassadorTracks: ambassadorTracks ?? [],
+    summary: summary?.result ?? {},
+    tracks: tracks?.result ?? [],
+    fellowshipTracks: fellowshipTracks?.result ?? [],
+    ambassadorTracks: ambassadorTracks?.result ?? [],
   };
 }

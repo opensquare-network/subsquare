@@ -2,6 +2,8 @@ import { cn } from "next-common/utils";
 import BaseLayout from "../baseLayout";
 import { useEffect } from "react";
 import { useNavCollapsed } from "next-common/context/nav";
+import { usePageProps } from "next-common/context/page";
+import DetailUnavailable from "next-common/components/detail/common/detailUnavailable";
 import { NeutralPanel } from "../../styled/containers/neutralPanel";
 import Breadcrumbs from "next-common/components/layout/DetailLayout/breadcrumbs";
 import ScrollToTopButton from "next-common/components/layout/DetailLayout/ScrollToTopButton";
@@ -21,6 +23,7 @@ export default function DetailLayout({
   }, [setSidebarHeight]);
 
   const [navCollapsed] = useNavCollapsed();
+  const { detailUnavailable } = usePageProps();
 
   return (
     <BaseLayout seoInfo={seoInfo}>
@@ -59,7 +62,7 @@ export default function DetailLayout({
                   navCollapsed ? "max-md:p-6" : "max-lg:p-6",
                 )}
               >
-                {children}
+                {detailUnavailable ? <DetailUnavailable /> : children}
               </NeutralPanel>
             </div>
           </div>

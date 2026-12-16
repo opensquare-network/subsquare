@@ -10,6 +10,22 @@ The three Pages Router applications share the detail infrastructure in `packages
 4. A business provider in `context/post` supplies a resource to `PostProvider`. A stable post key isolates state across routes. `usePost()` reads the current detail after refreshes and edits. Use the page snapshot for initial comments and auxiliary data such as tracks. A post refresh does not automatically refresh a related record from that snapshot.
 5. A business hook chooses the current URL and a stop condition. `hooks/useSubscribePost.js` skips overlapping requests and aborts pending requests on cleanup. `context/post/update.js` ignores late results and dispatches a replacement post. A terminal state can still allow manual reloads after an edit.
 
+## Loading and failure states
+
+`services/detail/response.js` classifies the primary API response on the server and during browser polling. A post needs a nonempty string `_id`. Keep raw API errors out of page props.
+
+| Result                            | Page behavior                                                                                                                                                                                                                |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Valid post                        | Render the post. Use `EmptyList` if comments fail and keep the page-specific defaults for optional data.                                                                                                                     |
+| Backend 404 or empty result       | Keep `detail: null`. Show the missing page for off-chain records and routes without a usable storage key. For a chain lookup, show the checking state first.                                                                 |
+| Other API error or malformed post | Set `detailUnavailable: true`. `DetailLayout` offers a retry and skips chain checks. HTML returns 503. Next data requests retain HTTP 200 so the client router can render the error. Both responses use `private, no-store`. |
+| Chain lookup returns no record    | Show the missing page. A rejected or timed-out lookup offers a retry instead.                                                                                                                                                |
+| Chain lookup finds a record       | `components/checkUnFinalizedBase.jsx` checks the backend immediately and again six seconds after each missing response. It replaces the current URL when indexing completes.                                                 |
+
+The browser gives the node lookup and each backend check 15 seconds. Changing the route or API instance cancels outstanding polling and ignores late results. A failed poll stops the loop and offers a retry.
+
+`services/serverSide/tracks.js` starts the overview and enabled track summaries together. `services/serverSide/referenda/detail.js` groups independent requests after loading a valid referendum. Ambassador navigation starts alongside the primary request. Bounty comments can start while statistics and child lists are still loading.
+
 ## Where changes belong
 
 | Concern                                                                 | Implementation                                                                                                                                                                                                                                     |
@@ -44,11 +60,7 @@ All six Motion detail routes share `services/serverSide/motion.js` and `componen
 
 ## Review checklist
 
-- Test invalid routes, zero IDs, missing and partial data, and comment pagination. Confirm which API failures the loader treats as a missing detail.
+- Test invalid routes, zero IDs, missing and partial data, and comment pagination. Exercise primary and optional API failures separately, including the HTML and Next data responses.
 - Reuse the same mounted page to switch between records. Exercise a slow old response and a delayed subscription handle. Check linked data, terminal states and unmount cleanup.
 - Verify the server HTML, `__NEXT_DATA__`, hydration, shallow tabs and client navigation. Use a build with page generation for `/_next/data` requests. Compare raw and compressed bytes separately.
 - Run `yarn vitest run` and `yarn lint`. Build the affected apps with their own chain and endpoint settings. Each `NEXT_PUBLIC_*` value is fixed at build time.
-
-## Remaining migration candidates
-
-Review independent track requests and loader error handling across apps. Distinguish backend outages from missing and unindexed records before changing the common empty state.

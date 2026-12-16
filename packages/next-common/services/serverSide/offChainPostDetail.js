@@ -1,6 +1,7 @@
 import { withCommonProps } from "next-common/lib";
 import { backendApi } from "next-common/services/nextApi";
 import { fetchDetailComments } from "next-common/services/detail/comments";
+import { readDetailResponse } from "next-common/services/detail/response";
 import { EmptyList } from "next-common/utils/constants";
 import { fetchOpenGovTracksProps } from "./tracks";
 
@@ -10,18 +11,19 @@ export function getOffChainPostServerSideProps(
   { fetchNavigation = fetchOpenGovTracksProps, fetchPostProps } = {},
 ) {
   async function loadPost(context) {
-    const { result: detail } = await backendApi.fetch(
-      `${apiPath}/${context.query.id}`,
+    const post = readDetailResponse(
+      await backendApi.fetch(`${apiPath}/${context.query.id}`),
     );
+    const { detail } = post;
     const [comments, extra] = await Promise.all([
-      detail?._id
+      detail
         ? fetchDetailComments(`${apiPath}/${detail._id}/comments`, context)
-        : null,
+        : EmptyList,
       fetchPostProps?.(detail, context),
     ]);
     return {
-      detail: detail ?? null,
-      comments: comments ?? EmptyList,
+      ...post,
+      comments,
       ...extra,
     };
   }

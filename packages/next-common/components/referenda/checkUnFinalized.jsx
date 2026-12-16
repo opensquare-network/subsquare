@@ -1,5 +1,4 @@
 import React from "react";
-import { backendApi } from "next-common/services/nextApi";
 import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
 import { upperFirst } from "lodash-es";
 import { useReferendaPallet } from "next-common/context/referenda/pallet";
@@ -19,7 +18,7 @@ export default function CheckUnFinalized({ id }) {
 
         return api.query[pallet].ReferendumInfoFor.getValue(parseInt(id));
       }}
-      serverPostFetcher={() => backendApi.fetch(`${apiPath}/${id}`)}
+      serverPostUrl={`${apiPath}/${id}`}
     />
   );
 }

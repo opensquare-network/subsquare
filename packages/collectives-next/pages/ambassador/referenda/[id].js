@@ -1,15 +1,4 @@
-import { withCommonProps } from "next-common/lib";
-import { isNumericId } from "next-common/utils/routeParams";
-import { backendApi } from "next-common/services/nextApi";
-import {
-  ambassadorParamsApi,
-  getAmbassadorReferendumCommentsUrl,
-  getAmbassadorReferendumUrl,
-} from "next-common/services/url";
-import { getNullDetailProps } from "next-common/services/detail/nullDetail";
-import { fetchDetailComments } from "next-common/services/detail";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
-import { EmptyList } from "next-common/utils/constants";
+import { getAmbassadorReferendumServerSideProps } from "next-common/services/serverSide/referenda/detail";
 import {
   usePost,
   usePostResource,
@@ -91,35 +80,4 @@ export default function ReferendumPage({ detail }) {
   );
 }
 
-export const getServerSideProps = withCommonProps(
-  async (context) => {
-    const { id } = context.query;
-    const { result: detail } = await backendApi.fetch(
-      getAmbassadorReferendumUrl(id),
-    );
-    const tracksProps = await fetchOpenGovTracksProps();
-    if (!detail) {
-      return getNullDetailProps(id, tracksProps);
-    }
-
-    const comments = await fetchDetailComments(
-      getAmbassadorReferendumCommentsUrl(detail?._id),
-      context,
-    );
-
-    const { result: ambassadorParams = {} } = await backendApi.fetch(
-      ambassadorParamsApi,
-    );
-
-    return {
-      props: {
-        detail,
-        comments: comments ?? EmptyList,
-        ...tracksProps,
-        ambassadorParams,
-      },
-    };
-  },
-  // An ambassador referendum is addressed by its referendum index.
-  { validateParams: { id: isNumericId } },
-);
+export const getServerSideProps = getAmbassadorReferendumServerSideProps;
