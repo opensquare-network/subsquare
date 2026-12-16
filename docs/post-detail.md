@@ -22,6 +22,8 @@ The three Pages Router applications share the detail infrastructure in `packages
 
 ## Business differences
 
+Discussion routes share `services/serverSide/discussion.js` and `components/pages/components/discussion/detailPage.jsx`. Navigation data loads independently of the post and is also available on missing pages. Use the UID for breadcrumbs, the post ID for comments and the poll ID for votes. Only signed-in requests load a personal vote. Kintsugi selects Sima from the post source alone. The main and Collectives apps also check the chain setting. Discussion pages do not poll for block updates.
+
 All six Motion detail routes share `services/serverSide/motion.js` and `components/pages/components/motion/detailPage.jsx`. The loader returns `detail`. The resource supplies the title and state arguments, and `getMotionStatus` derives the display status without modifying the post. Use the height and hash together for refreshes because different motions can propose the same call.
 
 | Pages                                        | Behavior to preserve                                                                                                                                                                                                                |
@@ -43,7 +45,6 @@ All six Motion detail routes share `services/serverSide/motion.js` and `componen
 
 ## Remaining migration candidates
 
-1. Share the three Discussion routes while retaining UID and ObjectId lookup, user-specific poll votes, Sima action selection and the missing-post view. Discussions need no block polling.
-2. Reuse the shared loader for Fellowship Application. Keep applicant breadcrumbs, membership subscriptions, status refresh and application-specific comments.
-3. Give Polkassembly its own resource and scope outstanding reactions and replies to the current post. Keep the external comment API separate from standard post comments.
-4. Review independent track requests and loader error handling across apps. Distinguish backend outages from missing and unindexed records before changing the common empty state.
+1. Reuse the shared loader for Fellowship Application. Keep applicant breadcrumbs, membership subscriptions, status refresh and application-specific comments.
+2. Give Polkassembly its own resource and scope outstanding reactions and replies to the current post. Keep the external comment API separate from standard post comments.
+3. Review independent track requests and loader error handling across apps. Distinguish backend outages from missing and unindexed records before changing the common empty state.

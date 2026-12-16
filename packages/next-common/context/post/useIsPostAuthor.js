@@ -1,7 +1,6 @@
 import { useUser } from "../user";
-import { usePost } from "./index";
+import { usePost, usePostResource } from "./index";
 import { useDetailType } from "../page";
-import { useEffect, useState } from "react";
 import { isAddressInGroup, isSameAddress } from "next-common/utils";
 import { detailPageCategory } from "next-common/utils/consts/business/category";
 
@@ -9,25 +8,14 @@ export function useIsPostAuthor() {
   const user = useUser();
   const post = usePost();
   const type = useDetailType();
-  const [isAuthor, setIsAuthor] = useState(false);
-
-  useEffect(() => {
-    if (!user) {
-      setIsAuthor(false);
-    } else if (type === detailPageCategory.POST) {
-      if (post.dataSource === "sima") {
-        setIsAuthor(isSameAddress(post.proposer, user.address));
-      } else {
-        setIsAuthor(post.author?.username === user.username);
-      }
-    } else if (type === detailPageCategory.FELLOWSHIP_APPLICATION) {
-      setIsAuthor(isSameAddress(post.proposer, user.address));
-    } else if (type === detailPageCategory.FELLOWSHIP_EVIDENCE) {
-      setIsAuthor(isSameAddress(post.who, user.address));
-    } else {
-      setIsAuthor(isAddressInGroup(user.address, post.authors));
-    }
-  }, [user, type, post]);
-
-  return isAuthor;
+  const isAuthor = usePostResource()?.capabilities?.isAuthor;
+  if (!user || !post) return false;
+  if (isAuthor) return isAuthor(post, user);
+  if (type === detailPageCategory.FELLOWSHIP_APPLICATION) {
+    return isSameAddress(post.proposer, user.address);
+  }
+  if (type === detailPageCategory.FELLOWSHIP_EVIDENCE) {
+    return isSameAddress(post.who, user.address);
+  }
+  return isAddressInGroup(user.address, post.authors);
 }

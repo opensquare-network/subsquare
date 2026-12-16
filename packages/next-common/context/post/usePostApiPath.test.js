@@ -8,7 +8,6 @@ describe("resolvePostApiPath", () => {
   });
 
   it.each([
-    [detailPageCategory.POST, "posts"],
     [detailPageCategory.PA_POST, "polkassembly-discussions"],
     [detailPageCategory.FELLOWSHIP_APPLICATION, "fellowship/applications"],
     [detailPageCategory.FELLOWSHIP_EVIDENCE, "fellowship/members"],
@@ -21,6 +20,7 @@ describe("resolvePostApiPath", () => {
   });
 
   it.each([
+    detailPageCategory.POST,
     detailPageCategory.COUNCIL_MOTION,
     detailPageCategory.FINANCIAL_MOTION,
     detailPageCategory.TECH_COMM_MOTION,

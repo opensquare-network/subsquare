@@ -18,11 +18,6 @@ const defaultBehavior = Object.freeze({
 const legacyBehaviorMap = {
   ...referendumCommentsByType,
   [democracyReferendumConfig.detailType]: democracyReferendumConfig.comments,
-  [detailPageCategory.POST]: {
-    directPostType: "post",
-    isUniversal: false,
-    shouldUsePostDataSourceForSima: true,
-  },
   [detailPageCategory.PA_POST]: {
     isPolkassemblyDiscussion: true,
     isUniversal: false,

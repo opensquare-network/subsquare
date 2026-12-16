@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useMountedState } from "react-use";
 import { useRouter } from "next/router";
 import styled from "styled-components";
 import Header from "./header";
@@ -18,54 +19,76 @@ const Wrapper = styled.div`
 `;
 
 export default function Poll() {
+  const { poll } = usePost() ?? {};
+  const { votes, myVote, detail } = usePageProps();
+  if (!poll?._id || !votes || !Array.isArray(poll.options)) return null;
+  if (detail?.poll?._id && detail.poll._id !== poll._id) return null;
+  return <PollForm key={poll._id} poll={poll} votes={votes} myVote={myVote} />;
+}
+
+function usePollExpired(expiresTime) {
+  const [expired, setExpired] = useState(() => Date.now() >= expiresTime);
+  useEffect(() => {
+    let timer;
+    function check() {
+      const remaining = expiresTime - Date.now();
+      setExpired(remaining <= 0);
+      // Polls can run for 30 days, longer than the browser timer limit.
+      if (remaining > 0) {
+        timer = setTimeout(check, Math.min(remaining, 2147483647));
+      }
+    }
+    check();
+    return () => clearTimeout(timer);
+  }, [expiresTime]);
+  return expired;
+}
+
+function PollForm({ poll, votes, myVote }) {
   const router = useRouter();
   const dispatch = useDispatch();
   const [selectedOption, setSelectedOption] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const post = usePost();
-  const { votes, myVote } = usePageProps();
   const { ensureLogin } = useEnsureLogin();
-
-  const poll = post?.poll;
-
-  if (!poll || !votes) {
-    return null;
-  }
-
+  const isMounted = useMountedState();
+  const expired = usePollExpired(poll.expiresTime);
   const disabled = !selectedOption || selectedOption === myVote?.option;
-  const expired = Date.now() > poll.expiresTime;
 
   const onVote = async () => {
+    if (disabled || isSubmitting || expired) return;
     setIsSubmitting(true);
     try {
-      if (!(await ensureLogin())) {
+      if (
+        !(await ensureLogin()) ||
+        !isMounted() ||
+        Date.now() >= poll.expiresTime
+      ) {
         return;
       }
 
       const { result, error } = await nextApi.put(`polls/${poll._id}/vote`, {
         option: selectedOption,
       });
-      if (result) {
-        router.replace(router.asPath);
-      }
+      if (!isMounted()) return;
+      if (result) await router.replace(router.asPath);
       if (error) {
         dispatch(newErrorToast(error.message));
       }
     } finally {
-      setIsSubmitting(false);
+      if (isMounted()) setIsSubmitting(false);
     }
   };
 
   return (
     <Wrapper>
-      <Header {...poll} />
+      <Header {...poll} expired={expired} />
       <Options
         {...poll}
         votes={votes}
         myVote={myVote}
         selectedOption={selectedOption}
         setSelectedOption={setSelectedOption}
-        selectable={!expired}
+        selectable={!expired && !isSubmitting}
       />
       {!expired && (
         <VoteButton

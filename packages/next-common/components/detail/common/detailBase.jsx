@@ -1,23 +1,27 @@
 import { usePost } from "next-common/context/post";
-import { useCallback } from "react";
+import React from "react";
 import PostEdit from "next-common/components/post/postEdit";
 import MaliciousHead from "next-common/components/detail/maliciousHead";
-import { useDispatch, useSelector } from "react-redux";
-import {
-  isEditingPostSelector,
-  setEditingPost,
-} from "next-common/store/reducers/userSlice";
+import { useSelector } from "react-redux";
+import { isEditingPostSelector } from "next-common/store/reducers/userSlice";
+import useSetEdit from "./hooks/useSetEdit";
 
-export default function DetailContentBase({ head, title, meta, children }) {
+export default function DetailContentBase(props) {
   const isEditing = useSelector(isEditingPostSelector);
-  const dispatch = useDispatch();
-  const setIsEdit = useCallback(
-    (editing) => {
-      dispatch(setEditingPost(editing));
-    },
-    [dispatch],
+  const setIsEdit = useSetEdit();
+  return (
+    <DetailContent {...props} isEditing={isEditing} setIsEdit={setIsEdit} />
   );
+}
 
+export function DetailContent({
+  head,
+  title,
+  meta,
+  children,
+  isEditing,
+  setIsEdit,
+}) {
   const post = usePost();
   if (!post) {
     return null;

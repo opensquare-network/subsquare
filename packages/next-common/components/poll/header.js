@@ -37,7 +37,7 @@ const Title = styled.div`
   color: var(--textPrimary);
 `;
 
-export default function PollHeader({ title, expiresTime, anonymous }) {
+export default function PollHeader({ title, expiresTime, anonymous, expired }) {
   const timeAgo = formatTimeAgo(expiresTime);
   return (
     <Wrapper>
@@ -45,7 +45,7 @@ export default function PollHeader({ title, expiresTime, anonymous }) {
       <Info>
         <Item>Single</Item>
         {anonymous && <Item>Anonymous</Item>}
-        <Item>{`Expired ${timeAgo}`}</Item>
+        <Item>{`${expired ? "Expired" : "Expires"} ${timeAgo}`}</Item>
       </Info>
     </Wrapper>
   );
