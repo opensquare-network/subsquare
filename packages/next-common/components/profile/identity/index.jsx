@@ -7,7 +7,7 @@ import { useFetchIdentity } from "next-common/hooks/identity/useFetchIdentity";
 import { usePeopleApi } from "next-common/context/people/api";
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
 
-const DirectIdentity = dynamicClientOnly(() => import("./directIentity"));
+const DirectIdentity = dynamicClientOnly(() => import("./directIdentity"));
 const Judgements = dynamicClientOnly(() => import("./judgements"));
 const SubIdentities = dynamicClientOnly(() => import("./subIdentities"));
 const ProfileIdentityTimeline = dynamicClientOnly(() =>
@@ -19,14 +19,14 @@ function ProfileIdentityImpl() {
   const api = usePeopleApi();
   const address = useProfileAddress();
 
-  const { info, judgements, isLoading } = useFetchIdentity(api, address);
+  const identity = useFetchIdentity(api, address);
 
   const tabs = useMemo(
     () => [
       {
         value: "direct-identity",
         label: "Direct Identity",
-        content: <DirectIdentity identityInfo={info} isLoading={isLoading} />,
+        content: <DirectIdentity identity={identity} />,
       },
       {
         value: "sub-identities",
@@ -36,7 +36,12 @@ function ProfileIdentityImpl() {
       {
         value: "judgements",
         label: "Judgements",
-        content: <Judgements judgements={judgements} isLoading={isLoading} />,
+        content: (
+          <Judgements
+            judgements={identity.judgements}
+            isLoading={identity.isLoading}
+          />
+        ),
       },
       {
         value: "timeline",
@@ -44,7 +49,7 @@ function ProfileIdentityImpl() {
         content: <ProfileIdentityTimeline />,
       },
     ],
-    [info, judgements, isLoading],
+    [identity],
   );
 
   return (

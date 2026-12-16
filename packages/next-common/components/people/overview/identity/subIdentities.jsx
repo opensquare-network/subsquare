@@ -5,7 +5,7 @@ import dynamicPopup from "next-common/lib/dynamic/popup";
 import { useCallback, useState } from "react";
 import SubIdentitiesTable from "./subIdentitiesTable";
 import { AddressUser } from "next-common/components/user";
-import useMyIdentityType from "next-common/hooks/people/useMyIdentityType";
+import { useIdentityInfoContext } from "next-common/context/people/identityInfoContext";
 import Loading from "next-common/components/loading";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import SignerPopupWrapper from "next-common/components/popupWithSigner/signerPopupWrapper";
@@ -33,7 +33,7 @@ export default function SubIdentitiesImpl({ isEmpty, isLoading }) {
   } = useSubscribeMySubIdentities();
   const [showSetSubsPopup, setShowSetSubsPopup] = useState(false);
   const [showSetSingleSubPopup, setShowSetSingleSubPopup] = useState(false);
-  const { type, parent } = useMyIdentityType();
+  const { type, parent } = useIdentityInfoContext();
   const address = useRealAddress();
   const isSubIdentity = type === "sub";
   const parentIsSelf = parent === address;
@@ -54,12 +54,12 @@ export default function SubIdentitiesImpl({ isEmpty, isLoading }) {
     );
   }
 
-  if (isEmpty) {
-    return <SubIdentityEmpty />;
-  }
-
   if (isSubIdentity && !parentIsSelf) {
     return <SubIdentityParent parent={parent} />;
+  }
+
+  if (isEmpty) {
+    return <SubIdentityEmpty />;
   }
 
   return (

@@ -4,7 +4,7 @@ import Loading from "next-common/components/loading";
 import dynamicPopup from "next-common/lib/dynamic/popup";
 import { GreyPanel } from "next-common/components/styled/containers/greyPanel";
 import { useState } from "react";
-import useMyIdentityType from "next-common/hooks/people/useMyIdentityType";
+import { useIdentityInfoContext } from "next-common/context/people/identityInfoContext";
 import SignerPopupWrapper from "next-common/components/popupWithSigner/signerPopupWrapper";
 import { DirectIdentityActions } from "next-common/components/people/overview/identity/directIdentityActions";
 import { DirectIdentityContent } from "next-common/components/profile/identity/directIdentityContent";
@@ -64,7 +64,7 @@ export function DirectIdentityEmpty() {
 }
 
 export function MyDirectIdentity({ subMyIdentityInfo }) {
-  const { type, parent } = useMyIdentityType();
+  const { type, parent } = useIdentityInfoContext();
   const address = useRealAddress();
 
   return (

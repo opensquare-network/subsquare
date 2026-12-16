@@ -1,33 +1,36 @@
-import { useEffect, useState } from "react";
-import { defaultIdentityOfData, fetchIdentityOf } from "./identityFetch";
+import { useMemo } from "react";
+import {
+  convertIdentity,
+  defaultIdentityOfData,
+  fetchIdentityOf,
+  fetchSuperOf,
+} from "./identityFetch";
+import useIdentityRequest from "./useIdentityRequest";
 
-export function useFetchIdentity(api, address) {
-  const [isLoading, setIsLoading] = useState(true);
+async function readIdentity({ api, address }, signal) {
+  const identity = await fetchIdentityOf(api, address);
+  if (signal.aborted || identity.type === "direct") return identity;
+  const link = await fetchSuperOf(api, address);
+  return link ? { ...identity, ...link, type: "sub" } : identity;
+}
 
-  const [identity, setIdentity] = useState(defaultIdentityOfData);
+// Profiles read once. People pages only need a confirmation read when the
+// subscription has settled without a registration.
+export function useFetchIdentity(api, address, live) {
+  const { loading, result } = live || {};
+  const request = useMemo(() => {
+    if (!api || !address || loading || result?.isSome) return null;
+    return { api, address };
+  }, [api, address, loading, result]);
+  const response = useIdentityRequest(request, readIdentity);
 
-  useEffect(() => {
-    if (!api || !address) {
-      return;
+  return useMemo(() => {
+    if (api && address && !loading && result?.isSome) {
+      return { ...convertIdentity(result), type: "direct", isLoading: false };
     }
-    async function fetchIdentity() {
-      try {
-        setIsLoading(true);
-        const data = await fetchIdentityOf(api, address);
-        setIdentity(data);
-      } catch (error) {
-        console.error(error);
-        setIdentity(defaultIdentityOfData);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
-    fetchIdentity();
-  }, [address, api]);
-
-  return {
-    ...identity,
-    isLoading: isLoading,
-  };
+    return {
+      ...(response?.value ?? defaultIdentityOfData),
+      isLoading: !response,
+    };
+  }, [api, address, loading, result, response]);
 }

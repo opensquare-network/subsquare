@@ -19,7 +19,7 @@ function SubIdentityUser({
   const { isLoading, displayParent, display } = useSubIdentityDisplay(address);
 
   let subIdentity = identity;
-  if (identity && !isLoading) {
+  if (identity && !isLoading && display) {
     subIdentity = {
       ...identity,
       info: {

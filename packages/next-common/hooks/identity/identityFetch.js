@@ -14,6 +14,7 @@ export const InitIdentityInfo = {
 export const InitIdentityJudgements = [];
 
 export const defaultIdentityOfData = {
+  type: "none",
   info: InitIdentityInfo,
   judgements: InitIdentityJudgements,
 };
@@ -22,11 +23,21 @@ export async function fetchIdentityOf(api, address) {
   if (api?.query?.identity?.identityOf && address) {
     const apiResult = await api.query.identity.identityOf(address);
     if (apiResult && !apiResult.isNone) {
-      return convertIdentity(apiResult);
+      return { ...convertIdentity(apiResult), type: "direct" };
     }
   }
 
   return defaultIdentityOfData;
+}
+
+export async function fetchSuperOf(api, address) {
+  const parent = await api.query?.identity?.superOf?.(address);
+  if (!parent?.isSome) return null;
+  const [account, name] = parent.unwrap();
+  return {
+    parent: account.toJSON(),
+    subName: name.isRaw ? name.asRaw.toHuman() : null,
+  };
 }
 
 export function convertIdentity(identity) {
@@ -36,15 +47,15 @@ export function convertIdentity(identity) {
   const { info } = identityOf.toJSON();
   return {
     info: {
-      display: hexToString(info.display.raw),
-      legal: hexToString(info.legal.raw),
-      email: hexToString(info.email.raw),
-      matrix: hexToString(info.matrix.raw),
-      web: hexToString(info.web.raw),
-      twitter: hexToString(info.twitter.raw),
-      github: hexToString(info.github.raw),
-      discord: hexToString(info.discord.raw),
-      image: hexToString(info.image.raw),
+      display: hexToString(info.display?.raw),
+      legal: hexToString(info.legal?.raw),
+      email: hexToString(info.email?.raw),
+      matrix: hexToString(info.matrix?.raw),
+      web: hexToString(info.web?.raw),
+      twitter: hexToString(info.twitter?.raw),
+      github: hexToString(info.github?.raw),
+      discord: hexToString(info.discord?.raw),
+      image: hexToString(info.image?.raw),
     },
     judgements,
   };
