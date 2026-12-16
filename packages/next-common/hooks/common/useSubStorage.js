@@ -1,5 +1,5 @@
 import { useContextApi } from "next-common/context/api";
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import useDeepMemo from "../useDeepMemo";
 import { useChain } from "next-common/context/chain";
 import { isNil } from "lodash-es";
@@ -10,13 +10,7 @@ import {
   waitingStore,
 } from "./subscriptionStore";
 
-export function useStorageQuery(
-  api,
-  pallet,
-  storage,
-  params,
-  { skip, callback, mode },
-) {
+export function useStorageQuery(api, pallet, storage, params, { skip, mode }) {
   const chain = useChain();
   const normalized = Array.isArray(params) ? params : [params];
   const args = useDeepMemo(() => normalized, normalized);
@@ -62,10 +56,6 @@ export function useStorageQuery(
     store.getSnapshot,
     waitingStore.getSnapshot,
   );
-  const { result } = state;
-  useEffect(() => {
-    if (result !== undefined) callback?.(result);
-  }, [result, callback]);
 
   return skip ? emptyStore.getSnapshot() : state;
 }
@@ -77,10 +67,6 @@ export default function useSubStorage(
   options = {},
 ) {
   const contextApi = useContextApi();
-  const { api = contextApi, skip, callback } = options;
-  return useStorageQuery(api, pallet, storage, params, {
-    skip,
-    callback,
-    mode: "rpc",
-  });
+  const { api = contextApi, skip } = options;
+  return useStorageQuery(api, pallet, storage, params, { skip, mode: "rpc" });
 }

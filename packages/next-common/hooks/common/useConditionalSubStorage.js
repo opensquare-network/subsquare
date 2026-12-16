@@ -8,10 +8,6 @@ export default function useConditionalSubStorage(
   options = {},
 ) {
   const conditionalApi = useConditionalContextApi();
-  const { api = conditionalApi, skip, callback } = options;
-  return useStorageQuery(api, pallet, storage, params, {
-    skip,
-    callback,
-    mode: "query",
-  });
+  const { api = conditionalApi, skip } = options;
+  return useStorageQuery(api, pallet, storage, params, { skip, mode: "query" });
 }

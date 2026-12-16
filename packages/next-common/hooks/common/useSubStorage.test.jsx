@@ -156,24 +156,23 @@ it("isolates identical queries on separate API instances, including pending subs
   expect(stop).toHaveBeenCalledOnce();
 });
 
-it("never delivers another listener's result to a skipped callback", async () => {
-  const callback = vi.fn();
+it("skipped consumers neither read nor keep a shared subscription alive", async () => {
   await show(
     <>
       <Storage />
-      <Storage skip callback={callback} />
+      <Storage skip />
     </>,
   );
   publish(0, "live");
   expect(container.textContent).toBe("livenone");
-  expect(callback).not.toHaveBeenCalled();
-  await show(<Storage skip callback={callback} />);
+  await show(<Storage skip />);
   vi.runOnlyPendingTimers();
   expect(stop).toHaveBeenCalledOnce();
-  await show(<Storage callback={callback} />);
+  await show(<Storage />);
   expect(container.textContent).toBe("waiting");
+  expect(subStorageRpc).toHaveBeenCalledTimes(2);
   publish(1, 0);
-  expect(callback).toHaveBeenCalledWith(0);
+  expect(container.textContent).toBe("0");
 });
 
 it("keeps simultaneous APIs separate and shares a subscription during Strict Mode replay", async () => {
