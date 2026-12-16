@@ -58,6 +58,12 @@ All six Motion detail routes share `services/serverSide/motion.js` and `componen
 | Democracy referenda                          | `democracy/referendums` serves details and `democracy/referenda` serves votes. Voting can finish before execution. Check scanner flags, legacy events and finished info. Kintsugi uses escrow supply and a distinct sidebar.        |
 | Alliance announcements                       | Resolve a height and CID or an ObjectId. Merge `onchainData.timeline` with `onchainData.motion.timeline`. Removal ends polling. A completed linked motion alone does not.                                                           |
 
+## Bounty statistics
+
+`services/serverSide/bounty.js` keeps the child count and projects preview rows to display and link fields. Preserve the creation height and duplicate-index markers when changing the projection. Standard and multi-asset bounties share `utils/treasury/bounty/statistics.js`. Each group keeps its reported fiat total and references a shared list of `[index, blockHeight, payoutFiatValue]` tuples. The same child can have distinct curator and beneficiary payouts. Preserve decimal strings and repeated group entries.
+
+The Statistics tab mounts on first use. A direct `?tab=statistics` request renders it on the server. The popup pages from the end of the group's list and fetches titles for at most ten children at a time. This order follows the statistics response. The old child lookup sorted all results by time, which the statistics response does not include. Relay and Asset Hub block heights use different numbering, so avoid sorting them together. Match returned posts by parent, index and creation height.
+
 ## Review checklist
 
 - Test invalid routes, zero IDs, missing and partial data, and comment pagination. Exercise primary and optional API failures separately, including the HTML and Next data responses.

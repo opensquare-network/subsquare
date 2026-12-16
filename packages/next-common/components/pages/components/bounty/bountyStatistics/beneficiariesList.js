@@ -62,7 +62,7 @@ function BarLabels({ dataItems, TooltipContent }) {
         <BarLabel
           key={i}
           label={label}
-          {...(!isEmpty(label.data.childBounties) && {
+          {...(!isEmpty(label.data.payoutIds) && {
             onClick: (label) => {
               setCategory(label.data);
               setShowDetail(true);

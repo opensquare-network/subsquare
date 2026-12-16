@@ -5,10 +5,6 @@ import { useRouter } from "next/router";
 import { usePageProps } from "next-common/context/page";
 import { usePost } from "next-common/context/post";
 import Tabs from "next-common/components/tabs";
-import {
-  fetchBountyChildBounties,
-  fetchMultiAssetChildBounties,
-} from "../bounty/bountyStatistics/proposalsPopup/context";
 import TreasuryBountiesDetailMultiTabs from "./treasuryBountiesDetailMultiTabs";
 import MultiAssetBountiesDetailMultiTabs from "./multiAssetBountiesDetailMultiTabs";
 import TreasuryChildBountiesDetailMultiTabs from "./treasuryChildBountiesDetailMultiTabs";
@@ -50,11 +46,6 @@ vi.mock("next-common/utils/pages/timeline/motion", () => ({
   createMotionTimelineData: (motion) => motion.timeline,
 }));
 vi.mock("../bounty/bountyStatistics", () => ({ default: () => null }));
-vi.mock("../bounty/bountyStatistics/proposalsPopup/context", () => ({
-  default: React.createContext(null),
-  fetchBountyChildBounties: vi.fn(),
-  fetchMultiAssetChildBounties: vi.fn(),
-}));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -69,12 +60,9 @@ beforeEach(() => {
   });
 });
 
-it.each([
-  [TreasuryBountiesDetailMultiTabs, fetchBountyChildBounties],
-  [MultiAssetBountiesDetailMultiTabs, fetchMultiAssetChildBounties],
-])(
-  "selects the child list by default and provides its statistics fetcher for %s",
-  (Component, fetcher) => {
+it.each([TreasuryBountiesDetailMultiTabs, MultiAssetBountiesDetailMultiTabs])(
+  "defers hidden charts and server renders direct statistics links for %s",
+  (Component) => {
     const childBounties = { total: 3, items: [] };
     usePageProps.mockReturnValue({ childBounties, statistics: { total: 2 } });
     renderToStaticMarkup(<Component />);
@@ -87,13 +75,18 @@ it.each([
       "statistics",
     ]);
     expect(tabs[0].content.props.childBounties).toBe(childBounties);
-    expect(tabs[3].content.props.value).toBe(fetcher);
+    expect(tabs[3].lazy).toBe(true);
     onTabClick(tabs[2]);
     expect(useRouter.mock.results[0].value.replace).toHaveBeenCalledWith(
       { query: { id: "0", tab: "timeline" } },
       null,
       { shallow: true },
     );
+    useRouter.mockReturnValue({ query: { id: "0", tab: "statistics" } });
+    renderToStaticMarkup(<Component />);
+    const direct = Tabs.mock.calls.at(-1)[0];
+    expect(direct.activeTabValue).toBe("statistics");
+    expect(direct.tabs[3].lazy).toBe(false);
   },
 );
 

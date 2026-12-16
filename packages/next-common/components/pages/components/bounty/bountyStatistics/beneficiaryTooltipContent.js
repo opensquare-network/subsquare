@@ -47,7 +47,7 @@ export function BeneficiaryTooltipContent({ data }) {
         <div className="flex gap-2 text12Medium">
           <span className="text-textSecondaryContrast">Proposals</span>
           <span className="text-textPrimaryContrast">
-            {data.childBounties.length || 0}
+            {data.payoutIds.length}
           </span>
         </div>
       </div>
