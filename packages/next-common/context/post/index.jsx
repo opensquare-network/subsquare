@@ -98,7 +98,9 @@ export function usePostOnChainData() {
 }
 
 export function usePostState() {
-  const post = useContext(PostContext);
+  const post = usePost();
+  const getState = usePostResource()?.capabilities?.getState;
+  if (getState) return getState(post);
   return post?.onchainData?.state?.state || post?.onchainData?.state?.name;
 }
 

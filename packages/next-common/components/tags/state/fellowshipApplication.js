@@ -20,9 +20,9 @@ const tooltipsTextMap = {
     "The applicant has been inducted as a candidate",
   [fellowshipApplicationStates.Rejected]: "The application was rejected",
   [fellowshipApplicationStates.Invalid]:
-    "The proposal content format is not valid or miss necessary info",
+    "The application format is invalid or required information is missing",
   [fellowshipApplicationStates.TimedOut]:
-    "The applicant failed to get inducted winthin 30 days after application",
+    "The applicant was not inducted within 30 days of applying",
   [fellowshipApplicationStates.Closed]: "The application has been closed",
 };
 

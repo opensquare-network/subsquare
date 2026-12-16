@@ -10,50 +10,58 @@ import SubmitButton from "next-common/components/common/tx/submitButton";
 import { usePost } from "next-common/context/post";
 import { useEnsureLogin } from "next-common/hooks/useEnsureLogin";
 import Popup from "./popup/wrapper/Popup";
-import { useRouter } from "next/router";
+import { useMountedState } from "react-use";
+import usePostApiPath from "next-common/context/post/usePostApiPath";
+import { getApplicationId } from "next-common/utils/fellowship/application/detailConfig";
+import { useArticleActions } from "next-common/sima/context/articleActions";
 import { terminateApplicationInfo } from "next-common/utils/consts/fellowship/application";
 
 export default function TerminateApplicationPopup({ onClose, finalState }) {
-  const post = usePost();
+  const postId = getApplicationId(usePost());
+  const apiPath = usePostApiPath();
+  const isMounted = useMountedState();
+  const { reloadPost } = useArticleActions();
   const dispatch = useDispatch();
   const [isLoading, setIsLoading] = useState();
   const { ensureLogin } = useEnsureLogin();
-  const router = useRouter();
 
   const terminateInfo = terminateApplicationInfo[finalState];
 
   const doSubmit = useCallback(async () => {
     setIsLoading(true);
     try {
-      await ensureLogin();
-      const { error } = await nextApi.post(
-        `fellowship/applications/${post?.applicationUid}/terminate`,
-        {
-          finalState,
-        },
-      );
+      if (!(await ensureLogin()) || !isMounted()) return;
+      const { error } = await nextApi.post(`${apiPath}/${postId}/terminate`, {
+        finalState,
+      });
       if (error) {
-        dispatch(newErrorToast(error.message));
+        if (isMounted()) dispatch(newErrorToast(error.message));
         return;
       }
-      dispatch(newSuccessToast("Terminate application successfully"));
-      onClose();
-      router.replace(router.asPath);
+      if (isMounted()) {
+        dispatch(newSuccessToast("Application terminated"));
+        onClose();
+      }
+      // The popup may have closed while the request was in flight. This
+      // reload is bound to the original post provider, not the current URL.
+      await reloadPost();
     } catch (e) {
-      console.error(e);
+      if (isMounted()) dispatch(newErrorToast(e.message));
     } finally {
-      setIsLoading(false);
+      if (isMounted()) setIsLoading(false);
     }
   }, [
     dispatch,
     ensureLogin,
     finalState,
     onClose,
-    post?.applicationUid,
-    router,
+    apiPath,
+    postId,
+    isMounted,
+    reloadPost,
   ]);
 
-  if (!terminateInfo) {
+  if (!terminateInfo || postId == null) {
     return null;
   }
 
@@ -65,7 +73,9 @@ export default function TerminateApplicationPopup({ onClose, finalState }) {
         </span>
       </div>
       <div className="flex gap-[8px] justify-end">
-        <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
+        <SecondaryButton disabled={isLoading} onClick={onClose}>
+          Cancel
+        </SecondaryButton>
         <SubmitButton
           loading={isLoading}
           className="!bg-red500"

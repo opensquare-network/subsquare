@@ -1,4 +1,5 @@
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
+import { applicationConfig } from "next-common/utils/fellowship/application/detailConfig";
 import Input from "next-common/lib/input";
 import { useState } from "react";
 import PrimaryButton from "next-common/lib/button/primary";
@@ -123,7 +124,7 @@ function CreateFellowshipApplicationImpl() {
       }
 
       const { result, error } = await nextApi.post(
-        "fellowship/applications",
+        applicationConfig.apiPath,
         {
           title,
           content,
@@ -139,7 +140,7 @@ function CreateFellowshipApplicationImpl() {
         return;
       }
 
-      router.push(`/fellowship/applications/${result.applicationUid}`);
+      router.push(`${applicationConfig.listPath}/${result.applicationUid}`);
     } finally {
       setLoading(false);
     }

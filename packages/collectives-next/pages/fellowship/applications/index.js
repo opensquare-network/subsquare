@@ -5,6 +5,7 @@ import ListLayout from "next-common/components/layout/ListLayout";
 import FellowshipApplicationPostList from "next-common/components/postList/fellowshipApplicationPostList";
 import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
 import normalizeFellowshipApplicationListItem from "next-common/utils/viewfuncs/fellowshipApplication/normalizeFellowshipApplicationListItem";
+import { applicationConfig } from "next-common/utils/fellowship/application/detailConfig";
 import PrimaryButton from "next-common/lib/button/primary";
 import { SystemPlus } from "@osn/icons/subsquare";
 import { useRouter } from "next/router";
@@ -18,7 +19,7 @@ function NewFellowshipApplicationButton({ disabled }) {
   const newApplication = useCallback(async () => {
     const connectedAccount = await ensureConnect();
     if (connectedAccount) {
-      router.push("/fellowship/applications/create");
+      router.push(`${applicationConfig.listPath}/create`);
     }
   }, [router, ensureConnect]);
 
@@ -66,7 +67,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
 
   const tracksProps = await fetchOpenGovTracksProps();
 
-  const { result: posts } = await backendApi.fetch("fellowship/applications", {
+  const { result: posts } = await backendApi.fetch(applicationConfig.apiPath, {
     page,
     pageSize,
   });

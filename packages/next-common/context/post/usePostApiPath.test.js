@@ -9,7 +9,6 @@ describe("resolvePostApiPath", () => {
 
   it.each([
     [detailPageCategory.PA_POST, "polkassembly-discussions"],
-    [detailPageCategory.FELLOWSHIP_APPLICATION, "fellowship/applications"],
     [detailPageCategory.FELLOWSHIP_EVIDENCE, "fellowship/members"],
     [detailPageCategory.FELLOWSHIP_SALARY_CYCLES, "fellowship/salary/cycles"],
     [detailPageCategory.AMBASSADOR_SALARY_CYCLES, "ambassador/salary/cycles"],
@@ -21,6 +20,7 @@ describe("resolvePostApiPath", () => {
 
   it.each([
     detailPageCategory.POST,
+    detailPageCategory.FELLOWSHIP_APPLICATION,
     detailPageCategory.COUNCIL_MOTION,
     detailPageCategory.FINANCIAL_MOTION,
     detailPageCategory.TECH_COMM_MOTION,
