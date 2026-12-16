@@ -22,9 +22,6 @@ const legacyBehaviorMap = {
     isPolkassemblyDiscussion: true,
     isUniversal: false,
   },
-  [detailPageCategory.FELLOWSHIP_APPLICATION]: {
-    directPostType: "fellowshipApplication",
-  },
 };
 
 export function getCommentBehavior(detailType, resourceComments) {

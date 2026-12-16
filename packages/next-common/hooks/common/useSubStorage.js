@@ -188,23 +188,34 @@ export default function useSubStorage(
       }
 
       setPendingSubscription(true);
+      // The last listener can leave before the RPC returns an unsubscribe
+      // handle. A later visit to this key owns a different set of listeners.
+      const listeners = cacheStore.listeners[key];
+      const isCurrent = () => cacheStore.listeners[key] === listeners;
 
       try {
         const unsub = await subStorageRpc(
           api,
           queryStorage,
           normalizedParams,
-          (subscribeResult) => setResult(subscribeResult),
+          (subscribeResult) => {
+            if (isCurrent()) setResult(subscribeResult);
+          },
         );
-        setSubscription(unsub);
+        if (isCurrent()) {
+          setSubscription(unsub);
+        } else {
+          unsub?.();
+        }
       } catch (e) {
+        if (!isCurrent()) return;
         console.error("useSubStorage error:", e);
-        // setResult();
         setPendingSubscription(false);
       }
     },
     [
       api,
+      key,
       pallet,
       storage,
       setResult,

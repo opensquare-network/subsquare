@@ -1,9 +1,34 @@
 import React, { useRef, useState } from "react";
-import { OptionWrapper } from "next-common/components/internalDropdown/styled";
-import { SystemMore } from "@osn/icons/subsquare";
+import {
+  OptionWrapper,
+  OptionItem,
+} from "next-common/components/internalDropdown/styled";
+import {
+  SystemMore,
+  SystemCancel,
+  SystemInvalid,
+  SystemTimeout,
+  SystemClose,
+} from "@osn/icons/subsquare";
 import { useClickAway } from "react-use";
 import { EditMenuItem, ReportMenu } from "./common";
-import useTerminateAction from "next-common/hooks/useTerminateAction";
+import Tooltip from "next-common/components/tooltip";
+import { usePost } from "next-common/context/post";
+import { useIsPostAuthor } from "next-common/context/post/useIsPostAuthor";
+import useIsAdmin from "next-common/hooks/useIsAdmin";
+import TerminateApplicationPopup from "next-common/components/terminateApplicationPopup";
+import { getTerminationActions } from "next-common/utils/fellowship/application/termination";
+import {
+  finalStateActionTextMap,
+  fellowshipApplicationStates as states,
+} from "next-common/utils/consts/fellowship/application";
+
+const icons = {
+  [states.Rejected]: SystemCancel,
+  [states.Invalid]: SystemInvalid,
+  [states.TimedOut]: SystemTimeout,
+  [states.Closed]: SystemClose,
+};
 
 export default function FellowshipApplicationArticleMoreMenu({
   editable,
@@ -11,10 +36,13 @@ export default function FellowshipApplicationArticleMoreMenu({
 }) {
   const ref = useRef();
   const [show, setShow] = useState(false);
-  const { actionsComponent, popupComponent } =
-    useTerminateAction({
-      onShowPopup: () => setShow(false),
-    }) || {};
+  const [finalState, setFinalState] = useState(null);
+  const isAdmin = useIsAdmin();
+  const isAuthor = useIsPostAuthor();
+  const actions = getTerminationActions(usePost(), { isAdmin, isAuthor });
+  const selected = actions.find(
+    (action) => action.type === finalState && !action.disabled,
+  );
 
   useClickAway(ref, () => setShow(false));
 
@@ -33,10 +61,41 @@ export default function FellowshipApplicationArticleMoreMenu({
             }}
           />
         )}
-        {actionsComponent}
+        {actions.map(({ type, disabled, tip }) => {
+          const Icon = icons[type];
+          return (
+            <Tooltip key={type} content={tip} className="w-full">
+              <OptionItem
+                className={
+                  disabled
+                    ? "text-textDisabled [&_path]:fill-textDisabled cursor-not-allowed hover:bg-transparent"
+                    : "hover:bg-neutral200"
+                }
+                onClick={
+                  disabled
+                    ? undefined
+                    : () => {
+                        setShow(false);
+                        setFinalState(type);
+                      }
+                }
+              >
+                <div className="mr-2">
+                  <Icon />
+                </div>
+                <span>{finalStateActionTextMap[type]}</span>
+              </OptionItem>
+            </Tooltip>
+          );
+        })}
         <ReportMenu setShow={setShow} />
       </OptionWrapper>
-      {popupComponent}
+      {selected && (
+        <TerminateApplicationPopup
+          finalState={selected.type}
+          onClose={() => setFinalState(null)}
+        />
+      )}
     </div>
   );
 }

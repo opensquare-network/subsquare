@@ -5,19 +5,29 @@ import { useContextApi } from "next-common/context/api";
 export default function useCoreFellowshipParams() {
   const api = useContextApi();
   const corePallet = useCoreFellowshipPallet();
-  const [params, setParams] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [result, setResult] = useState(null);
 
   useEffect(() => {
-    if (!api) {
-      return;
+    const query = api?.query?.[corePallet]?.params;
+    if (!query) return;
+    let cancelled = false;
+    async function load() {
+      try {
+        const raw = await query();
+        if (!cancelled) setResult({ api, corePallet, params: raw.toJSON() });
+      } catch (error) {
+        if (!cancelled) console.error(error);
+      }
     }
-
-    api.query[corePallet].params().then((params) => {
-      setParams(params.toJSON());
-      setIsLoading(false);
-    });
+    load();
+    return () => {
+      cancelled = true;
+    };
   }, [api, corePallet]);
 
-  return { params, isLoading };
+  const params =
+    result && result.api === api && result.corePallet === corePallet
+      ? result.params
+      : null;
+  return { params, isLoading: !params };
 }

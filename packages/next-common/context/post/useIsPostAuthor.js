@@ -11,9 +11,6 @@ export function useIsPostAuthor() {
   const isAuthor = usePostResource()?.capabilities?.isAuthor;
   if (!user || !post) return false;
   if (isAuthor) return isAuthor(post, user);
-  if (type === detailPageCategory.FELLOWSHIP_APPLICATION) {
-    return isSameAddress(post.proposer, user.address);
-  }
   if (type === detailPageCategory.FELLOWSHIP_EVIDENCE) {
     return isSameAddress(post.who, user.address);
   }

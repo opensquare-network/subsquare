@@ -1,4 +1,3 @@
-import { useCallback, useState } from "react";
 import useSubStorage from "next-common/hooks/common/useSubStorage";
 import { useConditionalContextApi } from "next-common/context/migration/conditionalApi";
 
@@ -6,20 +5,16 @@ export default function useSubCollectiveRank(
   address,
   pallet = "fellowshipCollective",
 ) {
-  const [rank, setRank] = useState(undefined);
   const api = useConditionalContextApi();
 
-  const { loading } = useSubStorage(pallet, "members", [address], {
+  const { loading, result } = useSubStorage(pallet, "members", [address], {
     api,
-    callback: useCallback((rawOptional) => {
-      if (rawOptional.isSome) {
-        const unwrapped = rawOptional.unwrap();
-        setRank(unwrapped.rank.toNumber());
-      } else {
-        setRank(null);
-      }
-    }, []),
+    skip: !address,
   });
-
+  const rank = result?.isSome
+    ? result.unwrap().rank.toNumber()
+    : loading
+    ? undefined
+    : null;
   return { rank, loading };
 }
