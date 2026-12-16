@@ -1,71 +1,39 @@
-import { useEffect, useState } from "react";
+import { useMemo, useReducer } from "react";
+import useSubStorage from "../common/useSubStorage";
+import useIdentityRequest from "./useIdentityRequest";
+
+const empty = [];
+
+async function readSubs({ api, address, result }, signal) {
+  const [deposit, accounts] =
+    result ?? (await api.query.identity.subsOf(address));
+  if (signal.aborted || !accounts.length)
+    return { subsDeposit: "0", subs: empty };
+
+  const parents = await api.query.identity.superOf.multi(accounts);
+  const subs = accounts.map((account, index) => {
+    const [, name] = parents[index].unwrapOr([]);
+    return [account.toJSON(), name?.isRaw ? name.asRaw.toHuman() : null];
+  });
+  return { subsDeposit: deposit.toString(), subs };
+}
 
 export default function useSubIdentities(api, address) {
-  const [subsDeposit, setSubsDeposit] = useState(null);
-  const [subs, setSubs] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [timemap, setTimemap] = useState();
-
-  useEffect(() => {
-    if (!api || !address || !api.query.identity?.subsOf) {
-      setSubsDeposit(null);
-      setSubs([]);
-      return;
-    }
-
-    setIsLoading(true);
-    let unsub;
-    api.query.identity
-      .subsOf(address, async (subs) => {
-        if (!subs || subs[1].length <= 0) {
-          setSubsDeposit("0");
-          setSubs([]);
-          setIsLoading(false);
-          return;
-        }
-
-        try {
-          setSubsDeposit(subs[0].toString());
-          const subAccounts = subs[1] || [];
-          const supers = await api.query?.identity?.superOf?.multi(subAccounts);
-          const normalizedSubs = subAccounts.map((sub, index) => {
-            const superData = supers[index].unwrapOr([null, { none: null }]);
-            return [
-              sub.toJSON(),
-              superData[1].isRaw ? superData[1].asRaw.toHuman() : null,
-            ];
-          });
-          setSubs(normalizedSubs);
-        } catch {
-          setSubs([]);
-          setSubsDeposit("0");
-        } finally {
-          setIsLoading(false);
-        }
-      })
-      .then((result) => (unsub = result))
-      .catch((e) => {
-        console.error(e);
-        setSubs([]);
-        setSubsDeposit(null);
-        setIsLoading(false);
-      });
-
-    return () => {
-      if (unsub) {
-        unsub();
-      }
-    };
-  }, [api, address, timemap]);
-
-  const retry = () => {
-    setTimemap(Date.now());
-  };
-
+  const { result, loading } = useSubStorage("identity", "subsOf", [address], {
+    api,
+    skip: !api || !address,
+  });
+  // Renaming a child only changes superOf, not the parent's list of addresses.
+  const [revision, retry] = useReducer((value) => value + 1, 0);
+  const request = useMemo(() => {
+    if (!api?.query?.identity?.subsOf || !address || loading) return null;
+    return { api, address, result, revision };
+  }, [api, address, loading, result, revision]);
+  const response = useIdentityRequest(request, readSubs);
   return {
-    subsDeposit,
-    subs,
-    isLoading,
+    subsDeposit: response?.value?.subsDeposit ?? null,
+    subs: response?.value?.subs ?? empty,
+    isLoading: Boolean(address && (!api || loading || (request && !response))),
     retry,
   };
 }

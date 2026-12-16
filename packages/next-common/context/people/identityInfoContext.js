@@ -4,12 +4,9 @@ import useSubMyIdentityInfo from "next-common/hooks/people/useSubMyIdentityInfo"
 const IdentityInfoContext = createContext(null);
 
 export default function IdentityInfoProvider({ children }) {
-  const { info, judgements, isLoading, displayName } = useSubMyIdentityInfo();
-
+  const identity = useSubMyIdentityInfo();
   return (
-    <IdentityInfoContext.Provider
-      value={{ info, judgements, isLoading, displayName }}
-    >
+    <IdentityInfoContext.Provider value={identity}>
       {children}
     </IdentityInfoContext.Provider>
   );
