@@ -1,9 +1,82 @@
 import { backendApi } from "next-common/services/nextApi";
+import getChainSettings from "next-common/utils/consts/settings";
+import { CHAIN } from "next-common/utils/constants";
 import getMultisigApiUrl, { getRelayChainMultisigApiUrl } from "./url";
 import getMultisigsQuery, {
-  getMultisigsCountQuery,
+  ALL_MULTISIGS_QUERY,
   getMultisigAddressesQuery,
+  getMultisigsCountQuery,
+  normalizeProfileMultisigSummary,
+  PROFILE_MULTISIGS_QUERY,
 } from "./query";
+
+async function fetchMultisigGraphql(body, { signal } = {}) {
+  const { multisigApiPrefix } = getChainSettings(CHAIN);
+  if (!multisigApiPrefix) {
+    return null;
+  }
+
+  const response = await fetch(getMultisigApiUrl(CHAIN), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    signal,
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    throw new Error(response.statusText);
+  }
+
+  const result = await response.json();
+  if (result?.errors?.length) {
+    throw new Error(result.errors[0].message);
+  }
+
+  return result?.data;
+}
+
+export async function fetchProfileMultisigsData(address, { signal } = {}) {
+  const data = await fetchMultisigGraphql(
+    {
+      operationName: "GetProfileMultisigs",
+      variables: { address },
+      query: PROFILE_MULTISIGS_QUERY,
+    },
+    { signal },
+  );
+
+  return {
+    summary: normalizeProfileMultisigSummary(data?.multisigAddress),
+    activeCountAsMultisig: data?.asMultisig?.total ?? 0,
+    activeCountAsSignatory: data?.asSignatory?.total ?? 0,
+  };
+}
+
+export async function fetchAllMultisigs({
+  search = "",
+  queryType = "multisig",
+  offset = 0,
+  limit = 10,
+  signal,
+} = {}) {
+  const data = await fetchMultisigGraphql(
+    {
+      operationName: "GetAllMultisigs",
+      variables: {
+        account: queryType === "multisig" ? search : "",
+        signatory: queryType === "signatory" ? search : "",
+        offset,
+        limit,
+      },
+      query: ALL_MULTISIGS_QUERY,
+    },
+    { signal },
+  );
+
+  return data?.multisigs ?? null;
+}
 
 export default async function fetchMultisigs(
   chain,

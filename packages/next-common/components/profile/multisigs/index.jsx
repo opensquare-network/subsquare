@@ -2,9 +2,7 @@ import WithPageWidth from "next-common/components/common/withPageWidth";
 import { CallPopupProvider } from "next-common/components/multisigs/context/callPopupContext";
 import Loading from "next-common/components/loading";
 import MultisigsTabs from "next-common/components/profile/multisigs/tabs";
-import ProfileMultisigsDataProvider, {
-  useProfileMultisigsDataContext,
-} from "next-common/components/profile/multisigs/context/profileMultisigsDataContext";
+import { useProfileMultisigsDataContext } from "next-common/components/profile/multisigs/context/profileMultisigsContext";
 
 function ProfileMultisigsImpl() {
   const { loading } = useProfileMultisigsDataContext();
@@ -27,9 +25,7 @@ export default function ProfileMultisigs() {
   return (
     <WithPageWidth>
       <CallPopupProvider>
-        <ProfileMultisigsDataProvider>
-          <ProfileMultisigsImpl />
-        </ProfileMultisigsDataProvider>
+        <ProfileMultisigsImpl />
       </CallPopupProvider>
     </WithPageWidth>
   );

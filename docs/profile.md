@@ -47,17 +47,25 @@ Profile data outside deposits is keyed by its request inputs instead of living i
 - `components/profile/identityTimeline/useIdentityTimeline.js` keys the fetch by identity endpoint and address, aborts the previous request, ignores late results and sorts a copy of the timeline so the response array is not mutated. A failed request settles to an empty timeline instead of staying in a loading state. The profile transfer and identity timeline Redux slices and the reset effect in `ProfilePage` are removed.
 - The profile content is still remounted for a new address by the address-keyed `ProfileDepositsProvider`; the per-hook keys provide the same guarantee when a component stays mounted across an address change.
 
+## Profile multisigs
+
+`components/profile/multisigs/context/profileMultisigsContext.jsx` owns the profile multisig active counts and the "as a multisig address" summary. It starts a single `GetProfileMultisigs` request only while the `/user/<id>/multisigs` tab is active; the query aliases both active-count roles and `multisigAddress`. Leaving the tab keeps the loaded counts for the profile tab badge and aborts an in-flight request; re-entering reuses the cached result for the same address. The provider sits inside the address-keyed profile tree, and an address change starts a new request and ignores late results.
+
+`fetchProfileMultisigsData()` in `services/multisig/index.js` runs the combined query and `normalizeProfileMultisigSummary()` in `services/multisig/query.js` builds `{ badge, signatories, threshold }`. The old `profileMultisig` Redux slice, the duplicate count dispatch in `useFetchProfileData`, and the `useUserMultisigsActiveCount` hook are removed.
+
+`MultisigsTabs` marks the signatory list tab as lazy so only the active list queries. `components/data/multisig/hooks/useQueryAllMultisigData.js` keys the list by search, query type, offset and limit, calls `fetchAllMultisigs()` with an `AbortController`, and drops late responses after changing address, type or page. An invalid non-empty search still settles to an empty list without a request.
+
 ## Remaining work
 
 | Area       | Target                                                                          |
 | ---------- | ------------------------------------------------------------------------------- |
-| Multisigs  | Merge duplicate count GraphQL queries and prune redundant Redux state.          |
 | Posted     | Unify web2/web3 category and route logic and simplify the synchronized effects. |
 | My Account | Reuse the profile deposit loading behavior on the account page.                 |
 
 ## Review checklist
 
 - Open an address profile: the browser sends no `users/:address` request because it uses the SSR user; header, bio and mute state render from SSR data, and mute/unmute still refreshes the user.
+- Open a profile tab other than Multisigs: no `multisigs` / `multisigAddress` GraphQL query is sent. Open Multisigs: one combined `GetProfileMultisigs` query loads counts and summary, one `GetAllMultisigs` query loads the active list, and the signatory list loads only when that inner tab is selected. Switching query type, page or address drops late list responses.
 - Open a profile on a tab other than Deposits: no deposit storage RPC (`Referenda.ReferendumInfoFor`, `Preimage.StatusFor`, and so on) is sent.
 - Open Deposits: sections load, the tab badge equals the sum of section counts, and switching tabs or profiles keeps state isolated.
 - Force an RPC failure: the section shows a retry card and the badge stays hidden until the retry succeeds.

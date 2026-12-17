@@ -1,6 +1,6 @@
 import { SecondaryCard } from "next-common/components/styled/containers/secondaryCard";
 import MultisigSummary from "next-common/components/profile/multisigs/multisigsAsAddress/summary";
-import { useProfileMultisigsDataContext } from "next-common/components/profile/multisigs/context/profileMultisigsDataContext";
+import { useProfileMultisigsDataContext } from "next-common/components/profile/multisigs/context/profileMultisigsContext";
 import MultisigsAsAddressTabs from "next-common/components/profile/multisigs/multisigsAsAddress/tabs";
 
 function MultisigsAsAddressContent() {

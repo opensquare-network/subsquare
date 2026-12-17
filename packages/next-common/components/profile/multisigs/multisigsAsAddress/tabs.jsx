@@ -2,7 +2,7 @@ import Tabs from "next-common/components/tabs";
 import { useState, useMemo } from "react";
 import Multisigs from "next-common/components/profile/multisigs/multisigsAsAddress/multisigs";
 import Signatories from "next-common/components/profile/multisigs/multisigsAsAddress/signatories";
-import { useProfileMultisigsActiveContext } from "next-common/components/profile/multisigs/context/profileMultisigsActiveContext";
+import { useProfileMultisigsActiveContext } from "next-common/components/profile/multisigs/context/profileMultisigsContext";
 
 export default function MultisigsAsAddressTabs() {
   const [activeTabValue, setActiveTabValue] = useState("multisigs");
