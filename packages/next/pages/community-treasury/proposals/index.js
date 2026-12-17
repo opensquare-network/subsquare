@@ -2,8 +2,7 @@ import CommunityTreasuryProposalsPostList from "next-common/components/postList/
 import { withCommonProps } from "next-common/lib";
 import TreasurySummary from "next-common/components/summary/treasurySummary";
 import ListLayout from "next-common/components/layout/ListLayout";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
-import { fetchList } from "next-common/services/list";
+import { fetchListWithTracks } from "next-common/services/list";
 import normalizeCommunityTreasuryProposalListItem from "next-common/utils/viewfuncs/treasury/normalizeCommunityTreasuryProposalListItem";
 import { useChainSettings } from "next-common/context/chain";
 import {
@@ -63,8 +62,10 @@ export default function ProposalsPage({ proposals, chain }) {
 }
 
 export const getServerSideProps = withCommonProps(async (context) => {
-  const proposals = await fetchList("community-treasury/proposals", context);
-  const tracksProps = await fetchOpenGovTracksProps();
+  const { list: proposals, tracksProps } = await fetchListWithTracks(
+    "community-treasury/proposals",
+    context,
+  );
 
   return {
     props: {

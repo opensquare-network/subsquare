@@ -1,12 +1,10 @@
 import DemocracyExternalProposalsPostList from "next-common/components/postList/democracyExternalProposalsPostList";
-import { defaultPageSize, EmptyList } from "next-common/utils/constants";
 import { withCommonProps } from "next-common/lib";
-import { backendApi } from "next-common/services/nextApi";
 import businessCategory from "next-common/utils/consts/business/category";
 import normalizeExternalListItem from "next-common/utils/viewfuncs/democracy/normliazeExternalListItem";
 import ListLayout from "next-common/components/layout/ListLayout";
 import DemocracySummary from "next-common/components/summary/democracySummary";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
+import { fetchListWithTracks } from "next-common/services/list";
 
 export default function DemocracyExternalsPage({ externals, chain, summary }) {
   const items = (externals.items || []).map((item) =>
@@ -38,19 +36,15 @@ export default function DemocracyExternalsPage({ externals, chain, summary }) {
 export const getServerSideProps = withCommonProps(async (context) => {
   const chain = process.env.CHAIN;
 
-  const { page, page_size: pageSize } = context.query;
-
-  const { result: externals } = await backendApi.fetch("democracy/externals", {
-    page: page ?? 1,
-    pageSize: pageSize ?? defaultPageSize,
-    simple: true,
-  });
-  const tracksProps = await fetchOpenGovTracksProps();
+  const { list: externals, tracksProps } = await fetchListWithTracks(
+    "democracy/externals",
+    context,
+  );
 
   return {
     props: {
       chain,
-      externals: externals ?? EmptyList,
+      externals,
       ...tracksProps,
     },
   };

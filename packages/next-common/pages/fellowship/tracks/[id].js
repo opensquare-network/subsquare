@@ -93,7 +93,9 @@ export const getServerSideProps = withCommonProps(
   async (context) => {
     const { page = 1, page_size: pageSize = 50, id } = context.query;
 
-    const tracksProps = await fetchOpenGovTracksProps();
+    const [tracksProps, { result: fellowshipTracksDetail }] = await Promise.all(
+      [fetchOpenGovTracksProps(), backendApi.fetch(fellowshipTracksApi)],
+    );
     const { fellowshipTracks, summary } = tracksProps;
     let track = fellowshipTracks.find(
       (trackItem) => trackItem.id === parseInt(id),
@@ -106,7 +108,6 @@ export const getServerSideProps = withCommonProps(
       { result: posts },
       { result: trackReferendaSummary },
       { result: period },
-      { result: fellowshipTracksDetail },
     ] = await Promise.all([
       track
         ? backendApi.fetch(fellowshipReferendumsTrackApi(track?.id), {
@@ -119,7 +120,6 @@ export const getServerSideProps = withCommonProps(
         ? backendApi.fetch(fellowshipReferendumsTracksSummaryApi(track?.id))
         : {},
       track ? backendApi.fetch(fellowshipReferendumsTracksApi(track?.id)) : {},
-      backendApi.fetch(fellowshipTracksApi),
     ]);
 
     return {

@@ -65,12 +65,13 @@ export default function FellowshipApplicationsPage({ posts }) {
 export const getServerSideProps = withCommonProps(async (context) => {
   const { page = 1, page_size: pageSize = 50 } = context.query;
 
-  const tracksProps = await fetchOpenGovTracksProps();
-
-  const { result: posts } = await backendApi.fetch(applicationConfig.apiPath, {
-    page,
-    pageSize,
-  });
+  const [tracksProps, { result: posts }] = await Promise.all([
+    fetchOpenGovTracksProps(),
+    backendApi.fetch(applicationConfig.apiPath, {
+      page,
+      pageSize,
+    }),
+  ]);
 
   return {
     props: {

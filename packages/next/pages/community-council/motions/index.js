@@ -4,8 +4,7 @@ import { toCommunityMotionsListItem } from "next-common/utils/viewfuncs";
 import ListLayout from "next-common/components/layout/ListLayout";
 import { useChainSettings } from "next-common/context/chain";
 import ChainSocialLinks from "next-common/components/chain/socialLinks";
-import { fetchList } from "next-common/services/list";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
+import { fetchListWithTracks } from "next-common/services/list";
 import CollectiveProvider, {
   collectivePallets,
 } from "next-common/context/collective";
@@ -49,8 +48,10 @@ export default function MotionsPage({ motions }) {
 }
 
 export const getServerSideProps = withCommonProps(async (context) => {
-  const motions = await fetchList("community-council/motions", context);
-  const tracksProps = await fetchOpenGovTracksProps();
+  const { list: motions, tracksProps } = await fetchListWithTracks(
+    "community-council/motions",
+    context,
+  );
 
   return {
     props: {

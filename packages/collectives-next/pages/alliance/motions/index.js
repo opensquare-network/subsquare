@@ -2,8 +2,7 @@ import { withCommonProps } from "next-common/lib";
 import normalizeAllianceMotion from "next-common/utils/viewfuncs/alliance/allianceMotion";
 import AllianceMotionsPostList from "../../../components/postList/allianceMotionsPostList";
 import ListLayout from "next-common/components/layout/ListLayout";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
-import { fetchList } from "next-common/services/list";
+import { fetchListWithTracks } from "next-common/services/list";
 
 export default function MotionsPage({ motions }) {
   const items = motions.items.map((item) => normalizeAllianceMotion(item));
@@ -21,8 +20,10 @@ export default function MotionsPage({ motions }) {
 }
 
 export const getServerSideProps = withCommonProps(async (context) => {
-  const motions = await fetchList("alliance/motions", context);
-  const tracksProps = await fetchOpenGovTracksProps();
+  const { list: motions, tracksProps } = await fetchListWithTracks(
+    "alliance/motions",
+    context,
+  );
 
   return {
     props: {

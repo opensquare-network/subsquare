@@ -1,4 +1,5 @@
 import { backendApi } from "next-common/services/nextApi";
+import { fetchOpenGovTracksProps } from "next-common/services/serverSide/tracks";
 import { defaultPageSize, EmptyList } from "next-common/utils/constants";
 
 export async function fetchList(url, context, params = {}) {
@@ -11,4 +12,13 @@ export async function fetchList(url, context, params = {}) {
   });
 
   return result ?? EmptyList;
+}
+
+export async function fetchListWithTracks(url, context, params = {}) {
+  const [list, tracksProps] = await Promise.all([
+    fetchList(url, context, params),
+    fetchOpenGovTracksProps(),
+  ]);
+
+  return { list, tracksProps };
 }

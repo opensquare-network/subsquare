@@ -3,8 +3,7 @@ import { withCommonProps } from "next-common/lib";
 import { toTreasuryChildBountyListItem } from "next-common/utils/viewfuncs";
 import { isNil, upperFirst } from "lodash-es";
 import ListLayout from "next-common/components/layout/ListLayout";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
-import { fetchList } from "next-common/services/list";
+import { fetchListWithTracks } from "next-common/services/list";
 import { TreasuryProvider } from "next-common/context/treasury";
 import { DropdownUrlFilterProvider } from "next-common/components/dropdownFilter/context";
 import TreasuryChildBountiesSummary from "next-common/components/summary/treasuryChildBountiesSummary";
@@ -60,12 +59,11 @@ export const getServerSideProps = withCommonProps(async (context) => {
     params.status = upperFirst(status);
   }
 
-  const bounties = await fetchList(
+  const { list: bounties, tracksProps } = await fetchListWithTracks(
     "treasury/child-bounties",
     context,
     Object.keys(params).length > 0 ? params : null,
   );
-  const tracksProps = await fetchOpenGovTracksProps();
 
   return {
     props: {
