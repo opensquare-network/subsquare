@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { useChainSettings } from "next-common/context/chain";
 import { gql, request } from "graphql-request";
 import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
@@ -50,78 +50,107 @@ export default function useForeignAssetTransfers(
   const { supportForeignAssets, graphqlApiSubDomain, assethubMigration } =
     useChainSettings();
   const domain = isAssetHubMigrated()
-    ? assethubMigration.graphqlApiSubDomain
+    ? assethubMigration?.graphqlApiSubDomain
     : graphqlApiSubDomain;
-
-  const [value, setValue] = useState([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-
-  const fetchTransfersData = useCallback(async () => {
-    try {
-      setLoading(true);
-
-      const url = `https://${domain}.statescan.io/graphql`;
-      const transfersData = await request(url, foreignAssetTransfersQuery, {
-        limit: page_size,
-        offset: page * page_size,
-        address,
-      });
-
-      const transfers = transfersData?.foreignAssetTransfers?.transfers || [];
-      setTotal(transfersData?.foreignAssetTransfers?.total || 0);
-
-      const uniqueAssetIds = new Set();
-      const uniqueAssets = [];
-
-      transfers.forEach((transfer) => {
-        if (!uniqueAssetIds.has(transfer.assetId)) {
-          uniqueAssetIds.add(transfer.assetId);
-          uniqueAssets.push({
-            assetId: transfer.assetId,
-          });
-        }
-      });
-
-      const metadataPromises = uniqueAssets.map((asset) => {
-        return request(url, foreignAssetMetaDataQuery, {
-          assetId: asset.assetId,
-        });
-      });
-
-      const metadataResults = await Promise.all(metadataPromises);
-
-      const metadataMap = new Map();
-      uniqueAssets.forEach((asset, index) => {
-        const { location, metadata } =
-          metadataResults[index]?.foreignAsset || {};
-
-        metadataMap.set(asset.assetId, {
-          location,
-          ...metadata,
-        });
-      });
-
-      transfers.forEach((transfer) => {
-        transfer.metadata = metadataMap.get(transfer.assetId);
-      });
-
-      setValue(transfers);
-    } catch {
-      console.error("Error fetching transfers");
-    } finally {
-      setLoading(false);
-    }
-  }, [page, page_size, address, domain]);
+  const url = domain ? `https://${domain}.statescan.io/graphql` : null;
+  const key = `${url ?? ""}|${address ?? ""}|${page}|${page_size}`;
+  const [state, setState] = useState({
+    key: null,
+    status: "loading",
+    value: [],
+    total: 0,
+    error: null,
+  });
 
   useEffect(() => {
-    if (!supportForeignAssets || !domain) {
-      setLoading(false);
-      return;
+    if (!supportForeignAssets || !url || !address) {
+      setState({ key, status: "success", value: [], total: 0, error: null });
+      return undefined;
     }
 
-    fetchTransfersData();
-  }, [fetchTransfersData, supportForeignAssets, domain]);
+    let cancelled = false;
+    const controller = new AbortController();
+    setState({ key, status: "loading", value: [], total: 0, error: null });
 
-  return { value, total, loading };
+    const fetchTransfersData = async () => {
+      try {
+        const transfersData = await request({
+          url,
+          document: foreignAssetTransfersQuery,
+          variables: {
+            limit: page_size,
+            offset: page * page_size,
+            address,
+          },
+          signal: controller.signal,
+        });
+        if (cancelled) {
+          return;
+        }
+
+        const transfers = transfersData?.foreignAssetTransfers?.transfers || [];
+        const total = transfersData?.foreignAssetTransfers?.total || 0;
+
+        const uniqueAssetIds = new Set();
+        const uniqueAssets = [];
+        transfers.forEach((transfer) => {
+          if (!uniqueAssetIds.has(transfer.assetId)) {
+            uniqueAssetIds.add(transfer.assetId);
+            uniqueAssets.push({ assetId: transfer.assetId });
+          }
+        });
+
+        const metadataResults = await Promise.all(
+          uniqueAssets.map((asset) =>
+            request({
+              url,
+              document: foreignAssetMetaDataQuery,
+              variables: { assetId: asset.assetId },
+              signal: controller.signal,
+            }),
+          ),
+        );
+        if (cancelled) {
+          return;
+        }
+
+        const metadataMap = new Map();
+        uniqueAssets.forEach((asset, index) => {
+          const { location, metadata } =
+            metadataResults[index]?.foreignAsset || {};
+          metadataMap.set(asset.assetId, {
+            location,
+            ...metadata,
+          });
+        });
+
+        const value = transfers.map((transfer) => ({
+          ...transfer,
+          metadata: metadataMap.get(transfer.assetId),
+        }));
+
+        setState({ key, status: "success", value, total, error: null });
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+        setState({ key, status: "error", value: [], total: 0, error });
+      }
+    };
+
+    fetchTransfersData();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [url, address, page, page_size, supportForeignAssets, key]);
+
+  const current = state.key === key;
+  return {
+    value: current ? state.value : [],
+    total: current ? state.total : 0,
+    loading: current ? state.status === "loading" : true,
+    error: current ? state.error : null,
+  };
 }

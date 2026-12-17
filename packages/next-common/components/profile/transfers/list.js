@@ -46,7 +46,12 @@ function ExtrinsicID({ blockHeight, extrinsicIndex, statescanDomain }) {
   );
 }
 
-export default function TransferList({ isLoading, items, statescanDomain }) {
+export default function TransferList({
+  isLoading,
+  items,
+  statescanDomain,
+  noDataText = "No transfers",
+}) {
   const { symbol, decimals } = useChainSettings();
   const chain = useChain();
   const { isTime, onToggle } = useTimeAge();
@@ -118,7 +123,7 @@ export default function TransferList({ isLoading, items, statescanDomain }) {
       loading={isLoading}
       rows={rows}
       columns={columns}
-      noDataText="No transfers"
+      noDataText={noDataText}
     />
   );
 }

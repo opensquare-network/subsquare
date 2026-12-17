@@ -1,6 +1,6 @@
 import { queryPeopleIdentityTimeline } from "next-common/services/gql/identity";
 import { useCallback, useState, useEffect } from "react";
-import { sortIdentityTimeline } from "next-common/components/profile/identityTimeline";
+import { sortIdentityTimeline } from "next-common/components/profile/identityTimeline/useIdentityTimeline";
 
 export default function usePeopleChainIdentityTimeline(account) {
   const [isLoading, setIsLoading] = useState(true);

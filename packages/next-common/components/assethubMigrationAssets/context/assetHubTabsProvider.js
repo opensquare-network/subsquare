@@ -17,13 +17,7 @@ const [useTotalCountsContext, TotalCountsProvider] = createStateContext({
 
 const [useAssetsContext, AssetsProvider] = createStateContext();
 
-const [useTransfersHistoryContext, TransfersHistoryProvider] =
-  createStateContext({
-    list: [],
-    total: 0,
-  });
-
-export { useTransfersHistoryContext, useAssetsContext };
+export { useAssetsContext };
 
 export const useActiveTab = () => {
   const [activeTabId, setActiveTabId] = useActiveTabContext();
@@ -50,9 +44,7 @@ export function AssetHubTabsProvider({ children }) {
   return (
     <ActiveTabProvider>
       <TotalCountsProvider>
-        <AssetsProvider>
-          <TransfersHistoryProvider>{children}</TransfersHistoryProvider>
-        </AssetsProvider>
+        <AssetsProvider>{children}</AssetsProvider>
       </TotalCountsProvider>
     </ActiveTabProvider>
   );
