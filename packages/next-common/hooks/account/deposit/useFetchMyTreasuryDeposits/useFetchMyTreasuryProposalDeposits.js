@@ -1,9 +1,4 @@
-import useRealAddress from "next-common/utils/hooks/useRealAddress";
-import { useDispatch } from "react-redux";
-import { useEffect } from "react";
 import BigNumber from "bignumber.js";
-import { setTreasuryProposalDeposits } from "next-common/store/reducers/myOnChainData/deposits/myTreasuryDeposits";
-import { useContextApi } from "next-common/context/api";
 import { isSameAddress } from "next-common/utils";
 
 export async function queryAddressDeposits(api, address) {
@@ -35,21 +30,4 @@ export async function queryAddressDeposits(api, address) {
       },
     ];
   }, []);
-}
-
-export default function useFetchMyTreasuryProposalDeposits() {
-  const realAddress = useRealAddress();
-  const api = useContextApi();
-  const dispatch = useDispatch();
-
-  useEffect(() => {
-    if (!api || !realAddress) {
-      return;
-    }
-
-    queryAddressDeposits(api, realAddress).then((data) => {
-      dispatch(setTreasuryProposalDeposits(data));
-      // todo: populate treasury proposal context info
-    });
-  }, [api, realAddress, dispatch]);
 }

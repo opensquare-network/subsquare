@@ -1,17 +1,10 @@
-import { isNil } from "lodash-es";
 import {
   getProposalPostTitleColumn,
   getStatusTagColumn,
 } from "next-common/components/overview/recentProposals/columns";
 import { useChainSettings } from "next-common/context/chain";
-import {
-  myFellowshipDecisionDepositsSelector,
-  myFellowshipSubmissionDepositsSelector,
-} from "next-common/store/reducers/myOnChainData/deposits/myFellowshipDeposits";
 import businessCategory from "next-common/utils/consts/business/category";
-import { getFellowshipMenu } from "next-common/utils/consts/menu/fellowship";
 import normalizeFellowshipReferendaListItem from "next-common/utils/gov2/list/normalizeFellowshipReferendaListItem";
-import { useSelector } from "react-redux";
 import {
   getDecisionDepositRefundColumn,
   getDepositColumn,
@@ -67,24 +60,4 @@ export function useFellowshipTableItems(
       },
     },
   ];
-}
-
-export function useMyDepositFellowship() {
-  const submissionDeposits = useSelector(
-    myFellowshipSubmissionDepositsSelector,
-  );
-  const decisionDeposits = useSelector(myFellowshipDecisionDepositsSelector);
-  const activeCount =
-    (submissionDeposits?.length || 0) + (decisionDeposits?.length || 0);
-  const loading = isNil(submissionDeposits) || isNil(decisionDeposits);
-
-  const menu = getFellowshipMenu();
-  const items = useFellowshipTableItems(submissionDeposits, decisionDeposits);
-
-  return {
-    ...menu,
-    activeCount,
-    items,
-    loading,
-  };
 }

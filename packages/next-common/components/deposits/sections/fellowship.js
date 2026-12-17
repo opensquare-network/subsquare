@@ -1,14 +1,14 @@
 import { getFellowshipMenu } from "next-common/utils/consts/menu/fellowship";
 import { useFellowshipTableItems } from "next-common/components/myDeposits/fellowship";
 import { useChainSettings } from "next-common/context/chain";
-import { useProfileDeposits } from "./context/profileDepositsContext";
-import { DEPOSIT_QUERY_STATUS } from "./context/useProfileDepositQuery";
+import { useDepositSourcesContext } from "../context/depositSourcesContext";
+import { DEPOSIT_QUERY_STATUS } from "next-common/hooks/deposits/useDepositQuery";
 
-export default function useProfileFellowshipDepositsData() {
+export default function useFellowshipDepositsData() {
   const {
     modules: { fellowship },
   } = useChainSettings();
-  const { fellowship: fellowshipQuery } = useProfileDeposits();
+  const { fellowship: fellowshipQuery } = useDepositSourcesContext();
 
   const ready = fellowshipQuery.status === DEPOSIT_QUERY_STATUS.SUCCESS;
   const submissionDeposits = ready

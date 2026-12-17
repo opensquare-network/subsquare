@@ -1,13 +1,4 @@
-import useRealAddress from "next-common/utils/hooks/useRealAddress";
-import { useDispatch } from "react-redux";
-import { useEffect } from "react";
 import BigNumber from "bignumber.js";
-import {
-  setBountyBonds,
-  setBountyCuratorDeposits,
-} from "next-common/store/reducers/myOnChainData/deposits/myTreasuryDeposits";
-import { useChainSettings } from "next-common/context/chain";
-import { useContextApi } from "next-common/context/api";
 import { isSameAddress } from "next-common/utils";
 
 export async function queryAddressDeposits(api, address) {
@@ -72,32 +63,4 @@ export async function queryAddressDeposits(api, address) {
     },
     { bonds: [], curatorDeposits: [] },
   );
-}
-
-export default function useFetchMyTreasuryBountyDeposits() {
-  const realAddress = useRealAddress();
-  const api = useContextApi();
-  const dispatch = useDispatch();
-  const {
-    modules: { treasury },
-  } = useChainSettings();
-  const hasTreasuryBounties = !!treasury?.bounties;
-
-  useEffect(() => {
-    if (!hasTreasuryBounties) {
-      dispatch(setBountyBonds([]));
-      dispatch(setBountyCuratorDeposits([]));
-      return;
-    }
-
-    if (!api || !realAddress || !api.query?.bounties) {
-      return;
-    }
-
-    queryAddressDeposits(api, realAddress).then((data) => {
-      const { bonds, curatorDeposits } = data;
-      dispatch(setBountyBonds(bonds));
-      dispatch(setBountyCuratorDeposits(curatorDeposits));
-    });
-  }, [api, realAddress, dispatch, hasTreasuryBounties]);
 }

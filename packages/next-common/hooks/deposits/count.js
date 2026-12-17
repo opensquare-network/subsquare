@@ -1,4 +1,4 @@
-import { DEPOSIT_QUERY_STATUS } from "./useProfileDepositQuery";
+import { DEPOSIT_QUERY_STATUS } from "./useDepositQuery";
 
 const DEPOSIT_SOURCES = [
   "referenda",
@@ -27,10 +27,10 @@ function getTreasuryDepositsCount(data) {
   );
 }
 
-// Only report a count once every source has settled successfully, so the tab
-// badge never shows a partial or failed total. Returns null before the
-// deposits tab has loaded or while any source is still pending.
-export function getProfileDepositsCount(deposits) {
+// Only report a count once every source has settled successfully, so badges
+// never show a partial or failed total. Returns null before the deposits view
+// has loaded or while any source is still pending.
+export function getDepositsCount(deposits) {
   const sources = DEPOSIT_SOURCES.map((key) => deposits?.[key]);
   if (
     sources.some((source) => source?.status !== DEPOSIT_QUERY_STATUS.SUCCESS)

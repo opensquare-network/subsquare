@@ -1,8 +1,8 @@
-import { useProfileDeposits } from "./context/profileDepositsContext";
-import { DEPOSIT_QUERY_STATUS } from "./context/useProfileDepositQuery";
+import { useDepositSourcesContext } from "../context/depositSourcesContext";
+import { DEPOSIT_QUERY_STATUS } from "next-common/hooks/deposits/useDepositQuery";
 
-export default function useProfilePreimageDepositsData() {
-  const { preimage } = useProfileDeposits();
+export default function usePreimageDepositsData() {
+  const { preimage } = useDepositSourcesContext();
   const ready = preimage.status === DEPOSIT_QUERY_STATUS.SUCCESS;
 
   return {

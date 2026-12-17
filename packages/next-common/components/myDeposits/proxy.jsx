@@ -8,12 +8,12 @@ import {
   useDelayBlockOrTimeColumn,
   removeColumn,
 } from "next-common/components/myProxies/common/columns";
-import { useMyProxiesContext } from "next-common/components/myProxies/context/myProxies";
+import { useProxyDepositsData } from "next-common/components/deposits/sections/proxy";
 import SignerPopupWrapper from "next-common/components/popupWithSigner/signerPopupWrapper";
 import { TotalBalance } from "next-common/components/profile/deposits/proxy";
 
 export default function MyProxyDeposits({ deposits }) {
-  const { proxies, loading, balance, total } = deposits;
+  const { proxies, loading, balance, total, error, onRetry } = deposits;
 
   const [dataList, setDataList] = useState([]);
   const delayBlockOrTimeColumn = useDelayBlockOrTimeColumn();
@@ -30,12 +30,14 @@ export default function MyProxyDeposits({ deposits }) {
     }
 
     setDataList(proxies);
-  }, [proxies, loading, dataList]);
+  }, [proxies, loading]);
 
   return (
     <DepositTemplate
       activeCount={total}
       loading={loading}
+      error={error}
+      onRetry={onRetry}
       name="Proxy"
       icon={<MenuProxy />}
       extra={<TotalBalance balance={balance} />}
@@ -53,12 +55,15 @@ export default function MyProxyDeposits({ deposits }) {
 }
 
 export function useMyProxyDeposits() {
-  const { proxies, loading, balance, total } = useMyProxiesContext();
+  const { items, loading, balance, total, error, onRetry } =
+    useProxyDepositsData();
 
   return {
-    proxies,
+    proxies: items,
     loading,
     balance,
     total,
+    error,
+    onRetry,
   };
 }

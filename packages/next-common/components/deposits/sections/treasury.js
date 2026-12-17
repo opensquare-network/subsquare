@@ -4,14 +4,14 @@ import { useDepositTreasuryTipsTab } from "next-common/components/myDeposits/tre
 import { useChainSettings } from "next-common/context/chain";
 import { sum } from "lodash-es";
 import { getTreasuryMenu } from "next-common/utils/consts/menu/treasury";
-import { useProfileDeposits } from "./context/profileDepositsContext";
-import { DEPOSIT_QUERY_STATUS } from "./context/useProfileDepositQuery";
+import { useDepositSourcesContext } from "../context/depositSourcesContext";
+import { DEPOSIT_QUERY_STATUS } from "next-common/hooks/deposits/useDepositQuery";
 
-export default function useProfileTreasuryDepositsData() {
+export default function useTreasuryDepositsData() {
   const {
     modules: { treasury },
   } = useChainSettings();
-  const { treasury: treasuryQuery } = useProfileDeposits();
+  const { treasury: treasuryQuery } = useDepositSourcesContext();
 
   const loadingQuery =
     treasuryQuery.status === DEPOSIT_QUERY_STATUS.IDLE ||

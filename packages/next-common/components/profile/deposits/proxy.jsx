@@ -10,24 +10,10 @@ import {
 import ValueDisplay from "next-common/components/valueDisplay";
 import { useChainSettings } from "next-common/context/chain";
 import { toPrecision } from "next-common/utils";
-import { useProfileDeposits } from "./context/profileDepositsContext";
-import { DEPOSIT_QUERY_STATUS } from "./context/useProfileDepositQuery";
+import { useProxyDepositsData } from "next-common/components/deposits/sections/proxy";
 
 export function useProfileProxyDepositsData() {
-  const { proxy } = useProfileDeposits();
-  const ready = proxy.status === DEPOSIT_QUERY_STATUS.SUCCESS;
-  const data = ready ? proxy.data : null;
-
-  return {
-    items: data?.items ?? [],
-    total: data?.total ?? 0,
-    balance: data?.balance ?? 0,
-    loading:
-      proxy.status === DEPOSIT_QUERY_STATUS.IDLE ||
-      proxy.status === DEPOSIT_QUERY_STATUS.LOADING,
-    error: proxy.status === DEPOSIT_QUERY_STATUS.ERROR,
-    onRetry: proxy.retry,
-  };
+  return useProxyDepositsData();
 }
 
 export function TotalBalance({ balance }) {

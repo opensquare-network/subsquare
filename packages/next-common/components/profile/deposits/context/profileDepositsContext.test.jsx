@@ -20,7 +20,7 @@ import {
   ProfileDepositsProvider,
   useProfileDeposits,
 } from "./profileDepositsContext";
-import { DEPOSIT_QUERY_STATUS as STATUS } from "./useProfileDepositQuery";
+import { DEPOSIT_QUERY_STATUS as STATUS } from "next-common/hooks/deposits/useDepositQuery";
 
 vi.mock("react-redux", () => ({ useSelector: vi.fn(() => 0) }));
 vi.mock("next/navigation", () => ({ usePathname: vi.fn() }));

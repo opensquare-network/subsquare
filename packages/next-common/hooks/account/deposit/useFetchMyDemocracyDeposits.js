@@ -1,9 +1,3 @@
-import useRealAddress from "next-common/utils/hooks/useRealAddress";
-import { useEffect } from "react";
-import { useDispatch } from "react-redux";
-import { setDemocracyDeposits } from "next-common/store/reducers/myOnChainData/deposits/myDemocracyDeposits";
-import { useChainSettings } from "next-common/context/chain";
-import { useContextApi } from "next-common/context/api";
 import { isSameAddress } from "next-common/utils";
 
 export async function queryAddressDeposits(api, address) {
@@ -35,24 +29,4 @@ export async function queryAddressDeposits(api, address) {
       return result;
     }
   }, []);
-}
-
-export default function useFetchMyDemocracyDeposits() {
-  const realAddress = useRealAddress();
-  const api = useContextApi();
-  const dispatch = useDispatch();
-  const {
-    modules: { democracy },
-  } = useChainSettings();
-  const hasDemocracyModule = democracy && !democracy?.archived;
-
-  useEffect(() => {
-    if (!api || !realAddress || !api.query?.democracy || !hasDemocracyModule) {
-      return;
-    }
-
-    queryAddressDeposits(api, realAddress).then((data) => {
-      dispatch(setDemocracyDeposits(data));
-    });
-  }, [api, realAddress, dispatch, hasDemocracyModule]);
 }
