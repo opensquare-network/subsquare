@@ -5,9 +5,11 @@
  * - without `measureText`, chart.js throws while computing the tick and label
  *   sizes ("t.measureText is not a function");
  * - without `setLineDash`, it throws while drawing dashed lines such as the
- *   threshold curves ("t.setLineDash is not a function").
+ *   threshold curves ("t.setLineDash is not a function");
+ * - without `bezierCurveTo`, it throws while drawing curved lines such as the
+ *   threshold curves ("t.bezierCurveTo is not a function").
  *
- * Both errors escape the chart component and take the whole page down. Fill in
+ * These errors escape the chart component and take the whole page down. Fill in
  * the missing pieces when the browser has no native implementation; browsers
  * with a real canvas are left untouched.
  */
@@ -49,6 +51,12 @@ function createGradient() {
   };
 }
 
+function connectToPoint(context, x, y) {
+  if (context && typeof context.lineTo === "function") {
+    context.lineTo(x, y);
+  }
+}
+
 // Keyed by context method name. `this` is the context the method is invoked
 // on, so a fallback can read the context state like the real implementation.
 const CONTEXT_METHOD_FALLBACKS = {
@@ -67,6 +75,15 @@ const CONTEXT_METHOD_FALLBACKS = {
   },
   createRadialGradient() {
     return createGradient();
+  },
+  // A curve is only a visual refinement, and the browser could not paint it
+  // anyway, so connecting to the endpoint with a straight line keeps the rest
+  // of the chart intact.
+  bezierCurveTo(_cp1x, _cp1y, _cp2x, _cp2y, x, y) {
+    connectToPoint(this, x, y);
+  },
+  quadraticCurveTo(_cpx, _cpy, x, y) {
+    connectToPoint(this, x, y);
   },
 };
 

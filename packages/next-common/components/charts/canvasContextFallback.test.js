@@ -40,9 +40,24 @@ describe("canvasContextFallback", () => {
 
     expect(typeof contextPrototype.measureText).toBe("function");
     expect(typeof contextPrototype.setLineDash).toBe("function");
+    expect(typeof contextPrototype.bezierCurveTo).toBe("function");
+    expect(typeof contextPrototype.quadraticCurveTo).toBe("function");
     expect(contextPrototype.measureText("abcd").width).toBeGreaterThan(0);
     expect(() => contextPrototype.setLineDash([5, 3])).not.toThrow();
     expect(contextPrototype.getLineDash()).toEqual([]);
+  });
+
+  it("connects to the endpoint with a straight line when curve methods are missing", async () => {
+    const lineTo = vi.fn();
+    const contextPrototype = { lineTo };
+    vi.stubGlobal("window", makeWindow({ contextPrototype }));
+
+    await loadFallback();
+
+    contextPrototype.bezierCurveTo(1, 2, 3, 4, 5, 6);
+    expect(lineTo).toHaveBeenCalledWith(5, 6);
+    contextPrototype.quadraticCurveTo(7, 8, 9, 10);
+    expect(lineTo).toHaveBeenCalledWith(9, 10);
   });
 
   it("patches the context returned by getContext when there is no prototype", async () => {
