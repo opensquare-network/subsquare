@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useChain } from "next-common/context/chain";
 import { gql, request } from "graphql-request";
 
@@ -42,41 +42,62 @@ const STATESCAN_CHAIN_URL_MAP = Object.freeze({
 
 export default function useTransfersHistory(address, page = 0, page_size = 25) {
   const chain = useChain();
-
-  const [value, setValue] = useState([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const url = STATESCAN_CHAIN_URL_MAP[chain];
+  const supported = !!url;
+  const key = `${chain}|${address ?? ""}|${page}|${page_size}`;
+  const [state, setState] = useState({
+    key: null,
+    status: "loading",
+    value: [],
+    total: 0,
+    error: null,
+  });
 
   useEffect(() => {
-    if (!STATESCAN_CHAIN_URL_MAP[chain]) {
-      setError(new Error(`Chain ${chain} is not supported.`));
-      setLoading(false);
-      return;
+    if (!address) {
+      setState({ key, status: "success", value: [], total: 0, error: null });
+      return undefined;
     }
+    if (!supported) {
+      setState({
+        key,
+        status: "error",
+        value: [],
+        total: 0,
+        error: new Error(`Chain ${chain} is not supported.`),
+      });
+      return undefined;
+    }
+
+    let cancelled = false;
+    const controller = new AbortController();
+    setState({ key, status: "loading", value: [], total: 0, error: null });
 
     const fetchTransfersData = async () => {
       try {
-        setLoading(true);
-        setError(null);
-
-        const url = STATESCAN_CHAIN_URL_MAP[chain];
-        const transfersData = await request(url, assetTransfersQuery, {
-          limit: page_size,
-          offset: page * page_size,
-          address,
+        const transfersData = await request({
+          url,
+          document: assetTransfersQuery,
+          variables: {
+            limit: page_size,
+            offset: page * page_size,
+            address,
+          },
+          signal: controller.signal,
         });
+        if (cancelled) {
+          return;
+        }
 
         const transfers = transfersData?.assetTransfers?.transfers || [];
-        setTotal(transfersData?.assetTransfers?.total || 0);
+        const total = transfersData?.assetTransfers?.total || 0;
 
         const uniqueAssetKeys = new Set();
         const uniqueAssets = [];
-
         transfers.forEach((transfer) => {
-          const key = `${transfer.assetId}_${transfer.assetHeight}`;
-          if (!uniqueAssetKeys.has(key)) {
-            uniqueAssetKeys.add(key);
+          const assetKey = `${transfer.assetId}_${transfer.assetHeight}`;
+          if (!uniqueAssetKeys.has(assetKey)) {
+            uniqueAssetKeys.add(assetKey);
             uniqueAssets.push({
               assetId: transfer.assetId,
               assetHeight: transfer.assetHeight,
@@ -84,14 +105,22 @@ export default function useTransfersHistory(address, page = 0, page_size = 25) {
           }
         });
 
-        const metadataPromises = uniqueAssets.map((asset) => {
-          return request(url, assetMetadataQuery, {
-            id: asset.assetId,
-            height: asset.assetHeight,
-          });
-        });
-
-        const metadataResults = await Promise.all(metadataPromises);
+        const metadataResults = await Promise.all(
+          uniqueAssets.map((asset) =>
+            request({
+              url,
+              document: assetMetadataQuery,
+              variables: {
+                id: asset.assetId,
+                height: asset.assetHeight,
+              },
+              signal: controller.signal,
+            }),
+          ),
+        );
+        if (cancelled) {
+          return;
+        }
 
         const metadataMap = new Map();
         uniqueAssets.forEach((asset, index) => {
@@ -101,21 +130,35 @@ export default function useTransfersHistory(address, page = 0, page_size = 25) {
           );
         });
 
-        transfers.forEach((transfer) => {
-          const key = `${transfer.assetId}_${transfer.assetHeight}`;
-          transfer.metadata = metadataMap.get(key);
-        });
+        const value = transfers.map((transfer) => ({
+          ...transfer,
+          metadata: metadataMap.get(
+            `${transfer.assetId}_${transfer.assetHeight}`,
+          ),
+        }));
 
-        setValue(transfers);
-      } catch (err) {
-        setError(err);
-      } finally {
-        setLoading(false);
+        setState({ key, status: "success", value, total, error: null });
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+        setState({ key, status: "error", value: [], total: 0, error });
       }
     };
 
     fetchTransfersData();
-  }, [page, page_size, address, chain]);
 
-  return { value, total, loading, error };
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [chain, address, page, page_size, url, supported, key]);
+
+  const current = state.key === key;
+  return {
+    value: current ? state.value : [],
+    total: current ? state.total : 0,
+    loading: current ? state.status === "loading" : true,
+    error: current ? state.error : null,
+  };
 }

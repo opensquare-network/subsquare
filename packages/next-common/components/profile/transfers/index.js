@@ -4,13 +4,6 @@ import { useEffect, useState } from "react";
 import TransferList from "./list";
 import Pagination from "next-common/components/pagination";
 import { SecondaryCard } from "next-common/components/styled/containers/secondaryCard";
-import {
-  profileTransfersSelector,
-  setProfileTransfers,
-} from "next-common/store/reducers/profile/transfer";
-import { useDispatch } from "react-redux";
-import { useSelector } from "react-redux";
-import { useMountedState } from "react-use";
 import { getStatescanApiDomain } from "next-common/utils/statescan";
 import Tabs from "next-common/components/tabs";
 import Loading from "next-common/components/loading";
@@ -22,8 +15,9 @@ import {
 } from "next-common/components/assethubMigrationAssets/context/assetHubTabsProvider";
 import Tooltip from "next-common/components/tooltip";
 import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
-
-const DEFAULT_PAGE_SIZE = 25;
+import useAccountTransfers, {
+  DEFAULT_TRANSFERS_PAGE_SIZE,
+} from "./useAccountTransfers";
 
 function TabLabel({ active, children, count, tooltip }) {
   return (
@@ -41,54 +35,40 @@ function TabLabel({ active, children, count, tooltip }) {
 }
 
 function RelayTransferContent({ onTotalChange }) {
-  const dispatch = useDispatch();
   const chain = useChain();
   const address = useProfileAddress();
-  const transfers = useSelector(profileTransfersSelector);
   const [page, setPage] = useState(1);
-  const isMounted = useMountedState();
   const domain = getStatescanApiDomain(chain);
+  const { transfers, loading, error, total, pageSize } = useAccountTransfers({
+    apiDomain: domain,
+    address,
+    page,
+    pageSize: DEFAULT_TRANSFERS_PAGE_SIZE,
+  });
 
   useEffect(() => {
-    onTotalChange?.(transfers?.total ?? null);
-  }, [transfers?.total, onTotalChange]);
-
-  useEffect(() => {
-    if (!address) {
+    if (loading) {
       return;
     }
-
-    fetch(
-      `https://${domain}-api.statescan.io/accounts/${address}/transfers?page=${
-        page - 1
-      }&page_size=${DEFAULT_PAGE_SIZE}`,
-    )
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(response.statusText);
-        }
-        return response.json();
-      })
-      .then((result) => {
-        if (isMounted()) {
-          dispatch(setProfileTransfers(result));
-        }
-      })
-      .catch((error) => console.error(error));
-  }, [address, domain, page, isMounted, dispatch]);
+    onTotalChange?.(error ? 0 : total);
+  }, [loading, error, total, onTotalChange]);
 
   return (
     <>
-      <TransferList isLoading={!transfers} items={transfers?.items} />
+      <TransferList
+        isLoading={loading}
+        items={transfers?.items}
+        noDataText={error ? "Failed to load transfers" : undefined}
+      />
       <Pagination
         page={page}
-        pageSize={transfers?.pageSize}
+        pageSize={pageSize}
         onPageChange={(e, page) => {
           e.stopPropagation();
           e.preventDefault();
           setPage(page);
         }}
-        total={transfers?.total || 0}
+        total={total}
       />
     </>
   );
@@ -96,55 +76,39 @@ function RelayTransferContent({ onTotalChange }) {
 
 function AssetHubTransferContent({ assethubMigration, onTotalChange }) {
   const address = useProfileAddress();
-  const [transfers, setTransfers] = useState(null);
   const [page, setPage] = useState(1);
-  const isMounted = useMountedState();
+  const apiDomain = assethubMigration?.statescanAssethubApiDomain;
+  const { transfers, loading, error, total, pageSize } = useAccountTransfers({
+    apiDomain,
+    address,
+    page,
+    pageSize: DEFAULT_TRANSFERS_PAGE_SIZE,
+  });
 
   useEffect(() => {
-    onTotalChange?.(transfers?.total ?? null);
-  }, [transfers?.total, onTotalChange]);
-
-  useEffect(() => {
-    if (!address) {
+    if (loading) {
       return;
     }
-
-    const apiDomain = assethubMigration.statescanAssethubApiDomain;
-    fetch(
-      `https://${apiDomain}-api.statescan.io/accounts/${address}/transfers?page=${
-        page - 1
-      }&page_size=${DEFAULT_PAGE_SIZE}`,
-    )
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(response.statusText);
-        }
-        return response.json();
-      })
-      .then((result) => {
-        if (isMounted()) {
-          setTransfers(result);
-        }
-      })
-      .catch((error) => console.error(error));
-  }, [address, assethubMigration, page, isMounted]);
+    onTotalChange?.(error ? 0 : total);
+  }, [loading, error, total, onTotalChange]);
 
   return (
     <>
       <TransferList
-        isLoading={!transfers}
+        isLoading={loading}
         items={transfers?.items}
-        statescanDomain={assethubMigration.statescanAssethubDomain}
+        statescanDomain={assethubMigration?.statescanAssethubDomain}
+        noDataText={error ? "Failed to load transfers" : undefined}
       />
       <Pagination
         page={page}
-        pageSize={transfers?.pageSize}
+        pageSize={pageSize}
         onPageChange={(e, page) => {
           e.stopPropagation();
           e.preventDefault();
           setPage(page);
         }}
-        total={transfers?.total || 0}
+        total={total}
       />
     </>
   );
@@ -165,9 +129,9 @@ function AssetsContentInner({ onTotalChange }) {
   );
 }
 
-function AssetsContent({ onTotalChange }) {
+function AssetsContent({ onTotalChange, address }) {
   return (
-    <AssetHubTabsProvider>
+    <AssetHubTabsProvider key={address}>
       <AssetsContentInner onTotalChange={onTotalChange} />
     </AssetHubTabsProvider>
   );
@@ -184,9 +148,9 @@ function ForeignAssetsContentInner({ onTotalChange }) {
   return <ForeignAssetsTransfersTable address={address} />;
 }
 
-function ForeignAssetsContent({ onTotalChange }) {
+function ForeignAssetsContent({ onTotalChange, address }) {
   return (
-    <AssetHubTabsProvider>
+    <AssetHubTabsProvider key={address}>
       <ForeignAssetsContentInner onTotalChange={onTotalChange} />
     </AssetHubTabsProvider>
   );
@@ -195,6 +159,7 @@ function ForeignAssetsContent({ onTotalChange }) {
 export default function ProfileTransfers() {
   const { assethubMigration, supportForeignAssets, symbol } =
     useChainSettings();
+  const address = useProfileAddress();
   const hasAssetHub = isAssetHubMigrated();
   const hasStatescanAssethubApiDomain =
     !!assethubMigration?.statescanAssethubApiDomain;
@@ -205,6 +170,13 @@ export default function ProfileTransfers() {
   const [assethubTotal, setAssethubTotal] = useState(null);
   const [assetsTotal, setAssetsTotal] = useState(null);
   const [foreignAssetsTotal, setForeignAssetsTotal] = useState(null);
+
+  useEffect(() => {
+    setRelayTotal(null);
+    setAssethubTotal(null);
+    setAssetsTotal(null);
+    setForeignAssetsTotal(null);
+  }, [address]);
 
   let labelNativeTransfersOnRelay = symbol;
   let labelNativeTransfersOnAssetHub = symbol;
@@ -227,7 +199,7 @@ export default function ProfileTransfers() {
     },
     content: (
       <SecondaryCard>
-        <RelayTransferContent onTotalChange={setRelayTotal} />
+        <RelayTransferContent key={address} onTotalChange={setRelayTotal} />
       </SecondaryCard>
     ),
   };
@@ -248,6 +220,7 @@ export default function ProfileTransfers() {
     content: (
       <SecondaryCard>
         <AssetHubTransferContent
+          key={address}
           assethubMigration={assethubMigration}
           onTotalChange={setAssethubTotal}
         />
@@ -268,7 +241,13 @@ export default function ProfileTransfers() {
         </TabLabel>
       );
     },
-    content: <AssetsContent onTotalChange={setAssetsTotal} />,
+    content: (
+      <AssetsContent
+        key={address}
+        address={address}
+        onTotalChange={setAssetsTotal}
+      />
+    ),
   };
 
   const foreignAssetsTransfersTabDef = {
@@ -284,7 +263,13 @@ export default function ProfileTransfers() {
         </TabLabel>
       );
     },
-    content: <ForeignAssetsContent onTotalChange={setForeignAssetsTotal} />,
+    content: (
+      <ForeignAssetsContent
+        key={address}
+        address={address}
+        onTotalChange={setForeignAssetsTotal}
+      />
+    ),
   };
 
   const tabs = [

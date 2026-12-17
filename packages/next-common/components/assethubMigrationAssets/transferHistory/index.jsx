@@ -40,13 +40,14 @@ export default function AssetsTransfersHistory({ address }) {
     list = [],
     total,
     loading,
+    error,
   } = useQueryTransfersHistory(address, page - 1);
 
   useEffect(() => {
-    if (!loading && total) {
+    if (!loading && !error) {
       setTotalCount(total);
     }
-  }, [total, loading]);
+  }, [total, loading, error]);
 
   return (
     <div>
@@ -54,7 +55,7 @@ export default function AssetsTransfersHistory({ address }) {
         columnsDef={columnsDef}
         data={list}
         loading={loading}
-        noDataText="No data"
+        noDataText={error ? "Failed to load transfers" : "No data"}
       />
       {pageComponent}
     </div>

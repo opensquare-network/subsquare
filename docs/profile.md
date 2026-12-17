@@ -33,20 +33,30 @@ The profile routes are shared through `packages/next-common`. Paths below are re
 
 Section hooks under `components/profile/deposits/` adapt context data to the shared rendering helpers in `components/myDeposits/`. `useDepositSections` accepts either a preimage array (My Deposits) or an object with `deposits`, `total`, `loading`, `error` and `onRetry` (profile).
 
+## Transfers and identity timeline
+
+Profile data outside deposits is keyed by its request inputs instead of living in global Redux slices.
+
+- `components/profile/transfers/useAccountTransfers.js` fetches Relay and AssetHub native transfers for an `apiDomain`, address and page. Changing the address or page renders a loading state immediately, aborts the old request, and ignores a late response. `ProfileTransfers` keys each tab content and the AssetHub tab providers by address so page state and tab totals restart on a new profile.
+- `utils/hooks/useTransfersHistory.js` (AssetHub assets transfers) and `hooks/foreignAssets/useForeignAssetTransfers.js` (foreign assets transfers) key their state by chain/domain, address and page, abort superseded requests, reset results at the start of each request and build new transfer objects when attaching metadata instead of mutating the response. `useQueryTransfersHistory` and `useQueryForeignAssetTransfers` expose the hook state directly and update the shared transfer count only after a successful load; they no longer keep a duplicate copy in the AssetHub tab context.
+- `components/profile/identityTimeline/useIdentityTimeline.js` keys the fetch by identity endpoint and address, aborts the previous request, ignores late results and sorts a copy of the timeline so the response array is not mutated. A failed request settles to an empty timeline instead of staying in a loading state. The profile transfer and identity timeline Redux slices and the reset effect in `ProfilePage` are removed.
+- The profile content is still remounted for a new address by the address-keyed `ProfileDepositsProvider`; the per-hook keys provide the same guarantee when a component stays mounted across an address change.
+
 ## Remaining work
 
-| Area                   | Target                                                                                     |
-| ---------------------- | ------------------------------------------------------------------------------------------ |
-| Profile data isolation | Transfers and identity timeline still accept late responses after switching addresses.     |
-| Profile SSR            | Parallelize independent profile loader requests and reuse server user data in the browser. |
-| Multisigs              | Merge duplicate count GraphQL queries and prune redundant Redux state.                     |
-| Posted                 | Unify web2/web3 category and route logic and simplify the synchronized effects.            |
-| My Account             | Reuse the profile deposit loading behavior on the account page.                            |
+| Area        | Target                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------ |
+| Profile SSR | Parallelize independent profile loader requests and reuse server user data in the browser. |
+| Multisigs   | Merge duplicate count GraphQL queries and prune redundant Redux state.                     |
+| Posted      | Unify web2/web3 category and route logic and simplify the synchronized effects.            |
+| My Account  | Reuse the profile deposit loading behavior on the account page.                            |
 
 ## Review checklist
 
 - Open a profile on a tab other than Deposits: no deposit storage RPC (`Referenda.ReferendumInfoFor`, `Preimage.StatusFor`, and so on) is sent.
 - Open Deposits: sections load, the tab badge equals the sum of section counts, and switching tabs or profiles keeps state isolated.
 - Force an RPC failure: the section shows a retry card and the badge stays hidden until the retry succeeds.
+- On Transfers, switch pages and profile addresses quickly: an older response must not replace the current page or address, and page state must restart for a new profile. Check Relay, AssetHub, assets and foreign assets tabs.
+- On Identity → Timeline, switch addresses with a slow response and verify no previous timeline is shown or written after the switch.
 - Cover direct `/user/<address>/deposits` SSR and hydration, more than 10 preimage deposits, identity with sub identities, proxy deposits, and chains with and without fellowship or democracy.
 - Run `yarn vitest run`, `yarn lint`, and build the affected apps with their own chain and endpoint settings.

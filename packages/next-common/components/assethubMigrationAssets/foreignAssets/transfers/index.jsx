@@ -22,15 +22,16 @@ export default function ForeignAssetsTransfersTable({ address }) {
     list = [],
     total,
     loading,
+    error,
   } = useQueryForeignAssetTransfers(targetAddress, page - 1);
 
   useEffect(() => {
-    if (loading) {
+    if (loading || error) {
       return;
     }
 
     setTotalCount(total);
-  }, [total, loading]);
+  }, [total, loading, error]);
 
   return (
     <SecondaryCard>
@@ -39,7 +40,7 @@ export default function ForeignAssetsTransfersTable({ address }) {
           columnsDef={columnsDef}
           data={list}
           loading={loading}
-          noDataText="No data"
+          noDataText={error ? "Failed to load transfers" : "No data"}
         />
       </ScrollerX>
       {pageComponent}
