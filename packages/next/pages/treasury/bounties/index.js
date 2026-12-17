@@ -2,7 +2,7 @@ import TreasuryBountiesPostList from "next-common/components/postList/treasyrybo
 import { withCommonProps } from "next-common/lib";
 import normalizeBountyListItem from "next-common/utils/viewfuncs/treasury/normalizeBountyListItem";
 import ListLayout from "next-common/components/layout/ListLayout";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
+import { fetchMenuActiveCountsProps } from "next-common/services/serverSide";
 import { TreasuryProvider } from "next-common/context/treasury";
 import { backendApi } from "next-common/services/nextApi";
 import BountyCardSection from "next-common/components/treasury/bounty/bountyCardSection";
@@ -65,9 +65,9 @@ export default function BountiesPage({
 }
 
 export const getServerSideProps = withCommonProps(async (context) => {
-  const [tracksProps, { result: activeBounties }, inactiveBounties] =
+  const [summaryProps, { result: activeBounties }, inactiveBounties] =
     await Promise.all([
-      fetchOpenGovTracksProps(),
+      fetchMenuActiveCountsProps(),
       backendApi.fetch("/treasury/bounties/active"),
       fetchList("/treasury/bounties/inactive", context),
     ]);
@@ -76,7 +76,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
     props: {
       activeBounties,
       inactiveBounties,
-      ...tracksProps,
+      ...summaryProps,
     },
   };
 });

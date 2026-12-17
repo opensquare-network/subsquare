@@ -5,7 +5,7 @@ import { withCommonProps } from "next-common/lib";
 import normalizeTreasuryProposalListItem from "next-common/utils/viewfuncs/treasury/normalizeProposalListItem";
 import { useChainSettings } from "next-common/context/chain";
 import ListLayout from "next-common/components/layout/ListLayout";
-import { fetchListWithTracks } from "next-common/services/list";
+import { fetchListWithMenuActiveCounts } from "next-common/services/list";
 import {
   TreasuryProvider,
   useTreasuryProposalListUrl,
@@ -66,7 +66,7 @@ export default function ProposalsPage({ proposals, chain }) {
 }
 
 export const getServerSideProps = withCommonProps(async (context) => {
-  const { list: proposals, tracksProps } = await fetchListWithTracks(
+  const { list: proposals, summaryProps } = await fetchListWithMenuActiveCounts(
     "treasury/proposals",
     context,
   );
@@ -74,7 +74,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
   return {
     props: {
       proposals,
-      ...tracksProps,
+      ...summaryProps,
     },
   };
 });

@@ -3,7 +3,7 @@ import { withCommonProps } from "next-common/lib";
 import businessCategory from "next-common/utils/consts/business/category";
 import normalizeReferendaListItem from "next-common/utils/viewfuncs/democracy/normalizeReferendaListItem";
 import DemocracyReferendaLayout from "next-common/components/layout/democracyLayout/referenda";
-import { fetchListWithTracks } from "next-common/services/list";
+import { fetchListWithOverviewSummary } from "next-common/services/list";
 import useSubMyDemocracyVoting from "next-common/components/myvotes/democracy/useSubMyDemocracyVoting";
 
 export default function DemocracyReferendaPage({ posts, chain, summary }) {
@@ -40,7 +40,7 @@ export default function DemocracyReferendaPage({ posts, chain, summary }) {
 export const getServerSideProps = withCommonProps(async (context) => {
   const chain = process.env.CHAIN;
 
-  const { list: posts, tracksProps } = await fetchListWithTracks(
+  const { list: posts, summaryProps } = await fetchListWithOverviewSummary(
     "democracy/referendums",
     context,
   );
@@ -49,7 +49,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
     props: {
       chain,
       posts,
-      ...tracksProps,
+      ...summaryProps,
     },
   };
 });

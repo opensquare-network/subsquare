@@ -98,8 +98,13 @@ function getAmbassadorSalaryMenu() {
   };
 }
 
-export function getAmbassadorMenu(ambassadorTracks = [], currentTrackId) {
-  const totalActiveCount = sumBy(ambassadorTracks, (t) => t.activeCount || 0);
+export function getAmbassadorMenu(
+  ambassadorTracks = [],
+  currentTrackId,
+  activeCount,
+) {
+  const totalActiveCount =
+    activeCount ?? sumBy(ambassadorTracks, (t) => t.activeCount || 0);
 
   return {
     name: Names.ambassador,

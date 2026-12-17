@@ -7,7 +7,7 @@ import normalizeTipListItem from "next-common/utils/viewfuncs/treasury/normalize
 import { lowerCase } from "lodash-es";
 import ListLayout from "next-common/components/layout/ListLayout";
 import TreasurySummary from "next-common/components/summary/treasurySummary";
-import { fetchListWithTracks } from "next-common/services/list";
+import { fetchListWithMenuActiveCounts } from "next-common/services/list";
 import { TreasuryProvider } from "next-common/context/treasury";
 import CollectiveProvider from "next-common/context/collective";
 import useCouncilPallet from "next-common/hooks/collective/useCouncilPallet";
@@ -62,7 +62,7 @@ export default function TipsPage({ tips }) {
 }
 
 export const getServerSideProps = withCommonProps(async (context) => {
-  const { list: tips, tracksProps } = await fetchListWithTracks(
+  const { list: tips, summaryProps } = await fetchListWithMenuActiveCounts(
     tipDetailConfig.apiPath,
     context,
   );
@@ -70,7 +70,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
   return {
     props: {
       tips,
-      ...tracksProps,
+      ...summaryProps,
     },
   };
 });

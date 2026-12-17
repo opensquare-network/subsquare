@@ -1,5 +1,5 @@
 import { cn } from "next-common/utils";
-import { startCase, capitalize, noop, omit, sumBy } from "lodash-es";
+import { startCase, capitalize, noop, omit } from "lodash-es";
 import { useRouter } from "next/router";
 import { useState } from "react";
 import { ArrowDown } from "@osn/icons/subsquare";
@@ -10,6 +10,7 @@ import NavMenuItemItem from "./item";
 import NavMenuDivider from "../../divider";
 import { NAV_MENU_TYPE } from "next-common/utils/constants";
 import HoverMenuItem from "./hoverItem";
+import { getGroupActiveCount } from "./activeCount";
 
 export const isChildActive = (menuItems = [], pathname) => {
   return menuItems.some((menuItem) => {
@@ -71,13 +72,7 @@ export default function NavMenuItemGroup({
                   ? menu
                   : omit(menu, "pathname")),
                 name: startCase(capitalize(menu.name)),
-                activeCount:
-                  sumBy(
-                    (menu?.items || []).filter(
-                      (item) => !item.excludeToSumActives,
-                    ),
-                    "activeCount",
-                  ) ?? menu.activeCount,
+                activeCount: getGroupActiveCount(menu),
               }}
               onClick={toggleChildMenu}
               collapsed={collapsed}

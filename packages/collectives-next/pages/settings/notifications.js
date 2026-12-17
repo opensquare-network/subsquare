@@ -1,5 +1,5 @@
 import { withCommonProps } from "next-common/lib";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
+import { fetchMenuActiveCountsProps } from "next-common/services/serverSide";
 import { fetchUserSubscription } from "next-common/services/serverSide/subscription";
 import Notification from "next-common/components/setting/pages/notification";
 import OnChainEventsSubscription from "next-common/components/pages/components/settings/subscription/onchainEventsSubscription";
@@ -17,16 +17,17 @@ export default function NotificationPage() {
 export const getServerSideProps = withCommonProps(async (context) => {
   const { unsubscribe } = context.query;
 
-  const subscription = await fetchUserSubscription(context);
-
-  const tracksProps = await fetchOpenGovTracksProps();
+  const [subscription, summaryProps] = await Promise.all([
+    fetchUserSubscription(context),
+    fetchMenuActiveCountsProps(),
+  ]);
 
   return {
     props: {
       subscription: subscription ?? null,
       unsubscribe: unsubscribe ?? null,
       ssrTimestamp: Date.now(),
-      ...tracksProps,
+      ...summaryProps,
     },
   };
 });

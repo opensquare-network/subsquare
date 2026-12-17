@@ -39,7 +39,6 @@ import { polkadotFellowshipMenu } from "./polkadotFellowship";
 
 export function getHomeMenu({
   summary = {},
-  ambassadorTracks = [],
   currentTrackId,
   isAdmin = false,
   hasActiveJudgementRequest = false,
@@ -53,7 +52,12 @@ export function getHomeMenu({
   const menuItems = [
     modules?.fellowship && getFellowshipMenu(summary, currentTrackId),
     modules?.secretary && getSecretaryMenu(),
-    modules?.ambassador && getAmbassadorMenu(ambassadorTracks, currentTrackId),
+    modules?.ambassador &&
+      getAmbassadorMenu(
+        [],
+        currentTrackId,
+        summary?.ambassadorReferenda?.active,
+      ),
     modules?.democracy && getDemocracyMenu(summary),
     modules?.treasury && getTreasuryMenu(summary),
     modules?.communityTreasury && getCommunityTreasuryMenu(summary),
@@ -97,9 +101,6 @@ export function getHomeMenu({
 
 export function getMainMenu({
   summary = {},
-  tracks = [],
-  fellowshipTracks = [],
-  ambassadorTracks = [],
   currentTrackId,
   isAdmin = false,
   hasActiveJudgementRequest = false,
@@ -107,15 +108,13 @@ export function getMainMenu({
   const { hotMenu = {} } = getChainSettings(CHAIN);
 
   const commonMenus = getCommonMenus({
-    tracks,
+    summary,
     currentTrackId,
     hotMenu,
   });
 
   const modulesMenu = getHomeMenu({
     summary,
-    fellowshipTracks,
-    ambassadorTracks,
     currentTrackId,
     isAdmin,
     hasActiveJudgementRequest,

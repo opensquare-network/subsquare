@@ -1,7 +1,7 @@
 import { withCommonProps } from "next-common/lib";
 import { TreasuryProvider } from "next-common/context/treasury";
 import ListLayout from "next-common/components/layout/ListLayout";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
+import { fetchMenuActiveCountsProps } from "next-common/services/serverSide";
 import panelTabs from "next-common/components/treasury/status/panelTabs";
 import { backendApi } from "next-common/services/nextApi";
 import TreasuryProjectsContent from "next-common/components/treasury/projects/index";
@@ -27,15 +27,15 @@ export default function TreasuryProjectsPage() {
 }
 
 export const getServerSideProps = withCommonProps(async () => {
-  const [tracksProps, { result }] = await Promise.all([
-    fetchOpenGovTracksProps(),
+  const [summaryProps, { result }] = await Promise.all([
+    fetchMenuActiveCountsProps(),
     backendApi.fetch("/treasury/status/projects"),
   ]);
 
   return {
     props: {
       projects: result ?? [],
-      ...tracksProps,
+      ...summaryProps,
     },
   };
 });

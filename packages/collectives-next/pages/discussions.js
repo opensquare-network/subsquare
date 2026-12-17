@@ -1,5 +1,5 @@
 import { withCommonProps } from "next-common/lib";
-import { fetchListWithTracks } from "next-common/services/list";
+import { fetchListWithMenuActiveCounts } from "next-common/services/list";
 import DiscussionsPage from "@subsquare/next/pages/discussions";
 
 export default DiscussionsPage;
@@ -8,7 +8,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
   const { label } = context.query;
   const params = label ? { label } : {};
 
-  const { list: posts, tracksProps } = await fetchListWithTracks(
+  const { list: posts, summaryProps } = await fetchListWithMenuActiveCounts(
     "posts",
     context,
     params,
@@ -17,7 +17,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
   return {
     props: {
       posts,
-      ...tracksProps,
+      ...summaryProps,
     },
   };
 });

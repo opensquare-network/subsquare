@@ -3,6 +3,7 @@ import {
   ambassadorTracksSummaryApi,
   fellowshipTracksSummaryApi,
   gov2TracksSummaryApi,
+  overviewSummaryApi,
 } from "next-common/services/url";
 import getChainSettings from "next-common/utils/consts/settings";
 
@@ -16,7 +17,7 @@ export async function fetchOpenGovTracksProps() {
   } = getChainSettings(process.env.CHAIN);
   const [summary, tracks, fellowshipTracks, ambassadorTracks] =
     await Promise.all([
-      backendApi.fetch("overview/summary"),
+      backendApi.fetch(overviewSummaryApi),
       hasReferenda ? backendApi.fetch(gov2TracksSummaryApi) : null,
       hasFellowship ? backendApi.fetch(fellowshipTracksSummaryApi) : null,
       hasAmbassador ? backendApi.fetch(ambassadorTracksSummaryApi) : null,

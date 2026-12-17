@@ -1,5 +1,6 @@
 import { backendApi } from "next-common/services/nextApi";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide/tracks";
+import { fetchMenuActiveCountsProps } from "next-common/services/serverSide/menuActiveCounts";
+import { fetchOverviewSummaryProps } from "next-common/services/serverSide/overviewSummary";
 import { defaultPageSize, EmptyList } from "next-common/utils/constants";
 
 export async function fetchList(url, context, params = {}) {
@@ -14,11 +15,34 @@ export async function fetchList(url, context, params = {}) {
   return result ?? EmptyList;
 }
 
-export async function fetchListWithTracks(url, context, params = {}) {
-  const [list, tracksProps] = await Promise.all([
+async function fetchListWithSummaryProps(
+  url,
+  context,
+  params,
+  fetchSummaryProps,
+) {
+  const [list, summaryProps] = await Promise.all([
     fetchList(url, context, params),
-    fetchOpenGovTracksProps(),
+    fetchSummaryProps(),
   ]);
 
-  return { list, tracksProps };
+  return { list, summaryProps };
+}
+
+export function fetchListWithMenuActiveCounts(url, context, params = {}) {
+  return fetchListWithSummaryProps(
+    url,
+    context,
+    params,
+    fetchMenuActiveCountsProps,
+  );
+}
+
+export function fetchListWithOverviewSummary(url, context, params = {}) {
+  return fetchListWithSummaryProps(
+    url,
+    context,
+    params,
+    fetchOverviewSummaryProps,
+  );
 }

@@ -2,7 +2,7 @@ import { withCommonProps } from "next-common/lib";
 import AllianceAnnouncementsPostList from "../../../components/postList/allianceAnnouncementsPostList";
 import normalizeAllianceAnnouncement from "next-common/utils/viewfuncs/alliance/allianceAnnouncement";
 import ListLayout from "next-common/components/layout/ListLayout";
-import { fetchListWithTracks } from "next-common/services/list";
+import { fetchListWithMenuActiveCounts } from "next-common/services/list";
 
 export default function AnnouncementsPage({ announcements }) {
   const items = announcements.items.map((item) =>
@@ -27,15 +27,13 @@ export default function AnnouncementsPage({ announcements }) {
 }
 
 export const getServerSideProps = withCommonProps(async (context) => {
-  const { list: announcements, tracksProps } = await fetchListWithTracks(
-    "alliance/announcements",
-    context,
-  );
+  const { list: announcements, summaryProps } =
+    await fetchListWithMenuActiveCounts("alliance/announcements", context);
 
   return {
     props: {
       announcements,
-      ...tracksProps,
+      ...summaryProps,
     },
   };
 });

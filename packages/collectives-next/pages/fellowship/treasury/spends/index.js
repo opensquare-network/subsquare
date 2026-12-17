@@ -1,5 +1,5 @@
 import { withCommonProps } from "next-common/lib";
-import { fetchListWithTracks } from "next-common/services/list";
+import { fetchListWithMenuActiveCounts } from "next-common/services/list";
 import ListLayout from "next-common/components/layout/ListLayout";
 import FellowshipTreasurySummary from "next-common/components/summary/treasurySummary/fellowshipTreasurySummary";
 import FellowShipTreasurySpendsPostList from "next-common/components/postList/fellowshipTreasurySpendsPostList";
@@ -35,7 +35,7 @@ export default function ProposalsPage({ spends: pagedSpends, chain }) {
 }
 
 export const getServerSideProps = withCommonProps(async (context) => {
-  const { list: spends, tracksProps } = await fetchListWithTracks(
+  const { list: spends, summaryProps } = await fetchListWithMenuActiveCounts(
     "fellowship/treasury/spends",
     context,
   );
@@ -43,7 +43,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
   return {
     props: {
       spends,
-      ...tracksProps,
+      ...summaryProps,
     },
   };
 });

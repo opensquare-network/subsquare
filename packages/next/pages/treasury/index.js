@@ -1,7 +1,7 @@
 import { withCommonProps } from "next-common/lib";
 import { TreasuryProvider } from "next-common/context/treasury";
 import ListLayout from "next-common/components/layout/ListLayout";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
+import { fetchMenuActiveCountsProps } from "next-common/services/serverSide";
 import panelTabs from "next-common/components/treasury/status/panelTabs";
 import TreasuryStatusContent from "next-common/components/treasury/status/treasuryStatusContent";
 import { CHAIN } from "next-common/utils/constants";
@@ -37,11 +37,11 @@ export const getServerSideProps = async (context) => {
   }
 
   return withCommonProps(async () => {
-    const tracksProps = await fetchOpenGovTracksProps();
+    const summaryProps = await fetchMenuActiveCountsProps();
 
     return {
       props: {
-        ...tracksProps,
+        ...summaryProps,
       },
     };
   })(context);

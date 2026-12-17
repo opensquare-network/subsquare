@@ -3,7 +3,7 @@ import { backendApi } from "next-common/services/nextApi";
 import { EmptyList } from "next-common/utils/constants";
 import ListLayout from "next-common/components/layout/ListLayout";
 import FellowshipApplicationPostList from "next-common/components/postList/fellowshipApplicationPostList";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
+import { fetchMenuActiveCountsProps } from "next-common/services/serverSide";
 import normalizeFellowshipApplicationListItem from "next-common/utils/viewfuncs/fellowshipApplication/normalizeFellowshipApplicationListItem";
 import { applicationConfig } from "next-common/utils/fellowship/application/detailConfig";
 import PrimaryButton from "next-common/lib/button/primary";
@@ -65,8 +65,8 @@ export default function FellowshipApplicationsPage({ posts }) {
 export const getServerSideProps = withCommonProps(async (context) => {
   const { page = 1, page_size: pageSize = 50 } = context.query;
 
-  const [tracksProps, { result: posts }] = await Promise.all([
-    fetchOpenGovTracksProps(),
+  const [summaryProps, { result: posts }] = await Promise.all([
+    fetchMenuActiveCountsProps(),
     backendApi.fetch(applicationConfig.apiPath, {
       page,
       pageSize,
@@ -76,7 +76,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
   return {
     props: {
       posts: posts ?? EmptyList,
-      ...tracksProps,
+      ...summaryProps,
     },
   };
 });

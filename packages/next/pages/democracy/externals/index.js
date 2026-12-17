@@ -4,7 +4,7 @@ import businessCategory from "next-common/utils/consts/business/category";
 import normalizeExternalListItem from "next-common/utils/viewfuncs/democracy/normliazeExternalListItem";
 import ListLayout from "next-common/components/layout/ListLayout";
 import DemocracySummary from "next-common/components/summary/democracySummary";
-import { fetchListWithTracks } from "next-common/services/list";
+import { fetchListWithOverviewSummary } from "next-common/services/list";
 
 export default function DemocracyExternalsPage({ externals, chain, summary }) {
   const items = (externals.items || []).map((item) =>
@@ -36,7 +36,7 @@ export default function DemocracyExternalsPage({ externals, chain, summary }) {
 export const getServerSideProps = withCommonProps(async (context) => {
   const chain = process.env.CHAIN;
 
-  const { list: externals, tracksProps } = await fetchListWithTracks(
+  const { list: externals, summaryProps } = await fetchListWithOverviewSummary(
     "democracy/externals",
     context,
   );
@@ -45,7 +45,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
     props: {
       chain,
       externals,
-      ...tracksProps,
+      ...summaryProps,
     },
   };
 });

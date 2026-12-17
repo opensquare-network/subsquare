@@ -2,7 +2,7 @@ import MultiAssetBountiesPostList from "next-common/components/postList/multiAss
 import { withCommonProps } from "next-common/lib";
 import normalizeMultiAssetBountyListItem from "next-common/utils/viewfuncs/treasury/normalizeMultiAssetBountyListItem";
 import ListLayout from "next-common/components/layout/ListLayout";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
+import { fetchMenuActiveCountsProps } from "next-common/services/serverSide";
 import { TreasuryProvider } from "next-common/context/treasury";
 import { backendApi } from "next-common/services/nextApi";
 import { fetchList } from "next-common/services/list";
@@ -59,9 +59,9 @@ export default function MultiAssetBountiesPage({
 }
 
 export const getServerSideProps = withCommonProps(async (context) => {
-  const [tracksProps, { result: activeBounties }, inactiveBounties] =
+  const [summaryProps, { result: activeBounties }, inactiveBounties] =
     await Promise.all([
-      fetchOpenGovTracksProps(),
+      fetchMenuActiveCountsProps(),
       backendApi.fetch("/treasury/multi-asset-bounties/active"),
       fetchList("/treasury/multi-asset-bounties/inactive", context),
     ]);
@@ -70,7 +70,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
     props: {
       activeBounties,
       inactiveBounties,
-      ...tracksProps,
+      ...summaryProps,
     },
   };
 });

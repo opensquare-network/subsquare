@@ -4,7 +4,7 @@ import businessCategory from "next-common/utils/consts/business/category";
 import normalizeProposalListItem from "next-common/utils/viewfuncs/democracy/normalizeProposalListItem";
 import ListLayout from "next-common/components/layout/ListLayout";
 import DemocracySummary from "next-common/components/summary/democracySummary";
-import { fetchListWithTracks } from "next-common/services/list";
+import { fetchListWithOverviewSummary } from "next-common/services/list";
 import { useChain, useChainSettings } from "next-common/context/chain";
 import Chains from "next-common/utils/consts/chains";
 import NewDemocracyProposalButton from "next-common/components/summary/newDemocracyProposalButton";
@@ -50,7 +50,7 @@ export default function DemocracyProposalsPage({ proposals, summary }) {
 }
 
 export const getServerSideProps = withCommonProps(async (context) => {
-  const { list: proposals, tracksProps } = await fetchListWithTracks(
+  const { list: proposals, summaryProps } = await fetchListWithOverviewSummary(
     "democracy/proposals",
     context,
   );
@@ -58,7 +58,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
   return {
     props: {
       proposals,
-      ...tracksProps,
+      ...summaryProps,
     },
   };
 });
