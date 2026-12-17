@@ -1,7 +1,7 @@
 import {
   convertPapiDepositTuple,
   toPreimageLength,
-} from "next-common/hooks/useOldPreimageCommon";
+} from "next-common/utils/preimage/common";
 import { isSameAddress } from "next-common/utils";
 
 function extractInfoFromUnrequested(unrequested, hash) {

@@ -5,10 +5,6 @@ import {
   unifyMetadata,
   Blake2256,
 } from "@polkadot-api/substrate-bindings";
-import {
-  getLookupFn,
-  getLookupCodecBuilder,
-} from "@polkadot-api/metadata-builders";
 
 // BigInt-safe JSON stringify for a PAPI MultiLocation. PAPI location values
 // contain bigint fields (e.g. chain_id, GeneralIndex), which plain
@@ -227,6 +223,9 @@ async function getLocationCodec(client) {
     locationCodecCache = {
       client,
       codecPromise: (async () => {
+        const { getLookupFn, getLookupCodecBuilder } = await import(
+          "@polkadot-api/metadata-builders"
+        );
         const metadataRaw = await client._request("state_getMetadata", []);
         const metadata = unifyMetadata(metadataCodec.dec(metadataRaw));
         const getCodec = getLookupCodecBuilder(getLookupFn(metadata));

@@ -16,7 +16,6 @@ import { useContextPapi } from "next-common/context/papi";
 import { useContextApi } from "next-common/context/api";
 import { parsePreImageCall } from "next-common/components/proposal/preImage";
 import { useChainSettings } from "next-common/context/chain";
-import { decodeCallTreeWithInfo } from "next-common/utils/callDecoder/decoder.mjs";
 import { getCachedMetadata as getPapiMetadata } from "next-common/utils/papi/getCachedMetadata";
 import { Binary } from "polkadot-api";
 import { getTextPreimage } from "./textPreimage";
@@ -75,7 +74,7 @@ function decodeWithLegacyApi(item, api) {
   return addLengthWarning(item, proposal, proposal.encodedLength);
 }
 
-function decodeWithPapi(item, metadataList) {
+function decodeWithPapi(item, metadataList, decodeCallTreeWithInfo) {
   if (!item.hex) {
     return addNoPreimageBytes(item);
   }
@@ -179,9 +178,12 @@ function useServerPreimages() {
 
     const relayMetadata = relayChainMetadata ? await relayChainMetadata : null;
     const metadataList = relayMetadata ? [metadata, relayMetadata] : [metadata];
+    const { decodeCallTreeWithInfo } = await import(
+      "next-common/utils/callDecoder/decoder.mjs"
+    );
 
     return decodeInSlices(preimages, (item) =>
-      decodeWithPapi(item, metadataList),
+      decodeWithPapi(item, metadataList, decodeCallTreeWithInfo),
     );
   }, dependencies);
 

@@ -8,9 +8,15 @@ import {
   objectSpread,
   u8aToHex,
 } from "@polkadot/util";
-import { decodeCallTree } from "next-common/utils/callDecoder/decoder.mjs";
 import { isNil } from "lodash-es";
 import { getCachedMetadata as getPapiMetadata } from "next-common/utils/papi/getCachedMetadata";
+import {
+  convertPapiDepositTuple,
+  toPreimageLength,
+  unwrapMaybeValue,
+} from "next-common/utils/preimage/common";
+
+export { convertPapiDepositTuple, toPreimageLength };
 
 function createInlineHash(hashInlineData, inlineData) {
   if (hashInlineData) {
@@ -62,35 +68,6 @@ function createPreimageHashResult(hashOrBounded, options = {}) {
   };
 }
 
-function unwrapMaybeValue(value) {
-  if (isNil(value)) {
-    return null;
-  }
-
-  if (value?.type === "Some") {
-    return value.value;
-  }
-
-  if (value?.type === "None") {
-    return null;
-  }
-
-  return value;
-}
-
-export function toPreimageLength(value) {
-  const unwrappedValue = unwrapMaybeValue(value);
-  if (isNil(unwrappedValue)) {
-    return null;
-  }
-
-  if (BN.isBN(unwrappedValue)) {
-    return unwrappedValue;
-  }
-
-  return new BN(String(unwrappedValue));
-}
-
 export function toPreimageCount(value) {
   const unwrappedValue = unwrapMaybeValue(value);
   if (isNil(unwrappedValue)) {
@@ -98,18 +75,6 @@ export function toPreimageCount(value) {
   }
 
   return Number(unwrappedValue);
-}
-
-export function convertPapiDepositTuple(tuple) {
-  const unwrappedTuple = unwrapMaybeValue(tuple);
-  if (!unwrappedTuple) {
-    return undefined;
-  }
-
-  return {
-    amount: unwrappedTuple[1],
-    who: unwrappedTuple[0].toString(),
-  };
 }
 
 export function getPapiStatusName(status) {
@@ -294,6 +259,9 @@ export async function decodePreimageWithPapi(interimResult, optBytes, client) {
     return null;
   }
 
+  const { decodeCallTree } = await import(
+    "next-common/utils/callDecoder/decoder.mjs"
+  );
   const proposal = decodeCallTree(callData, metadata);
 
   return createPapiResult(interimResult, proposal, callData);
