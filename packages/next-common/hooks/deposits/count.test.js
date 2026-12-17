@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEPOSIT_QUERY_STATUS as STATUS } from "./useProfileDepositQuery";
-import { getProfileDepositsCount } from "./count";
+import { DEPOSIT_QUERY_STATUS as STATUS } from "./useDepositQuery";
+import { getDepositsCount } from "./count";
 
 function success(data) {
   return { status: STATUS.SUCCESS, data, error: null, retry: () => {} };
@@ -50,17 +50,15 @@ function deposits(overrides = {}) {
   };
 }
 
-describe("getProfileDepositsCount", () => {
+describe("getDepositsCount", () => {
   it("counts every source including the full preimage total", () => {
-    expect(getProfileDepositsCount(deposits())).toBe(25);
+    expect(getDepositsCount(deposits())).toBe(25);
   });
 
   it("returns null until every source has settled successfully", () => {
-    expect(getProfileDepositsCount(deposits({ referenda: idle() }))).toBeNull();
-    expect(
-      getProfileDepositsCount(deposits({ treasury: loading() })),
-    ).toBeNull();
-    expect(getProfileDepositsCount(deposits({ proxy: failed() }))).toBeNull();
+    expect(getDepositsCount(deposits({ referenda: idle() }))).toBeNull();
+    expect(getDepositsCount(deposits({ treasury: loading() }))).toBeNull();
+    expect(getDepositsCount(deposits({ proxy: failed() }))).toBeNull();
   });
 
   it("falls back to the proxy item list when total is missing", () => {
@@ -69,6 +67,6 @@ describe("getProfileDepositsCount", () => {
       identity: success({ depositsCount: 0 }),
       proxy: success({ items: [{}, {}] }),
     });
-    expect(getProfileDepositsCount(value)).toBe(12);
+    expect(getDepositsCount(value)).toBe(12);
   });
 });

@@ -1,14 +1,11 @@
 import { useChainSettings } from "next-common/context/chain";
 import { useUser } from "next-common/context/user";
 import AccountInfo from "../overview/accountInfo";
-import { useFetchMyDepositsData } from "next-common/hooks/account/deposit";
 import BaseLayout from "./baseLayout";
 import { cn } from "next-common/utils";
 import NoWalletConnected from "../noWalletConnected";
 
 export default function AccountLayout(props) {
-  useFetchMyDepositsData();
-
   const chainSettings = useChainSettings();
   const user = useUser();
 

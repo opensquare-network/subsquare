@@ -1,14 +1,14 @@
 import { getDemocracyMenu } from "next-common/utils/consts/menu/democracy";
 import { useDemocracyTableItems } from "next-common/components/myDeposits/democracy";
 import { useChainSettings } from "next-common/context/chain";
-import { useProfileDeposits } from "./context/profileDepositsContext";
-import { DEPOSIT_QUERY_STATUS } from "./context/useProfileDepositQuery";
+import { useDepositSourcesContext } from "../context/depositSourcesContext";
+import { DEPOSIT_QUERY_STATUS } from "next-common/hooks/deposits/useDepositQuery";
 
-export default function useProfileDemocracyDepositsData() {
+export default function useDemocracyDepositsData() {
   const {
     modules: { democracy },
   } = useChainSettings();
-  const { democracy: democracyQuery } = useProfileDeposits();
+  const { democracy: democracyQuery } = useDepositSourcesContext();
 
   const ready = democracyQuery.status === DEPOSIT_QUERY_STATUS.SUCCESS;
   const deposits = ready ? democracyQuery.data ?? [] : [];

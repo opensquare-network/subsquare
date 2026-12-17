@@ -9,6 +9,7 @@ import SystemVersionUpgrade from "next-common/components/systemVersionUpgrade";
 import ErrorBoundary from "next-common/components/errorBoundary";
 import dynamic from "next/dynamic";
 import "next-common/components/charts/canvasContextFallback";
+import AccountDepositsProvider from "next-common/components/myDeposits/context/accountDepositsContext";
 
 NProgress.configure({
   minimum: 0.3,
@@ -75,7 +76,9 @@ export function AppShell({ Component, pageProps }) {
         >
           <ClientOnlySystemUpgrade />
           <ErrorBoundary user={user}>
-            <Component {...otherProps} />
+            <AccountDepositsProvider>
+              <Component {...otherProps} />
+            </AccountDepositsProvider>
           </ErrorBoundary>
         </GlobalProvider>
       </Provider>

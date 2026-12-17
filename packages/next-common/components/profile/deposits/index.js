@@ -1,19 +1,19 @@
-import useProfileReferendaDepositsData from "next-common/components/profile/deposits/referenda";
-import useProfileFellowshipDepositsData from "next-common/components/profile/deposits/fellowship";
-import useProfileDemocracyDepositsData from "next-common/components/profile/deposits/democracy";
-import useProfileTreasuryDepositsData from "next-common/components/profile/deposits/treasury";
-import useProfileIdentityDepositsData from "next-common/components/profile/deposits/identity";
-import useProfilePreimageDepositsData from "next-common/components/profile/deposits/preimage";
+import useReferendaDepositsData from "next-common/components/deposits/sections/referenda";
+import useFellowshipDepositsData from "next-common/components/deposits/sections/fellowship";
+import useDemocracyDepositsData from "next-common/components/deposits/sections/democracy";
+import useTreasuryDepositsData from "next-common/components/deposits/sections/treasury";
+import useIdentityDepositsData from "next-common/components/deposits/sections/identity";
+import usePreimageDepositsData from "next-common/components/deposits/sections/preimage";
 import { useProfileProxyDepositsData } from "next-common/components/profile/deposits/proxy";
 import { useDepositSections } from "next-common/components/myDeposits";
 
 export default function ProfileDeposits() {
-  const referenda = useProfileReferendaDepositsData();
-  const fellowship = useProfileFellowshipDepositsData();
-  const democracy = useProfileDemocracyDepositsData();
-  const treasury = useProfileTreasuryDepositsData();
-  const identity = useProfileIdentityDepositsData();
-  const preimageDeposits = useProfilePreimageDepositsData();
+  const referenda = useReferendaDepositsData();
+  const fellowship = useFellowshipDepositsData();
+  const democracy = useDemocracyDepositsData();
+  const treasury = useTreasuryDepositsData();
+  const identity = useIdentityDepositsData();
+  const preimageDeposits = usePreimageDepositsData();
   const proxyDeposits = useProfileProxyDepositsData();
 
   const [activeSections, nonActiveSections] = useDepositSections(

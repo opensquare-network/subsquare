@@ -1,14 +1,14 @@
 import { getReferendaMenu } from "next-common/utils/consts/menu/referenda";
 import { useReferendaTableItems } from "next-common/components/myDeposits/referenda";
 import { useChainSettings } from "next-common/context/chain";
-import { useProfileDeposits } from "./context/profileDepositsContext";
-import { DEPOSIT_QUERY_STATUS } from "./context/useProfileDepositQuery";
+import { useDepositSourcesContext } from "../context/depositSourcesContext";
+import { DEPOSIT_QUERY_STATUS } from "next-common/hooks/deposits/useDepositQuery";
 
-export default function useProfileReferendaDepositsData() {
+export default function useReferendaDepositsData() {
   const {
     modules: { referenda },
   } = useChainSettings();
-  const { referenda: referendaQuery } = useProfileDeposits();
+  const { referenda: referendaQuery } = useDepositSourcesContext();
 
   const ready = referendaQuery.status === DEPOSIT_QUERY_STATUS.SUCCESS;
   const submissionDeposits = ready

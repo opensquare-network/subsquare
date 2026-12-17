@@ -1,15 +1,14 @@
 import AccountSubTabs from "next-common/components/overview/account/subTabs";
 import { useChainSettings } from "next-common/context/chain";
-import { useMyDepositDemocracy } from "./democracy";
+import useReferendaDepositsData from "next-common/components/deposits/sections/referenda";
+import useFellowshipDepositsData from "next-common/components/deposits/sections/fellowship";
+import useDemocracyDepositsData from "next-common/components/deposits/sections/democracy";
+import useTreasuryDepositsData from "next-common/components/deposits/sections/treasury";
+import useIdentityDepositsData from "next-common/components/deposits/sections/identity";
+import usePreimageDepositsData from "next-common/components/deposits/sections/preimage";
 import DepositTemplate from "./depositTemplate";
-import { useMyDepositFellowship } from "./fellowship";
 import MyDepositPreimages from "./preimages";
-import { useMyDepositReferenda } from "./referenda";
-import { useMyDepositTreasury } from "./treasury";
 import { isNil, partition } from "lodash-es";
-import { myPreimageDepositsSelector } from "next-common/store/reducers/myOnChainData/deposits/myPreimageDeposits";
-import { useSelector } from "react-redux";
-import useMyIdentityDeposit from "next-common/hooks/useMyIdentityDeposit";
 import IdentityDeposit from "./identity";
 import { useMemo } from "react";
 import WithPallet from "../common/withPallet";
@@ -117,12 +116,12 @@ export function useDepositSections(
 }
 
 export default function MyDeposits() {
-  const referenda = useMyDepositReferenda();
-  const fellowship = useMyDepositFellowship();
-  const democracy = useMyDepositDemocracy();
-  const treasury = useMyDepositTreasury();
-  const identity = useMyIdentityDeposit();
-  const preimageDeposits = useSelector(myPreimageDepositsSelector);
+  const referenda = useReferendaDepositsData();
+  const fellowship = useFellowshipDepositsData();
+  const democracy = useDemocracyDepositsData();
+  const treasury = useTreasuryDepositsData();
+  const identity = useIdentityDepositsData();
+  const preimageDeposits = usePreimageDepositsData();
   const proxyDeposits = useMyProxyDeposits();
 
   const [activeSections, nonActiveSections] = useDepositSections(

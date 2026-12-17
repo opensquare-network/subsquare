@@ -28,6 +28,12 @@ vi.mock("next-common/components/errorBoundary", () => ({
   default: ({ children }) => children,
 }));
 vi.mock("next-common/components/charts/canvasContextFallback", () => ({}));
+vi.mock(
+  "next-common/components/myDeposits/context/accountDepositsContext",
+  () => ({
+    default: ({ children }) => children,
+  }),
+);
 
 async function load(id, props) {
   const result = await withCommonProps(async () => ({ props }))({

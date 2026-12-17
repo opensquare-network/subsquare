@@ -15,10 +15,10 @@ function sameInputs(previous, next) {
 }
 
 // Loads one deposit source only while `active` is true. Results are kept
-// while the profile page stays mounted and dropped as soon as any input such
+// while the deposit view stays mounted and dropped as soon as any input such
 // as the address or API instance changes. A late response from an interrupted
 // request is ignored instead of overwriting the current state.
-export default function useProfileDepositQuery({
+export default function useDepositQuery({
   active,
   applicable = true,
   ready = true,

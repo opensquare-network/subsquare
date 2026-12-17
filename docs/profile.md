@@ -16,7 +16,7 @@ The profile routes are shared through `packages/next-common`. Paths below are re
 
 ## Deposits
 
-`components/profile/deposits/context/profileDepositsContext.jsx` owns all profile deposit queries. Each source is queried through `useProfileDepositQuery` and exposes `{ status, data, error, retry }` with status `idle`, `loading`, `success` or `error`.
+Deposit loading is shared between profile and account pages. `hooks/deposits/useDepositSources.js` owns all deposit queries, each run through `hooks/deposits/useDepositQuery.js` and exposing `{ status, data, error, retry }` with status `idle`, `loading`, `success` or `error`. `components/deposits/context/depositSourcesContext.jsx` exposes the result; `components/profile/deposits/context/profileDepositsContext.jsx` wraps it with the profile address and active state.
 
 - A source starts only while the `/user/<id>/deposits` tab is active and the source applies to the chain and address. Other profile tabs read no deposit storage.
 - Leaving the Deposits tab keeps loaded results and cancels in-flight requests. An interrupted request is not cached and runs again when the tab is reopened.
@@ -25,7 +25,7 @@ The profile routes are shared through `packages/next-common`. Paths below are re
 - A source whose module is disabled or whose address is not applicable settles to empty data instead of loading forever.
 - A failed source keeps `error` and offers retry. Referenda, fellowship, democracy, treasury, preimage and proxy pass `error` and `onRetry` to `DepositTemplate`, which renders a retry card. An identity failure hides the badge count while the identity section keeps its empty rendering.
 
-`getProfileDepositsCount()` in `context/count.js` sums the loaded sources. It returns `null` until every source has settled successfully, so the tab badge never shows a partial or failed total. It stays visible while switching between tabs of the same profile. Before the Deposits tab is ever opened the badge is hidden, because no storage is read for it.
+`getDepositsCount()` in `hooks/deposits/count.js` sums the loaded sources. It returns `null` until every source has settled successfully, so badges never show a partial or failed total. It stays visible while switching between tabs of the same profile. Before the Deposits tab is ever opened the badge is hidden, because no storage is read for it.
 
 | Source                | Query                                                  | Notes                                                                                                                                                                                                                                |
 | --------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -36,7 +36,7 @@ The profile routes are shared through `packages/next-common`. Paths below are re
 | Identity              | `hooks/account/deposit/fetch/identity.js`              | Shared with My Account. Resets on address or API changes, ignores callbacks from released subscriptions and releases late unsubscribe handles. Sub identity names come from `superOf.multi`; late lookups are dropped after cleanup. |
 | Proxy                 | `api.query.proxy.proxies(address)`                     | Only when the proxy module is enabled.                                                                                                                                                                                               |
 
-Section hooks under `components/profile/deposits/` adapt context data to the shared rendering helpers in `components/myDeposits/`. `useDepositSections` accepts either a preimage array (My Deposits) or an object with `deposits`, `total`, `loading`, `error` and `onRetry` (profile).
+Section hooks under `components/deposits/sections/` adapt context data to the shared rendering helpers in `components/myDeposits/` and are used by both profile and My Account pages. `useDepositSections` accepts either a preimage array or an object with `deposits`, `total`, `loading`, `error` and `onRetry`.
 
 ## Transfers and identity timeline
 
@@ -63,11 +63,17 @@ Profile data outside deposits is keyed by its request inputs instead of living i
 
 `getProfileCategories()` returns cloned categories filtered by chain instead of mutating the shared category definitions. Category count helpers live in `categorySelection.js` and are shared by the selection logic and `Categories` display.
 
+## My Account deposits
+
+`components/myDeposits/context/accountDepositsContext.jsx` wraps the same `DepositSourcesProvider` with the connected account from `useRealAddress()` and `active` only on `/account/deposits`. `components/pages/appShell.jsx` mounts the provider once around the current page, so loaded results and counts persist while navigating between account pages; a direct visit to another account page reads no deposit storage. Changing the connected account or API keys the source inputs and ignores late responses.
+
+`MyDeposits` uses the shared section hooks from `components/deposits/sections/` and `useDepositSections`. `MyProxyDeposits` maps the shared proxy resource (`items`) into its list and supports error retry. Preimages use the shared `{ deposits, total, loading, error, onRetry }` object with at most 10 visible rows and the full count. `DepositsTitle` in `AccountSubTabs` reads `useMyDepositsCount()`; the count is hidden until every source settles and then stays visible across account pages for the same account.
+
+The account deposit Redux slices under `store/reducers/myOnChainData/deposits/`, the `useFetchMyDepositsData()` call in `AccountLayout`, the old account deposit loading hooks (`hooks/account/deposit` default hooks, `useSubMyIdentityDeposit`, `useMyIdentityDeposit`) and the `MyProxiesProvider` wrapper on `/account/deposits` are removed. The pure query functions under `hooks/account/deposit/` remain for the shared source loader, and `getIdentityDepositData()` lives in `utils/deposit/identity.js`.
+
 ## Remaining work
 
-| Area       | Target                                                          |
-| ---------- | --------------------------------------------------------------- |
-| My Account | Reuse the profile deposit loading behavior on the account page. |
+All planned profile and account data-loading refactor items are complete.
 
 ## Review checklist
 
@@ -80,4 +86,5 @@ Profile data outside deposits is keyed by its request inputs instead of living i
 - On Transfers, switch pages and profile addresses quickly: an older response must not replace the current page or address, and page state must restart for a new profile. Check Relay, AssetHub, assets and foreign assets tabs.
 - On Identity → Timeline, switch addresses with a slow response and verify no previous timeline is shown or written after the switch.
 - Cover direct `/user/<address>/deposits` SSR and hydration, more than 10 preimage deposits, identity with sub identities, proxy deposits, and chains with and without fellowship or democracy.
+- Open `/account/deposits` with a connected account: sections load, the Deposits title count equals the sum of section counts, and error/retry works per section. Open another account route directly: no deposit storage RPC is sent; after visiting deposits, the count remains visible while switching account tabs. Switch or disconnect the account and verify old results are not shown.
 - Run `yarn vitest run`, `yarn lint`, and build the affected apps with their own chain and endpoint settings.
