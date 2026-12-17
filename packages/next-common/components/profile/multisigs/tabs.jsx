@@ -3,7 +3,7 @@ import { useState } from "react";
 import MultisigsAsAddress from "next-common/components/profile/multisigs/multisigsAsAddress";
 import MultisigsAsSignatory from "next-common/components/profile/multisigs/multisigsAsSignatory";
 import { TabTitle } from "next-common/components/profile/tabs";
-import { useProfileMultisigsActiveContext } from "next-common/components/profile/multisigs/context/profileMultisigsActiveContext";
+import { useProfileMultisigsActiveContext } from "next-common/components/profile/multisigs/context/profileMultisigsContext";
 
 export default function MultisigsTabs() {
   const { activeCountAsMultisig, activeCountAsSignatory } =
@@ -25,6 +25,7 @@ export default function MultisigsTabs() {
       },
       content: <MultisigsAsSignatory />,
       activeCount: activeCountAsSignatory,
+      lazy: true,
     },
   ].filter(Boolean);
 

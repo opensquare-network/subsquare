@@ -5,7 +5,7 @@ import { tryConvertToEvmAddress } from "next-common/utils/mixedChainUtil";
 import { useProfileCollectivesTabs } from "./useProfileCollectivesTabs";
 import { isKintsugiChain } from "next-common/utils/chain";
 import { cn } from "next-common/utils";
-import { useProfileMultisigsActiveContext } from "next-common/components/profile/multisigs/context/profileMultisigsActiveContext";
+import { useProfileMultisigsActiveContext } from "next-common/components/profile/multisigs/context/profileMultisigsContext";
 import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
 import { isKusamaChain, isPolkadotChain } from "next-common/utils/chain";
 import isHydradx from "next-common/utils/isHydradx";

@@ -1,4 +1,4 @@
-import { useProfileMultisigsDataContext } from "next-common/components/profile/multisigs/context/profileMultisigsDataContext";
+import { useProfileMultisigsDataContext } from "next-common/components/profile/multisigs/context/profileMultisigsContext";
 import ScrollerX from "next-common/components/styled/containers/scrollerX";
 import DataList from "next-common/components/dataList";
 import { AddressUser } from "next-common/components/user";

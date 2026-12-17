@@ -1,13 +1,12 @@
 import Bio from "./bio";
 import useProfileTabs from "next-common/components/profile/tabs";
 import useProfileTabContent from "next-common/components/profile/tabs/content";
-import useFetchProfileData from "next-common/components/profile/useFetchProfileData";
 import useProfileAddress from "./useProfileAddress";
 import ProfileHeaderWithBanner from "./header";
 import ProfileLayout from "next-common/components/layout/ProfileLayout";
 import AvatarPermissionsProvider from "./header/context/avatarPermissionsContext";
 import ProfileUserInfoProvider from "./header/context/profileUserInfoContext";
-import ProfileMultisigsActiveProvider from "next-common/components/profile/multisigs/context/profileMultisigsActiveContext";
+import ProfileMultisigsProvider from "next-common/components/profile/multisigs/context/profileMultisigsContext";
 import ReviveEvmProfile from "next-common/components/profile/reviveEvm";
 import { usePageProps } from "next-common/context/page";
 import isReviveEvmAddress from "next-common/utils/isRevive";
@@ -17,7 +16,6 @@ import Web2Profile from "./web2Profile";
 import { ProfileDepositsProvider } from "./deposits/context/profileDepositsContext";
 
 function ProfilePageContent({ postListByCategory }) {
-  useFetchProfileData();
   const address = useProfileAddress();
 
   const tabs = useProfileTabs();
@@ -43,7 +41,9 @@ function ProfilePageImpl({ postListByCategory }) {
 
   return (
     <ProfileDepositsProvider key={address} address={address}>
-      <ProfilePageContent postListByCategory={postListByCategory} />
+      <ProfileMultisigsProvider address={address}>
+        <ProfilePageContent postListByCategory={postListByCategory} />
+      </ProfileMultisigsProvider>
     </ProfileDepositsProvider>
   );
 }
@@ -67,9 +67,5 @@ export default function ProfilePage({ postListByCategory }) {
     return <ReviveEvmProfile />;
   }
 
-  return (
-    <ProfileMultisigsActiveProvider>
-      <ProfilePageImpl postListByCategory={postListByCategory} />
-    </ProfileMultisigsActiveProvider>
-  );
+  return <ProfilePageImpl postListByCategory={postListByCategory} />;
 }

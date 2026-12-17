@@ -1,49 +1,6 @@
-import { gql } from "@apollo/client";
-import { useMultisigLazyQuery } from "next-common/hooks/apollo";
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { isAddress } from "@polkadot/util-crypto";
-
-const GET_ALL_MULTISIGS = gql`
-  query GetAllMultisigs(
-    $account: String
-    $signatory: String
-    $limit: Int!
-    $offset: Int!
-  ) {
-    multisigs(
-      account: $account
-      signatory: $signatory
-      limit: $limit
-      offset: $offset
-    ) {
-      total
-      offset
-      limit
-      multisigs {
-        address
-        approvals
-        call
-        callHash
-        callHex
-        signatories
-        threshold
-        when {
-          index
-          height
-        }
-        state {
-          name
-          args
-        }
-        updateAt {
-          blockHeight
-          eventIndex
-          extrinsicIndex
-        }
-      }
-    }
-  }
-`;
+import { fetchAllMultisigs } from "next-common/services/multisig";
 
 export default function useQueryAllMultisigData({
   search = "",
@@ -51,40 +8,57 @@ export default function useQueryAllMultisigData({
   offset = 0,
   limit = 10,
 }) {
-  const [isLoading, setIsLoading] = useState(true);
-  const [multisigs, setMultisigs] = useState(null);
-  const [getMultisigs, { data, loading }] =
-    useMultisigLazyQuery(GET_ALL_MULTISIGS);
+  const invalidSearch = search !== "" && !isAddress(search);
+  const key = `${search}|${queryType}|${offset}|${limit}`;
+  const [state, setState] = useState({
+    key: null,
+    status: "loading",
+    data: null,
+  });
 
   useEffect(() => {
-    if (search !== "" && !isAddress(search)) {
-      setIsLoading(false);
-      setMultisigs({ multisigs: [], total: 0 });
-      return;
+    if (invalidSearch) {
+      setState({
+        key,
+        status: "success",
+        data: { multisigs: [], total: 0 },
+      });
+      return undefined;
     }
 
-    const variables = {
-      account: queryType === "multisig" ? search : "",
-      signatory: queryType === "signatory" ? search : "",
+    let cancelled = false;
+    const controller = new AbortController();
+    setState({ key, status: "loading", data: null });
+
+    fetchAllMultisigs({
+      search,
+      queryType,
       offset,
       limit,
+      signal: controller.signal,
+    })
+      .then((data) => {
+        if (cancelled) {
+          return;
+        }
+        setState({ key, status: "success", data });
+      })
+      .catch(() => {
+        if (cancelled) {
+          return;
+        }
+        setState({ key, status: "error", data: null });
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
     };
+  }, [invalidSearch, key, search, queryType, offset, limit]);
 
-    getMultisigs({ variables });
-  }, [offset, limit, getMultisigs, search, queryType]);
-
-  useEffect(() => {
-    if (loading) {
-      setIsLoading(true);
-      return;
-    }
-
-    setMultisigs(data?.multisigs);
-    setIsLoading(false);
-  }, [loading, data]);
-
+  const current = state.key === key;
   return {
-    data: multisigs,
-    isLoading,
+    data: current ? state.data : null,
+    isLoading: current ? state.status === "loading" : true,
   };
 }
