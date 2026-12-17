@@ -98,34 +98,43 @@ export async function fetchCollectiveUserProfileProps(
 }
 
 async function fetchActiveSectionProps(id, maybeAddress, config) {
-  const { result: params } = await backendApi.fetch(config.paramsApi);
+  const [
+    { result: params },
+    maxIndexResponse,
+    salaryResponse,
+    heatmapResponse,
+    evidenceResponse,
+  ] = await Promise.all([
+    backendApi.fetch(config.paramsApi),
+    config.maxIndexApi ? backendApi.fetch(config.maxIndexApi) : null,
+    config.salaryApi ? backendApi.fetch(config.salaryApi(id)) : null,
+    config.heatmapApi
+      ? backendApi.fetch(config.heatmapApi(maybeAddress))
+      : null,
+    config.evidenceApi
+      ? backendApi.fetch(config.evidenceApi(maybeAddress))
+      : null,
+  ]);
 
   const props = {
     [config.paramsProp]: params ?? {},
   };
 
-  if (config.maxIndexApi) {
-    const { result } = await backendApi.fetch(config.maxIndexApi);
-    if (result) {
-      props[config.maxIndexProp] = result.maxReferendumIndex ?? null;
-    }
+  if (config.maxIndexApi && maxIndexResponse?.result) {
+    props[config.maxIndexProp] =
+      maxIndexResponse.result.maxReferendumIndex ?? null;
   }
 
-  if (config.salaryApi) {
-    const { result } = await backendApi.fetch(config.salaryApi(id));
-    props[config.salaryProp] = result ?? {};
+  if (config.salaryApi && salaryResponse) {
+    props[config.salaryProp] = salaryResponse.result ?? {};
   }
 
-  if (config.heatmapApi) {
-    const { result } = await backendApi.fetch(config.heatmapApi(maybeAddress));
-    if (result) {
-      props[config.heatmapProp] = result;
-    }
+  if (config.heatmapApi && heatmapResponse?.result) {
+    props[config.heatmapProp] = heatmapResponse.result;
   }
 
-  if (config.evidenceApi) {
-    const { result } = await backendApi.fetch(config.evidenceApi(maybeAddress));
-    props[config.evidenceProp] = result ?? null;
+  if (config.evidenceApi && evidenceResponse) {
+    props[config.evidenceProp] = evidenceResponse.result ?? null;
   }
 
   return props;

@@ -5,9 +5,14 @@ The profile routes are shared through `packages/next-common`. Paths below are re
 ## Follow a request
 
 1. Each app's `pages/user/[...params].js` loads the profile through `services/serverSide/profile.js`. `withProfileProps` validates the profile ID, resolves usernames, redirects a username with a linked wallet to the address URL, and loads the counts and navigation data. The main app also loads the profile treasury summary.
-2. `components/profile/index.js` renders the web2 profile, the Revive EVM profile, or the regular profile. The regular profile wraps its content in `ProfileDepositsProvider`, keyed by the profile address.
-3. `useProfileAddress()` derives the chain address from the route. A linked username uses `user.address`; an unsupported address yields `null`.
-4. `useProfileTabs()` builds the tab list. `useProfileTabContent()` picks the active tab from the pathname. The Deposits badge count comes from the deposits context.
+2. Independent address-profile requests start together: the main app runs counts, user, tracks and treasury summary in one `Promise.all`; Collectives runs counts, user, collective stats, rank history and tracks in one `Promise.all`, and `fetchActiveSectionProps` starts its params, max index, salary, heatmap and evidence requests together. Username profiles still fetch the user first so 404 and linked-address redirects skip the remaining requests.
+3. `components/profile/index.js` renders the web2 profile, the Revive EVM profile, or the regular profile. The regular profile wraps its content in `ProfileDepositsProvider`, keyed by the profile address.
+4. `useProfileAddress()` derives the chain address from the route. A linked username uses `user.address`; an unsupported address yields `null`.
+5. `useProfileTabs()` builds the tab list. `useProfileTabContent()` picks the active tab from the pathname. The Deposits badge count comes from the deposits context.
+
+## Server user data
+
+`ProfileUserInfoProvider` seeds `useFetchUserInfo` with the user returned by SSR when the provider target address matches the route `id`, so the browser does not request `users/:address` again. A different explicit address (the Revive EVM profile resolving to a substrate account) or a missing initial user falls back to the hook fetch. `hooks/profile/useFetchUserInfo.js` tracks a request id per address, ignores late responses after an address change, and keeps `fetch()` for refreshing the user after mute, unmute, bio or banner edits.
 
 ## Deposits
 
@@ -44,15 +49,15 @@ Profile data outside deposits is keyed by its request inputs instead of living i
 
 ## Remaining work
 
-| Area        | Target                                                                                     |
-| ----------- | ------------------------------------------------------------------------------------------ |
-| Profile SSR | Parallelize independent profile loader requests and reuse server user data in the browser. |
-| Multisigs   | Merge duplicate count GraphQL queries and prune redundant Redux state.                     |
-| Posted      | Unify web2/web3 category and route logic and simplify the synchronized effects.            |
-| My Account  | Reuse the profile deposit loading behavior on the account page.                            |
+| Area       | Target                                                                          |
+| ---------- | ------------------------------------------------------------------------------- |
+| Multisigs  | Merge duplicate count GraphQL queries and prune redundant Redux state.          |
+| Posted     | Unify web2/web3 category and route logic and simplify the synchronized effects. |
+| My Account | Reuse the profile deposit loading behavior on the account page.                 |
 
 ## Review checklist
 
+- Open an address profile: the browser sends no `users/:address` request because it uses the SSR user; header, bio and mute state render from SSR data, and mute/unmute still refreshes the user.
 - Open a profile on a tab other than Deposits: no deposit storage RPC (`Referenda.ReferendumInfoFor`, `Preimage.StatusFor`, and so on) is sent.
 - Open Deposits: sections load, the tab badge equals the sum of section counts, and switching tabs or profiles keeps state isolated.
 - Force an RPC failure: the section shows a retry card and the badge stays hidden until the retry succeeds.

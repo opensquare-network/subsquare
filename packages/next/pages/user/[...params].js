@@ -14,12 +14,17 @@ export const getServerSideProps = withProfileProps(async (context) => {
 
   const maybeAddress = tryConvertToSubstrateAddress(id);
 
-  const [{ result: userSummary }, { result: user }] = await Promise.all([
+  const [
+    { result: userSummary },
+    { result: user },
+    tracksProps,
+    treasuryProps,
+  ] = await Promise.all([
     backendApi.fetch(`users/${maybeAddress}/counts`),
     backendApi.fetch(`users/${maybeAddress}`),
+    fetchOpenGovTracksProps(),
+    fetchProfileTreasuryProps(maybeAddress),
   ]);
-  const tracksProps = await fetchOpenGovTracksProps();
-  const treasuryProps = await fetchProfileTreasuryProps(maybeAddress);
 
   return {
     props: {
