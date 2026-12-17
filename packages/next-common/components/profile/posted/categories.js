@@ -3,6 +3,10 @@ import styled, { css } from "styled-components";
 import { SecondaryCard } from "../../styled/containers/secondaryCard";
 import { useChain } from "../../../context/chain";
 import tw from "tailwind-styled-components";
+import {
+  getFirstCategoryCount,
+  getSecondCategoryCount,
+} from "./categorySelection";
 
 const CategoryList = tw.ul`
   ps-0
@@ -64,27 +68,6 @@ const Tertiary = styled.span`
   color: var(--textTertiary);
 `;
 
-const getFirstCategoryCount = (firstCategory, summary) => {
-  if (!summary[firstCategory]) {
-    return 0;
-  }
-  return Object.keys(summary[firstCategory])
-    .map((secondCategory) => {
-      return summary[firstCategory][secondCategory];
-    })
-    .reduce((partialSum, a) => partialSum + a, 0);
-};
-
-const getSecondCategoryCount = (firstCategory, secondCategory, summary) => {
-  if (!summary[firstCategory]) {
-    return 0;
-  }
-  if (Number.isInteger(summary[firstCategory])) {
-    return summary[firstCategory];
-  }
-  return summary[firstCategory][secondCategory] ?? 0;
-};
-
 const Category = ({ type, count, selected, onClick }) => {
   return (
     <CategoryOption selected={selected} onClick={onClick} role="button">
@@ -96,23 +79,25 @@ const Category = ({ type, count, selected, onClick }) => {
 
 export default function Categories({
   categories,
-  setFirstCategory,
-  setSecondCategory,
   firstCategory,
   secondCategory,
   overview,
+  onSelectCategory,
 }) {
   const chain = useChain();
 
-  const onFirstCategoryClick = (c) => {
-    setFirstCategory(c);
-    setSecondCategory(
-      c.children.find((child) => !child?.excludeChains?.includes(chain)),
-    );
+  const onFirstCategoryClick = (category) => {
+    const child =
+      category.children?.find(
+        (child) => !child?.excludeChains?.includes(chain),
+      ) ?? category.children?.[0];
+    if (child) {
+      onSelectCategory?.(category, child);
+    }
   };
 
-  const onSecondCategoryClick = (c) => {
-    setSecondCategory(c);
+  const onSecondCategoryClick = (category) => {
+    onSelectCategory?.(firstCategory, category);
   };
 
   return (
