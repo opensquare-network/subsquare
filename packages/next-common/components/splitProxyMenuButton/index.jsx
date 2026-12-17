@@ -1,8 +1,12 @@
 import { SystemComment } from "@osn/icons/subsquare";
 import SplitMenuButton from "next-common/lib/button/splitMenuButton";
-import SelectProxyAccountPopup from "../selectProxyAccountPopup";
+import dynamicPopup from "next-common/lib/dynamic/popup";
 import { useState } from "react";
 import { useUser } from "next-common/context/user";
+
+const SelectProxyAccountPopup = dynamicPopup(() =>
+  import("../selectProxyAccountPopup"),
+);
 
 export default function SplitProxyMenuButton({
   action,

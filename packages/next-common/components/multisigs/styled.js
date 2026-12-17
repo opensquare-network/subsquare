@@ -1,5 +1,5 @@
 import tw from "tailwind-styled-components";
-import { UserAvatar } from "../relationshipPopup/userNode";
+import { UserAvatar } from "../relationshipPopup/userAvatar";
 import { CopyableAddress } from "../profile/bio";
 import { useIsMobile } from "../overview/accountInfo/components/accountBalances";
 import IconButton from "../iconButton";

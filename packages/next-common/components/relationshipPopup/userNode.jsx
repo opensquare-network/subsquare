@@ -1,8 +1,5 @@
 import { Handle, Position, useNodeConnections } from "@xyflow/react";
-import {
-  CopyableAddress,
-  DisplayUserAvatar,
-} from "next-common/components/profile/bio";
+import { CopyableAddress } from "next-common/components/profile/bio";
 import AddressUser from "next-common/components/user/addressUser";
 import styled from "styled-components";
 import tw from "tailwind-styled-components";
@@ -15,38 +12,11 @@ import {
 import { useCallback } from "react";
 import useFetchUserInfo from "next-common/hooks/profile/useFetchUserInfo";
 import useBannerUrl from "next-common/hooks/profile/banner/useBannerUrl";
+import { UserAvatar } from "./userAvatar";
 
 const NodeWrap = styled.div`
   box-shadow: var(--shadow100);
 `;
-
-export function UserAvatar({ address, badge, size = 40, className = "" }) {
-  if (!address) {
-    return null;
-  }
-
-  const avatar = (
-    <DisplayUserAvatar
-      address={address}
-      user={{}}
-      size={size}
-      className={className}
-    />
-  );
-
-  if (!badge) {
-    return avatar;
-  }
-
-  return (
-    <div className="relative flex">
-      {avatar}
-      <span className="text-textPrimaryContrast text12Medium inline-block rounded-xl bg-theme500 absolute bottom-0 left-1/2 -translate-x-1/2 px-[0.375rem] box-border whitespace-nowrap">
-        {badge}
-      </span>
-    </div>
-  );
-}
 
 const HandleWraper = tw(Handle)`
 !min-w-0 !w-0 !border-0

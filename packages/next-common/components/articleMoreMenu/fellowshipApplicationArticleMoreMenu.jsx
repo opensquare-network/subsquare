@@ -16,12 +16,16 @@ import Tooltip from "next-common/components/tooltip";
 import { usePost } from "next-common/context/post";
 import { useIsPostAuthor } from "next-common/context/post/useIsPostAuthor";
 import useIsAdmin from "next-common/hooks/useIsAdmin";
-import TerminateApplicationPopup from "next-common/components/terminateApplicationPopup";
+import dynamicPopup from "next-common/lib/dynamic/popup";
 import { getTerminationActions } from "next-common/utils/fellowship/application/termination";
 import {
   finalStateActionTextMap,
   fellowshipApplicationStates as states,
 } from "next-common/utils/consts/fellowship/application";
+
+const TerminateApplicationPopup = dynamicPopup(() =>
+  import("next-common/components/terminateApplicationPopup"),
+);
 
 const icons = {
   [states.Rejected]: SystemCancel,
