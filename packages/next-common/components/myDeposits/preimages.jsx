@@ -178,10 +178,16 @@ function PapiOldPreimageRow({ DataListItem, hash, setShowArgumentsDetail }) {
   return <DataListItem row={row} />;
 }
 
-export default function MyDepositPreimages({ deposits }) {
+export default function MyDepositPreimages({
+  deposits,
+  total,
+  loading: loadingProp,
+  error,
+  onRetry,
+}) {
   const [showArgumentsDetail, setShowArgumentsDetail] = useState(null);
-  const activeCount = sum([deposits?.length || 0]);
-  const loading = isNil(deposits);
+  const activeCount = total ?? sum([deposits?.length || 0]);
+  const loading = loadingProp ?? isNil(deposits);
   const { sm, md } = useScreenSize();
   const [navCollapsed] = useNavCollapsed();
   const triggerSize = navCollapsed ? sm : md;
@@ -192,6 +198,8 @@ export default function MyDepositPreimages({ deposits }) {
         {...preImages}
         activeCount={activeCount}
         loading={loading}
+        error={error}
+        onRetry={onRetry}
       >
         {triggerSize ? (
           <MobileList

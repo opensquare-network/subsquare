@@ -1,9 +1,7 @@
 import DepositTemplate from "next-common/components/myDeposits/depositTemplate";
-import useProfileAddress from "next-common/components/profile/useProfileAddress";
 import { MenuProxy } from "@osn/icons/subsquare";
 import { MapDataList } from "next-common/components/dataList";
 import { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
 import {
   delegateeColumn,
   typeColumn,
@@ -12,37 +10,24 @@ import {
 import ValueDisplay from "next-common/components/valueDisplay";
 import { useChainSettings } from "next-common/context/chain";
 import { toPrecision } from "next-common/utils";
-import {
-  resetProfileProxyDeposits,
-  setProfileProxyDeposits,
-  setProfileProxyDepositsLoading,
-} from "next-common/store/reducers/profile/deposits/proxy";
-import { useContextApi } from "next-common/context/api";
+import { useProfileDeposits } from "./context/profileDepositsContext";
+import { DEPOSIT_QUERY_STATUS } from "./context/useProfileDepositQuery";
 
 export function useProfileProxyDepositsData() {
-  const api = useContextApi();
-  const dispatch = useDispatch();
-  const address = useProfileAddress();
+  const { proxy } = useProfileDeposits();
+  const ready = proxy.status === DEPOSIT_QUERY_STATUS.SUCCESS;
+  const data = ready ? proxy.data : null;
 
-  useEffect(() => {
-    if (!api || !address || !api.query?.proxy?.proxies) {
-      return;
-    }
-    dispatch(setProfileProxyDepositsLoading(true));
-    api?.query.proxy?.proxies(address).then((result) => {
-      const proxies = result.toJSON() || [];
-      const total = proxies[0]?.length || 0;
-      const balance = proxies[1] ?? 0;
-
-      dispatch(setProfileProxyDepositsLoading(false));
-      return dispatch(
-        setProfileProxyDeposits({ items: proxies[0], total, balance }),
-      );
-    });
-    return () => {
-      dispatch(resetProfileProxyDeposits());
-    };
-  }, [api, address, dispatch]);
+  return {
+    items: data?.items ?? [],
+    total: data?.total ?? 0,
+    balance: data?.balance ?? 0,
+    loading:
+      proxy.status === DEPOSIT_QUERY_STATUS.IDLE ||
+      proxy.status === DEPOSIT_QUERY_STATUS.LOADING,
+    error: proxy.status === DEPOSIT_QUERY_STATUS.ERROR,
+    onRetry: proxy.retry,
+  };
 }
 
 export function TotalBalance({ balance }) {
@@ -64,7 +49,7 @@ export function TotalBalance({ balance }) {
 }
 
 export default function ProxyDeposits({ deposits }) {
-  const { items, total, loading, balance } = deposits;
+  const { items, total, loading, balance, error, onRetry } = deposits;
 
   const [dataList, setDataList] = useState([]);
   const delayBlockOrTimeColumn = useDelayBlockOrTimeColumn();
@@ -82,6 +67,8 @@ export default function ProxyDeposits({ deposits }) {
     <DepositTemplate
       activeCount={total}
       loading={loading}
+      error={error}
+      onRetry={onRetry}
       name="Proxy"
       icon={<MenuProxy />}
       extra={<TotalBalance balance={balance} />}

@@ -1,5 +1,5 @@
 import { useChainSettings, useChain } from "next-common/context/chain";
-import useDepositsCount from "next-common/hooks/profile/deposit/useDepositsCount";
+import { useProfileDepositsCount } from "next-common/components/profile/deposits/context/profileDepositsContext";
 import { usePageProps } from "next-common/context/page";
 import { tryConvertToEvmAddress } from "next-common/utils/mixedChainUtil";
 import { useProfileCollectivesTabs } from "./useProfileCollectivesTabs";
@@ -41,7 +41,7 @@ export default function useProfileTabs() {
   } = useChainSettings();
   const chain = useChain();
   const hasDemocracyModule = democracy && !democracy?.archived;
-  const depositsCount = useDepositsCount();
+  const depositsCount = useProfileDepositsCount();
   const { activeCount: activeMultisigsCount } =
     useProfileMultisigsActiveContext();
 
