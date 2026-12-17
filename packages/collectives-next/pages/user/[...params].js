@@ -44,6 +44,7 @@ export const getServerSideProps = withProfileProps(async (context) => {
     ambassadorProps,
     userStatisticsProps,
     rankHistoryProps,
+    tracksProps,
   ] = await Promise.all([
     backendApi.fetch(`users/${maybeAddress}/counts`),
     backendApi.fetch(`users/${maybeAddress}`),
@@ -57,8 +58,8 @@ export const getServerSideProps = withProfileProps(async (context) => {
     }),
     fetchUserStatisticsProps(maybeAddress, activityType),
     fetchUserRankHistoryProps(maybeAddress, activityType),
+    fetchOpenGovTracksProps(),
   ]);
-  const tracksProps = await fetchOpenGovTracksProps();
 
   return {
     props: {

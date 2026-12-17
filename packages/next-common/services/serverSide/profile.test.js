@@ -4,6 +4,11 @@ import { getServerSideProps as load } from "../../../next/pages/user/[...params]
 import { getServerSideProps as loadCollectives } from "../../../collectives-next/pages/user/[...params]";
 import { getServerSideProps as loadKintsugi } from "../../../kintsugi-next/pages/user/[...params]";
 import { fetchProfileTreasuryProps } from "./prefile/treasury";
+import { fetchOpenGovTracksProps } from "./tracks";
+import {
+  fetchUserRankHistoryProps,
+  fetchUserStatisticsProps,
+} from "./fellowship/userStatistics";
 import { fetchCollectiveUserProfileProps } from "./fellowship/userProfile";
 
 vi.mock("next-common/components/profile", () => ({ default: null }));
@@ -22,7 +27,7 @@ vi.mock("next-common/utils/mixedChainUtil", () => ({
   tryConvertToSubstrateAddress: (id) => id,
 }));
 vi.mock("./tracks", () => ({
-  fetchOpenGovTracksProps: async () => ({ summary: {} }),
+  fetchOpenGovTracksProps: vi.fn(async () => ({ summary: {} })),
 }));
 vi.mock("./prefile/treasury", () => ({ fetchProfileTreasuryProps: vi.fn() }));
 vi.mock("./fellowship/userProfile", () => ({
@@ -46,6 +51,11 @@ function context(...params) {
 }
 beforeEach(() => {
   vi.resetAllMocks();
+  fetchOpenGovTracksProps.mockResolvedValue({ summary: {} });
+  fetchProfileTreasuryProps.mockResolvedValue({ beneficiariesSummary: null });
+  fetchCollectiveUserProfileProps.mockResolvedValue({});
+  fetchUserStatisticsProps.mockResolvedValue({});
+  fetchUserRankHistoryProps.mockResolvedValue({});
   backendApi.fetch.mockImplementation(async (path) => {
     if (path === "users/Ousman") return { result: user };
     if (path === "users/Ousman/counts")
@@ -118,6 +128,68 @@ it("retains nested paths when a username resolves to a linked address", async ()
       destination: `/user/${address}/posted/comments?page=2`,
       permanent: false,
     },
+  });
+});
+
+it("loads counts, tracks and treasury summary concurrently for address profiles", async () => {
+  const counts = Promise.withResolvers();
+  const tracks = Promise.withResolvers();
+  const treasury = Promise.withResolvers();
+  backendApi.fetch.mockImplementation(async (path) => {
+    if (path === `users/${address}`) return { result: user };
+    if (path === `users/${address}/counts`) return counts.promise;
+    return { result: {} };
+  });
+  fetchOpenGovTracksProps.mockReturnValue(tracks.promise);
+  fetchProfileTreasuryProps.mockReturnValue(treasury.promise);
+
+  const resultPromise = load(context(address, "deposits"));
+  await Promise.resolve();
+
+  expect(backendApi.fetch).toHaveBeenCalledWith(`users/${address}/counts`);
+  expect(backendApi.fetch).toHaveBeenCalledWith(`users/${address}`);
+  expect(fetchOpenGovTracksProps).toHaveBeenCalled();
+  expect(fetchProfileTreasuryProps).toHaveBeenCalledWith(address);
+
+  counts.resolve({ result: { discussions: 1 } });
+  tracks.resolve({ summary: { referenda: 3 } });
+  treasury.resolve({ beneficiariesSummary: { total: 2 } });
+  const result = await resultPromise;
+
+  expect(result.props.pageProperties.props).toMatchObject({
+    id: address,
+    route: "deposits",
+    userSummary: { discussions: 1 },
+    user,
+    summary: { referenda: 3 },
+    beneficiariesSummary: { total: 2 },
+  });
+});
+
+it("loads collectives profile tracks concurrently with user data", async () => {
+  const counts = Promise.withResolvers();
+  const tracks = Promise.withResolvers();
+  backendApi.fetch.mockImplementation(async (path) => {
+    if (path === `users/${address}`) return { result: user };
+    if (path === `users/${address}/counts`) return counts.promise;
+    return { result: {} };
+  });
+  fetchOpenGovTracksProps.mockReturnValue(tracks.promise);
+
+  const resultPromise = loadCollectives(context(address, "fellowship"));
+  await Promise.resolve();
+
+  expect(backendApi.fetch).toHaveBeenCalledWith(`users/${address}/counts`);
+  expect(fetchOpenGovTracksProps).toHaveBeenCalled();
+
+  counts.resolve({ result: { discussions: 2 } });
+  tracks.resolve({ summary: { fellowship: 4 } });
+  const result = await resultPromise;
+
+  expect(result.props.pageProperties.props).toMatchObject({
+    id: address,
+    userSummary: { discussions: 2 },
+    summary: { fellowship: 4 },
   });
 });
 
