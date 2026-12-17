@@ -1,17 +1,20 @@
 import { getDemocracyMenu } from "next-common/utils/consts/menu/democracy";
-import { useSelector } from "react-redux";
-import { isNil } from "lodash-es";
-import { profileDemocracyDepositsSelector } from "next-common/store/reducers/profile/deposits/democracy";
 import { useDemocracyTableItems } from "next-common/components/myDeposits/democracy";
 import { useChainSettings } from "next-common/context/chain";
+import { useProfileDeposits } from "./context/profileDepositsContext";
+import { DEPOSIT_QUERY_STATUS } from "./context/useProfileDepositQuery";
 
 export default function useProfileDemocracyDepositsData() {
   const {
     modules: { democracy },
   } = useChainSettings();
+  const { democracy: democracyQuery } = useProfileDeposits();
 
-  const deposits = useSelector(profileDemocracyDepositsSelector);
-  const loading = isNil(deposits);
+  const ready = democracyQuery.status === DEPOSIT_QUERY_STATUS.SUCCESS;
+  const deposits = ready ? democracyQuery.data ?? [] : [];
+  const loading =
+    democracyQuery.status === DEPOSIT_QUERY_STATUS.IDLE ||
+    democracyQuery.status === DEPOSIT_QUERY_STATUS.LOADING;
   const items = useDemocracyTableItems(deposits);
 
   if (!democracy) {
@@ -23,8 +26,10 @@ export default function useProfileDemocracyDepositsData() {
 
   return {
     ...menu,
-    activeCount: deposits?.length || 0,
+    activeCount: deposits.length,
     items,
     loading,
+    error: democracyQuery.status === DEPOSIT_QUERY_STATUS.ERROR,
+    onRetry: democracyQuery.retry,
   };
 }

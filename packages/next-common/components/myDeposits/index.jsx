@@ -6,7 +6,7 @@ import { useMyDepositFellowship } from "./fellowship";
 import MyDepositPreimages from "./preimages";
 import { useMyDepositReferenda } from "./referenda";
 import { useMyDepositTreasury } from "./treasury";
-import { partition } from "lodash-es";
+import { isNil, partition } from "lodash-es";
 import { myPreimageDepositsSelector } from "next-common/store/reducers/myOnChainData/deposits/myPreimageDeposits";
 import { useSelector } from "react-redux";
 import useMyIdentityDeposit from "next-common/hooks/useMyIdentityDeposit";
@@ -50,6 +50,18 @@ export function useDepositSections(
     const hasProfileProxyDeposits = proxy && isProfilePage;
     const hasMyProxyDeposits = proxy && isAccountPage;
 
+    const preimages = Array.isArray(preimageDeposits)
+      ? {
+          deposits: preimageDeposits,
+          total: preimageDeposits?.length || 0,
+          loading: isNil(preimageDeposits),
+        }
+      : preimageDeposits ?? {
+          deposits: null,
+          total: 0,
+          loading: true,
+        };
+
     const sections = [
       hasReferenda && {
         activeCount: referenda.activeCount,
@@ -68,10 +80,8 @@ export function useDepositSections(
         content: <DepositTemplate key="treasury" {...treasury} />,
       },
       {
-        activeCount: preimageDeposits?.length || 0,
-        content: (
-          <MyDepositPreimages key="preimages" deposits={preimageDeposits} />
-        ),
+        activeCount: preimages.total || 0,
+        content: <MyDepositPreimages key="preimages" {...preimages} />,
       },
       {
         activeCount: identity?.depositsCount || 0,

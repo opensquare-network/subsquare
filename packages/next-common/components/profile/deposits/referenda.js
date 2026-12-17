@@ -1,27 +1,26 @@
 import { getReferendaMenu } from "next-common/utils/consts/menu/referenda";
-import { useSelector } from "react-redux";
-import {
-  profileReferendaDecisionDepositsSelector,
-  profileReferendaSubmissionDepositsSelector,
-} from "next-common/store/reducers/profile/deposits/referenda";
-import { isNil } from "lodash-es";
 import { useReferendaTableItems } from "next-common/components/myDeposits/referenda";
 import { useChainSettings } from "next-common/context/chain";
+import { useProfileDeposits } from "./context/profileDepositsContext";
+import { DEPOSIT_QUERY_STATUS } from "./context/useProfileDepositQuery";
 
 export default function useProfileReferendaDepositsData() {
   const {
     modules: { referenda },
   } = useChainSettings();
+  const { referenda: referendaQuery } = useProfileDeposits();
 
-  const submissionDeposits = useSelector(
-    profileReferendaSubmissionDepositsSelector,
-  );
-  const decisionDeposits = useSelector(
-    profileReferendaDecisionDepositsSelector,
-  );
-  const activeCount =
-    (submissionDeposits?.length || 0) + (decisionDeposits?.length || 0);
-  const loading = isNil(submissionDeposits) || isNil(decisionDeposits);
+  const ready = referendaQuery.status === DEPOSIT_QUERY_STATUS.SUCCESS;
+  const submissionDeposits = ready
+    ? referendaQuery.data?.submissionDeposits ?? []
+    : [];
+  const decisionDeposits = ready
+    ? referendaQuery.data?.decisionDeposits ?? []
+    : [];
+  const activeCount = submissionDeposits.length + decisionDeposits.length;
+  const loading =
+    referendaQuery.status === DEPOSIT_QUERY_STATUS.IDLE ||
+    referendaQuery.status === DEPOSIT_QUERY_STATUS.LOADING;
   const items = useReferendaTableItems(submissionDeposits, decisionDeposits);
 
   if (!referenda) {
@@ -34,6 +33,8 @@ export default function useProfileReferendaDepositsData() {
     ...menu,
     activeCount,
     loading,
+    error: referendaQuery.status === DEPOSIT_QUERY_STATUS.ERROR,
+    onRetry: referendaQuery.retry,
     items,
   };
 }

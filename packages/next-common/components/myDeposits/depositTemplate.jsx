@@ -10,6 +10,7 @@ import { useUpdateEffect } from "react-use";
 import { first } from "lodash-es";
 import Pagination from "next-common/components/pagination";
 import Loading from "next-common/components/loading";
+import SecondaryButton from "next-common/lib/button/secondary";
 import DataList from "../dataList";
 
 const loadingContent = (
@@ -43,6 +44,8 @@ export default function DepositTemplate({
   items = [],
   children,
   loading,
+  error,
+  onRetry,
   extra,
 }) {
   const activeItems = (items || []).filter((item) => item.activeCount);
@@ -99,6 +102,26 @@ export default function DepositTemplate({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTabValue]);
+
+  if (error) {
+    return (
+      <SecondaryCard>
+        <div className="flex">{title}</div>
+
+        <div
+          className="mt-4 flex items-center gap-3 text14 text-textTertiary"
+          role="alert"
+        >
+          <span>Failed to load deposits.</span>
+          {onRetry && (
+            <SecondaryButton size="small" onClick={onRetry}>
+              Retry
+            </SecondaryButton>
+          )}
+        </div>
+      </SecondaryCard>
+    );
+  }
 
   if (!activeCount || loading) {
     return (

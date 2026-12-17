@@ -18,8 +18,9 @@ import isReviveEvmAddress from "next-common/utils/isRevive";
 import NoData from "../noData";
 import DetailUnavailable from "../detail/common/detailUnavailable";
 import Web2Profile from "./web2Profile";
+import { ProfileDepositsProvider } from "./deposits/context/profileDepositsContext";
 
-function ProfilePageImpl({ postListByCategory }) {
+function ProfilePageContent({ postListByCategory }) {
   useFetchProfileData();
   const address = useProfileAddress();
 
@@ -38,6 +39,16 @@ function ProfilePageImpl({ postListByCategory }) {
         </ProfileLayout>
       </ProfileUserInfoProvider>
     </AvatarPermissionsProvider>
+  );
+}
+
+function ProfilePageImpl({ postListByCategory }) {
+  const address = useProfileAddress();
+
+  return (
+    <ProfileDepositsProvider key={address} address={address}>
+      <ProfilePageContent postListByCategory={postListByCategory} />
+    </ProfileDepositsProvider>
   );
 }
 
