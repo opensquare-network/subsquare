@@ -1,6 +1,5 @@
 import { withCommonProps } from "next-common/lib";
-import { fetchList } from "next-common/services/list";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
+import { fetchListWithTracks } from "next-common/services/list";
 import ListLayout from "next-common/components/layout/ListLayout";
 import FellowshipTreasurySummary from "next-common/components/summary/treasurySummary/fellowshipTreasurySummary";
 import FellowShipTreasurySpendsPostList from "next-common/components/postList/fellowshipTreasurySpendsPostList";
@@ -36,8 +35,10 @@ export default function ProposalsPage({ spends: pagedSpends, chain }) {
 }
 
 export const getServerSideProps = withCommonProps(async (context) => {
-  const spends = await fetchList("fellowship/treasury/spends", context);
-  const tracksProps = await fetchOpenGovTracksProps();
+  const { list: spends, tracksProps } = await fetchListWithTracks(
+    "fellowship/treasury/spends",
+    context,
+  );
 
   return {
     props: {

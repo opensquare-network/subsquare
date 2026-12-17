@@ -2,8 +2,7 @@ import { withCommonProps } from "next-common/lib";
 import businessCategory from "next-common/utils/consts/business/category";
 import normalizeCouncilMotionListItem from "next-common/utils/viewfuncs/collective/normalizeCouncilMotionListItem";
 import ListLayout from "next-common/components/layout/ListLayout";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
-import { fetchList } from "next-common/services/list";
+import { fetchListWithTracks } from "next-common/services/list";
 import NewCouncilMotionProposalButton from "next-common/components/summary/newCouncilMotionProposalButton";
 import CollectiveProvider from "next-common/context/collective";
 import useCouncilPallet from "next-common/hooks/collective/useCouncilPallet";
@@ -51,8 +50,10 @@ export default function MotionsPage({ motions, chain }) {
 }
 
 export const getServerSideProps = withCommonProps(async (context) => {
-  const motions = await fetchList("motions", context);
-  const tracksProps = await fetchOpenGovTracksProps();
+  const { list: motions, tracksProps } = await fetchListWithTracks(
+    "motions",
+    context,
+  );
 
   return {
     props: {

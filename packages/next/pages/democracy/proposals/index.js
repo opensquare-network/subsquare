@@ -1,12 +1,10 @@
 import DemocracyPublicProposalsPostList from "next-common/components/postList/democracyPublicProposalsPostList";
-import { defaultPageSize, EmptyList } from "next-common/utils/constants";
 import { withCommonProps } from "next-common/lib";
-import { backendApi } from "next-common/services/nextApi";
 import businessCategory from "next-common/utils/consts/business/category";
 import normalizeProposalListItem from "next-common/utils/viewfuncs/democracy/normalizeProposalListItem";
 import ListLayout from "next-common/components/layout/ListLayout";
 import DemocracySummary from "next-common/components/summary/democracySummary";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
+import { fetchListWithTracks } from "next-common/services/list";
 import { useChain, useChainSettings } from "next-common/context/chain";
 import Chains from "next-common/utils/consts/chains";
 import NewDemocracyProposalButton from "next-common/components/summary/newDemocracyProposalButton";
@@ -52,18 +50,14 @@ export default function DemocracyProposalsPage({ proposals, summary }) {
 }
 
 export const getServerSideProps = withCommonProps(async (context) => {
-  const { page, page_size: pageSize } = context.query;
-
-  const { result: proposals } = await backendApi.fetch("democracy/proposals", {
-    page: page ?? 1,
-    pageSize: pageSize ?? defaultPageSize,
-    simple: true,
-  });
-  const tracksProps = await fetchOpenGovTracksProps();
+  const { list: proposals, tracksProps } = await fetchListWithTracks(
+    "democracy/proposals",
+    context,
+  );
 
   return {
     props: {
-      proposals: proposals ?? EmptyList,
+      proposals,
       ...tracksProps,
     },
   };

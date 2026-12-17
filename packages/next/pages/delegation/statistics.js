@@ -114,33 +114,25 @@ export const getServerSideProps = withCommonProps(async (ctx) => {
       ? Democracy.toLowerCase()
       : "");
 
-  const tracksProps = await fetchOpenGovTracksProps();
+  const loadProps = () => {
+    if (defaultType === Democracy.toLowerCase()) {
+      return getDemocracyProps();
+    }
+    if (defaultType === Referenda.toLowerCase()) {
+      return getReferendaProps();
+    }
+    return Promise.resolve({});
+  };
 
-  if (defaultType === Democracy.toLowerCase()) {
-    const propsData = await getDemocracyProps();
-    return {
-      props: {
-        defaultType,
-        ...propsData,
-        ...tracksProps,
-      },
-    };
-  }
-
-  if (defaultType === Referenda.toLowerCase()) {
-    const propsData = await getReferendaProps();
-    return {
-      props: {
-        defaultType,
-        ...propsData,
-        ...tracksProps,
-      },
-    };
-  }
+  const [tracksProps, propsData] = await Promise.all([
+    fetchOpenGovTracksProps(),
+    loadProps(),
+  ]);
 
   return {
     props: {
       defaultType,
+      ...propsData,
       ...tracksProps,
     },
   };

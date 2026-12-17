@@ -84,6 +84,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
     { result: delegators },
     { result: democracySummary },
     { result: turnout },
+    tracksProps,
   ] = await Promise.all([
     backendApi.fetch("democracy/delegatee", {
       sort: JSON.stringify(["delegatedVotes", "desc"]),
@@ -95,6 +96,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
     }),
     backendApi.fetch("democracy/summary"),
     backendApi.fetch("democracy/referenda/turnout"),
+    fetchOpenGovTracksProps(),
   ]);
 
   const normailizedTurnout = turnout?.map((item) => ({
@@ -104,7 +106,6 @@ export const getServerSideProps = withCommonProps(async (context) => {
       .minus(item.delegationCapital)
       .toString(),
   }));
-  const tracksProps = await fetchOpenGovTracksProps();
 
   return {
     props: {

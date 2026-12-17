@@ -26,9 +26,11 @@ export default function TreasuryProjectsPage() {
   );
 }
 
-export const getServerSideProps = withCommonProps(async (context) => {
-  const tracksProps = await fetchOpenGovTracksProps();
-  const { result } = await backendApi.fetch("/treasury/status/projects");
+export const getServerSideProps = withCommonProps(async () => {
+  const [tracksProps, { result }] = await Promise.all([
+    fetchOpenGovTracksProps(),
+    backendApi.fetch("/treasury/status/projects"),
+  ]);
 
   return {
     props: {

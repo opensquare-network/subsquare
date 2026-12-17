@@ -75,17 +75,17 @@ export default function AmbassadorTrackPage({
 export const getServerSideProps = withCommonProps(
   async (context) => {
     const { page = 1, page_size: pageSize = 50, id } = context.query;
-    const { result: detailedTracks = [] } = await backendApi.fetch(
-      ambassadorTracksApi,
-    );
+    const [tracksProps, { result: detailedTracks = [] }] = await Promise.all([
+      fetchOpenGovTracksProps(),
+      backendApi.fetch(ambassadorTracksApi),
+    ]);
     const track =
       detailedTracks.find(
         (item) => item.id === parseInt(id) || item.name === id,
       ) || null;
 
-    const [tracksProps, { result: posts }, { result: trackReferendaSummary }] =
+    const [{ result: posts }, { result: trackReferendaSummary }] =
       await Promise.all([
-        fetchOpenGovTracksProps(),
         track
           ? backendApi.fetch(ambassadorTrackReferendaApi(track?.id), {
               page,

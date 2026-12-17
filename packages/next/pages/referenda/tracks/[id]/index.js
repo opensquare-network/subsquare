@@ -132,7 +132,10 @@ export const getServerSideProps = withCommonProps(async (context) => {
 
   const status = upperFirst(camelCase(statusQuery));
 
-  const tracksProps = await fetchOpenGovTracksProps();
+  const [tracksProps, { result: tracksDetail }] = await Promise.all([
+    fetchOpenGovTracksProps(),
+    backendApi.fetch(gov2TracksApi),
+  ]);
   const { tracks } = tracksProps;
   let track = tracks.find((trackItem) => trackItem.id === parseInt(id));
   if (!track) {
@@ -143,7 +146,6 @@ export const getServerSideProps = withCommonProps(async (context) => {
     { result: posts },
     { result: trackReferendaSummary },
     { result: period },
-    { result: tracksDetail },
   ] = await Promise.all([
     track
       ? backendApi.fetch(gov2ReferendumsTrackApi(track?.id), {
@@ -155,7 +157,6 @@ export const getServerSideProps = withCommonProps(async (context) => {
       : {},
     track ? backendApi.fetch(gov2ReferendumsTracksSummaryApi(track?.id)) : {},
     track ? backendApi.fetch(gov2ReferendumsTracksApi(track?.id)) : {},
-    backendApi.fetch(gov2TracksApi),
   ]);
 
   return {

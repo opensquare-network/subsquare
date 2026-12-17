@@ -34,13 +34,13 @@ export const getServerSideProps = withCommonProps(async (context) => {
   const chain = process.env.CHAIN;
   const { page, page_size: pageSize } = context.query;
 
-  const [{ result: posts }] = await Promise.all([
+  const [{ result: posts }, tracksProps] = await Promise.all([
     backendApi.fetch("polkassembly-discussions", {
       page: page ?? 1,
       pageSize: pageSize ?? defaultPageSize,
     }),
+    fetchOpenGovTracksProps(),
   ]);
-  const tracksProps = await fetchOpenGovTracksProps();
 
   return {
     props: {
