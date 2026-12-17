@@ -55,17 +55,25 @@ Profile data outside deposits is keyed by its request inputs instead of living i
 
 `MultisigsTabs` marks the signatory list tab as lazy so only the active list queries. `components/data/multisig/hooks/useQueryAllMultisigData.js` keys the list by search, query type, offset and limit, calls `fetchAllMultisigs()` with an `AbortController`, and drops late responses after changing address, type or page. An invalid non-empty search still settles to an empty list without a request.
 
+## Posted categories
+
+`components/profile/posted/categorySelection.js` contains the pure helpers that map a URL to a Posted category. `getPostedRoute()` reads the `/posted/<routePath>` route from `router.asPath`, falling back to `router.query.params` and the SSR `route` prop. `resolvePostedCategory()` returns the matching category for an explicit route, the first non-empty category when there is no route, and the first available category for an unknown route or an empty profile. `getPostedPathname()` builds the canonical `/user/<id>/posted/<routePath>` URL.
+
+`components/profile/posted/index.js` derives the selected first and second category from the router on every render instead of keeping synchronized local state. One shallow navigation effect canonicalizes the URL when the current path does not match the selected category (root profile, `/posted`, or an unknown route), and clicking a category performs the same shallow navigation. Browser back/forward updates the selection from the URL automatically. `Web2Profile` uses the same `getPostedRoute()` and `getPostedPathname()` helpers.
+
+`getProfileCategories()` returns cloned categories filtered by chain instead of mutating the shared category definitions. Category count helpers live in `categorySelection.js` and are shared by the selection logic and `Categories` display.
+
 ## Remaining work
 
-| Area       | Target                                                                          |
-| ---------- | ------------------------------------------------------------------------------- |
-| Posted     | Unify web2/web3 category and route logic and simplify the synchronized effects. |
-| My Account | Reuse the profile deposit loading behavior on the account page.                 |
+| Area       | Target                                                          |
+| ---------- | --------------------------------------------------------------- |
+| My Account | Reuse the profile deposit loading behavior on the account page. |
 
 ## Review checklist
 
 - Open an address profile: the browser sends no `users/:address` request because it uses the SSR user; header, bio and mute state render from SSR data, and mute/unmute still refreshes the user.
 - Open a profile tab other than Multisigs: no `multisigs` / `multisigAddress` GraphQL query is sent. Open Multisigs: one combined `GetProfileMultisigs` query loads counts and summary, one `GetAllMultisigs` query loads the active list, and the signatory list loads only when that inner tab is selected. Switching query type, page or address drops late list responses.
+- On Posted, open `/user/<address>`, `/user/<address>/posted`, an explicit category, and an unknown category: the URL canonicalizes to the selected route once, category clicks use shallow navigation, and browser back/forward updates the selected categories and list without a full reload. Check collectives and web2 username profiles too.
 - Open a profile on a tab other than Deposits: no deposit storage RPC (`Referenda.ReferendumInfoFor`, `Preimage.StatusFor`, and so on) is sent.
 - Open Deposits: sections load, the tab badge equals the sum of section counts, and switching tabs or profiles keeps state isolated.
 - Force an RPC failure: the section shows a retry card and the badge stays hidden until the retry succeeds.

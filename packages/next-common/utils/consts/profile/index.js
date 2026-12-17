@@ -46,21 +46,14 @@ export function getProfileCategories(chain) {
 
   categories.push(discussionCategory);
 
-  function filterExcludeChains(items) {
-    return items?.filter?.((item) => {
-      return !item?.excludeChains?.includes?.(chain);
-    });
-  }
+  const isExcluded = (item) => !!item?.excludeChains?.includes?.(chain);
 
-  const includedCategories = filterExcludeChains(
-    categories.map((category) => {
-      if (category.children) {
-        category.children = filterExcludeChains(category.children);
-      }
-
-      return category;
-    }),
-  );
-
-  return includedCategories;
+  return categories
+    .filter((category) => !isExcluded(category))
+    .map((category) => ({
+      ...category,
+      ...(category.children
+        ? { children: category.children.filter((child) => !isExcluded(child)) }
+        : {}),
+    }));
 }

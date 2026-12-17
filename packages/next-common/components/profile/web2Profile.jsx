@@ -8,6 +8,7 @@ import ProfileHeaderWithBanner from "./header";
 import { PublicProfileUserProvider } from "./header/context/profileUserInfoContext";
 import BioContainer from "./bio/bioContainer";
 import List from "./posted/list";
+import { getPostedPathname, getPostedRoute } from "./posted/categorySelection";
 
 // Only discussions and comments are indexed by user ID without a linked wallet.
 const categories = discussionCategory.children.filter(
@@ -17,13 +18,17 @@ const categories = discussionCategory.children.filter(
 export default function Web2Profile() {
   const { id, user, userSummary, route } = usePageProps();
   const router = useRouter();
-  const currentRoute = router.query.params?.slice(1).join("/") ?? route;
+  const postedRoute = getPostedRoute({
+    asPath: router.asPath,
+    queryParams: router.query?.params,
+    ssrRoute: route,
+  });
   const counts = {
     posts: userSummary.discussions ?? 0,
     comments: userSummary.comments ?? 0,
   };
   const selected =
-    categories.find((item) => currentRoute === `posted/${item.routePath}`) ??
+    categories.find((item) => item.routePath === postedRoute) ??
     categories.find((item) => counts[item.id] > 0) ??
     categories[0];
   const tabs = categories.map((item) => ({
@@ -31,7 +36,7 @@ export default function Web2Profile() {
     label: item.name,
     activeCount: counts[item.id],
     active: item === selected,
-    url: `/user/${id}/posted/${item.routePath}`,
+    url: getPostedPathname(id, item),
     shallow: true,
     scroll: false,
   }));
