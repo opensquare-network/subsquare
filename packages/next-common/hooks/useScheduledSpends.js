@@ -4,10 +4,6 @@ import treasuryPallets, {
   getTreasuryPapiPallet,
 } from "next-common/utils/treasury/pallets";
 import {
-  getDynamicBuilder,
-  getLookupFn,
-} from "@polkadot-api/metadata-builders";
-import {
   metadata as metadataCodec,
   unifyMetadata,
 } from "@polkadot-api/substrate-bindings";
@@ -90,6 +86,9 @@ function collectSpends(decoded, depth = 0) {
 }
 
 async function buildCallCodec(client, blockHash) {
+  const { getDynamicBuilder, getLookupFn } = await import(
+    "@polkadot-api/metadata-builders"
+  );
   const metadataRaw = await client._request(
     "state_getMetadata",
     blockHash ? [blockHash] : [],

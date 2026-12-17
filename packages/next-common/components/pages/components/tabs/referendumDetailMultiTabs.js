@@ -4,7 +4,6 @@ import { useReferendumInfo } from "next-common/hooks/referenda/useReferendumInfo
 import VotesBubbleViewTabs from "next-common/components/detail/detailMultiTabs/votesBubbleViewTabs";
 import Tabs from "next-common/components/tabs";
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
-import ReferendumCallProvider from "next-common/context/referenda/call";
 import useOgTrackerReferendumDetail from "next-common/hooks/referenda/useOgTrackerReferendumDetail";
 import { isPolkadotChain } from "next-common/utils/chain";
 import { useChain, useChainSettings } from "next-common/context/chain";
@@ -13,14 +12,8 @@ import { useRouter } from "next/router";
 import { useTimelineTabSwitch } from "next-common/hooks/useTabSwitch";
 import { useReferendumTimelineData } from "next-common/hooks/pages/timelineData";
 import tabsTooltipContentMap from "./tabsTooltipContentMap";
-import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
-import { PapiProvider } from "next-common/context/papi";
-import PapiCallTreeProvider from "next-common/context/call/papiCallTree";
-import { MigrationConditionalPapiProvider } from "next-common/context/migration/conditionalPapi";
+import ReferendumCallTab from "./referendumCallTab";
 
-const Gov2ReferendumCall = dynamicClientOnly(() =>
-  import("next-common/components/gov2/referendum/call"),
-);
 const ProposalAddress = dynamicClientOnly(() =>
   import("next-common/components/statistics/referenda/proposalAddress"),
 );
@@ -37,32 +30,6 @@ const ReferendumReport = dynamicClientOnly(() => import("../referenda/report"));
 const CurvesChartTab = dynamicClientOnly(() =>
   import("../referenda/curvesChartTab"),
 );
-
-function LegacyReferendumCallTab({ indexer }) {
-  return (
-    <MigrationConditionalApiProvider indexer={indexer}>
-      <ReferendumCallProvider>
-        <Gov2ReferendumCall />
-      </ReferendumCallProvider>
-    </MigrationConditionalApiProvider>
-  );
-}
-
-function PapiReferendumCallTab({ indexer }) {
-  return (
-    <PapiProvider>
-      <MigrationConditionalPapiProvider indexer={indexer}>
-        <PapiCallTreeProvider>
-          <MigrationConditionalApiProvider indexer={indexer}>
-            <ReferendumCallProvider>
-              <Gov2ReferendumCall />
-            </ReferendumCallProvider>
-          </MigrationConditionalApiProvider>
-        </PapiCallTreeProvider>
-      </MigrationConditionalPapiProvider>
-    </PapiProvider>
-  );
-}
 
 export default function ReferendumDetailMultiTabs() {
   const chain = useChain();
@@ -85,13 +52,16 @@ export default function ReferendumDetailMultiTabs() {
       ...(proposal?.call
         ? [
             {
+              lazy: true,
               value: "call",
               label: "Call",
               tooltip: tabsTooltipContentMap.call,
-              content: enablePapi ? (
-                <PapiReferendumCallTab indexer={proposalIndexer} />
-              ) : (
-                <LegacyReferendumCallTab indexer={indexer} />
+              content: (
+                <ReferendumCallTab
+                  enablePapi={enablePapi}
+                  indexer={indexer}
+                  proposalIndexer={proposalIndexer}
+                />
               ),
             },
           ]

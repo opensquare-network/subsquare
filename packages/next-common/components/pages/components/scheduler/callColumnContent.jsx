@@ -8,7 +8,6 @@ import { ThemedTag } from "next-common/components/tags/state/styled";
 import Tooltip from "next-common/components/tooltip";
 import { useContextPapi } from "next-common/context/papi";
 import { useAsync } from "react-use";
-import { decodeCallTree } from "next-common/utils/callDecoder/decoder.mjs";
 import PapiCallTreeView from "next-common/components/papiCallTreeView";
 import { getCachedMetadata } from "next-common/utils/papi/getCachedMetadata";
 import { convertPapiCallTreeToTableView } from "next-common/utils/papi/convertPapiCallTreeToTableView";
@@ -29,13 +28,20 @@ export default function CallColumnContent({ call }) {
   }
 }
 
+async function decodeCallTreeAsync(callValue, client) {
+  const metadata = await getCachedMetadata(client);
+  const { decodeCallTree } = await import(
+    "next-common/utils/callDecoder/decoder.mjs"
+  );
+  return decodeCallTree(callValue, metadata);
+}
+
 function InlineCallColumnContent({ callValue }) {
   const { client } = useContextPapi();
 
   const { value: callTree, loading } = useAsync(async () => {
     if (!callValue || !client) return null;
-    const metadata = await getCachedMetadata(client);
-    return decodeCallTree(callValue, metadata);
+    return decodeCallTreeAsync(callValue, client);
   }, [callValue, client]);
 
   return (
@@ -72,8 +78,7 @@ function usePreimageCallTree(hash, len) {
       return null;
     }
 
-    const metadata = await getCachedMetadata(client);
-    return decodeCallTree(bytes, metadata);
+    return decodeCallTreeAsync(bytes, client);
   }, [hash, len, papi, client]);
 }
 

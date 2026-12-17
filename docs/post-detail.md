@@ -36,6 +36,12 @@ The browser gives the node lookup and each backend check 15 seconds. Changing th
 | Page structure                                                          | Use `DetailLayout`, `DetailContentBase` and `ContentWithComment` with the appropriate action providers. `DetailContentBase` handles editing. `PostDetailTabs` accepts optional metadata, leading tabs, timeline rows and an optional trailing tab. |
 | Chain state                                                             | Scope subscriptions to API, pallet and index. Release a late unsubscribe handle even after cleanup. Discard stale callbacks and cancel timers. Keep the chain-specific vote representation in its own provider or hook.                            |
 
+## Referendum call tab
+
+The OpenGov, Fellowship and Ambassador referendum detail tabs share `components/pages/components/tabs/referendumCallTab.jsx`. The Call tab is lazy in `Tabs`, so its provider tree mounts only when the Call tab is selected. The PAPI path is split into `papiReferendumCallTab.jsx` and loaded through `dynamicClientOnly`, keeping `PapiCallTreeProvider`, `context/migration/conditionalPapi.js` and `utils/callDecoder` out of the route's initial chunks. The legacy path uses the conditional API provider directly.
+
+The preimage, scheduler and liquidity-pool consumers also import `utils/callDecoder` and `@polkadot-api/metadata-builders` dynamically, so those modules stay out of the shared app chunks and load only when the relevant view or action runs.
+
 ## Chain subscriptions
 
 `hooks/common/useSubStorage.js` defaults to the active node and uses the raw storage RPC. `useConditionalSubStorage` defaults to the migration provider and keeps the decorated Polkadot.js query. Pass `api: null` while a specific API is pending. An `api.at(hash)` instance performs one read at that block. Keep a missing map argument in its position or set `skip` until all arguments are ready. Zero is a valid index.

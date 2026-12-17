@@ -8,11 +8,7 @@ import { useTimelineTabSwitch } from "next-common/hooks/useTabSwitch";
 import { useReferendumTimelineData } from "next-common/hooks/pages/timelineData";
 import tabsTooltipContentMap from "./tabsTooltipContentMap";
 import { useChainSettings } from "next-common/context/chain";
-import ReferendumCallProvider from "next-common/context/referenda/call";
-import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
-import { MigrationConditionalPapiProvider } from "next-common/context/migration/conditionalPapi";
-import { PapiProvider } from "next-common/context/papi";
-import PapiCallTreeProvider from "next-common/context/call/papiCallTree";
+import ReferendumCallTab from "./referendumCallTab";
 
 const Gov2ReferendumMetadata = dynamicClientOnly(() =>
   import("next-common/components/gov2/referendum/metadata"),
@@ -21,36 +17,6 @@ const Gov2ReferendumMetadata = dynamicClientOnly(() =>
 const Timeline = dynamicClientOnly(() =>
   import("next-common/components/timeline"),
 );
-
-const Gov2ReferendumCall = dynamicClientOnly(() =>
-  import("next-common/components/gov2/referendum/call"),
-);
-
-function LegacyReferendumCallTab({ indexer }) {
-  return (
-    <MigrationConditionalApiProvider indexer={indexer}>
-      <ReferendumCallProvider>
-        <Gov2ReferendumCall />
-      </ReferendumCallProvider>
-    </MigrationConditionalApiProvider>
-  );
-}
-
-function PapiReferendumCallTab({ indexer }) {
-  return (
-    <PapiProvider>
-      <MigrationConditionalPapiProvider indexer={indexer}>
-        <PapiCallTreeProvider>
-          <MigrationConditionalApiProvider indexer={indexer}>
-            <ReferendumCallProvider>
-              <Gov2ReferendumCall />
-            </ReferendumCallProvider>
-          </MigrationConditionalApiProvider>
-        </PapiCallTreeProvider>
-      </MigrationConditionalPapiProvider>
-    </PapiProvider>
-  );
-}
 
 export default function AmbassadorReferendaDetailMultiTabs() {
   const router = useRouter();
@@ -72,13 +38,16 @@ export default function AmbassadorReferendaDetailMultiTabs() {
       ...(proposalCall || proposalInline
         ? [
             {
+              lazy: true,
               value: "call",
               label: "Call",
               tooltip: tabsTooltipContentMap.call,
-              content: enablePapi ? (
-                <PapiReferendumCallTab indexer={proposalIndexer} />
-              ) : (
-                <LegacyReferendumCallTab indexer={indexer} />
+              content: (
+                <ReferendumCallTab
+                  enablePapi={enablePapi}
+                  indexer={indexer}
+                  proposalIndexer={proposalIndexer}
+                />
               ),
             },
           ]
