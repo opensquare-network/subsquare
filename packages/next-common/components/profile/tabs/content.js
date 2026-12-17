@@ -1,35 +1,77 @@
 import React from "react";
 import dynamic from "next/dynamic";
-import Posted from "../posted";
-import VotingHistory from "../votingHistory";
-import ProfileMultisigs from "../multisigs";
-import ProfileDelegation from "../delegation";
-import ProfileDeposits from "../deposits";
-import ProfileTransfers from "../transfers";
-import ProfileIdentity from "../identity";
 import { usePathname } from "next/navigation";
 import { usePageProps } from "next-common/context/page";
 import { tryConvertToEvmAddress } from "next-common/utils/mixedChainUtil";
-import ProfileFellowship from "../fellowship";
-import ProfileProxy from "../proxy";
-import ProfileTreasury from "../treasury";
 import CollectivesProvider from "next-common/context/collectives/collectives";
-import ProfileAssets from "next-common/components/profile/assets";
-import ProfileNfts from "next-common/components/profile/nfts";
-import ProfileForeignAssets from "next-common/components/profile/foreignAssets";
-import ProfileVesting from "next-common/components/profile/vesting";
-import ProfileStaking from "next-common/components/profile/staking";
-import ProfileCrossChain from "next-common/components/profile/crossChain";
 import isHydradx from "next-common/utils/isHydradx";
+import Loading from "next-common/components/loading";
+
+function ProfileTabLoading() {
+  return (
+    <div className="flex justify-center py-6">
+      <Loading size={20} />
+    </div>
+  );
+}
+
+const Posted = dynamic(() => import("../posted"), {
+  loading: ProfileTabLoading,
+});
+const VotingHistory = dynamic(() => import("../votingHistory"), {
+  loading: ProfileTabLoading,
+});
+const ProfileMultisigs = dynamic(() => import("../multisigs"), {
+  loading: ProfileTabLoading,
+});
+const ProfileDelegation = dynamic(() => import("../delegation"), {
+  loading: ProfileTabLoading,
+});
+const ProfileDeposits = dynamic(() => import("../deposits"), {
+  loading: ProfileTabLoading,
+});
+const ProfileTransfers = dynamic(() => import("../transfers"), {
+  loading: ProfileTabLoading,
+});
+const ProfileIdentity = dynamic(() => import("../identity"), {
+  loading: ProfileTabLoading,
+});
+const ProfileFellowship = dynamic(() => import("../fellowship"), {
+  loading: ProfileTabLoading,
+});
+const ProfileProxy = dynamic(() => import("../proxy"), {
+  loading: ProfileTabLoading,
+});
+const ProfileTreasury = dynamic(() => import("../treasury"), {
+  loading: ProfileTabLoading,
+});
+const ProfileAssets = dynamic(() => import("../assets"), {
+  loading: ProfileTabLoading,
+});
+const ProfileNfts = dynamic(() => import("../nfts"), {
+  loading: ProfileTabLoading,
+});
+const ProfileForeignAssets = dynamic(() => import("../foreignAssets"), {
+  loading: ProfileTabLoading,
+});
+const ProfileVesting = dynamic(() => import("../vesting"), {
+  loading: ProfileTabLoading,
+});
+const ProfileStaking = dynamic(() => import("../staking"), {
+  loading: ProfileTabLoading,
+});
+const ProfileCrossChain = dynamic(() => import("../crossChain"), {
+  loading: ProfileTabLoading,
+});
 
 const ProfileHydrationAssets = dynamic(
   () => import("next-common/components/profile/hydrationAssets"),
-  { ssr: false },
+  { ssr: false, loading: ProfileTabLoading },
 );
 
 const ProfileHydrationAssetsTab = dynamic(
   () => import("next-common/components/profile/hydrationAssets/assetsTab"),
-  { ssr: false },
+  { ssr: false, loading: ProfileTabLoading },
 );
 
 export default function useProfileTabContent({ postListByCategory } = {}) {

@@ -10,6 +10,10 @@ The profile routes are shared through `packages/next-common`. Paths below are re
 4. `useProfileAddress()` derives the chain address from the route. A linked username uses `user.address`; an unsupported address yields `null`.
 5. `useProfileTabs()` builds the tab list. `useProfileTabContent()` picks the active tab from the pathname. The Deposits badge count comes from the deposits context.
 
+## Tab loading
+
+`components/profile/tabs/content.js` resolves the active tab from the pathname and renders it through `next/dynamic`. Each tab module is split into its own chunk, so visiting one tab does not download the other tab components; the `Posted` tab is also the fallback for the root profile route and unknown tabs. Hydration asset panels stay client-only. Providers shared by the header, tab badges and tab content stay in `components/profile/index.js` and the header, outside the lazy tab modules.
+
 ## Server user data
 
 `ProfileUserInfoProvider` seeds `useFetchUserInfo` with the user returned by SSR when the provider target address matches the route `id`, so the browser does not request `users/:address` again. A different explicit address (the Revive EVM profile resolving to a substrate account) or a missing initial user falls back to the hook fetch. `hooks/profile/useFetchUserInfo.js` tracks a request id per address, ignores late responses after an address change, and keeps `fetch()` for refreshing the user after mute, unmute, bio or banner edits.
@@ -78,6 +82,7 @@ All planned profile and account data-loading refactor items are complete.
 ## Review checklist
 
 - Open an address profile: the browser sends no `users/:address` request because it uses the SSR user; header, bio and mute state render from SSR data, and mute/unmute still refreshes the user.
+- Open a profile tab directly: the initial page only downloads the active tab component; the profile root renders Posted, and switching tabs loads the target tab chunk without a full reload.
 - Open a profile tab other than Multisigs: no `multisigs` / `multisigAddress` GraphQL query is sent. Open Multisigs: one combined `GetProfileMultisigs` query loads counts and summary, one `GetAllMultisigs` query loads the active list, and the signatory list loads only when that inner tab is selected. Switching query type, page or address drops late list responses.
 - On Posted, open `/user/<address>`, `/user/<address>/posted`, an explicit category, and an unknown category: the URL canonicalizes to the selected route once, category clicks use shallow navigation, and browser back/forward updates the selected categories and list without a full reload. Check collectives and web2 username profiles too.
 - Open a profile on a tab other than Deposits: no deposit storage RPC (`Referenda.ReferendumInfoFor`, `Preimage.StatusFor`, and so on) is sent.
