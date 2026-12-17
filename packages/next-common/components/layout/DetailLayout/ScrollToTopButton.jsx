@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { animateScroll as scroll } from "react-scroll";
 import { SystemTop } from "@osn/icons/subsquare";
 
 export default function ScrollToTopButton({ scrollYShowPX = 800 }) {
@@ -15,7 +14,7 @@ export default function ScrollToTopButton({ scrollYShowPX = 800 }) {
   }, []);
 
   const handleClick = () => {
-    scroll.scrollToTop();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   return (

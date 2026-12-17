@@ -1,4 +1,4 @@
-import { UserAvatar } from "../relationshipPopup/userNode";
+import { UserAvatar } from "../relationshipPopup/userAvatar";
 import { CopyableAddress } from "../profile/bio";
 import { useIsMobile } from "../overview/accountInfo/components/accountBalances";
 import { useChain } from "next-common/context/chain";
