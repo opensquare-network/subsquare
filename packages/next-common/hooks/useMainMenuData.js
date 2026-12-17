@@ -7,17 +7,13 @@ import useHasActiveJudgementRequest from "next-common/components/people/hooks/us
 
 export default function useMainMenuData() {
   const user = useUser();
-  const { tracks, fellowshipTracks, summary, detail, ambassadorTracks } =
-    usePageProps();
+  const { summary, detail } = usePageProps();
   const hasActiveJudgementRequest = useHasActiveJudgementRequest();
 
   const isAdmin = useIsAdmin();
 
   return useMemo(() => {
     return getMainMenu({
-      tracks,
-      fellowshipTracks,
-      ambassadorTracks,
       summary,
       currentTrackId: detail?.track,
       isAdmin,
@@ -30,11 +26,8 @@ export default function useMainMenuData() {
       return true;
     });
   }, [
-    ambassadorTracks,
     detail?.track,
-    fellowshipTracks,
     summary,
-    tracks,
     user?.address,
     isAdmin,
     hasActiveJudgementRequest,

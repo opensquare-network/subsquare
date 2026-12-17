@@ -3,7 +3,7 @@ import { withCommonProps } from "next-common/lib";
 import { toFinancialMotionsListItem } from "next-common/utils/viewfuncs";
 import businessCategory from "next-common/utils/consts/business/category";
 import ListLayout from "next-common/components/layout/ListLayout";
-import { fetchListWithTracks } from "next-common/services/list";
+import { fetchListWithMenuActiveCounts } from "next-common/services/list";
 
 export default function MotionsPage({ motions }) {
   const items = (motions.items || []).map((item) =>
@@ -32,7 +32,7 @@ export default function MotionsPage({ motions }) {
 }
 
 export const getServerSideProps = withCommonProps(async (context) => {
-  const { list: motions, tracksProps } = await fetchListWithTracks(
+  const { list: motions, summaryProps } = await fetchListWithMenuActiveCounts(
     "financial-motions",
     context,
   );
@@ -40,7 +40,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
   return {
     props: {
       motions,
-      ...tracksProps,
+      ...summaryProps,
     },
   };
 });

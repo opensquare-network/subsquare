@@ -218,7 +218,9 @@ function getFellowshipApplicationsMenu(overviewSummary) {
 
 export function getFellowshipMenu(overviewSummary, currentTrackId) {
   const fellowshipTracks = overviewSummary?.fellowshipReferendaTracks || [];
-  const totalActiveCount = sumBy(fellowshipTracks, (t) => t.activeCount || 0);
+  const totalActiveCount =
+    overviewSummary?.fellowshipReferenda?.active ??
+    sumBy(fellowshipTracks, (t) => t.activeCount || 0);
 
   const menu = {
     name: Names.fellowship,

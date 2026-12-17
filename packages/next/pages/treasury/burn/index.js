@@ -1,7 +1,7 @@
 import { withCommonProps } from "next-common/lib";
 import { useChainSettings } from "next-common/context/chain";
 import { backendApi } from "next-common/services/nextApi";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
+import { fetchMenuActiveCountsProps } from "next-common/services/serverSide";
 import { fetchList } from "next-common/services/list";
 import TreasuryBurn from "next-common/components/treasury/burn";
 import { TreasuryProvider } from "next-common/context/treasury";
@@ -20,9 +20,9 @@ export default function TreasuryBurnPage() {
 }
 
 export const getServerSideProps = withCommonProps(async (context) => {
-  const [tracksProps, { result: burnSummary }, burnList, burnChart] =
+  const [summaryProps, { result: burnSummary }, burnList, burnChart] =
     await Promise.all([
-      fetchOpenGovTracksProps(),
+      fetchMenuActiveCountsProps(),
       backendApi.fetch("/treasury/burnt/summary"),
       fetchList("/treasury/burnt", context),
       backendApi.fetch("/treasury/burnt/chart"),
@@ -30,7 +30,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
 
   return {
     props: {
-      ...tracksProps,
+      ...summaryProps,
       burnSummary: burnSummary ?? null,
       burnList: burnList ?? null,
       burnChart: burnChart ?? null,

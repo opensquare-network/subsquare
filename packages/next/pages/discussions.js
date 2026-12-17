@@ -3,7 +3,7 @@ import { withCommonProps } from "next-common/lib";
 import DiscussionsLayout from "next-common/components/layout/DiscussionsLayout";
 import { useChain } from "next-common/context/chain";
 import normalizeDiscussionListItem from "next-common/utils/viewfuncs/discussion/normalizeDiscussionListItem";
-import { fetchListWithTracks } from "next-common/services/list";
+import { fetchListWithMenuActiveCounts } from "next-common/services/list";
 
 export default function DiscussionsPage({ posts }) {
   const chain = useChain();
@@ -33,7 +33,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
   const { label } = context.query;
   const params = label ? { label } : {};
 
-  const { list: posts, tracksProps } = await fetchListWithTracks(
+  const { list: posts, summaryProps } = await fetchListWithMenuActiveCounts(
     "posts",
     context,
     params,
@@ -42,7 +42,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
   return {
     props: {
       posts,
-      ...tracksProps,
+      ...summaryProps,
     },
   };
 });

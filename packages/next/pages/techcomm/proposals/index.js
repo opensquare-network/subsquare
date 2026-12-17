@@ -3,7 +3,7 @@ import { withCommonProps } from "next-common/lib";
 import businessCategory from "next-common/utils/consts/business/category";
 import normalizeTechCommMotionListItem from "next-common/utils/viewfuncs/collective/normalizeTechCommMotionListItem";
 import ListLayout from "next-common/components/layout/ListLayout";
-import { fetchListWithTracks } from "next-common/services/list";
+import { fetchListWithMenuActiveCounts } from "next-common/services/list";
 import CollectiveProvider from "next-common/context/collective";
 import NewCouncilMotionProposalButton from "next-common/components/summary/newCouncilMotionProposalButton";
 import { TreasuryProvider } from "next-common/context/treasury";
@@ -55,7 +55,7 @@ export default function ProposalsPage({ proposals, chain }) {
 }
 
 export const getServerSideProps = withCommonProps(async (context) => {
-  const { list: proposals, tracksProps } = await fetchListWithTracks(
+  const { list: proposals, summaryProps } = await fetchListWithMenuActiveCounts(
     "tech-comm/motions",
     context,
   );
@@ -63,7 +63,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
   return {
     props: {
       proposals,
-      ...tracksProps,
+      ...summaryProps,
     },
   };
 });

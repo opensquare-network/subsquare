@@ -8,8 +8,14 @@ export const Names = {
   all: "All",
 };
 
-export function getReferendaMenu(tracks = [], currentTrackId, hotMenu = false) {
-  const totalActiveCount = sumBy(tracks, (t) => t.activeCount || 0);
+export function getReferendaMenu(
+  tracks = [],
+  currentTrackId,
+  hotMenu = false,
+  activeCount,
+) {
+  const totalActiveCount =
+    activeCount ?? sumBy(tracks, (t) => t.activeCount || 0);
 
   const menu = {
     name: capitalize(Names.referenda),

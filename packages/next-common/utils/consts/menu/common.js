@@ -50,7 +50,7 @@ export const discussionsMenu = {
 };
 
 export function getCommonMenus({
-  tracks = [],
+  summary = {},
   currentTrackId,
   hotMenu = {},
 } = {}) {
@@ -60,7 +60,12 @@ export function getCommonMenus({
 
   if (chainSettings.modules?.referenda) {
     commonMenus.items.push(
-      getReferendaMenu(tracks, currentTrackId, hotMenu.referenda),
+      getReferendaMenu(
+        [],
+        currentTrackId,
+        hotMenu.referenda,
+        summary?.gov2Referenda?.active,
+      ),
     );
   }
 

@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { backendApi } from "next-common/services/nextApi";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide/tracks";
+import { fetchMenuActiveCountsProps } from "next-common/services/serverSide/menuActiveCounts";
+import { fetchOverviewSummaryProps } from "next-common/services/serverSide/overviewSummary";
 import { defaultPageSize, EmptyList } from "next-common/utils/constants";
-import { fetchList, fetchListWithTracks } from "./fetchList";
+import {
+  fetchList,
+  fetchListWithMenuActiveCounts,
+  fetchListWithOverviewSummary,
+} from "./fetchList";
 
 vi.mock("next-common/services/nextApi", () => ({
   backendApi: { fetch: vi.fn() },
@@ -11,8 +16,11 @@ vi.mock("next-common/utils/constants", () => ({
   defaultPageSize: 20,
   EmptyList: { items: [], total: 0, page: 1, pageSize: 20 },
 }));
-vi.mock("next-common/services/serverSide/tracks", () => ({
-  fetchOpenGovTracksProps: vi.fn(),
+vi.mock("next-common/services/serverSide/menuActiveCounts", () => ({
+  fetchMenuActiveCountsProps: vi.fn(),
+}));
+vi.mock("next-common/services/serverSide/overviewSummary", () => ({
+  fetchOverviewSummaryProps: vi.fn(),
 }));
 
 beforeEach(() => vi.resetAllMocks());
@@ -49,14 +57,14 @@ describe("fetchList", () => {
   });
 });
 
-describe("fetchListWithTracks", () => {
-  it("starts the list and tracks requests together", async () => {
+describe("fetchListWithMenuActiveCounts", () => {
+  it("starts the list and menu active count requests together", async () => {
     const listPending = Promise.withResolvers();
-    const tracksPending = Promise.withResolvers();
+    const summaryPending = Promise.withResolvers();
     backendApi.fetch.mockReturnValue(listPending.promise);
-    fetchOpenGovTracksProps.mockReturnValue(tracksPending.promise);
+    fetchMenuActiveCountsProps.mockReturnValue(summaryPending.promise);
 
-    const promise = fetchListWithTracks("motions", {
+    const promise = fetchListWithMenuActiveCounts("motions", {
       query: { page: "2", page_size: "10" },
     });
     expect(backendApi.fetch).toHaveBeenCalledWith("motions", {
@@ -64,28 +72,44 @@ describe("fetchListWithTracks", () => {
       pageSize: "10",
       simple: true,
     });
-    expect(fetchOpenGovTracksProps).toHaveBeenCalledTimes(1);
+    expect(fetchMenuActiveCountsProps).toHaveBeenCalledTimes(1);
 
-    const tracksProps = {
-      summary: {},
-      tracks: [],
-      fellowshipTracks: [],
-      ambassadorTracks: [],
-    };
+    const summaryProps = { summary: { gov2Referenda: { active: 1 } } };
     const list = { items: [{ id: 1 }] };
-    tracksPending.resolve(tracksProps);
+    summaryPending.resolve(summaryProps);
     listPending.resolve({ result: list });
 
-    await expect(promise).resolves.toEqual({ list, tracksProps });
+    await expect(promise).resolves.toEqual({ list, summaryProps });
   });
 
   it("falls back to EmptyList when the list request fails", async () => {
     backendApi.fetch.mockResolvedValue({ error: { status: 503 } });
-    fetchOpenGovTracksProps.mockResolvedValue({ summary: {} });
+    fetchMenuActiveCountsProps.mockResolvedValue({ summary: {} });
 
-    await expect(fetchListWithTracks("posts", { query: {} })).resolves.toEqual({
+    await expect(
+      fetchListWithMenuActiveCounts("posts", { query: {} }),
+    ).resolves.toEqual({
       list: EmptyList,
-      tracksProps: { summary: {} },
+      summaryProps: { summary: {} },
     });
+  });
+});
+
+describe("fetchListWithOverviewSummary", () => {
+  it("uses the full overview summary when active and all counts are needed", async () => {
+    const list = { items: [{ id: 1 }] };
+    backendApi.fetch.mockResolvedValue({ result: list });
+    fetchOverviewSummaryProps.mockResolvedValue({
+      summary: { referenda: { active: 1, all: 2 } },
+    });
+
+    await expect(
+      fetchListWithOverviewSummary("democracy/referendums", { query: {} }),
+    ).resolves.toEqual({
+      list,
+      summaryProps: { summary: { referenda: { active: 1, all: 2 } } },
+    });
+    expect(fetchOverviewSummaryProps).toHaveBeenCalledTimes(1);
+    expect(fetchMenuActiveCountsProps).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,5 @@
 import { withCommonProps } from "next-common/lib";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
+import { fetchMenuActiveCountsProps } from "next-common/services/serverSide";
 import AccountLayout from "next-common/components/layout/AccountLayout";
 import Contacts from "next-common/components/contacts";
 
@@ -12,12 +12,11 @@ export default function MyContacts() {
 }
 
 export const getServerSideProps = withCommonProps(async () => {
-  const tracksProps = await fetchOpenGovTracksProps();
+  const { summary } = await fetchMenuActiveCountsProps();
 
   return {
     props: {
-      summary: tracksProps.summary,
-      ...tracksProps,
+      summary,
     },
   };
 });

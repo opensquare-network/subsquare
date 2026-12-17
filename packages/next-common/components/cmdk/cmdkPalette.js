@@ -41,9 +41,9 @@ export default function CMDKPalette() {
   const [search, setSearch] = useState("");
   const [cmdkPaletteVisible, setCmdkPaletteVisible] = useCmdkPaletteVisible();
 
-  const { tracks, fellowshipTracks } = usePageProps();
-  const homeMenus = getHomeMenu({ tracks, fellowshipTracks });
-  const commonMenus = getCommonMenus({ tracks });
+  const { summary } = usePageProps();
+  const homeMenus = getHomeMenu({ summary });
+  const commonMenus = getCommonMenus({ summary });
 
   const foldedMenu = homeMenus
     .filter((menu) => menu.name)

@@ -7,7 +7,7 @@ import DemocracyReferendaLayout from "next-common/components/layout/democracyLay
 import { Header } from "next-common/components/statistics/styled";
 import { cn } from "next-common/utils";
 import { useNavCollapsed } from "next-common/context/nav";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
+import { fetchOverviewSummaryProps } from "next-common/services/serverSide";
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
 
 const VoteTrend = dynamicClientOnly(() =>
@@ -84,7 +84,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
     { result: delegators },
     { result: democracySummary },
     { result: turnout },
-    tracksProps,
+    summaryProps,
   ] = await Promise.all([
     backendApi.fetch("democracy/delegatee", {
       sort: JSON.stringify(["delegatedVotes", "desc"]),
@@ -96,7 +96,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
     }),
     backendApi.fetch("democracy/summary"),
     backendApi.fetch("democracy/referenda/turnout"),
-    fetchOpenGovTracksProps(),
+    fetchOverviewSummaryProps(),
   ]);
 
   const normailizedTurnout = turnout?.map((item) => ({
@@ -113,7 +113,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
       delegators: delegators ?? EmptyList,
       democracySummary: democracySummary ?? {},
       turnout: normailizedTurnout ?? [],
-      ...tracksProps,
+      ...summaryProps,
     },
   };
 });

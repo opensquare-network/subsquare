@@ -191,6 +191,9 @@ export const calendarUserEventsApi = "events/user-events";
 
 export const adminsApi = "admins";
 
+export const overviewSummaryApi = "overview/summary";
+export const overviewActiveCountsApi = "overview/active-counts";
+
 export const overviewApi = {
   discussions: "overview/discussions",
   polkassemblyDiscussions: "polkassembly-discussions",
