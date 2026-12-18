@@ -10,7 +10,12 @@ import PostDataSource from "next-common/components/postDataSource";
 import Appendant from "./appendant";
 import NonEdited from "next-common/components/detail/common/NonEdited";
 import { noop } from "lodash-es";
-import Poll from "next-common/components/poll";
+import dynamic from "next/dynamic";
+import Loading from "next-common/components/loading";
+
+const Poll = dynamic(() => import("next-common/components/poll"), {
+  loading: Loading,
+});
 
 const Wrapper = styled.div`
   :hover {
@@ -32,6 +37,7 @@ function PostContentTab() {
     post.contentSummary?.summary && {
       value: "ai_summary",
       label: "AI Summary",
+      lazy: true,
       content: <ContentSummary />,
     },
   ].filter(Boolean);

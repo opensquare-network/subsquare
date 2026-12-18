@@ -19,6 +19,7 @@ import { useIsPostAuthor } from "next-common/context/post/useIsPostAuthor";
 import DiscussionDetailPage from "./detailPage";
 
 vi.mock("next-common/context/chain", () => ({ useChainSettings: vi.fn() }));
+vi.mock("next-common/components/loading", () => ({ default: () => "Loading" }));
 vi.mock("next-common/context/page", () => ({
   usePageProps: () => ({ id: "99" }),
   usePageProperties: () => ({ type: "posts" }),
@@ -173,10 +174,13 @@ it("keeps SEO and title in sync after an edit and tolerates a malformed title", 
   expect(container.querySelector("main").dataset.title).toBe("Updated");
   expect(snapshot.share).toBe("[polkadot] Updated");
 });
-it("resets the editor and ignores a late reload after changing discussions", () => {
+it("resets the editor and ignores a late reload after changing discussions", async () => {
   render(post);
   const old = snapshot.dispatch;
-  act(() => container.querySelector("button").click());
+  await act(async () => {
+    container.querySelector("button").click();
+    await vi.dynamicImportSettled();
+  });
   expect(container.textContent).toBe("Cancel");
   render({ ...post, _id: "two", postUid: 1, title: "New" });
   act(() => old({ type: POST_UPDATE_ACTION, post }));
@@ -186,12 +190,14 @@ it.each([
   [true, undefined, "sima", true],
   [false, undefined, "sima", false],
   [false, true, "sima", true],
+  [true, false, "sima", false],
   [true, true, undefined, false],
 ])(
   "selects the right providers for chain %s, override %s, source %s",
-  (sima, override, dataSource, expected) => {
+  async (sima, override, dataSource, expected) => {
     useChainSettings.mockReturnValue({ sima });
     render({ ...post, dataSource }, override);
+    await act(async () => vi.dynamicImportSettled());
     expect(!!container.querySelector("aside nav [data-comments]")).toBe(
       expected,
     );

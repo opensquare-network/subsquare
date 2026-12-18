@@ -1,7 +1,8 @@
 import { useState } from "react";
 import styled from "styled-components";
 import ArticleActions from "./actions/articleActions";
-import Poll from "./poll";
+import dynamic from "next/dynamic";
+import Loading from "./loading";
 import Divider from "./styled/layout/divider";
 import NonEdited from "./detail/common/NonEdited";
 import PostContent from "./detail/common/PostContent";
@@ -11,9 +12,16 @@ import { isPostEdited } from "next-common/utils/post";
 import Tabs from "./tabs";
 import ContentSummary from "./contentSummary";
 import PostDataSource from "./postDataSource";
-import PostContentTranslations from "./postContentTranslations";
 import useShowTranslations from "next-common/hooks/useShowTranslations";
 import PostEditedMarker from "next-common/sima/components/postEditedMarker";
+
+const Poll = dynamic(() => import("./poll"), { loading: Loading });
+const PostContentTranslations = dynamic(
+  () => import("./postContentTranslations"),
+  {
+    loading: Loading,
+  },
+);
 
 const Wrapper = styled.div`
   :hover {
@@ -58,11 +66,13 @@ export default function ArticleContent({
     post.contentSummary?.summary && {
       value: "ai_summary",
       label: "AI Summary",
+      lazy: true,
       content: <ContentSummary />,
     },
     showTranslations && {
       value: "content_translations",
       label: "Translations",
+      lazy: true,
       content: <PostContentTranslations post={post} isFold={isFold} />,
     },
   ].filter(Boolean);

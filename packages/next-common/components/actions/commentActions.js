@@ -1,15 +1,16 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import CommentMoreMenu from "../articleMoreMenu/commentMoreMenu";
 import ThumbsUp from "../thumbsUp";
 import ThumbsDown from "../thumbsDown";
 import ReplyButton from "./replyButton";
 import ThumbUpList from "./thumbUpList";
 import { Wrapper } from "./styled";
-import CommentEditor from "../comment/editor";
+import CommentEditor from "../comment/lazyEditor";
+import useEditorFocus from "../comment/useEditorFocus";
 import { usePost } from "next-common/context/post";
 import { useUser } from "next-common/context/user";
 import useMentionList from "next-common/utils/hooks/useMentionList";
-import { getFocusEditor, getOnReply } from "next-common/utils/post";
+import { getOnReply } from "next-common/utils/post";
 import { useChain } from "next-common/context/chain";
 import { noop } from "lodash-es";
 import { useDispatch } from "react-redux";
@@ -81,8 +82,7 @@ export default function CommentActions({
 
   const chain = useChain();
   const post = usePost();
-  const editorWrapperRef = useRef();
-  const [quillRef, setQuillRef] = useState(null);
+  const { whenReady, reset, editorProps } = useEditorFocus();
   const [content, setContent] = useState("");
   const [contentType, setContentType] = useState(
     user?.preference?.editor || "markdown",
@@ -91,28 +91,19 @@ export default function CommentActions({
 
   const users = useMentionList();
 
-  const focusEditor = getFocusEditor(contentType, editorWrapperRef, quillRef);
-  const replyTimerRef = useRef();
-
-  useEffect(() => {
-    return () => clearTimeout(replyTimerRef.current);
-  }, []);
-
-  const onReply = getOnReply(
-    contentType,
-    content,
-    setContent,
-    quillRef,
-    focusEditor,
-    chain,
-  );
-
   const startReply = () => {
     setIsReply(true);
-    clearTimeout(replyTimerRef.current);
-    replyTimerRef.current = setTimeout(() => {
+    whenReady((focusEditor, quill) => {
+      const onReply = getOnReply(
+        contentType,
+        content,
+        setContent,
+        quill,
+        focusEditor,
+        chain,
+      );
       onReply(author);
-    }, 100);
+    });
   };
 
   const dispatch = useDispatch();
@@ -228,10 +219,10 @@ export default function CommentActions({
       {isReply && (
         <CommentEditor
           replyToComment={replyToComment}
-          ref={editorWrapperRef}
-          setQuillRef={setQuillRef}
+          {...editorProps}
           isReply={isReply}
           onFinishedEdit={async (reload) => {
+            reset();
             setIsReply(false);
             if (reload) {
               setShowReplies(true);

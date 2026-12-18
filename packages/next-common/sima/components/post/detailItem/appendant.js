@@ -1,11 +1,16 @@
 import { usePost } from "next-common/context/post";
 import Duration from "next-common/components/duration";
-import AppendantEditor from "./appendantEditor";
+import dynamic from "next/dynamic";
+import Loading from "next-common/components/loading";
 import { HtmlPreviewer, MarkdownPreviewer } from "@osn/previewer";
 import { renderMentionIdentityUserPlugin } from "next-common/utils/previewerPlugins/renderMentionIdentityUser";
 import IdentityOrAddr from "next-common/components/IdentityOrAddr";
 import { prettyHTML } from "next-common/utils/viewfuncs";
 import correctionIpfsEndpointPlugin from "next-common/utils/previewerPlugins/correctionIpfsEndpoint";
+
+const AppendantEditor = dynamic(() => import("./appendantEditor"), {
+  loading: Loading,
+});
 
 function AppendItem({ index, data }) {
   return (

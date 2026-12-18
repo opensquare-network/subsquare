@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import EditInput from "next-common/components/editInput";
+import dynamic from "next/dynamic";
+import Loading from "../loading";
 import { useMountedState } from "react-use";
 import { HtmlPreviewer, MarkdownPreviewer } from "@osn/previewer";
 import { renderMentionIdentityUserPlugin } from "next-common/utils/previewerPlugins/renderMentionIdentityUser";
@@ -9,7 +10,7 @@ import CommentActions from "../actions/commentActions";
 import { useJumpCommentAnchor } from "./useCommentAnchor";
 import CommentItemTemplate from "./itemTemplate";
 import { CommentProvider, useComment } from "./context";
-import PolkassemblyCommentItem from "./polkassemblyCommentItem";
+import PolkassemblyCommentItem from "./lazyPolkassemblyCommentItem";
 import CommentUser from "./user";
 import { useCommentActions } from "next-common/sima/context/commentActions";
 import { usePost } from "next-common/context/post";
@@ -18,6 +19,8 @@ import useIsCommentProxyAuthor from "next-common/hooks/useIsCommentProxyAuthor";
 import { useRootCommentContext, useRootCommentData } from "./rootComment";
 import { SubsquareCommentSource } from "./commentSource";
 import correctionIpfsEndpointPlugin from "next-common/utils/previewerPlugins/correctionIpfsEndpoint";
+
+const EditInput = dynamic(() => import("../editInput"), { loading: Loading });
 
 function useIsShouldUseSimaCommentEdit() {
   const comment = useComment();
