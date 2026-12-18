@@ -1,12 +1,11 @@
 import { withCommonProps } from "next-common/lib";
-import { backendApi } from "next-common/services/nextApi";
 import ListLayout from "next-common/components/layout/ListLayout";
 import { useChainSettings } from "next-common/context/chain";
 import OverviewSummary from "next-common/components/summary/overviewSummary";
 import { votingSpace } from "next-common/utils/opensquareVoting";
 import OffChainVoting from "next-common/components/summary/externalInfo/offChainVoting";
 import { HeadContent, TitleExtra } from "next-common/components/overview";
-import { fetchRecentProposalsProps } from "next-common/services/serverSide/recentProposals";
+import { fetchKintsugiHomePageProps } from "next-common/services/serverSide/home";
 import Overview from "next-common/components/overview/overview";
 import UserPapiAccountProvider from "next-common/context/user/papiAccount";
 
@@ -60,21 +59,4 @@ export default function HomePage() {
   );
 }
 
-export const getServerSideProps = withCommonProps(async () => {
-  const { result: overviewSummary } = await backendApi.fetch(
-    "overview/summary",
-  );
-  const { result: recentSummary = {} } = await backendApi.fetch(
-    "overview/recent/summary",
-  );
-  const recentProposals = await fetchRecentProposalsProps(overviewSummary);
-
-  return {
-    props: {
-      summary: overviewSummary ?? {},
-      overviewSummary: overviewSummary ?? {},
-      recentSummary: recentSummary ?? {},
-      recentProposals,
-    },
-  };
-});
+export const getServerSideProps = withCommonProps(fetchKintsugiHomePageProps);
