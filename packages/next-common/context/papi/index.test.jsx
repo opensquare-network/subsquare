@@ -1,0 +1,233 @@
+// @vitest-environment jsdom
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { act } from "react-dom/test-utils";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createClient } from "polkadot-api";
+import { metadata, unifyMetadata } from "@polkadot-api/substrate-bindings";
+import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
+import {
+  MigrationConditionalPapiProvider,
+  useConditionalContextPapi,
+} from "../migration/conditionalPapi";
+import PapiContext, { PapiProvider, useContextPapi } from "./index";
+
+let root, endpoint, current;
+const settings = {
+  endpoints: [{ url: "hub" }],
+  relayChainEndpoints: [{ url: "relay" }],
+  assethubMigration: { timestamp: 100 },
+};
+vi.mock("react-redux", () => ({ useSelector: () => endpoint }));
+vi.mock("next-common/store/reducers/nodeSlice", () => ({
+  currentNodeSelector: vi.fn(),
+}));
+vi.mock("next-common/context/chain", () => ({
+  useChain: () => "polkadot",
+  useChainSettings: () => settings,
+}));
+vi.mock("next/router", () => ({
+  useRouter: () => ({ pathname: "/referenda/1" }),
+}));
+vi.mock("next-common/utils/chain", () => ({ isKusamaChain: () => false }));
+vi.mock("next-common/utils/consts/isAssetHubMigrated", () => ({
+  isAssetHubMigrated: vi.fn(),
+}));
+vi.mock("next-common/utils/papiMetadataCache", () => ({
+  getMetadata: vi.fn(),
+  setMetadata: vi.fn(),
+}));
+vi.mock("polkadot-api/ws", () => ({ getWsProvider: (url) => url }));
+vi.mock("polkadot-api", () => ({ createClient: vi.fn() }));
+vi.mock("@polkadot-api/substrate-bindings", () => ({
+  metadata: { dec: vi.fn((raw) => raw) },
+  unifyMetadata: vi.fn((data) => data),
+}));
+
+function clientFor(name) {
+  const api = { name };
+  const client = {
+    getUnsafeApi: vi.fn(() => api),
+    destroy: vi.fn(),
+    _request: vi.fn().mockResolvedValue({
+      pallets: [{ name, storage: { items: [{ name: "Balance" }] } }],
+    }),
+  };
+  createClient.mockReturnValueOnce(client);
+  return client;
+}
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  root = createRoot(document.createElement("div"));
+});
+afterEach(() => {
+  act(() => root.unmount());
+  vi.resetAllMocks();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+function Probe() {
+  current = useContextPapi();
+  return null;
+}
+async function select(url, blockHash) {
+  endpoint = url;
+  await act(async () =>
+    root.render(
+      <PapiProvider blockHash={blockHash}>
+        <Probe />
+      </PapiProvider>,
+    ),
+  );
+}
+
+it("clears all endpoint data and disposes even a pending client before a late result arrives", async () => {
+  const first = clientFor("A");
+  const slow = clientFor("B");
+  const latest = clientFor("C");
+  const pending = Promise.withResolvers();
+  slow._request.mockReturnValueOnce(pending.promise);
+  await select("A");
+  expect(current.checkPallet("A", "Balance")).toBe(true);
+  await select("B");
+  expect(current.api).toBeNull();
+  expect(current.client).toBeNull();
+  expect(current.checkPallet("A")).toBe(false);
+  expect(first.destroy).toHaveBeenCalledTimes(1);
+  await select("C");
+  expect(slow.destroy).toHaveBeenCalledTimes(1);
+  await act(async () => pending.resolve({ pallets: [{ name: "B" }] }));
+  expect(current.client).toBe(latest);
+  expect(current.api.name).toBe("C");
+  expect(current.checkPallet("C", "Balance")).toBe(true);
+  expect(current.checkPallet("B")).toBe(false);
+  expect(latest.destroy).not.toHaveBeenCalled();
+  await select(null);
+  expect(current.api).toBeNull();
+  expect(latest.destroy).toHaveBeenCalledTimes(1);
+  expect(slow.destroy).toHaveBeenCalledTimes(1);
+});
+
+it("ignores an earlier connection to the same endpoint after a Strict Mode remount", async () => {
+  endpoint = "A";
+  const pending = Promise.withResolvers();
+  const first = clientFor("old");
+  first._request.mockReturnValueOnce(pending.promise);
+  const active = clientFor("active");
+  await act(async () =>
+    root.render(
+      <React.StrictMode>
+        <PapiProvider>
+          <Probe />
+        </PapiProvider>
+      </React.StrictMode>,
+    ),
+  );
+  await act(async () => pending.resolve({ pallets: [] }));
+  expect(current.client).toBe(active);
+  expect(current.checkPallet("active")).toBe(true);
+  expect(first.destroy).toHaveBeenCalledTimes(1);
+  expect(active.destroy).not.toHaveBeenCalled();
+  await act(async () => root.render(null));
+  expect(active.destroy).toHaveBeenCalledTimes(1);
+});
+
+it("releases a pending client on unmount and ignores a late rejection", async () => {
+  const pending = Promise.withResolvers();
+  const client = clientFor("A");
+  client._request.mockReturnValueOnce(pending.promise);
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  await select("A");
+  await act(async () => root.render(null));
+  expect(client.destroy).toHaveBeenCalledTimes(1);
+  await act(async () => pending.reject(new Error("disconnected")));
+  expect(client.destroy).toHaveBeenCalledTimes(1);
+  expect(log).not.toHaveBeenCalled();
+});
+
+it.each(["api", "request", "decode", "unify"])(
+  "releases a client once after %s failure and can reconnect",
+  async (stage) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failed = clientFor("A");
+    const error = new Error(stage);
+    const fail = () => {
+      throw error;
+    };
+    if (stage === "api") failed.getUnsafeApi.mockImplementationOnce(fail);
+    if (stage === "request") failed._request.mockRejectedValueOnce(error);
+    if (stage === "decode") metadata.dec.mockImplementationOnce(fail);
+    if (stage === "unify") unifyMetadata.mockImplementationOnce(fail);
+    await select("A");
+    expect(current.client).toBeNull();
+    expect(failed.destroy).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith(expect.any(String), error);
+    const next = clientFor("B");
+    await select("B");
+    expect(current.client).toBe(next);
+    expect(failed.destroy).toHaveBeenCalledTimes(1);
+  },
+);
+
+it("changes the block view without reconnecting and releases the ready client on unmount", async () => {
+  const client = clientFor("A");
+  await select("A", "0x01");
+  const raw = current.api.papi;
+  await select("A", "0x02");
+  expect(current.api.papi).toBe(raw);
+  expect(current.api.blockHash).toBe("0x02");
+  await select("A");
+  expect(current.api).toBe(raw);
+  expect(createClient).toHaveBeenCalledTimes(1);
+  await act(async () => root.render(null));
+  expect(client.destroy).toHaveBeenCalledTimes(1);
+});
+
+function CallProbe() {
+  current = useConditionalContextPapi();
+  return null;
+}
+async function showCall(indexer, parent) {
+  await act(async () =>
+    root.render(
+      <PapiContext.Provider value={parent}>
+        <MigrationConditionalPapiProvider indexer={indexer}>
+          <CallProbe />
+        </MigrationConditionalPapiProvider>
+      </PapiContext.Provider>,
+    ),
+  );
+}
+
+it("keeps a historical connection across block changes and releases it on migration and unmount", async () => {
+  isAssetHubMigrated.mockReturnValue(true);
+  const relay = clientFor("relay");
+  const hub = clientFor("hub");
+  await showCall({ blockTime: 90, blockHash: "old" });
+  await showCall({ blockTime: 95, blockHash: "later" });
+  expect(createClient).toHaveBeenCalledTimes(1);
+  expect(current.api.blockHash).toBe("later");
+  expect(current.client).toBe(relay);
+  await showCall({ blockTime: 100, blockHash: "new" });
+  expect(createClient.mock.calls.map(([url]) => url)).toEqual(["relay", "hub"]);
+  expect(current.client).toBe(hub);
+  expect(relay.destroy).toHaveBeenCalledTimes(1);
+  expect(hub._request).not.toHaveBeenCalled();
+  await act(async () => root.render(null));
+  expect(hub.destroy).toHaveBeenCalledTimes(1);
+});
+
+it("drops a missing parent API without destroying a borrowed client", async () => {
+  isAssetHubMigrated.mockReturnValue(false);
+  const client = { destroy: vi.fn() };
+  const indexer = { blockHash: "old" };
+  await showCall(indexer, { client, api: {} });
+  expect(current.api.blockHash).toBe("old");
+  await showCall(indexer, { client: null, api: null });
+  expect(current.api).toBeNull();
+  await act(async () => root.render(null));
+  expect(client.destroy).not.toHaveBeenCalled();
+  expect(createClient).not.toHaveBeenCalled();
+});

@@ -9,32 +9,25 @@ import {
   unifyMetadata,
 } from "@polkadot-api/substrate-bindings";
 
-export async function getPapi(endpoint, options = {}) {
+export function getPapi(endpoint, options = {}) {
   const { blockHash = null } = options;
 
   const wsProvider = getWsProvider(endpoint);
-  const client = await createClient(wsProvider, {
+  const client = createClient(wsProvider, {
     getMetadata: getCachedMetadata,
     setMetadata,
     ...(blockHash && { at: blockHash }),
   });
-  const api = client.getUnsafeApi();
-
-  return {
-    api,
-    client,
-  };
+  try {
+    return { api: client.getUnsafeApi(), client };
+  } catch (error) {
+    client.destroy();
+    throw error;
+  }
 }
 
-export async function getPapiWithPallets(endpoint, options = {}) {
-  const { api, client } = await getPapi(endpoint, options);
+export async function getPapiPallets(client) {
   const metadataRaw = await client._request("state_getMetadata", []);
   const metadata = unifyMetadata(metadataCodec.dec(metadataRaw));
-  const pallets = metadata?.pallets ?? [];
-
-  return {
-    api,
-    client,
-    pallets,
-  };
+  return metadata?.pallets ?? [];
 }
