@@ -4,6 +4,8 @@ import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { backendApi } from "next-common/services/nextApi";
+import PapiContext from "next-common/context/papi";
+import useSubTreasurySpend from "next-common/hooks/treasury/spend/useSubTreasurySpend";
 import {
   usePost,
   usePostResource,
@@ -51,8 +53,12 @@ vi.mock("next-common/components/detail/maybeSimaContent", () => ({
 vi.mock("next-common/components/detail/common/contentWithComment", () => ({
   default: ({ children }) => children,
 }));
-vi.mock("next-common/context/papi", () => ({
-  PapiProvider: ({ children }) => children,
+vi.mock("next-common/store/reducers/nodeSlice", () => ({
+  currentNodeSelector: () => "wss://node",
+}));
+vi.mock("next-common/services/chain/papi", () => ({
+  getPapi: vi.fn(() => ({ api: {}, client: { destroy: vi.fn() } })),
+  getPapiPallets: vi.fn(async () => []),
 }));
 vi.mock("next-common/components/checkUnFinalizedBase", () => ({
   default: vi.fn(() => null),
@@ -126,7 +132,10 @@ vi.mock("next-common/components/detail/treasury/spend/payout/paidInfo", () => ({
   default: () => null,
 }));
 vi.mock("next-common/components/detail/treasury/spend/payout/pay", () => ({
-  default: () => <button>Payout</button>,
+  default: function Pay() {
+    useSubTreasurySpend(usePost().index);
+    return <button>Payout</button>;
+  },
 }));
 vi.mock("next/router", () => ({ useRouter: () => ({ query: { id: "0" } }) }));
 vi.mock("next-common/components/tabs", () => ({ default: vi.fn(() => null) }));
@@ -182,6 +191,25 @@ describe.each([
     "/fellowship/referenda/0",
   ],
 ])("%s spend detail", (pallet, storage, path, link) => {
+  it("subscribes to the global client's spend storage and releases it on navigation", () => {
+    const unsubscribe = vi.fn();
+    const watchValue = vi.fn(() => ({ subscribe: () => ({ unsubscribe }) }));
+    const value = {
+      api: { query: { [storage]: { Spends: { watchValue } } } },
+      pallets: [{ name: storage, storage: { items: [{ name: "Spends" }] } }],
+    };
+    act(() =>
+      root.render(
+        <PapiContext.Provider value={value}>
+          <TreasurySpendDetailPage pallet={pallet} detail={spend("Approved")} />
+        </PapiContext.Provider>,
+      ),
+    );
+    expect(watchValue).toHaveBeenCalledWith(0, { at: "best" });
+    render(pallet, null);
+    expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
   it("uses the correct breadcrumbs, comments, navigation and share text for spend zero", () => {
     render(pallet, spend("Approved"));
     expect(container.querySelector("main").dataset).toMatchObject({
