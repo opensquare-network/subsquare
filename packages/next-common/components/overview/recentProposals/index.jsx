@@ -10,7 +10,7 @@ import { useRecentProposalCouncil } from "./council";
 import { useRecentProposalTechComm } from "./tc";
 import { useRecentProposalFinancialCouncil } from "./financialCouncil";
 import { useRecentProposalAlliance } from "./alliance";
-import Chains from "next-common/utils/consts/chains";
+import getRecentProposalModules from "next-common/utils/getRecentProposalModules";
 import { partition } from "lodash-es";
 import EmptyRecentProposals from "./empty";
 import { useRecentProposalCommunityCouncil } from "./communityCouncil";
@@ -21,8 +21,7 @@ import Tooltip from "next-common/components/tooltip";
 export default function RecentProposals() {
   const chain = useChain();
   const chainSettings = useChainSettings();
-  const { modules } = chainSettings;
-  const isPolkadotChain = chain === Chains.polkadot;
+  const modules = getRecentProposalModules(chain, chainSettings.modules);
 
   const discussions = useRecentProposalDiscussions();
   const referenda = useRecentProposalReferenda();
@@ -37,22 +36,19 @@ export default function RecentProposals() {
   const communityTreasury = useRecentProposalCommunityTreasury();
   const fellowshipTreasury = useRecentProposalFellowshipTreasury();
 
-  const {
-    modules: { referenda: hasReferenda, fellowship: hasFellowship },
-  } = chainSettings;
   const sections = [
-    hasReferenda && referenda,
-    hasFellowship && fellowship,
+    modules.referenda && referenda,
+    modules.fellowship && fellowship,
     democracy,
     treasury,
     fellowshipTreasury,
-    !isPolkadotChain && council,
-    !isPolkadotChain && tc,
+    modules.council && council,
+    modules.technicalCommittee && tc,
     financialCouncil,
     alliance,
     communityCouncil,
     communityTreasury,
-    (modules?.discussions || chainSettings.integrations?.discourseForum) &&
+    (modules.discussions || chainSettings.integrations?.discourseForum) &&
       discussions,
   ].filter(Boolean);
 

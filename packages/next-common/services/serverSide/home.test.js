@@ -12,7 +12,12 @@ vi.mock("next-common/services/nextApi", () => ({
   backendApi: { fetch: vi.fn() },
 }));
 vi.mock("next-common/utils/consts/settings", () => ({ default: vi.fn() }));
-vi.mock("next-common/utils/constants", () => ({ CHAIN: "polkadot" }));
+let chain;
+vi.mock("next-common/utils/constants", () => ({
+  get CHAIN() {
+    return chain;
+  },
+}));
 vi.mock("next-common/utils/chain", () => ({
   isAssetHubChain: vi.fn(),
   isCollectivesChain: vi.fn(),
@@ -50,6 +55,7 @@ function paths() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  chain = "kusama";
   backendApi.fetch.mockImplementation(async (path) => ({ result: path }));
 });
 
@@ -60,7 +66,8 @@ it("starts independent lists, tracks and forum calls together and only gates act
       referenda: true,
       treasury: true,
       democracy: true,
-      council: true,
+      council: { archived: true },
+      technicalCommittee: { archived: true },
     },
     integrations: { discourseForum: true, polkassembly: { discussions: true } },
   });
@@ -87,6 +94,7 @@ it("starts independent lists, tracks and forum calls together and only gates act
     "overview/discussions",
     "overview/referenda",
     "overview/motions",
+    "overview/tc-motions",
     "forum/posts",
     "forum/categories",
   ];
@@ -127,7 +135,28 @@ it("starts independent lists, tracks and forum calls together and only gates act
       democracy: { democracyProposals: ["overview/public-proposals"] },
       treasury: { bounties: ["overview/bounties"] },
       COUNCIL: { motions: ["overview/motions"] },
+      "Technical Committee": { techCommProposals: ["overview/tc-motions"] },
     },
+  });
+});
+
+it("skips both hidden motion lists on Polkadot even when the modules are enabled", async () => {
+  chain = "polkadot";
+  getChainSettings.mockReturnValue({
+    modules: {
+      council: { archived: true },
+      technicalCommittee: { archived: true },
+      discussions: true,
+    },
+  });
+  const { props } = await fetchHomePageProps();
+  expect(paths()).toEqual([
+    "overview/discussions",
+    "overview/recent/summary",
+    "overview/summary",
+  ]);
+  expect(props.recentProposals).toEqual({
+    discussions: { subsquare: "overview/discussions" },
   });
 });
 
