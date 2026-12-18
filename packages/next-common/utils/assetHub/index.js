@@ -6,8 +6,7 @@ import { getPapi } from "next-common/services/chain/papi";
 import { getXcmPaymentApiRuntime } from "next-common/services/chain/apis/options";
 
 let api = null;
-let papiApi = null;
-let papiClient = null;
+let papiConnection = null;
 
 function getAssetHubEndpoints() {
   const chain = getAssetHubChain(CHAIN);
@@ -34,27 +33,16 @@ export async function getAssetHubApi() {
   return api;
 }
 
+function getAssetHubPapiConnection() {
+  // Cache the synchronous result before either async getter yields.
+  papiConnection ??= getPapi(getAssetHubEndpoints());
+  return papiConnection;
+}
+
 export async function getAssetHubPapi() {
-  if (papiApi) {
-    return papiApi;
-  }
-
-  const assetHubEndpoints = getAssetHubEndpoints();
-
-  const { api, client } = await getPapi(assetHubEndpoints);
-
-  papiApi = api;
-  papiClient = client;
-
-  return api;
+  return getAssetHubPapiConnection().api;
 }
 
 export async function getAssetHubPapiClient() {
-  if (papiClient) {
-    return papiClient;
-  }
-
-  await getAssetHubPapi();
-
-  return papiClient;
+  return getAssetHubPapiConnection().client;
 }
