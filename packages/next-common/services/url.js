@@ -196,7 +196,6 @@ export const overviewActiveCountsApi = "overview/active-counts";
 
 export const overviewApi = {
   discussions: "overview/discussions",
-  polkassemblyDiscussions: "polkassembly-discussions",
   referenda: "overview/referenda",
   fellowship: "overview/fellowship",
   democracyReferenda: "overview/democracy-referenda",
