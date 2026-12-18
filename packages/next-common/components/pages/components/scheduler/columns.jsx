@@ -1,8 +1,7 @@
 import Tooltip from "next-common/components/tooltip";
 import TimeAge from "next-common/components/time/timeAge";
-import useBlockTimestamp, {
-  useCalculatedBlockTimestamp,
-} from "next-common/hooks/common/useBlockTimestamp";
+import { calculateBlockTimestamp } from "next-common/hooks/common/useBlockTimestamp";
+import { useChainSettings } from "next-common/context/chain";
 import { blockTimeSelector } from "next-common/store/reducers/chainSlice";
 import { useSelector } from "react-redux";
 import { formatTimeDuration } from "next-common/utils/viewfuncs/formatTimeDuration";
@@ -19,30 +18,31 @@ export function ExecutionTimeButton() {
   );
 }
 
-export function useExecutionTimeColumn() {
+export function useExecutionTimeColumn(currentHeight, blockTime) {
   return useMemo(
     () => ({
       name: <ExecutionTimeButton />,
       width: 220,
       className: "min-w-[200px]",
       render: ({ blockNumber }) => (
-        <ExecutionTimeColumnContent height={blockNumber} />
+        <ExecutionTimeColumnContent
+          height={blockNumber}
+          currentHeight={currentHeight}
+          blockTime={blockTime}
+        />
       ),
     }),
-    [],
+    [currentHeight, blockTime],
   );
 }
 
-export function PeriodicColumn() {
+export function PeriodicColumn(blockTime) {
   return {
     key: "interval",
     name: "Interval",
     width: 180,
-    render: ({ maybe_periodic: maybePeriodic, blockNumber }) => (
-      <PeriodicColumnContent
-        blockNumber={blockNumber}
-        periodic={maybePeriodic}
-      />
+    render: ({ maybe_periodic: periodic }) => (
+      <PeriodicColumnContent blockTime={blockTime} periodic={periodic} />
     ),
   };
 }
@@ -65,20 +65,26 @@ export function CallColumn() {
   };
 }
 
-const staticColumns = [PeriodicColumn(), OriginColumn(), CallColumn()];
+const staticColumns = [OriginColumn(), CallColumn()];
 
-export function useColumnsDef() {
-  const executionTimeColumn = useExecutionTimeColumn();
+export function useColumnsDef(currentHeight) {
+  const { assethubMigration } = useChainSettings();
+  const localBlockTime = useSelector(blockTimeSelector);
+  const blockTime = assethubMigration?.relayBlockTime ?? localBlockTime;
+  const executionTimeColumn = useExecutionTimeColumn(currentHeight, blockTime);
 
   return useMemo(
-    () => [executionTimeColumn, ...staticColumns],
-    [executionTimeColumn],
+    () => [executionTimeColumn, PeriodicColumn(blockTime), ...staticColumns],
+    [executionTimeColumn, blockTime],
   );
 }
 
-function ExecutionTimeColumnContent({ height }) {
+function ExecutionTimeColumnContent({ height, currentHeight, blockTime }) {
   const { isTime } = useExecutionTimeContext();
-  const timestamp = useCalculatedBlockTimestamp(height);
+  const timestamp = useMemo(() => {
+    if (!currentHeight || !blockTime) return null;
+    return calculateBlockTimestamp(height, blockTime, currentHeight);
+  }, [height, blockTime, currentHeight]);
 
   if (!timestamp) {
     return "-";
@@ -91,20 +97,16 @@ function ExecutionTimeColumnContent({ height }) {
   );
 }
 
-function PeriodicColumnContent({ periodic, blockNumber }) {
-  const oneBlockTime = useSelector(blockTimeSelector);
+function PeriodicColumnContent({ periodic, blockTime }) {
   const [period, count] = periodic ?? [];
-  const { timestamp: nextExecutionTime } = useBlockTimestamp(
-    blockNumber + period,
-  );
 
-  if (!periodic || !nextExecutionTime) {
+  if (!period || !blockTime) {
     return "-";
   }
 
   return (
     <Tooltip content={`Period: ${period} blocks, Remaining times: ${count}`}>
-      {formatTimeDuration(oneBlockTime * period)}
+      {formatTimeDuration(blockTime * period)}
     </Tooltip>
   );
 }

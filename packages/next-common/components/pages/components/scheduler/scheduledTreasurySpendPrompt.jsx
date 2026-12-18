@@ -4,7 +4,7 @@ import { useChainSettings } from "next-common/context/chain";
 import { GreyPanel } from "next-common/components/styled/containers/greyPanel";
 import useScheduledSpends from "next-common/hooks/useScheduledSpends";
 import { SYMBOL_DECIMALS } from "next-common/utils/consts/asset";
-import useSchedulerAgendas from "next-common/hooks/useSchedulerAgendas";
+import useUpcomingAgendas from "./useUpcomingAgendas";
 import { SystemClose } from "@osn/icons/subsquare";
 import { CACHE_KEY } from "next-common/utils/constants";
 import usePromptVisibility from "next-common/hooks/usePromptVisibility";
@@ -171,7 +171,7 @@ export function SelfContainedScheduledTreasurySpendPrompt({
   cacheKey = CACHE_KEY.scheduledTreasurySpendPromptOnScheduler,
   children,
 }) {
-  const { data: agendas, loading: agendasLoading } = useSchedulerAgendas();
+  const { agendas, loading: agendasLoading } = useUpcomingAgendas();
   return (
     <ScheduledTreasurySpendPrompt
       agendas={agendas}

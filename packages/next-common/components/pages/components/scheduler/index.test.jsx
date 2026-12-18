@@ -14,6 +14,9 @@ vi.mock("next-common/services/nextApi", () => ({
   backendApi: { fetch: vi.fn(async () => ({ result: { value: 123 } })) },
 }));
 vi.mock("next-common/utils/constants", () => ({ CACHE_KEY: {} }));
+vi.mock("next-common/hooks/ahm/useAhmLatestheight", () => ({
+  default: () => null,
+}));
 vi.mock("next-common/components/layout/ListLayout", () => ({
   default: ({ children }) => children,
 }));
