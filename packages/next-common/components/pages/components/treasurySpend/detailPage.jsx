@@ -2,7 +2,6 @@ import React from "react";
 import { TreasuryProvider } from "next-common/context/treasury";
 import TreasurySpendPostProvider from "next-common/context/post/TreasurySpendPostProvider";
 import { useOnchainData, usePost } from "next-common/context/post";
-import { PapiProvider } from "next-common/context/papi";
 import { usePageProps } from "next-common/context/page";
 import DetailLayout from "next-common/components/layout/DetailLayout";
 import useDetailPageSeoInfo from "next-common/hooks/common/useDetailPageSeoInfo";
@@ -27,15 +26,13 @@ function SpendContent() {
   return (
     <MaybeSimaContent>
       <ContentWithComment>
-        <PapiProvider>
-          <TreasurySpendDetail />
-          <TreasurySpendPayout />
-          <PostDetailTabs
-            metadata={<Metadata spend={spend} />}
-            timelineData={timelineData}
-            indent={false}
-          />
-        </PapiProvider>
+        <TreasurySpendDetail />
+        <TreasurySpendPayout />
+        <PostDetailTabs
+          metadata={<Metadata spend={spend} />}
+          timelineData={timelineData}
+          indent={false}
+        />
       </ContentWithComment>
     </MaybeSimaContent>
   );
