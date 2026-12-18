@@ -15,8 +15,8 @@ function BountyCardSection({ activeBounties }) {
         titleCount={activeBounties.length}
       />
       <CardWrapper>
-        {activeBounties.map((item, index) => (
-          <Card key={index} item={item} />
+        {activeBounties.map((item) => (
+          <Card key={item.bountyIndex} item={item} />
         ))}
       </CardWrapper>
     </div>

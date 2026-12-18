@@ -1,49 +1,14 @@
-import React, { useMemo, useState, useEffect, useCallback } from "react";
-import useChildBountiesWithPage from "next-common/hooks/useChildBountiesWithPage";
+import React from "react";
 import DataList from "next-common/components/dataList";
 import Pagination from "next-common/components/pagination";
-import { isNil } from "lodash-es";
 import { cn } from "next-common/utils";
-import { useAsync } from "react-use";
 import ListPostTitle from "next-common/components/postList/postTitle";
 import { toTreasuryChildBountyListItem } from "next-common/utils/viewfuncs";
 import Tag from "next-common/components/tags/state/tag";
 import businessCategory from "next-common/utils/consts/business/category";
 import { PostItemAmount } from "next-common/components/postList/common";
 
-let pageSize = 25;
-
-function ChildBountyList({ childBounties, bountyIndex, className = "" }) {
-  const [data, setData] = useState(childBounties);
-  const { isLoading, childBountiesPageData, fetchChildBountiesWithPage } =
-    useChildBountiesWithPage(bountyIndex);
-  const [page, setPage] = useState(1);
-  const total = childBounties.total;
-
-  useEffect(() => {
-    if (isNil(childBountiesPageData)) return;
-    setData(childBountiesPageData);
-  }, [childBountiesPageData]);
-
-  useAsync(async () => {
-    fetchChildBountiesWithPage(page, pageSize);
-  }, [page]);
-
-  const onPageChange = useCallback((e, target) => {
-    e.preventDefault();
-    setPage(target);
-  }, []);
-
-  const pagination = useMemo(
-    () => ({
-      page,
-      pageSize,
-      total: total ?? 0,
-      onPageChange,
-    }),
-    [page, total, onPageChange],
-  );
-
+function ChildBountyList({ items = [], loading, pagination, className = "" }) {
   const columns = [
     {
       name: "Title",
@@ -59,7 +24,7 @@ function ChildBountyList({ childBounties, bountyIndex, className = "" }) {
     },
   ];
 
-  const rows = data?.items?.map((item, index) => {
+  const rows = items.map((item, index) => {
     const formatItem = toTreasuryChildBountyListItem(item);
     return [
       <ListPostTitle
@@ -88,9 +53,10 @@ function ChildBountyList({ childBounties, bountyIndex, className = "" }) {
         contentClassName="!max-h-max"
         columns={columns}
         rows={rows}
-        loading={isLoading}
+        loading={loading}
+        noDataText="No child bounties"
       />
-      <Pagination {...pagination} />
+      <Pagination {...pagination} buttonMode />
     </div>
   );
 }

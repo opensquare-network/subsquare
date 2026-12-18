@@ -32,8 +32,8 @@ function MultiAssetBountyCardSection({ activeBounties }) {
         titleCount={activeBounties.length}
       />
       <CardWrapper>
-        {activeBounties.map((item, index) => (
-          <MultiAssetBountyCard key={index} item={item} />
+        {activeBounties.map((item) => (
+          <MultiAssetBountyCard key={item.bountyIndex} item={item} />
         ))}
       </CardWrapper>
     </div>

@@ -44,7 +44,7 @@ function BountyCard({ item }) {
       <Divider />
       <CardBalanceAndCurator item={item} />
       <Divider />
-      <CardChildBounties bountyIndex={item.bountyIndex} item={item} />
+      <CardChildBounties item={item} />
     </CuratorProvider>
   );
 }
