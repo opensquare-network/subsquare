@@ -16101,6 +16101,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"playwright-core@npm:1.65.1":
+  version: 1.65.1
+  resolution: "playwright-core@npm:1.65.1"
+  bin:
+    playwright-core: cli.js
+  checksum: 10c0/4406d4f8eff668a93aaada8382d25fcce8da5f679e9f31311888178d631ed0270eb40c0288129e41e15709c957a31932cac9753fdb332547a19bc3541d317e44
+  languageName: node
+  linkType: hard
+
 "pluralize@npm:^8.0.0":
   version: 8.0.0
   resolution: "pluralize@npm:8.0.0"
@@ -18496,6 +18505,7 @@ __metadata:
     husky: "npm:^8.0.3"
     jsdom: "npm:^29.1.1"
     lint-staged: "npm:^13.2.3"
+    playwright-core: "npm:1.65.1"
     postcss: "npm:^8.5.18"
     postcss-import: "npm:^15.1.0"
     postinstall-postinstall: "npm:^2.1.0"
