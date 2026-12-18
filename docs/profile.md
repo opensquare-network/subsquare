@@ -67,6 +67,8 @@ Profile data outside deposits is keyed by its request inputs instead of living i
 
 `getProfileCategories()` returns cloned categories filtered by chain instead of mutating the shared category definitions. Category count helpers live in `categorySelection.js` and are shared by the selection logic and `Categories` display.
 
+Wallet and Web2 profiles share `components/profile/posted/list.jsx`. It starts the selected list import and the paginated API request together. Switching categories aborts the old request and discards late results. A failed import or request shows the unavailable state. `postListLoaders.js` selects the comments list, a chain-specific loader, a built-in category loader or the generic post list. Collectives supplies its Alliance loaders in `packages/collectives-next/components/profile.jsx`.
+
 ## My Account deposits
 
 `components/myDeposits/context/accountDepositsContext.jsx` wraps the same `DepositSourcesProvider` with the connected account from `useRealAddress()` and `active` only on `/account/deposits`. `components/pages/appShell.jsx` mounts the provider once around the current page, so loaded results and counts persist while navigating between account pages; a direct visit to another account page reads no deposit storage. Changing the connected account or API keys the source inputs and ignores late responses.
