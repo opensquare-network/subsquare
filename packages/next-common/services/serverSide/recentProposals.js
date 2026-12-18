@@ -49,15 +49,11 @@ async function resolveSections(requests) {
 }
 
 export function fetchRecentProposalsProps(summaryPromise) {
-  const { modules, integrations } = getChainSettings(CHAIN);
+  const { modules } = getChainSettings(CHAIN);
   const requests = {};
 
   if (modules.discussions) {
-    const discussions = { subsquare: fetchList(overviewApi.discussions) };
-    if (integrations?.polkassembly?.discussions) {
-      discussions.polkassembly = fetchList(overviewApi.polkassemblyDiscussions);
-    }
-    requests.discussions = resolveSections(discussions);
+    requests.discussions = fetchTab("subsquare", overviewApi.discussions);
   }
   if (modules.referenda) {
     requests.referenda = fetchList(overviewApi.referenda);

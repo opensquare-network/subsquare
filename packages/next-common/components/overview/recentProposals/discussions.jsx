@@ -7,7 +7,6 @@ import {
 } from "./columns";
 import normalizeDiscussionListItem from "next-common/utils/viewfuncs/discussion/normalizeDiscussionListItem";
 import { CHAIN } from "next-common/utils/constants";
-import normalizePolkassemblyDiscussionListItem from "next-common/utils/viewfuncs/discussion/normalizePaListItem";
 import { overviewApi } from "next-common/services/url";
 import normalizePolkadotForumTopicListItem from "next-common/utils/viewfuncs/discussion/normalizePolkadotForumTopicListItem";
 import { discussionsForumTopicsColumns } from "./columns/discussionsForumTopics";
@@ -31,11 +30,9 @@ export function useRecentProposalDiscussions() {
   const rfcsData = useRFCsData();
 
   const subsquare = recentProposals.discussions?.subsquare;
-  const polkassembly = recentProposals.discussions?.polkassembly;
 
   const activeCount =
     (subsquare?.total || 0) +
-    (polkassembly?.total || 0) +
     (forumLatestTopics?.items?.length || 0) +
     (rfcsData?.items?.length || 0);
 
@@ -76,19 +73,6 @@ export function useRecentProposalDiscussions() {
       activeCount: forumLatestTopics?.items?.length,
       formatter: normalizePolkadotForumTopicListItem,
       columns: discussionsForumTopicsColumns,
-    },
-    chainSettings.integrations?.polkassembly?.discussions && {
-      lazy: false,
-      value: "polkassembly",
-      name: "Polkassembly",
-      pathname: "/polkassembly/discussions",
-      api: {
-        path: overviewApi.polkassemblyDiscussions,
-        initData: polkassembly,
-      },
-      activeCount: polkassembly?.total,
-      formatter: (item) => normalizePolkassemblyDiscussionListItem(CHAIN, item),
-      columns: discussionsColumns,
     },
   ].filter(Boolean);
 

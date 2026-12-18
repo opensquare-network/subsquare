@@ -85,7 +85,6 @@ it("starts independent lists, tracks and forum calls together and only gates act
     "overview/summary",
     "gov2/tracks/summary",
     "overview/discussions",
-    "polkassembly-discussions",
     "overview/referenda",
     "overview/motions",
     "forum/posts",
@@ -123,10 +122,7 @@ it("starts independent lists, tracks and forum calls together and only gates act
     forumLatestTopics: { items: [{ topic_id: 42, category_id: 3 }] },
     forumCategories: { items: [{ id: 3, name: "Governance" }] },
     recentProposals: {
-      discussions: {
-        subsquare: ["overview/discussions"],
-        polkassembly: ["polkassembly-discussions"],
-      },
+      discussions: { subsquare: ["overview/discussions"] },
       referenda: ["overview/referenda"],
       democracy: { democracyProposals: ["overview/public-proposals"] },
       treasury: { bounties: ["overview/bounties"] },
