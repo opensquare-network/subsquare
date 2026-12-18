@@ -13,7 +13,7 @@ import SummaryItem from "next-common/components/summary/layout/item";
 import useToBeAwarded from "next-common/hooks/useToBeAwarded";
 import BalanceWithFiat from "./balanceWithFiat";
 import { useFiatPriceSnapshot } from "next-common/hooks/useFiatPrice";
-import { PapiProvider, useContextPapiApi } from "next-common/context/papi";
+import { useContextPapiApi } from "next-common/context/papi";
 import useTreasuryFreeWithPapi from "next-common/utils/hooks/useTreasuryFreeWithPapi";
 
 export function AvailableItem({ free, isLoading, price }) {
@@ -76,13 +76,5 @@ export function TreasurySummaryWithPapi() {
       <NextBurnItem free={free} isLoading={isLoading} />
       {!isKintsugiChain(chain) && <SpendPeriodWithPapi />}
     </SummaryLayout>
-  );
-}
-
-export function PapiTreasurySummary() {
-  return (
-    <PapiProvider>
-      <TreasurySummaryWithPapi />
-    </PapiProvider>
   );
 }

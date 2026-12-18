@@ -3,7 +3,6 @@ import { usePost } from "next-common/context/post";
 import BountyPostProvider from "next-common/context/post/BountyPostProvider";
 import { TreasuryProvider } from "next-common/context/treasury";
 import { CuratorProvider } from "next-common/context/treasury/bounties";
-import { PapiProvider } from "next-common/context/papi";
 import { usePageProps } from "next-common/context/page";
 import getMetaDesc from "next-common/utils/post/getMetaDesc";
 import { getBannerUrl } from "next-common/utils/banner";
@@ -36,11 +35,7 @@ function BountyLayout({ children }) {
 
   return (
     <DetailLayout seoInfo={seoInfo} hasSidebar>
-      {post ? (
-        <PapiProvider>{children}</PapiProvider>
-      ) : (
-        <CheckUnFinalized key={id} id={id} />
-      )}
+      {post ? children : <CheckUnFinalized key={id} id={id} />}
     </DetailLayout>
   );
 }
