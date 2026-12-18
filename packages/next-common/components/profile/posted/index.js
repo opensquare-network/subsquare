@@ -12,7 +12,7 @@ import {
   resolvePostedCategory,
 } from "./categorySelection";
 
-export default function Posted({ postListByCategory }) {
+export default function Posted({ postListLoaders }) {
   const { route, userSummary: summary, id } = usePageProps();
   const maybeEvmAddress = useMemo(() => tryConvertToEvmAddress(id), [id]);
 
@@ -91,7 +91,7 @@ export default function Posted({ postListByCategory }) {
         key={secondCategory.categoryId}
         id={id}
         secondCategory={secondCategory}
-        postListByCategory={postListByCategory}
+        postListLoaders={postListLoaders}
       />
     </>
   );

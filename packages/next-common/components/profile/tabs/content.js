@@ -74,7 +74,7 @@ const ProfileHydrationAssetsTab = dynamic(
   { ssr: false, loading: ProfileTabLoading },
 );
 
-export default function useProfileTabContent({ postListByCategory } = {}) {
+export default function useProfileTabContent({ postListLoaders } = {}) {
   const { id } = usePageProps();
   const pathname = usePathname();
 
@@ -122,7 +122,7 @@ export default function useProfileTabContent({ postListByCategory } = {}) {
       </CollectivesProvider>
     );
   } else if (pathname.startsWith(`/user/${maybeEvmAddress}/posted`)) {
-    return <Posted postListByCategory={postListByCategory} />;
+    return <Posted postListLoaders={postListLoaders} />;
   } else if (pathname.startsWith(`/user/${maybeEvmAddress}/proxies`)) {
     return <ProfileProxy />;
   } else if (pathname.startsWith(`/user/${maybeEvmAddress}/treasury`)) {
@@ -131,5 +131,5 @@ export default function useProfileTabContent({ postListByCategory } = {}) {
     return <ProfileStaking />;
   }
 
-  return <Posted postListByCategory={postListByCategory} />;
+  return <Posted postListLoaders={postListLoaders} />;
 }

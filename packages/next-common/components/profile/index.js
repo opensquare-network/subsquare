@@ -15,11 +15,11 @@ import DetailUnavailable from "../detail/common/detailUnavailable";
 import Web2Profile from "./web2Profile";
 import { ProfileDepositsProvider } from "./deposits/context/profileDepositsContext";
 
-function ProfilePageContent({ postListByCategory }) {
+function ProfilePageContent({ postListLoaders }) {
   const address = useProfileAddress();
 
   const tabs = useProfileTabs();
-  const tabContent = useProfileTabContent({ postListByCategory });
+  const tabContent = useProfileTabContent({ postListLoaders });
 
   return (
     <AvatarPermissionsProvider>
@@ -36,19 +36,19 @@ function ProfilePageContent({ postListByCategory }) {
   );
 }
 
-function ProfilePageImpl({ postListByCategory }) {
+function ProfilePageImpl({ postListLoaders }) {
   const address = useProfileAddress();
 
   return (
     <ProfileDepositsProvider key={address} address={address}>
       <ProfileMultisigsProvider address={address}>
-        <ProfilePageContent postListByCategory={postListByCategory} />
+        <ProfilePageContent postListLoaders={postListLoaders} />
       </ProfileMultisigsProvider>
     </ProfileDepositsProvider>
   );
 }
 
-export default function ProfilePage({ postListByCategory }) {
+export default function ProfilePage({ postListLoaders }) {
   const { id, web2Profile, detailUnavailable } = usePageProps();
 
   if (detailUnavailable) {
@@ -67,5 +67,5 @@ export default function ProfilePage({ postListByCategory }) {
     return <ReviveEvmProfile />;
   }
 
-  return <ProfilePageImpl postListByCategory={postListByCategory} />;
+  return <ProfilePageImpl postListLoaders={postListLoaders} />;
 }
