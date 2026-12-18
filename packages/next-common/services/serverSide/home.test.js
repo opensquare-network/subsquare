@@ -69,6 +69,14 @@ it("starts independent lists, tracks and forum calls together and only gates act
   backendApi.fetch.mockImplementation(async (path) => {
     if (path === "overview/recent/summary") return summary.promise;
     await pending.promise;
+    if (path === "forum/posts") {
+      return {
+        result: [{ topic_id: 42, category_id: 3, cooked: "<p>Post</p>" }],
+      };
+    }
+    if (path === "forum/categories") {
+      return { result: [{ id: 3, name: "Governance", topics: [] }] };
+    }
     return { result: [path] };
   });
   const page = fetchHomePageProps();
@@ -112,8 +120,8 @@ it("starts independent lists, tracks and forum calls together and only gates act
     tracks: ["gov2/tracks/summary"],
     fellowshipTracks: [],
     ambassadorTracks: [],
-    forumLatestTopics: { items: ["forum/posts"] },
-    forumCategories: { items: ["forum/categories"] },
+    forumLatestTopics: { items: [{ topic_id: 42, category_id: 3 }] },
+    forumCategories: { items: [{ id: 3, name: "Governance" }] },
     recentProposals: {
       discussions: {
         subsquare: ["overview/discussions"],
