@@ -1,20 +1,14 @@
 import { withCommonProps } from "next-common/lib";
 import { useChain, useChainSettings } from "next-common/context/chain";
-import { isAssetHubChain, isCollectivesChain } from "next-common/utils/chain";
+import { isCollectivesChain } from "next-common/utils/chain";
 import ListLayout from "next-common/components/layout/ListLayout";
 import OverviewSummary from "next-common/components/summary/overviewSummary";
 import AllianceOverviewSummary from "next-common/components/summary/allianceOverviewSummary";
 import OffChainVoting from "next-common/components/summary/externalInfo/offChainVoting";
 import { hasDefinedBounties } from "next-common/utils/summaryExternalInfo";
 import { HeadContent, TitleExtra } from "next-common/components/overview";
-import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
-import { fetchRecentProposalsProps } from "next-common/services/serverSide/recentProposals";
+import { fetchHomePageProps } from "next-common/services/serverSide/home";
 import Overview from "next-common/components/overview/overview";
-import {
-  fetchForumCategories,
-  fetchForumLatestTopics,
-} from "next-common/services/serverSide/forum";
-import { backendApi } from "next-common/services/nextApi";
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
 import { votingSpace } from "next-common/utils/opensquareVoting";
 import generateLayoutRawTitle from "next-common/utils/generateLayoutRawTitle";
@@ -93,31 +87,4 @@ export default function HomePage() {
   );
 }
 
-export const getServerSideProps = withCommonProps(async () => {
-  const chain = process.env.CHAIN;
-  if (isAssetHubChain(chain)) {
-    return {};
-  }
-
-  const tracksProps = await fetchOpenGovTracksProps();
-
-  const overviewSummary = tracksProps.summary || {};
-  const { result: recentSummary = {} } = await backendApi.fetch(
-    "overview/recent/summary",
-  );
-  const recentProposals = await fetchRecentProposalsProps(recentSummary);
-
-  const forumLatestTopics = await fetchForumLatestTopics();
-  const forumCategories = await fetchForumCategories();
-
-  return {
-    props: {
-      recentProposals,
-      overviewSummary,
-      recentSummary,
-      forumLatestTopics,
-      forumCategories,
-      ...tracksProps,
-    },
-  };
-});
+export const getServerSideProps = withCommonProps(fetchHomePageProps);

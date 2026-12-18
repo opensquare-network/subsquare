@@ -14,172 +14,123 @@ import { getDemocracyMenu } from "next-common/utils/consts/menu/democracy";
 import { Names as communityCouncilNames } from "next-common/utils/consts/menu/communityCouncil";
 import { Names as communityTreasuryNames } from "next-common/utils/consts/menu/communityTreasury";
 import { isCollectivesChain, isShibuyaChain } from "next-common/utils/chain";
-// import { getFellowshipMenu } from "next-common/utils/consts/menu/fellowship";
 
 export const recentProposalFetchParams = {
   pageSize: 10,
   simple: true,
 };
 
-async function fetcher(url) {
+async function fetchList(url) {
   const resp = await backendApi.fetch(url, recentProposalFetchParams);
-  if (resp?.result) {
-    return resp.result;
-  }
-  return {};
+  return resp?.result || {};
 }
 
-export async function fetchRecentProposalsProps(summary = {}) {
-  const chainSettings = getChainSettings(CHAIN);
-  const { modules } = chainSettings;
+async function fetchTab(value, url) {
+  return { [value]: await fetchList(url) };
+}
 
-  const recentProposalsData = {};
+async function fetchFirstActiveTab(summaryPromise, getMenu, urls) {
+  const menu = getMenu(await summaryPromise);
+  const tab = menu.items.find((item) => item.activeCount);
+  if (tab && urls[tab.value]) {
+    return fetchTab(tab.value, urls[tab.value]);
+  }
+}
 
-  // discussions
-  if (modules?.discussions) {
-    recentProposalsData.discussions = {};
-    recentProposalsData.discussions.subsquare = await fetcher(
-      overviewApi.discussions,
-    );
-    if (chainSettings.integrations?.polkassembly?.discussions) {
-      recentProposalsData.discussions.polkassembly = await fetcher(
-        overviewApi.polkassemblyDiscussions,
-      );
+async function resolveSections(requests) {
+  const entries = await Promise.all(
+    Object.entries(requests).map(async ([key, request]) => [
+      key,
+      await request,
+    ]),
+  );
+  // Keep menu order and omit sections without a selected tab from Next.js props.
+  return Object.fromEntries(entries.filter(([, data]) => data !== undefined));
+}
+
+export function fetchRecentProposalsProps(summaryPromise) {
+  const { modules, integrations } = getChainSettings(CHAIN);
+  const requests = {};
+
+  if (modules.discussions) {
+    const discussions = { subsquare: fetchList(overviewApi.discussions) };
+    if (integrations?.polkassembly?.discussions) {
+      discussions.polkassembly = fetchList(overviewApi.polkassemblyDiscussions);
     }
+    requests.discussions = resolveSections(discussions);
+  }
+  if (modules.referenda) {
+    requests.referenda = fetchList(overviewApi.referenda);
+  }
+  if (modules.fellowship) {
+    requests.fellowship = fetchList(overviewApi.fellowship);
   }
 
-  // referenda
-  const {
-    modules: { referenda: hasReferenda, fellowship: hasFellowship },
-  } = chainSettings;
-  if (hasReferenda) {
-    recentProposalsData.referenda = await fetcher(overviewApi.referenda);
+  // Only menus that select their initial tab by active count need the summary.
+  if (modules.democracy) {
+    requests.democracy = fetchFirstActiveTab(summaryPromise, getDemocracyMenu, {
+      referenda: overviewApi.democracyReferenda,
+      democracyProposals: overviewApi.democracyPublicProposals,
+      democracyExternals: overviewApi.democracyExternalProposals,
+    });
   }
-
-  // fellowship
-  if (hasFellowship) {
-    recentProposalsData.fellowship = await fetcher(overviewApi.fellowship);
+  if (modules.treasury) {
+    requests.treasury = fetchFirstActiveTab(summaryPromise, getTreasuryMenu, {
+      proposals: overviewApi.treasuryProposals,
+      spends: overviewApi.treasurySpends,
+      bounties: overviewApi.treasuryBounties,
+      "child-bounties": overviewApi.treasuryChildBounties,
+      tips: overviewApi.treasuryTips,
+    });
   }
-
-  // democracy
-  const hasDemocracy = modules?.democracy;
-  if (hasDemocracy) {
-    const democracyMenu = getDemocracyMenu(summary);
-    const democracyMenuItems = democracyMenu.items.filter((m) => m.activeCount);
-    const firstDemocracyMenuItem = democracyMenuItems[0];
-    if (firstDemocracyMenuItem) {
-      const initDataApiMap = {
-        referenda: overviewApi.democracyReferenda,
-        democracyProposals: overviewApi.democracyPublicProposals,
-        democracyExternals: overviewApi.democracyExternalProposals,
-      };
-      const initDataApi = initDataApiMap[firstDemocracyMenuItem.value];
-      if (initDataApi) {
-        recentProposalsData.democracy = {};
-        recentProposalsData.democracy[firstDemocracyMenuItem.value] =
-          await fetcher(initDataApi);
-      }
-    }
-  }
-
-  // treasury
-  const hasTreasury = !!modules?.treasury;
-  if (hasTreasury) {
-    const treasuryMenu = getTreasuryMenu(summary);
-    const treasuryMenuItems = treasuryMenu.items.filter((m) => m.activeCount);
-    const firstTreasuryMenuItem = treasuryMenuItems[0];
-    if (firstTreasuryMenuItem) {
-      const initDataApiMap = {
-        proposals: overviewApi.treasuryProposals,
-        spends: overviewApi.treasurySpends,
-        bounties: overviewApi.treasuryBounties,
-        "child-bounties": overviewApi.treasuryChildBounties,
-        tips: overviewApi.treasuryTips,
-      };
-      const initDataApi = initDataApiMap[firstTreasuryMenuItem.value];
-      if (initDataApi) {
-        recentProposalsData.treasury = {};
-        recentProposalsData.treasury[firstTreasuryMenuItem.value] =
-          await fetcher(initDataApi);
-      }
-    }
-  }
-
-  // council
-  const hasCouncil = modules?.council;
-  if (hasCouncil) {
-    recentProposalsData[councilNames.council] = {};
-    recentProposalsData[councilNames.council].motions = await fetcher(
+  if (modules.council) {
+    requests[councilNames.council] = fetchTab(
+      "motions",
       overviewApi.councilMotions,
     );
   }
-
-  // technical committee
-  const hasTechComm = modules?.technicalCommittee;
-  if (hasTechComm) {
-    recentProposalsData[tcNames.techComm] = {};
-    recentProposalsData[tcNames.techComm].techCommProposals = await fetcher(
+  if (modules.technicalCommittee) {
+    requests[tcNames.techComm] = fetchTab(
+      "techCommProposals",
       overviewApi.tcMotions,
     );
   }
-
-  // financial council
-  const hasFinancialCouncil = !!modules?.financialCouncil;
-  if (hasFinancialCouncil) {
-    recentProposalsData[financialCouncilNames.financialCouncil] = {};
-    recentProposalsData[
-      financialCouncilNames.financialCouncil
-    ].financialMotions = await fetcher(overviewApi.financialMotions);
+  if (modules.financialCouncil) {
+    requests[financialCouncilNames.financialCouncil] = fetchTab(
+      "financialMotions",
+      overviewApi.financialMotions,
+    );
   }
-
-  // alliance
-  const hasAlliance = modules?.alliance;
-  if (hasAlliance) {
-    const allianceMenu = getAllianceMenu(summary);
-    const allianceMenuItems = allianceMenu.items.filter((m) => m.activeCount);
-    const firstAllianceMenuItem = allianceMenuItems[0];
-    if (firstAllianceMenuItem) {
-      const initDataApiMap = {
+  if (modules.alliance) {
+    requests[allianceNames.alliance] = fetchFirstActiveTab(
+      summaryPromise,
+      getAllianceMenu,
+      {
         allianceMotions: overviewApi.allianceMotions,
         allianceAnnouncements: overviewApi.allianceAnnouncements,
-      };
-      const initDataApi = initDataApiMap[firstAllianceMenuItem.value];
-      if (initDataApi) {
-        recentProposalsData[allianceNames.alliance] = {};
-        recentProposalsData[allianceNames.alliance][
-          firstAllianceMenuItem.value
-        ] = await fetcher(initDataApi);
-      }
-    }
+      },
+    );
   }
-
   if (isShibuyaChain(CHAIN)) {
-    // community council
-    const hasCommunityCouncil = modules?.communityCouncil;
-    if (hasCommunityCouncil) {
-      recentProposalsData[communityCouncilNames.communityCouncil] = {};
-      recentProposalsData[
-        communityCouncilNames.communityCouncil
-      ].communityMotions = await fetcher(overviewApi.communityMotions);
+    if (modules.communityCouncil) {
+      requests[communityCouncilNames.communityCouncil] = fetchTab(
+        "communityMotions",
+        overviewApi.communityMotions,
+      );
     }
-
-    // community treasury
-    const hasCommunityTreasuryProposalMenu = modules?.communityTreasury;
-    if (hasCommunityTreasuryProposalMenu) {
-      recentProposalsData[communityTreasuryNames.communityTreasury] = {};
-      recentProposalsData[communityTreasuryNames.communityTreasury].proposals =
-        await fetcher(overviewApi.communityTreasuryProposals);
+    if (modules.communityTreasury) {
+      requests[communityTreasuryNames.communityTreasury] = fetchTab(
+        "proposals",
+        overviewApi.communityTreasuryProposals,
+      );
     }
   }
-
   if (isCollectivesChain(CHAIN)) {
-    const fellowshipTreasurySpends = await fetcher(
+    requests.fellowshipTreasury = fetchTab(
+      "spends",
       overviewApi.fellowshipTreasurySpends,
     );
-    recentProposalsData.fellowshipTreasury = {
-      spends: fellowshipTreasurySpends,
-    };
   }
 
-  return recentProposalsData;
+  return resolveSections(requests);
 }
