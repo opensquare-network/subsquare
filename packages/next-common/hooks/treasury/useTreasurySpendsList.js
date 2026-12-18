@@ -3,15 +3,15 @@ import nextApi from "next-common/services/nextApi";
 import { defaultPageSize, EmptyList } from "next-common/utils/constants";
 import { upperFirst } from "lodash-es";
 import { usePendingSpendsFromContext } from "next-common/components/treasury/spends/pendingContext";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export default function useTreasurySpendsList() {
   const router = useRouter();
   const { claimable = [], loading: pendingSpendsLoading } =
     usePendingSpendsFromContext();
   const {
-    page,
-    page_size: pageSize,
+    page = 1,
+    page_size: pageSize = defaultPageSize,
     status,
     symbol,
     valid_only: validOnlyQuery,
@@ -19,55 +19,26 @@ export default function useTreasurySpendsList() {
   const validOnly = validOnlyQuery === "true" || validOnlyQuery === true;
   const claimableIds = validOnly ? claimable.join(",") : "";
   const shouldWaitPendingSpends = validOnly && pendingSpendsLoading;
-  const [spends, setSpends] = useState(EmptyList);
-  const [loading, setLoading] = useState(false);
+  const [response, setResponse] = useState(null);
 
-  useEffect(() => {
-    if (!router.isReady) {
-      return;
+  const filters = useMemo(() => {
+    if (
+      !router.isReady ||
+      shouldWaitPendingSpends ||
+      (validOnly && !claimableIds)
+    ) {
+      return null;
     }
-
-    async function fetchSpends() {
-      if (shouldWaitPendingSpends) {
-        return;
-      }
-
-      setLoading(true);
-
-      if (validOnly && !claimableIds) {
-        setSpends(EmptyList);
-        setLoading(false);
-        return;
-      }
-
-      const params = {
-        page: page ?? 1,
-        pageSize: pageSize ?? defaultPageSize,
-        simple: true,
-      };
-
-      if (status) {
-        params.status = upperFirst(status);
-      }
-
-      if (symbol) {
-        params.symbol = symbol;
-      }
-
-      if (validOnly) {
-        params.valid_only = true;
-        params.ids = claimableIds;
-      }
-
-      const { result } = await nextApi.fetch("treasury/spends", params);
-      setSpends(result ?? EmptyList);
-      setLoading(false);
+    const params = { pageSize, simple: true };
+    if (status) params.status = upperFirst(status);
+    if (symbol) params.symbol = symbol;
+    if (validOnly) {
+      params.valid_only = true;
+      params.ids = claimableIds;
     }
-
-    fetchSpends();
+    return params;
   }, [
     router.isReady,
-    page,
     pageSize,
     status,
     symbol,
@@ -76,8 +47,29 @@ export default function useTreasurySpendsList() {
     claimableIds,
   ]);
 
+  const request = useMemo(() => filters && { filters, page }, [filters, page]);
+  useEffect(() => {
+    if (!request) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const params = { ...request.filters, page: request.page };
+    function finish(spends) {
+      if (!signal.aborted) {
+        setResponse({ request, spends: spends ?? EmptyList });
+      }
+    }
+    nextApi.fetch("treasury/spends", params, { signal }).then(
+      ({ result }) => finish(result),
+      () => finish(EmptyList),
+    );
+    return () => controller.abort();
+  }, [request]);
+
+  // Keep the pager available while moving between pages of the same list.
   return {
-    spends,
-    loading,
+    spends: response?.request.filters === filters ? response.spends : EmptyList,
+    loading:
+      shouldWaitPendingSpends ||
+      Boolean(request && response?.request !== request),
   };
 }
