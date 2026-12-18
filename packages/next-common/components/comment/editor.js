@@ -73,6 +73,7 @@ function CommentEditor(
     contentType,
     setContentType,
     setQuillRef = () => {},
+    setTextAreaRef,
     users = [],
   },
   ref,
@@ -187,6 +188,7 @@ function CommentEditor(
         minHeight={100}
         identifier={<IdentityOrAddr />}
         setQuillRef={setQuillRef}
+        setTextAreaRef={setTextAreaRef}
         previewerPlugins={[]}
       />
       {errors?.message && <ErrorText>{errors?.message}</ErrorText>}

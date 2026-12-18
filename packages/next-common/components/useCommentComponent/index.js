@@ -1,8 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Comments from "next-common/components/comment/index";
-import CommentEditor from "next-common/components/comment/editor";
+import CommentEditor from "next-common/components/comment/lazyEditor";
+import useEditorFocus from "next-common/components/comment/useEditorFocus";
 import useMentionList from "next-common/utils/hooks/useMentionList";
-import { getFocusEditor } from "next-common/utils/post";
 import { useUser } from "../../context/user";
 import { useEnsureLogin } from "next-common/hooks/useEnsureLogin";
 import PrimaryButton from "next-common/lib/button/primary";
@@ -12,15 +12,16 @@ export default function useCommentComponent({ commentsData, loading }) {
   const user = useUser();
   const { sima } = useChainSettings();
 
-  const editorWrapperRef = useRef(null);
-  const [quillRef, setQuillRef] = useState(null);
+  const { whenReady, reset, editorProps } = useEditorFocus();
   const [content, setContent] = useState("");
   const [contentType, setContentType] = useState(
     user?.preference?.editor || "markdown",
   );
 
-  // eslint-disable-next-line react-hooks/refs
-  const focusEditor = getFocusEditor(contentType, editorWrapperRef, quillRef);
+  useEffect(() => {
+    if (!user) reset();
+  }, [user, reset]);
+  const focusEditor = () => whenReady((focus) => focus());
   const { ensureLogin, ensureConnect } = useEnsureLogin();
   const users = useMentionList(commentsData);
 
@@ -49,8 +50,7 @@ export default function useCommentComponent({ commentsData, loading }) {
   if (user) {
     editor = (
       <CommentEditor
-        ref={editorWrapperRef}
-        setQuillRef={setQuillRef}
+        {...editorProps}
         {...{
           contentType,
           setContentType,

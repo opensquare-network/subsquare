@@ -6,8 +6,6 @@ import { SystemMore } from "@osn/icons/subsquare";
 import copy from "copy-to-clipboard";
 import { useComment } from "next-common/components/comment/context";
 import { usePost } from "next-common/context/post";
-import PostLinkPopup from "next-common/components/linkPost/postLinkPopup";
-import PostUnlinkPopup from "next-common/components/linkPost/postUnlinkPopup";
 import { useDetailType } from "next-common/context/page";
 import { detailPageCategory } from "next-common/utils/consts/business/category";
 import {
@@ -26,6 +24,13 @@ import { useRouter } from "next/router";
 import { useMarkSpamComment } from "next-common/noSima/actions/markSpamComment";
 import { useEnsureLogin } from "next-common/hooks/useEnsureLogin";
 import dynamicPopup from "next-common/lib/dynamic/popup";
+
+const PostLinkPopup = dynamicPopup(() =>
+  import("next-common/components/linkPost/postLinkPopup"),
+);
+const PostUnlinkPopup = dynamicPopup(() =>
+  import("next-common/components/linkPost/postUnlinkPopup"),
+);
 
 const MarkAsSpamPopup = dynamicPopup(() =>
   import("next-common/components/markAsSpamPopup"),

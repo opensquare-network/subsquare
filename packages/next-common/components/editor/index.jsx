@@ -221,6 +221,7 @@ function Editor(props, ref) {
         {...props}
         setTextAreaRef={(textarea) => {
           textAreaRef.current = textarea;
+          props.setTextAreaRef?.(textarea);
         }}
         onChangePreviewMode={setIsPreview}
         toggleBarLeft={

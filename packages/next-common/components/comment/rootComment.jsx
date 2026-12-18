@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext } from "react";
 import CommentItem from "./item";
-import PolkassemblyCommentItem from "./polkassemblyCommentItem";
+import PolkassemblyCommentItem from "./lazyPolkassemblyCommentItem";
 import { useCommentActions } from "next-common/sima/context/commentActions";
 import { useComments, useSetComments } from "next-common/context/post/comments";
 import { useRouter } from "next/router";

@@ -56,6 +56,7 @@ vi.mock("next-common/components/detail/container/Meta", () => ({
 vi.mock("next-common/components/detail/maliciousHead", () => ({
   default: () => null,
 }));
+vi.mock("next-common/components/loading", () => ({ default: () => "Loading" }));
 vi.mock("next-common/components/post/postEdit", () => ({
   default: () => "Editor",
 }));
@@ -171,9 +172,12 @@ it("uses the applicant in the breadcrumb and the proposer for authorship", () =>
   render(detail);
   expect(snapshot.author).toBe(false);
 });
-it("resets editing and handles missing applicant and title on navigation", () => {
+it("resets editing and handles missing applicant and title on navigation", async () => {
   render(detail);
-  act(() => container.querySelector("button").click());
+  await act(async () => {
+    container.querySelector("button").click();
+    await vi.dynamicImportSettled();
+  });
   expect(container.textContent).toBe("Editor");
   render({ ...detail, _id: "second", title: [], applicant: null });
   expect(container.querySelector("main").dataset).toMatchObject({
