@@ -2,19 +2,11 @@ import { KusamaAssetHubAccount } from "next-common/hooks/treasury/useAssetHubTre
 import { createContext, useContext } from "react";
 import { useQueryAssetHubTreasuryFreeWithPapi } from "../polkadotTreasury/hooks/useQueryAssetHubTreasuryFreeWithPapi";
 import useTreasuryFreeWithPapi from "next-common/utils/hooks/useTreasuryFreeWithPapi";
-import { PapiProvider, useContextPapiApi } from "next-common/context/papi";
+import { useContextPapiApi } from "next-common/context/papi";
 
 const KusamaTreasuryContext = createContext();
 
 export default function KusamaTreasuryProvider({ children }) {
-  return (
-    <PapiProvider>
-      <KusamaTreasuryProviderInner>{children}</KusamaTreasuryProviderInner>
-    </PapiProvider>
-  );
-}
-
-function KusamaTreasuryProviderInner({ children }) {
   const papi = useContextPapiApi();
   const {
     treasuryAccount,

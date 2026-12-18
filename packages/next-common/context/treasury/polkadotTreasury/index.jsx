@@ -14,20 +14,12 @@ import {
 } from "./hooks/useQueryMultiAssetBountiesData";
 import useQueryFellowshipSalaryBalance from "./hooks/useQueryFellowshipSalaryBalance";
 import usePolkadotTreasuryTotal from "next-common/utils/hooks/usePolkadotTreasuryTotal";
-import { PapiProvider, useContextPapi } from "next-common/context/papi";
+import { useContextPapi } from "next-common/context/papi";
 import { useChainSettings } from "next-common/context/chain";
 
 const PolkadotTreasuryContext = createContext();
 
 export default function PolkadotTreasuryProvider({ children }) {
-  return (
-    <PapiProvider>
-      <PolkadotTreasuryProviderInner>{children}</PolkadotTreasuryProviderInner>
-    </PapiProvider>
-  );
-}
-
-function PolkadotTreasuryProviderInner({ children }) {
   const { api: papi, checkPallet } = useContextPapi();
   const { decimals: chainDecimals, symbol: chainSymbol } = useChainSettings();
   const {
