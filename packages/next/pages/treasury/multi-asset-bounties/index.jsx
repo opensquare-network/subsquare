@@ -59,7 +59,9 @@ export const getServerSideProps = withCommonProps(async (context) => {
   const [summaryProps, { result: activeBounties }, inactiveBounties] =
     await Promise.all([
       fetchMenuActiveCountsProps(),
-      backendApi.fetch("/treasury/multi-asset-bounties/active"),
+      backendApi.fetch("/treasury/multi-asset-bounties/active", {
+        cards: true,
+      }),
       fetchList("/treasury/multi-asset-bounties/inactive", context),
     ]);
 

@@ -18,7 +18,7 @@ import useAssetBalance from "next-common/hooks/treasury/useAssetBalance";
 import LoadableContent from "next-common/components/common/loadableContent";
 import { useMemo } from "react";
 import MultiAssetBountyCardHeaderLabel from "./cardHeaderLabel";
-import MultiAssetBountyCardChildBounties from "./cardChildBounties";
+import CardChildBounties from "next-common/components/treasury/bounty/bountyCardSection/cardChildBounties";
 
 function Balance({ item }) {
   const { address, assetKind } = item?.onchainData ?? {};
@@ -71,7 +71,7 @@ function MultiAssetBountyCardContent({ item }) {
       <Divider />
       <CardValueAndCurator item={item} />
       <Divider />
-      <MultiAssetBountyCardChildBounties bountyIndex={item.bountyIndex} />
+      <CardChildBounties item={item} multiAsset />
     </CuratorProvider>
   );
 }
