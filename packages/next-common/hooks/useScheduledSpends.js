@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef } from "react";
 import { useContextPapi } from "next-common/context/papi";
+import useSchedulerQuery from "./useSchedulerQuery";
 import treasuryPallets, {
   getTreasuryPapiPallet,
 } from "next-common/utils/treasury/pallets";
@@ -85,14 +86,16 @@ function collectSpends(decoded, depth = 0) {
   return results;
 }
 
-async function buildCallCodec(client, blockHash) {
+async function buildCallCodec(client, blockHash, signal) {
   const { getDynamicBuilder, getLookupFn } = await import(
     "@polkadot-api/metadata-builders"
   );
+  if (signal.aborted) return;
   const metadataRaw = await client._request(
     "state_getMetadata",
     blockHash ? [blockHash] : [],
   );
+  if (signal.aborted) return;
   const metadata = unifyMetadata(metadataCodec.dec(metadataRaw));
   const lookup = getLookupFn(metadata);
   const dynamicBuilder = getDynamicBuilder(lookup);
@@ -104,19 +107,14 @@ export default function useScheduledSpends(agendas, agendasLoading) {
 
   const codecCacheRef = useRef(null);
 
-  const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (agendasLoading || !client || !api) return;
-
-    let cancelled = false;
-
-    async function process() {
-      const cacheKey = blockHash ?? null;
-      if (!codecCacheRef.current || codecCacheRef.current.key !== cacheKey) {
-        const codec = await buildCallCodec(client, blockHash);
-        codecCacheRef.current = { key: cacheKey, codec };
+  const query = useCallback(
+    async (signal) => {
+      if (!agendas.some((entry) => entry.call)) return [];
+      const cached = codecCacheRef.current;
+      if (cached?.client !== client || cached.blockHash !== blockHash) {
+        const codec = await buildCallCodec(client, blockHash, signal);
+        if (signal.aborted) return [];
+        codecCacheRef.current = { client, blockHash, codec };
       }
       const callCodec = codecCacheRef.current.codec;
 
@@ -133,12 +131,13 @@ export default function useScheduledSpends(agendas, agendasLoading) {
         } else if (call.type === "Lookup") {
           const { hash, len } = call.value;
           try {
-            const preimage = await api.query.Preimage.PreimageFor.getValue([
-              hash,
-              len,
-            ]);
-            if (preimage) callBytes = preimage;
+            const storage = api.query.Preimage.PreimageFor;
+            callBytes = blockHash
+              ? await storage.getValue([hash, len])
+              : await storage.getValue([hash, len], { signal });
+            if (signal.aborted) return [];
           } catch (e) {
+            if (signal.aborted) return [];
             console.error(
               "useScheduledSpends: failed to fetch preimage",
               hash,
@@ -159,23 +158,13 @@ export default function useScheduledSpends(agendas, agendasLoading) {
         }
       }
 
-      if (!cancelled) {
-        setData(results);
-        setLoading(false);
-      }
-    }
+      return results;
+    },
+    [agendas, api, client, blockHash],
+  );
 
-    setLoading(true);
-    process().catch(console.error);
-
-    return () => {
-      cancelled = true;
-    };
-  }, [agendas, agendasLoading, api, client, blockHash]);
-
-  return {
-    data,
-    count: data.length,
-    loading: loading || agendasLoading,
-  };
+  const result = useSchedulerQuery(
+    !agendasLoading && client && api ? query : null,
+  );
+  return { ...result, count: result.data.length };
 }
