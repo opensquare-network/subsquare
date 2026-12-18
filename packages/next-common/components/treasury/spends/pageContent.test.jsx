@@ -56,7 +56,6 @@ vi.mock("next-common/components/summary/treasurySummary", () => ({
   TreasurySummaryWithPapi: function Summary() {
     return <span>{useContextPapiApi()?.name}</span>;
   },
-  PapiTreasurySummary: () => <span>nested</span>,
 }));
 vi.mock("next-common/components/summary/layout/item", () => ({
   default: "div",

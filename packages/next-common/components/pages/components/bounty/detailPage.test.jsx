@@ -17,6 +17,7 @@ import {
 import useBreadcrumbs from "next-common/components/layout/DetailLayout/useBreadcrumbs";
 import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
 import BountyDetailPage from "./detailPage";
+import PapiContext, { useContextPapiApi } from "next-common/context/papi";
 
 vi.mock("next-common/context/page", () => ({
   usePageProperties: () => ({}),
@@ -38,8 +39,12 @@ vi.mock("next-common/components/layout/DetailLayout", () => ({
 vi.mock("next-common/components/detail/common/contentWithComment", () => ({
   default: ({ children }) => children,
 }));
-vi.mock("next-common/context/papi", () => ({
-  PapiProvider: ({ children }) => children,
+vi.mock("next-common/store/reducers/nodeSlice", () => ({
+  currentNodeSelector: vi.fn(),
+}));
+vi.mock("next-common/services/chain/papi", () => ({
+  getPapi: vi.fn(() => ({ api: {}, client: { destroy: vi.fn() } })),
+  getPapiPallets: vi.fn(async () => []),
 }));
 vi.mock("next-common/hooks/treasury/bounty/useCuratorMultisigAddress", () => ({
   useCuratorMultisigAddress: (address) => ({ address }),
@@ -49,6 +54,7 @@ vi.mock("next-common/components/checkUnFinalizedBase", () => ({
 }));
 
 function Detail() {
+  const api = useContextPapiApi();
   const post = usePost();
   const { capabilities } = usePostResource();
   const { detailType } = useCommentBehavior();
@@ -58,6 +64,7 @@ function Detail() {
   const title = usePostTitle();
   return (
     <section
+      data-node={api?.name}
       data-type={detailType}
       data-share={capabilities.getShareText(post)}
       data-path={breadcrumbs[1].path}
@@ -99,16 +106,18 @@ function bounty(state, data = {}) {
   };
 }
 
-function render(pallet, detail) {
+function render(pallet, detail, api = null) {
   act(() =>
     root.render(
-      <BountyDetailPage
-        pallet={pallet}
-        detail={detail}
-        ActionsProvider="article"
-      >
-        <Detail />
-      </BountyDetailPage>,
+      <PapiContext.Provider value={{ api }}>
+        <BountyDetailPage
+          pallet={pallet}
+          detail={detail}
+          ActionsProvider="article"
+        >
+          <Detail />
+        </BountyDetailPage>
+      </PapiContext.Provider>,
     ),
   );
 }
@@ -131,6 +140,14 @@ describe.each([
     "Paid",
   ],
 ])("%s detail", (pallet, storage, path, curator, share, finalState) => {
+  it("passes the selected global API through to the bounty content", () => {
+    const detail = bounty("Active");
+    for (const name of ["A", "B"]) {
+      render(pallet, detail, { name });
+      expect(container.querySelector("section").dataset.node).toBe(name);
+    }
+  });
+
   it("provides the correct curator, comments, breadcrumbs and share text for index zero", () => {
     render(pallet, bounty("Active"));
     const section = container.querySelector(
