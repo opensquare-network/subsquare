@@ -1,57 +1,41 @@
-import { useEffect, useState } from "react";
-import { useContextPapiApi } from "next-common/context/papi";
+import { useCallback, useMemo } from "react";
+import { useContextPapi } from "next-common/context/papi";
+import useSchedulerQuery from "./useSchedulerQuery";
 
 export default function useSchedulerAgendas() {
-  const papi = useContextPapiApi();
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState([]);
+  const { api, blockHash } = useContextPapi();
+  const query = useCallback(
+    async (signal) => {
+      const agenda = api.query.Scheduler.Agenda;
+      // BlockPapi supplies its own final options argument with the block hash.
+      const entries = blockHash
+        ? await agenda.getEntries()
+        : await agenda.getEntries({ signal });
+      if (signal.aborted) return [];
 
-  useEffect(() => {
-    if (!papi) {
-      return;
-    }
-    papi.query.Scheduler.Agenda.getEntries()
-      .then((entries) => {
-        setData(
-          entries
-            .map(({ keyArgs, value: values }) => {
-              const blockNumber = keyArgs[0];
-              return values.map((value) => {
-                const originRole = value?.origin?.value?.type ?? null;
-                const maybeId = value?.maybeId ?? null;
+      return entries
+        .flatMap(({ keyArgs, value: values }) =>
+          values.map((value) => ({
+            ...value,
+            maybeId: value?.maybeId ?? null,
+            originRole: value?.origin?.value?.type ?? null,
+            blockNumber: keyArgs[0],
+          })),
+        )
+        .sort((a, b) => a.blockNumber - b.blockNumber);
+    },
+    [api, blockHash],
+  );
 
-                return {
-                  ...value,
-                  maybeId,
-                  originRole,
-                  blockNumber,
-                };
-              });
-            })
-            .flat()
-            .sort((a, b) => a.blockNumber - b.blockNumber),
-        );
-      })
-      .finally(() => setLoading(false));
-  }, [papi]);
-
-  return {
-    data,
-    loading,
-  };
+  return useSchedulerQuery(api ? query : null);
 }
 
 export function useSchedulerAgendasWithScanHeight(scanHeight) {
-  const { data, loading } = useSchedulerAgendas();
-  const [filteredData, setFilteredData] = useState([]);
-
-  useEffect(() => {
-    setFilteredData(data.filter((item) => item.blockNumber > scanHeight));
-  }, [data, scanHeight]);
-
-  return {
-    data,
-    filteredData,
-    loading,
-  };
+  const result = useSchedulerAgendas();
+  const { data } = result;
+  const filteredData = useMemo(
+    () => data.filter((item) => item.blockNumber > (scanHeight ?? 0)),
+    [data, scanHeight],
+  );
+  return { ...result, filteredData };
 }

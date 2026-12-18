@@ -20,6 +20,7 @@ function SchedulerTableContent() {
     data,
     filteredData = [],
     loading,
+    error,
   } = useSchedulerAgendasWithScanHeight(scanHeight);
   const columnsDef = useColumnsDef();
 
@@ -30,7 +31,7 @@ function SchedulerTableContent() {
         <MapDataList
           data={filteredData}
           columnsDef={columnsDef}
-          noDataText="No data"
+          noDataText={error ? "Failed to load scheduled calls" : "No data"}
           loading={loading}
         />
       </div>
