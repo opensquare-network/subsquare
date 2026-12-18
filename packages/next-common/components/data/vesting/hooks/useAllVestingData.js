@@ -110,37 +110,46 @@ export default function useAllVestingData() {
   const api = useContextPapiApi();
   const { latestHeight, isLoading: isHeightLoading } =
     useAhmLatestHeightSnapshot();
-  const [data, setData] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const source = useMemo(() => {
+    if (!api || isHeightLoading || latestHeight == null) {
+      return null;
+    }
+    return { api, latestHeight };
+  }, [api, latestHeight, isHeightLoading]);
+  const [snapshot, setSnapshot] = useState(null);
+  const data = snapshot?.source === source ? snapshot.data : null;
+  const isLoading = data === null;
   const [sortField, setSortField] = useState("unlockable");
   const [sortDirection, setSortDirection] = useState("desc");
 
   useEffect(() => {
-    if (!api || isHeightLoading || latestHeight == null) {
+    setSnapshot(null);
+    if (!source) {
       return;
     }
 
+    const { api, latestHeight } = source;
+    let disposed = false;
+    let generation = 0;
     const unsub = api.query.Vesting.Vesting.watchEntries().subscribe(
-      async (item) => {
-        const { entries, deltas } = item;
-        if (isNil(deltas)) {
+      async ({ entries, deltas }) => {
+        if (disposed || isNil(deltas)) {
           return;
         }
 
-        if (!entries || entries.length === 0) {
-          setData([]);
-          setIsLoading(false);
-          return;
-        }
-
-        const accountsData = processVestingEntries(entries);
-        const accounts = accountsData.map((item) => item.account);
+        // Even an empty update supersedes any pending lock lookup.
+        const request = ++generation;
+        const isCurrent = () => !disposed && request === generation;
+        const accountsData = processVestingEntries(entries ?? []);
 
         try {
-          if (accounts.length > 0) {
+          if (accountsData.length > 0) {
             const locksMulti = await api.query.Balances.Locks.getValues(
-              accounts.map((account) => [account]),
+              accountsData.map(({ account }) => [account]),
             );
+            if (!isCurrent()) {
+              return;
+            }
 
             const accountsMap = new Map();
             accountsData.forEach((item, index) => {
@@ -164,27 +173,29 @@ export default function useAllVestingData() {
               });
             });
 
-            setData(Array.from(accountsMap.values()));
+            setSnapshot({ source, data: Array.from(accountsMap.values()) });
           } else {
-            setData([]);
+            setSnapshot({ source, data: [] });
           }
         } catch (error) {
+          if (!isCurrent()) {
+            return;
+          }
           console.error("Error processing vesting data:", error);
-          setData([]);
-        } finally {
-          setIsLoading(false);
+          setSnapshot({ source, data: [] });
         }
       },
     );
 
     return () => {
+      disposed = true;
       unsub?.unsubscribe?.();
     };
-  }, [api, latestHeight, isHeightLoading]);
+  }, [source]);
 
   const sortedData = useMemo(() => {
     if (!data || data.length === 0) {
-      return data;
+      return data ?? [];
     }
 
     const sorted = [...data].sort((a, b) => {
