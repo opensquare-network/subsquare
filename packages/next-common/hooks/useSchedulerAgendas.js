@@ -30,12 +30,15 @@ export default function useSchedulerAgendas() {
   return useSchedulerQuery(api ? query : null);
 }
 
-export function useSchedulerAgendasWithScanHeight(scanHeight) {
+export function useSchedulerAgendasWithScanHeight(height) {
   const result = useSchedulerAgendas();
   const { data } = result;
+  // Agendas are sorted. Keep the same array until a task expires so each new
+  // block doesn't restart scheduled spend decoding and preimage reads.
+  const first = data.findIndex((item) => item.blockNumber > (height ?? 0));
   const filteredData = useMemo(
-    () => data.filter((item) => item.blockNumber > (scanHeight ?? 0)),
-    [data, scanHeight],
+    () => (first < 0 ? [] : data.slice(first)),
+    [data, first],
   );
   return { ...result, filteredData };
 }
