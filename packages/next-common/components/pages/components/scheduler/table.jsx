@@ -3,7 +3,7 @@ import { SecondaryCard } from "next-common/components/styled/containers/secondar
 import { useSchedulerAgendasWithScanHeight } from "next-common/hooks/useSchedulerAgendas";
 import { useColumnsDef } from "./columns";
 import { ExecutionTimeProvider } from "./context";
-import { usePageProps } from "next-common/context/page";
+import { usePageProperties } from "next-common/context/page";
 import ScheduledTreasurySpendPrompt from "./scheduledTreasurySpendPrompt";
 
 export default function SchedulerTable() {
@@ -15,7 +15,7 @@ export default function SchedulerTable() {
 }
 
 function SchedulerTableContent() {
-  const { scanHeight } = usePageProps();
+  const { scanHeight } = usePageProperties();
   const {
     data,
     filteredData = [],
