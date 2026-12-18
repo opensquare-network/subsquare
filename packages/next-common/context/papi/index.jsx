@@ -1,42 +1,20 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { createContext, useCallback, useContext, useMemo } from "react";
 import { currentNodeSelector } from "next-common/store/reducers/nodeSlice";
 import { useSelector } from "react-redux";
-import { getPapiWithPallets } from "next-common/services/chain/papi";
+import usePapiConnection from "./usePapiConnection";
 import BlockPapi from "next-common/utils/papiUtils/blockPapi.mjs";
 
 const PapiContext = createContext(null);
 
 export function PapiProvider({ children, blockHash = null }) {
   const currentEndpoint = useSelector(currentNodeSelector);
-  const [rawApi, setRawApi] = useState(null);
-  const [client, setClient] = useState(null);
-  const [pallets, setPallets] = useState([]);
-
-  useEffect(() => {
-    if (!currentEndpoint) {
-      return;
-    }
-    getPapiWithPallets(currentEndpoint).then(({ api, client, pallets }) => {
-      setRawApi(api);
-      setClient(client);
-      setPallets(pallets);
-    });
-  }, [currentEndpoint]);
-
-  useEffect(() => {
-    return () => {
-      if (client) {
-        client?.destroy?.();
-      }
-    };
-  }, [client]);
+  const {
+    api: rawApi,
+    client,
+    pallets,
+  } = usePapiConnection(currentEndpoint, {
+    withPallets: true,
+  });
 
   const api = useMemo(() => {
     if (!rawApi) return null;

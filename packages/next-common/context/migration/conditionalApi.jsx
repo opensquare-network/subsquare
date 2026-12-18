@@ -1,32 +1,14 @@
 import { isNil } from "lodash-es";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { getChainApi, getChainApiAt } from "next-common/utils/getChainApi";
-import { useChain, useChainSettings } from "next-common/context/chain";
 import { useContextApi } from "next-common/context/api";
 import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
-import { useRouter } from "next/router";
-import { isKusamaChain } from "next-common/utils/chain";
+import useEndpoints from "./useEndpoints";
 
 const ConditionalApiContext = createContext(null);
 const ConditionalApiErrorContext = createContext(null);
 const missingBlock = new Error("Historical block is unavailable");
 const missingEndpoints = new Error("No RPC endpoints configured");
-
-function useEndpoints(indexer) {
-  const { relayChainEndpoints, endpoints, assethubMigration } =
-    useChainSettings();
-  const { pathname } = useRouter();
-  const chain = useChain();
-  const isKusamaFellowship =
-    pathname.includes("/fellowship") && isKusamaChain(chain);
-  const beforeMigration =
-    !isNil(indexer) &&
-    BigInt(indexer.blockTime || 0) < BigInt(assethubMigration?.timestamp || 0);
-
-  return isKusamaFellowship || beforeMigration
-    ? relayChainEndpoints
-    : endpoints;
-}
 
 function useMigratedApi(indexer) {
   const endpoints = useEndpoints(indexer);

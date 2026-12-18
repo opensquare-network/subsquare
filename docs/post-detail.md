@@ -38,7 +38,9 @@ The browser gives the node lookup and each backend check 15 seconds. Changing th
 
 ## Referendum call tab
 
-The OpenGov, Fellowship and Ambassador referendum detail tabs share `components/pages/components/tabs/referendumCallTab.jsx`. The Call tab is lazy in `Tabs`, so its provider tree mounts only when the Call tab is selected. The PAPI path is split into `papiReferendumCallTab.jsx` and loaded through `dynamicClientOnly`, keeping `PapiCallTreeProvider`, `context/migration/conditionalPapi.js` and `utils/callDecoder` out of the route's initial chunks. The legacy path uses the conditional API provider directly.
+The OpenGov, Fellowship and Ambassador referendum detail tabs share `components/pages/components/tabs/referendumCallTab.jsx`. The Call tab is lazy in `Tabs`, so its provider tree mounts only when the Call tab is selected. The PAPI path is split into `papiReferendumCallTab.jsx` and loaded through `dynamicClientOnly`, keeping `PapiCallTreeProvider`, `context/migration/conditionalPapi.jsx` and `utils/callDecoder` out of the route's initial chunks. The legacy path uses the conditional API provider directly.
+
+On migrated chains the conditional PAPI provider owns a client for the selected relay or Asset Hub endpoint. Changing blocks on that endpoint only updates the historical query wrapper. Switching endpoints or closing the tab releases the client, including during initialization. Other chains borrow the parent PAPI client and leave cleanup to its owner.
 
 The preimage, scheduler and liquidity-pool consumers also import `utils/callDecoder` and `@polkadot-api/metadata-builders` dynamically, so those modules stay out of the shared app chunks and load only when the relevant view or action runs.
 
