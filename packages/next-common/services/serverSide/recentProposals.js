@@ -9,6 +9,7 @@ import { Names as financialCouncilNames } from "next-common/utils/consts/menu/fi
 import { Names as tcNames } from "next-common/utils/consts/menu/tc";
 import { getTreasuryMenu } from "next-common/utils/consts/menu/treasury";
 import getChainSettings from "next-common/utils/consts/settings";
+import getRecentProposalModules from "next-common/utils/getRecentProposalModules";
 import { overviewApi } from "../url";
 import { getDemocracyMenu } from "next-common/utils/consts/menu/democracy";
 import { Names as communityCouncilNames } from "next-common/utils/consts/menu/communityCouncil";
@@ -49,7 +50,8 @@ async function resolveSections(requests) {
 }
 
 export function fetchRecentProposalsProps(summaryPromise) {
-  const { modules } = getChainSettings(CHAIN);
+  const chainSettings = getChainSettings(CHAIN);
+  const modules = getRecentProposalModules(CHAIN, chainSettings.modules);
   const requests = {};
 
   if (modules.discussions) {
