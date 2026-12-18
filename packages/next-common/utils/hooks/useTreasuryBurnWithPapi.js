@@ -22,5 +22,7 @@ export default function useTreasuryBurnWithPapi(papi, free) {
     [papi, pallet],
   );
   const burn = useTreasuryQuery(source, readBurn);
-  return calculateBurnAmount(burn?.value, free);
+  if (free === null) return null;
+  if (!burn) return undefined;
+  return burn.value == null ? null : calculateBurnAmount(burn.value, free);
 }

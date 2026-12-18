@@ -79,7 +79,8 @@ export default function useTreasuryFreeWithPapi(papi) {
     !papi || isAccountLoading || (!!treasuryAccount && !balance);
 
   return {
-    free: isLoading ? 0 : balance?.value ?? "0",
+    // Keep a failed read distinct from a confirmed zero balance.
+    free: isLoading ? 0 : balance?.value ?? null,
     treasuryAccount,
     isLoading,
   };

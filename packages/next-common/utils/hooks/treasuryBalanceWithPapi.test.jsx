@@ -176,7 +176,7 @@ it("settles an account error without guessing an address or querying System", as
   PalletId.mockRejectedValue(new Error("offline"));
   expect(await render(<Balance api={api} />)).toEqual({
     treasuryAccount: undefined,
-    free: "0",
+    free: null,
     isLoading: false,
   });
   expect(system).not.toHaveBeenCalled();
@@ -195,12 +195,12 @@ it("keeps loading after a stale rejection and settles the current failure", asyn
   await act(async () => old.reject(new Error("old")));
   expect(renders.at(-1)).toMatchObject({ free: 0, isLoading: true });
   await act(async () => current.reject(new Error("current")));
-  expect(renders.at(-1)).toMatchObject({ free: "0", isLoading: false });
+  expect(renders.at(-1)).toMatchObject({ free: null, isLoading: false });
 
   chain = "interlay";
   delete api.query.Tokens;
   expect(await render(<Balance api={api} />)).toMatchObject({
-    free: "0",
+    free: null,
     isLoading: false,
   });
 });
@@ -244,7 +244,7 @@ it("isolates Burn by API and pallet, including zero and rejected rates", async (
   const stale = Promise.withResolvers();
   next.Burn.mockReturnValue(stale.promise);
   expect(await render(<BurnAmount api={first.api} free="10" />)).toBe("0.5");
-  expect(await render(<BurnAmount api={next.api} free="10" />)).toBe("0");
+  expect(await render(<BurnAmount api={next.api} free="10" />)).toBeUndefined();
   pallet = "CommunityTreasury";
   next.api.constants[pallet] = { Burn: async () => 25000 };
   expect(await render(<BurnAmount api={next.api} free="10" />)).toBe("0.25");
@@ -252,10 +252,11 @@ it("isolates Burn by API and pallet, including zero and rejected rates", async (
   expect(renders.at(-1)).toBe("0.25");
   pallet = "Treasury";
   next.Burn.mockRejectedValue(new Error("offline"));
-  expect(await render(<BurnAmount api={next.api} free="10" />)).toBe("0");
+  expect(await render(<BurnAmount api={next.api} free="10" />)).toBeNull();
   expect(await render(<BurnAmount api={first.api} free="10" />)).toBe("0.5");
-  expect(await render(<BurnAmount api={null} free="10" />)).toBe("0");
+  expect(await render(<BurnAmount api={null} free="10" />)).toBeUndefined();
   first.Burn.mockResolvedValue(0);
+  expect(await render(<BurnAmount api={first.api} free={null} />)).toBeNull();
   expect(await render(<BurnAmount api={first.api} free="10" />)).toBe("0");
   expect(first.Burn).toHaveBeenCalledTimes(3);
 });

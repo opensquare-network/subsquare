@@ -22,6 +22,10 @@ export default function Treasury() {
     );
   }, [nativeTreasuryBalanceOnRelayChain, nativeTreasuryBalanceOnAssetHub]);
 
+  if (nativeTreasuryBalanceOnRelayChain === null) {
+    return <SummaryItem title="Treasury">-</SummaryItem>;
+  }
+
   return (
     <SummaryItem title="Treasury">
       <LoadableContent

@@ -20,7 +20,11 @@ export function AvailableItem({ free, isLoading, price }) {
   return (
     <SummaryItem title="Available">
       <LoadableContent isLoading={isLoading}>
-        <BalanceWithFiat balance={free} fiatPrice={price} />
+        {free === null ? (
+          "-"
+        ) : (
+          <BalanceWithFiat balance={free} fiatPrice={price} />
+        )}
       </LoadableContent>
     </SummaryItem>
   );
@@ -41,7 +45,7 @@ export function NextBurnItem({ free, isLoading }) {
   return (
     <SummaryItem title="Next Burn">
       <LoadableContent isLoading={isLoading}>
-        <TreasurySummaryNextBurn free={free} />
+        {free === null ? "-" : <TreasurySummaryNextBurn free={free} />}
       </LoadableContent>
     </SummaryItem>
   );
