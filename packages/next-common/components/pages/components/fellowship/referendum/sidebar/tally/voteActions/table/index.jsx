@@ -1,4 +1,5 @@
 import useFellowshipReferendaActions from "../useFellowshipReferendaActions";
+import VoteActionsLoadFailed from "next-common/components/pages/components/gov2/sidebar/tally/voteActions/loadFailed";
 import { memo, useMemo, useEffect, useState, useCallback } from "react";
 import { cn } from "next-common/utils";
 import {
@@ -11,7 +12,8 @@ import VirtualList from "next-common/components/dataList/virtualList";
 import { desktopColumns, mobileColumns } from "./columns";
 
 function VoteActionsTable({ search = "" }) {
-  const { loading, voteActions } = useFellowshipReferendaActions();
+  const { loading, voteActions, failed, retry } =
+    useFellowshipReferendaActions();
   const [sortedColumn, setSortedColumn] = useState("");
 
   const getVoter = useCallback((vote) => vote.who, []);
@@ -25,6 +27,10 @@ function VoteActionsTable({ search = "" }) {
     }
     return filteredVoteActions;
   }, [sortedColumn, filteredVoteActions]);
+
+  if (failed) {
+    return <VoteActionsLoadFailed onRetry={retry} />;
+  }
 
   return (
     <>

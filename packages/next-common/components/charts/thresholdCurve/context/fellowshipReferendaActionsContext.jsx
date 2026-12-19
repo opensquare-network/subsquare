@@ -4,15 +4,18 @@ import { createContext, useContext } from "react";
 const defaultValue = {
   loading: false,
   voteActions: [],
+  failed: false,
+  retry: () => {},
 };
 
 export const FellowshipReferendaActionsContext = createContext();
 
 export function FellowshipReferendaActionsProvider({ children }) {
-  const { loading, voteActions } = useFellowshipReferendaActions();
+  const { loading, voteActions, failed, retry } =
+    useFellowshipReferendaActions();
   return (
     <FellowshipReferendaActionsContext.Provider
-      value={{ loading, voteActions }}
+      value={{ loading, voteActions, failed, retry }}
     >
       {children}
     </FellowshipReferendaActionsContext.Provider>
