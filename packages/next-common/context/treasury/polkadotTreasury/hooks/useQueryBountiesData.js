@@ -1,100 +1,89 @@
-import { useCallback, useEffect, useState } from "react";
-import { backendApi } from "next-common/services/nextApi";
+import { useMemo } from "react";
 import BigNumber from "bignumber.js";
+import { backendApi } from "next-common/services/nextApi";
 import { querySystemAccountBalanceWithPapi } from "next-common/utils/hooks/useAddressBalance";
-import bigAdd from "next-common/utils/math/bigAdd";
-import { isNil } from "lodash-es";
+import useTreasuryQuery from "next-common/utils/hooks/useTreasuryQuery";
 
-function filterBountiesData(items) {
-  return items.filter((item) => {
-    const status = item?.status?.type;
-    return ["Funded", "CuratorProposed", "Active"].includes(status);
-  });
+const BOUNTY_STATUSES = ["Funded", "CuratorProposed", "Active"];
+
+async function readBounties({ papi }) {
+  const entries = await papi.query.Bounties.Bounties.getEntries();
+  return entries
+    .filter(({ value }) => BOUNTY_STATUSES.includes(value?.status?.type))
+    .map(({ keyArgs, value }) => ({ index: keyArgs?.[0], ...value }));
 }
 
 export function useQueryBounties(papi) {
-  const [bounties, setBounties] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    if (!papi) {
-      return;
-    }
-
-    setIsLoading(true);
-    papi.query.Bounties.Bounties.getEntries()
-      .then((entries) => {
-        const filteredData = filterBountiesData(
-          entries.map(({ keyArgs, value }) => ({
-            index: keyArgs?.[0],
-            ...value,
-          })),
-        );
-        setBounties(filteredData);
-      })
-      .finally(() => {
-        setIsLoading(false);
-      });
-  }, [papi]);
+  const source = useMemo(() => (papi ? { papi } : null), [papi]);
+  const result = useTreasuryQuery(source, readBounties);
+  // Keep a pending list distinct from a failed read (null) and an empty list.
+  const bounties = result ? result.value ?? null : undefined;
 
   return {
     bounties,
-    bountiesCount: bounties?.length || 0,
-    isLoading,
+    bountiesCount: bounties?.length ?? null,
+    isLoading: !result,
   };
 }
 
+async function readDetail({ index }) {
+  if (index == null) {
+    throw new Error("Missing bounty index");
+  }
+  const { result, error } = await backendApi.fetch(
+    `treasury/bounties/${index}`,
+  );
+  if (error || !result?.onchainData) {
+    throw new Error(`Missing data for bounty ${index}`);
+  }
+  return result.onchainData;
+}
+
+async function readDetails({ papi, bounties }) {
+  const details = await Promise.all(bounties.map(readDetail));
+  return { papi, details };
+}
+
+function sumBalances(balances) {
+  let total = new BigNumber(0);
+  for (const balance of balances) {
+    const amount = new BigNumber(balance);
+    if (!amount.isInteger() || amount.isNegative()) {
+      return null;
+    }
+    total = total.plus(amount);
+  }
+  return total.toFixed();
+}
+
+async function readTotal({ papi, details }) {
+  const balances = await Promise.all(
+    details.map(({ address, meta }) =>
+      address ? querySystemAccountBalanceWithPapi(papi, address) : meta?.value,
+    ),
+  );
+  return sumBalances(balances);
+}
+
 export function useBountiesTotalBalance(bounties, papi) {
-  const [isLoading, setIsLoading] = useState(true);
-  const [totalBalance, setTotalBalance] = useState(0);
+  const source = useMemo(
+    () => (papi && bounties?.length ? { papi, bounties } : null),
+    [papi, bounties],
+  );
+  // Only current details may start account reads, even after a reconnect.
+  const details = useTreasuryQuery(source, readDetails);
+  const total = useTreasuryQuery(details?.value, readTotal);
 
-  const fetchBalances = useCallback(async () => {
-    try {
-      const balances = await Promise.all(
-        bounties.map(async (bounty) => {
-          const id = bounty?.index;
-          if (isNil(id)) {
-            return new BigNumber(0);
-          }
-
-          try {
-            const response = await backendApi.fetch(`treasury/bounties/${id}`);
-            const address = response?.result?.onchainData?.address;
-
-            if (!address) {
-              const metadataValue =
-                response?.result?.onchainData?.meta?.value || 0;
-              return new BigNumber(metadataValue);
-            }
-
-            return await querySystemAccountBalanceWithPapi(papi, address);
-          } catch (error) {
-            throw new Error(
-              `Error fetching balance for bounty index ${id}: ${error}`,
-            );
-          }
-        }),
-      );
-
-      const total = balances.reduce((acc, balance) => bigAdd(acc, balance), 0);
-      setTotalBalance(total);
-    } catch (error) {
-      throw new Error(`"Error fetching balances: ${error}`);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [bounties, papi]);
-
-  useEffect(() => {
-    if (!papi || !bounties || bounties?.length === 0) {
-      return;
-    }
-
-    fetchBalances();
-  }, [fetchBalances, papi, bounties]);
+  if (bounties?.length === 0) {
+    return { balance: "0", isLoading: false };
+  }
 
   return {
-    balance: totalBalance,
-    isLoading,
+    balance: total?.value ?? null,
+    isLoading:
+      !papi ||
+      bounties === undefined ||
+      (!!source && !details) ||
+      (!!details?.value && !total),
   };
 }

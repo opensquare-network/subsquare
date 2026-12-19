@@ -72,6 +72,13 @@ export default function TotalTreasury() {
     .plus(hydrationTreasuryUsdc || 0)
     .toString();
 
+  if (
+    !isDotTreasuryBalanceOnBountiesLoading &&
+    dotTreasuryBalanceOnBounties == null
+  ) {
+    return <SummaryItem title="Total">-</SummaryItem>;
+  }
+
   return (
     <SummaryItem title="Total">
       <LoadableContent isLoading={isTotalAssetsLoading}>
