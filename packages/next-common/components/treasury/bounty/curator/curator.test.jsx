@@ -96,12 +96,6 @@ afterEach(() => {
 
 function expectReads(addresses) {
   const calls = (fn) => fn.mock.calls.map(([address]) => address).sort();
-  console.info(
-    JSON.stringify({
-      proxies: calls(getValue),
-      multisig: calls(fetchMultisigAddress),
-    }),
-  );
   expect({
     proxies: calls(getValue),
     multisig: calls(fetchMultisigAddress),
@@ -127,6 +121,16 @@ it("reads an ordinary curator once even if the sidebar mounts late", async () =>
 it("shares concurrent reads for an ordinary curator", async () => {
   await render("a");
   expectReads(["a"]);
+});
+
+it("reads a returning curator again after an earlier proxy failure", async () => {
+  getValue.mockRejectedValueOnce(new Error("offline"));
+  await render("a");
+  expect(params.error.message).toBe("offline");
+  await render("b");
+  await render("a");
+  expect(params.error).toBeNull();
+  expectReads(["a", "a", "b"]);
 });
 
 it("keeps a direct multisig ahead of its proxy while the sidebar shows both", async () => {

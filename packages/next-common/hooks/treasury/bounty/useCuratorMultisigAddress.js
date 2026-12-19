@@ -91,7 +91,7 @@ export async function fetchMultisigData(address, chain = CHAIN) {
 
 // The metadata and recursive sidebar share promises for this curator only.
 // Keep each read lazy: a direct multisig needs no proxy lookup on a card.
-export function useCuratorReads(shared) {
+export function useCuratorReads(shared, curator) {
   const chain = useChain();
   const { api, client, blockHash } = useContextPapi();
 
@@ -107,6 +107,7 @@ export function useCuratorReads(shared) {
     }
 
     return {
+      curator,
       api,
       client,
       blockHash,
@@ -118,7 +119,7 @@ export function useCuratorReads(shared) {
         return data?.[0] || [];
       }),
     };
-  }, [shared, api, client, blockHash, chain]);
+  }, [shared, curator, api, client, blockHash, chain]);
 }
 
 const EMPTY_PARAMS = {
@@ -129,7 +130,7 @@ const EMPTY_PARAMS = {
 };
 
 export function useCuratorMultisigAddress(address) {
-  const reads = useCuratorReads();
+  const reads = useCuratorReads(null, address);
   const [result, setResult] = useState(null);
 
   useEffect(() => {
