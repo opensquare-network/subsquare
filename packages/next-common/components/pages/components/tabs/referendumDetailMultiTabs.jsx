@@ -1,5 +1,7 @@
 import { useOnchainData } from "next-common/context/post";
 import React from "react";
+import { useSelector } from "react-redux";
+import { votesUnavailableSelector } from "next-common/store/reducers/referenda/votes/selectors";
 import { useReferendumInfo } from "next-common/hooks/referenda/useReferendumInfo";
 import VotesBubbleViewTabs from "next-common/components/detail/detailMultiTabs/votesBubbleViewTabs";
 import Tabs from "next-common/components/tabs";
@@ -46,6 +48,11 @@ export default function ReferendumDetailMultiTabs() {
     useTimelineTabSwitch();
   const timelineData = useReferendumTimelineData();
   const indexer = onchainData?.indexer;
+  const votesError = useSelector(votesUnavailableSelector) && (
+    <div role="status" className="text-textTertiary">
+      Failed to load votes.
+    </div>
+  );
 
   const activeTabValue =
     router.query.tab || (proposal?.call ? "call" : "metadata");
@@ -92,7 +99,7 @@ export default function ReferendumDetailMultiTabs() {
       value: "votes_bubble",
       label: "Votes Bubble",
       tooltip: tabsTooltipContentMap.votesBubble,
-      content: (
+      content: votesError || (
         <div className="space-y-4">
           {hasVotesViewTabs && <VotesBubbleViewTabs />}
           <Gov2ReferendaVotesBubble />
@@ -113,7 +120,7 @@ export default function ReferendumDetailMultiTabs() {
       lazy: true,
       value: "statistics",
       label: "Statistics",
-      content: (
+      content: votesError || (
         <div className="space-y-4">
           <ProposalAddress />
         </div>

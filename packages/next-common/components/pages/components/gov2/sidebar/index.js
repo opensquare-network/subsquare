@@ -31,7 +31,7 @@ export default function Gov2Sidebar() {
   const trackId = detail?.track;
   const isVoting = gov2VotingStates.includes(detail?.state?.name);
   const { hideActionButtons } = useChainSettings();
-  const { fetch: fetchVotesFromServer } =
+  const { fetch: fetchVotesFromServer, failed: votesFailed } =
     useFetchVotesFromServer(referendumIndex);
 
   useEffect(() => {
@@ -45,6 +45,18 @@ export default function Gov2Sidebar() {
       <AllFundBountiesRequest />
       <Gov2Status />
       <Gov2Tally />
+      {votesFailed && (
+        <div role="alert" className="text14Medium text-textTertiary">
+          Failed to load votes.
+          <button
+            type="button"
+            className="ml-2 text-textLink"
+            onClick={fetchVotesFromServer}
+          >
+            Retry
+          </button>
+        </div>
+      )}
       <WithAddress>
         <MyVote />
       </WithAddress>
