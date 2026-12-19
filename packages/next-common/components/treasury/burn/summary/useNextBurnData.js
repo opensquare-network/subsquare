@@ -16,14 +16,14 @@ export default function useNextBurnData() {
   const { symbol, decimals } = useChainSettings();
   const papi = useContextPapiApi();
   const { free, isLoading: isFreeLoading } = useTreasuryFreeWithPapi(papi);
-  const nextBurnAmount = useTreasuryBurnWithPapi(papi, free || 0);
+  const nextBurnAmount = useTreasuryBurnWithPapi(papi, free);
   const { burnChart } = usePageProps();
   const spendPeriod = useSpendPeriodWithPapi(papi);
   const lastBurnBlockHeight = useLastSpendPeriodWithPapi(papi);
   const blockTime = useSelector(blockTimeSelector);
   const lastBurnTime = burnChart?.result?.[0]?.timestamp;
 
-  const isLoading = !papi || isFreeLoading || !spendPeriod || !blockTime;
+  const isLoading = !papi || isFreeLoading || nextBurnAmount === undefined;
 
   const nextBurnBlockHeight = useMemo(() => {
     if (!lastBurnBlockHeight || !spendPeriod) {
@@ -44,7 +44,8 @@ export default function useNextBurnData() {
   return {
     symbol,
     decimals,
-    nextBurnAmount: toPrecision(nextBurnAmount, decimals),
+    nextBurnAmount:
+      nextBurnAmount == null ? null : toPrecision(nextBurnAmount, decimals),
     nextBurnBlockHeight,
     nextBurnTime,
     isLoading,

@@ -34,7 +34,11 @@ export default function NextBurnSummary() {
     <SummaryItem title="Next Burn">
       <div className="flex flex-col gap-[4px]">
         <LoadableContent isLoading={isLoading}>
-          <ValueDisplay value={nextBurnAmount} symbol={symbol} />
+          {nextBurnAmount === null ? (
+            "-"
+          ) : (
+            <ValueDisplay value={nextBurnAmount} symbol={symbol} />
+          )}
         </LoadableContent>
         {nextBurnTime && (
           <Tooltip content={tooltipContent}>

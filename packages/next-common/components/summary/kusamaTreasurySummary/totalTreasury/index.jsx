@@ -28,6 +28,10 @@ export default function TotalTreasury() {
     isNativeTreasuryBalanceOnRelayChainLoading ||
     isNativeTreasuryBalanceOnAssetHubLoading;
 
+  if (nativeTreasuryBalanceOnRelayChain === null) {
+    return <SummaryItem title="Total">-</SummaryItem>;
+  }
+
   const totalNativeBalance = new BigNumber(
     nativeTreasuryBalanceOnRelayChain || 0,
   )
