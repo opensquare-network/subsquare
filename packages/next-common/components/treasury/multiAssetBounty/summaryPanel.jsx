@@ -2,11 +2,7 @@ import SummaryItem from "next-common/components/summary/layout/item";
 import SummaryLayout from "next-common/components/summary/layout/layout";
 import LoadableContent from "next-common/components/common/loadableContent";
 import FieldLoading from "next-common/components/icons/fieldLoading";
-import {
-  ACTIVE_STATUSES,
-  useMultiAssetBountiesSummary,
-} from "next-common/hooks/treasury/multiAssetBounty/useMultiAssetBountiesSummary";
-import { isNil } from "lodash-es";
+import { useMultiAssetBountiesSummary } from "next-common/hooks/treasury/multiAssetBounty/useMultiAssetBountiesSummary";
 import Tooltip from "next-common/components/tooltip";
 import { useContextPapi } from "next-common/context/papi";
 import { toPrecision } from "next-common/utils";
@@ -17,24 +13,24 @@ import { useChainSettings } from "next-common/context/chain";
 const STATUS_TITLES = [
   {
     title: "Approved Bounties",
-    status: ["Created", "Funded"],
+    key: "approved",
     tooltip: "Bounties approved by governance and awaiting curator acceptance.",
   },
   {
     title: "Active Bounties",
-    status: ["Active"],
+    key: "active",
     tooltip: "Bounties that are currently active and in progress.",
   },
 ];
 
-function StatusAssets({ byAsset }) {
+function StatusAssets({ assets }) {
   const { symbol: chainSymbol } = useChainSettings();
-  const entries = Object.values(byAsset);
-  if (entries.length === 0) return null;
+  if (!assets) return <span>-</span>;
+  if (!assets.length) return null;
 
   return (
     <div className="flex flex-col gap-y-1 !ml-0">
-      {entries.map(({ symbol, decimals, total }) =>
+      {assets.map(({ symbol, decimals, total }) =>
         symbol === chainSymbol ? (
           <NativeTokenSymbolAsset key={symbol} free={total.toFixed()} />
         ) : (
@@ -59,44 +55,21 @@ function SummaryItemTitle({ title, tooltip }) {
 }
 
 export function MultiAssetBountiesSummaryPanelImpl() {
-  const { groupedByStatus, isLoading } = useMultiAssetBountiesSummary();
+  const { summary, isLoading } = useMultiAssetBountiesSummary();
 
   return (
-    <LoadableContent isLoading={isLoading || isNil(groupedByStatus)}>
+    <LoadableContent isLoading={isLoading}>
       <SummaryLayout>
-        {STATUS_TITLES.map((titleStatus) => {
-          const group = {
-            count: 0,
-            byAsset: {},
-          };
-          for (const status of titleStatus.status) {
-            if (!ACTIVE_STATUSES.includes(status)) {
-              return null;
-            }
-            const item = (groupedByStatus || {})[status] || {
-              count: 0,
-              byAsset: {},
-            };
-            group.count += item.count || 0;
-            for (const [key, assetData] of Object.entries(item.byAsset)) {
-              if (!group.byAsset[key]) {
-                group.byAsset[key] = { ...assetData };
-              } else {
-                group.byAsset[key] = {
-                  ...group.byAsset[key],
-                  total: group.byAsset[key].total.plus(assetData.total),
-                };
-              }
-            }
-          }
+        {STATUS_TITLES.map(({ key, title, tooltip }) => {
+          const group = summary?.[key];
           return (
             <SummaryItem
-              key={titleStatus.title}
-              title={<SummaryItemTitle {...titleStatus} />}
+              key={key}
+              title={<SummaryItemTitle title={title} tooltip={tooltip} />}
             >
               <div className="flex flex-col gap-y-1">
-                <span>{group.count}</span>
-                <StatusAssets byAsset={group.byAsset} />
+                <span>{group?.count ?? "-"}</span>
+                {group && <StatusAssets assets={group.assets} />}
               </div>
             </SummaryItem>
           );
@@ -107,13 +80,13 @@ export function MultiAssetBountiesSummaryPanelImpl() {
 }
 
 export default function MultiAssetBountiesSummaryPanel() {
-  const { api: papi, checkPallet } = useContextPapi();
+  const { api: papi, checkPallet, connectionError } = useContextPapi();
 
-  if (!papi) {
+  if (!papi && !connectionError) {
     return <FieldLoading />;
   }
 
-  if (!checkPallet("MultiAssetBounties", "Bounties")) {
+  if (papi && !checkPallet("MultiAssetBounties", "Bounties")) {
     return null;
   }
 
