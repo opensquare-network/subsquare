@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
-import { useChainSettings } from "next-common/context/chain";
-import { useContextPapiApi } from "next-common/context/papi";
-import { isNil } from "lodash-es";
+import { useEffect, useMemo, useState } from "react";
+import { useChain } from "next-common/context/chain";
+import { useContextPapi } from "next-common/context/papi";
+import { isNil, memoize } from "lodash-es";
 import getChainSettings from "next-common/utils/consts/settings";
 import { CHAIN } from "next-common/utils/constants";
 import { fetchMultisigAddress } from "next-common/hooks/useMultisigAddress";
@@ -33,14 +33,14 @@ function transformMultisigAddressData(multisigAddress) {
   };
 }
 
-export async function fetchMultisigDataFromGraphql(address) {
-  const { multisigApiPrefix } = getChainSettings(CHAIN);
+export async function fetchMultisigDataFromGraphql(address, chain = CHAIN) {
+  const { multisigApiPrefix } = getChainSettings(chain);
   if (isNil(address) || !multisigApiPrefix) {
     return EMPTY_RESULT;
   }
 
   try {
-    const response = await fetch(getMultisigApiUrl(CHAIN), {
+    const response = await fetch(getMultisigApiUrl(chain), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -71,81 +71,108 @@ export async function fetchMultisigDataFromGraphql(address) {
   }
 }
 
-export async function fetchMultisigData(address) {
+export async function fetchMultisigData(address, chain = CHAIN) {
   if (isNil(address)) {
     return EMPTY_RESULT;
   }
 
   try {
-    if (isKusamaChain(CHAIN) || isPolkadotChain(CHAIN)) {
+    if (isKusamaChain(chain) || isPolkadotChain(chain)) {
       const result = await fetchMultisigAddress(address);
       return transformMultisigAddressData(result);
     }
 
-    return fetchMultisigDataFromGraphql(address);
+    return fetchMultisigDataFromGraphql(address, chain);
   } catch (error) {
     console.error("Error fetching multisig data from Backend API:", error);
     return EMPTY_RESULT;
   }
 }
 
-export function useCuratorMultisigAddress(address) {
-  const { graphqlApiSubDomain } = useChainSettings();
-  const papi = useContextPapiApi();
+// The metadata and recursive sidebar share promises for this curator only.
+// Keep each read lazy: a direct multisig needs no proxy lookup on a card.
+export function useCuratorReads(shared) {
+  const chain = useChain();
+  const { api, client, blockHash } = useContextPapi();
 
-  const [badge, setBadge] = useState(null);
-  const [signatories, setSignatories] = useState([]);
-  const [delegateAddress, setDelegateAddress] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    if (isNil(address)) {
-      setLoading(false);
-      return;
+  return useMemo(() => {
+    if (
+      shared &&
+      shared.api === api &&
+      shared.client === client &&
+      shared.blockHash === blockHash &&
+      shared.chain === chain
+    ) {
+      return shared;
     }
 
+    return {
+      api,
+      client,
+      blockHash,
+      chain,
+      multisig: memoize((address) => fetchMultisigData(address, chain)),
+      proxies: memoize(async (address) => {
+        if (!api || isNil(address)) return [];
+        const data = await api.query.Proxy.Proxies.getValue(address);
+        return data?.[0] || [];
+      }),
+    };
+  }, [shared, api, client, blockHash, chain]);
+}
+
+const EMPTY_PARAMS = {
+  badge: null,
+  signatories: [],
+  delegateAddress: "",
+  error: null,
+};
+
+export function useCuratorMultisigAddress(address) {
+  const reads = useCuratorReads();
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    if (isNil(address)) return;
+    let cancelled = false;
+
     async function loadData() {
-      setLoading(true);
       try {
-        const { badge: initialBadge, signatories: initialSignatories } =
-          await fetchMultisigData(address);
-
-        if (initialSignatories.length === 0 && papi) {
-          const data = await papi.query.Proxy.Proxies.getValue(address);
-          const [proxies] = data || [];
-
-          if (proxies.length === 1) {
-            const proxyDelegateAddress = proxies[0]?.delegate || "";
-            setDelegateAddress(proxyDelegateAddress);
-
-            const { badge: delegateBadge, signatories: delegateSignatories } =
-              await fetchMultisigData(proxyDelegateAddress);
-
-            if (delegateSignatories.length > 0) {
-              setBadge(delegateBadge);
-              setSignatories(delegateSignatories);
-            } else {
-              setBadge(initialBadge);
-              setSignatories(initialSignatories);
+        let { badge, signatories } = await reads.multisig(address);
+        let delegateAddress = "";
+        if (!cancelled && !signatories.length && reads.api) {
+          const proxies = await reads.proxies(address);
+          if (!cancelled && proxies.length === 1) {
+            delegateAddress = proxies[0]?.delegate || "";
+            setResult({ reads, address, delegateAddress, loading: true });
+            const delegate = await reads.multisig(delegateAddress);
+            if (delegate.signatories.length) {
+              badge = delegate.badge;
+              signatories = delegate.signatories;
             }
-          } else {
-            setBadge(initialBadge);
-            setSignatories(initialSignatories);
           }
-        } else {
-          setBadge(initialBadge);
-          setSignatories(initialSignatories);
         }
+        if (!cancelled)
+          setResult({
+            reads,
+            address,
+            badge,
+            signatories,
+            delegateAddress,
+            loading: false,
+          });
       } catch (error) {
-        setError(error);
-      } finally {
-        setLoading(false);
+        if (!cancelled) setResult({ reads, address, error, loading: false });
       }
     }
 
     loadData();
-  }, [address, graphqlApiSubDomain, papi]);
+    return () => {
+      cancelled = true;
+    };
+  }, [address, reads]);
 
-  return { badge, signatories, delegateAddress, loading, error };
+  return result?.reads === reads && result.address === address
+    ? { ...EMPTY_PARAMS, ...result }
+    : { ...EMPTY_PARAMS, reads, loading: !isNil(address) };
 }
