@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import React from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useSchedulerAgendasWithScanHeight } from "./useSchedulerAgendas";
 import useScheduledSpends from "./useScheduledSpends";
+import useSchedulerQuery from "./useSchedulerQuery";
 import BlockPapi from "next-common/utils/papiUtils/blockPapi.mjs";
 
 let root, context, current;
@@ -49,6 +51,12 @@ const entries = [
   { keyArgs: [17], value: [{ maybeId: "task" }] },
 ];
 
+function Query({ query, renders }) {
+  current = useSchedulerQuery(query);
+  renders?.push(current);
+  return null;
+}
+
 function Agendas({ height }) {
   current = useSchedulerAgendasWithScanHeight(height);
   return null;
@@ -77,6 +85,57 @@ afterEach(() => {
   act(() => root.unmount());
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+it("never shows the first A result when switching synchronously A -> B -> A", async () => {
+  const next = Promise.withResolvers();
+  const late = Promise.withResolvers();
+  const a = vi.fn().mockResolvedValueOnce([1]).mockReturnValue(next.promise);
+  const b = vi.fn(() => late.promise);
+  await render(<Query query={a} />);
+  expect(current.data).toEqual([1]);
+
+  const renders = [];
+  act(() => {
+    flushSync(() => root.render(<Query query={b} />));
+    flushSync(() => root.render(<Query query={a} renders={renders} />));
+  });
+  expect(renders[0]).toEqual({ data: [], loading: true, error: null });
+  expect(b.mock.calls[0][0].aborted).toBe(true);
+  await act(async () => next.resolve([2]));
+  await act(async () => late.reject(new Error("stale")));
+  expect(current).toEqual({ data: [2], loading: false, error: null });
+});
+
+it("aborts each pending request on replacement and unmount", async () => {
+  const first = Promise.withResolvers();
+  const last = Promise.withResolvers();
+  const query = vi
+    .fn()
+    .mockReturnValueOnce(first.promise)
+    .mockReturnValue(last.promise);
+  await render(<Query query={query} />);
+  await render(<Query query={null} />);
+  await render(<Query query={query} />);
+  const [[oldSignal], [signal]] = query.mock.calls;
+  expect(oldSignal.aborted).toBe(true);
+  expect(signal.aborted).toBe(false);
+  await act(async () => first.resolve([1]));
+  expect(current).toEqual({ data: [], loading: true, error: null });
+  await render(null);
+  expect(signal.aborted).toBe(true);
+  await act(async () => last.reject(new Error("unmounted")));
+});
+
+it("settles a synchronous query error and clears it while disabled", async () => {
+  const error = new Error("failed to start");
+  const query = () => {
+    throw error;
+  };
+  await render(<Query query={query} />);
+  expect(current).toEqual({ data: [], loading: false, error });
+  await render(<Query query={null} />);
+  expect(current).toEqual({ data: [], loading: true, error: null });
 });
 
 it("derives sorted rows from the current height without refetching", async () => {

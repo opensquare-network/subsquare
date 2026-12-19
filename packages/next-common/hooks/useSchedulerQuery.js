@@ -1,29 +1,35 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const pending = { data: [], loading: true, error: null };
 
-// The memoized query identifies the inputs even before effect cleanup runs.
-// Pass null while the connection or upstream agendas are pending.
+// Pass a memoized query, or null while the connection or agendas are pending.
 export default function useSchedulerQuery(query) {
+  // A -> B -> A starts a new request even when both A callbacks are identical.
+  const request = useMemo(() => (query ? { query } : null), [query]);
   const [result, setResult] = useState(null);
 
   useEffect(() => {
-    setResult(null);
-    if (!query) return;
+    if (!request) {
+      setResult(null);
+      return;
+    }
 
     const controller = new AbortController();
     const { signal } = controller;
-    query(signal).then(
-      (data) => {
-        if (!signal.aborted) setResult({ query, data, error: null });
-      },
-      (error) => {
-        if (!signal.aborted) setResult({ query, data: [], error });
-      },
-    );
+    async function load() {
+      let data = [];
+      let error = null;
+      try {
+        data = await request.query(signal);
+      } catch (e) {
+        error = e;
+      }
+      if (!signal.aborted) setResult({ request, data, error });
+    }
+    load();
     return () => controller.abort();
-  }, [query]);
+  }, [request]);
 
-  if (!result || result.query !== query) return pending;
+  if (result?.request !== request) return pending;
   return { data: result.data, error: result.error, loading: false };
 }
