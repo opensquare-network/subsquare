@@ -25,7 +25,7 @@ export default function Bounties() {
       >
         Bounties
       </Link>
-      {isLoading ? null : (
+      {isLoading || bountiesCount == null ? null : (
         <>
           <span>{" · "}</span>
           <Tooltip content="Approved bounties">
@@ -35,6 +35,10 @@ export default function Bounties() {
       )}
     </>
   );
+
+  if (!isLoading && dot == null) {
+    return <SummaryItem title={Title}>-</SummaryItem>;
+  }
 
   return (
     <SummaryItem title={Title}>
