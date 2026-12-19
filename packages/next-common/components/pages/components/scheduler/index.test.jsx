@@ -24,7 +24,7 @@ vi.mock("next-common/utils/consts/isAssetHubMigrated", () => ({
   isAssetHubMigrated: () => false,
 }));
 vi.mock("next-common/context/papi", () => ({
-  PapiProvider: ({ children }) => children,
+  useContextPapi: () => ({}),
 }));
 vi.mock("next-common/hooks/useSchedulerAgendas", () => ({
   useSchedulerAgendasWithScanHeight: vi.fn(() => ({

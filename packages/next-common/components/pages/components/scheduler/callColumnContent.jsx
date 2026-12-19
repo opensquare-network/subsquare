@@ -6,10 +6,9 @@ import dynamicPopup from "next-common/lib/dynamic/popup";
 import { TagWrapper } from "next-common/components/comment/voteTag/referendaVoteTag";
 import { ThemedTag } from "next-common/components/tags/state/styled";
 import Tooltip from "next-common/components/tooltip";
-import { useContextPapi } from "next-common/context/papi";
-import { useAsync } from "react-use";
+import useSchedulerCalls from "next-common/hooks/useSchedulerCalls";
+import useSchedulerQuery from "next-common/hooks/useSchedulerQuery";
 import PapiCallTreeView from "next-common/components/papiCallTreeView";
-import { getCachedMetadata } from "next-common/utils/papi/getCachedMetadata";
 import { convertPapiCallTreeToTableView } from "next-common/utils/papi/convertPapiCallTreeToTableView";
 
 const CallDetailPopup = dynamicPopup(() =>
@@ -17,76 +16,28 @@ const CallDetailPopup = dynamicPopup(() =>
 );
 
 export default function CallColumnContent({ call }) {
-  if (call?.type === "Inline") {
-    return <InlineCallColumnContent callValue={call?.value} />;
-  } else if (call?.type === "Lookup") {
-    return (
-      <PreimageColumnContent hash={call?.value?.hash} len={call?.value?.len} />
-    );
-  } else {
-    return null;
-  }
-}
-
-async function decodeCallTreeAsync(callValue, client) {
-  const metadata = await getCachedMetadata(client);
-  const { decodeCallTree } = await import(
-    "next-common/utils/callDecoder/decoder.mjs"
+  const calls = useSchedulerCalls();
+  const inline = call?.type === "Inline" ? call.value : null;
+  const { hash, len } = call?.type === "Lookup" ? call.value ?? {} : {};
+  const query = useCallback(
+    async (signal) => {
+      const bytes = inline || (await calls.getPreimage(hash, len, signal));
+      if (signal.aborted || !bytes) return null;
+      const metadata = await calls.getMetadata();
+      if (signal.aborted) return null;
+      const { decodeCallTree } = await import(
+        "next-common/utils/callDecoder/decoder.mjs"
+      );
+      if (!signal.aborted) return decodeCallTree(bytes, metadata);
+    },
+    [calls, inline, hash, len],
   );
-  return decodeCallTree(callValue, metadata);
-}
-
-function InlineCallColumnContent({ callValue }) {
-  const { client } = useContextPapi();
-
-  const { value: callTree, loading } = useAsync(async () => {
-    if (!callValue || !client) return null;
-    return decodeCallTreeAsync(callValue, client);
-  }, [callValue, client]);
-
+  const enabled = calls && (inline || hash);
+  const { data, loading, error } = useSchedulerQuery(enabled ? query : null);
+  if (!enabled || error) return null;
   return (
     <LoadableContent size={20} isLoading={loading}>
-      <CallImpl callTree={callTree} />
-    </LoadableContent>
-  );
-}
-
-async function getPreimageBytes(papi, hash, len) {
-  let bytes = null;
-  for (const key of [[hash, len], hash]) {
-    try {
-      bytes = await papi.query.Preimage.PreimageFor.getValue(key);
-      if (bytes) {
-        break;
-      }
-    } catch {
-      // ignore
-    }
-  }
-  return bytes;
-}
-
-function usePreimageCallTree(hash, len) {
-  const { api: papi, client } = useContextPapi();
-  return useAsync(async () => {
-    if (!hash || !papi || !client) {
-      return null;
-    }
-
-    const bytes = await getPreimageBytes(papi, hash, len);
-    if (!bytes) {
-      return null;
-    }
-
-    return decodeCallTreeAsync(bytes, client);
-  }, [hash, len, papi, client]);
-}
-
-function PreimageColumnContent({ hash, len }) {
-  const { value: callTree, loading } = usePreimageCallTree(hash, len);
-  return (
-    <LoadableContent size={20} isLoading={loading}>
-      <CallImpl callTree={callTree} />
+      {!loading && <CallImpl callTree={data} />}
     </LoadableContent>
   );
 }
