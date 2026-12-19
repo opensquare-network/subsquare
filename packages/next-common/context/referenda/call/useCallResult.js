@@ -1,25 +1,32 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-// The callback identifies a single visit, including a return to the same hash.
 export default function useCallResult(load) {
+  // A reused loader still starts a new request after A → B → A or reconnect.
+  const request = useMemo(() => (load ? { load } : null), [load]);
   const [result, setResult] = useState(null);
+
   useEffect(() => {
-    if (!load) return;
+    if (!request) return;
     const controller = new AbortController();
     const { signal } = controller;
-    load(signal).then(
-      (call) => {
-        if (!signal.aborted) setResult({ load, call });
-      },
-      (error) => {
+
+    async function decode() {
+      let call = null;
+      try {
+        call = await request.load(signal);
+      } catch (error) {
         if (signal.aborted) return;
         console.error("Failed to decode referendum call", error);
-        setResult({ load, call: null });
-      },
-    );
-    return () => controller.abort();
-  }, [load]);
+      }
+      if (!signal.aborted) setResult({ request, call });
+    }
 
-  if (!load || result?.load !== load) return { call: null, isLoading: true };
+    decode();
+    return () => controller.abort();
+  }, [request]);
+
+  if (!request || result?.request !== request) {
+    return { call: null, isLoading: true };
+  }
   return { call: result.call, isLoading: false };
 }

@@ -11,7 +11,7 @@ function useReferendumCall() {
   const { inlineCall, proposalHash: hash } = onchainData || {};
   const hex = inlineCall?.hex;
   const api = useConditionalContextApi();
-  const load = useCallback(async () => {
+  const load = useCallback(() => {
     if (hex) return parsePreImageCall(hex, api);
     return hash ? getCallByPreimageHash(api, hash) : null;
   }, [api, hash, hex]);
