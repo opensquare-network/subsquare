@@ -4,7 +4,12 @@ import { useMemo } from "react";
 
 export default function useFellowshipReferendaActions() {
   const { referendumIndex } = useOnchainData();
-  const { loading, voteActions = [] } = useQueryVoteActions(referendumIndex);
+  const {
+    loading,
+    voteActions = [],
+    failed,
+    retry,
+  } = useQueryVoteActions(referendumIndex);
   const maxImpactVotes = useMaxImpactVotes(voteActions);
 
   const data = useMemo(
@@ -18,7 +23,7 @@ export default function useFellowshipReferendaActions() {
       }),
     [maxImpactVotes, voteActions],
   );
-  return { loading, voteActions: data };
+  return { loading, voteActions: data, failed, retry };
 }
 
 const formatVoteActionData = ({ type, who, data: { vote, preVote } }) => {

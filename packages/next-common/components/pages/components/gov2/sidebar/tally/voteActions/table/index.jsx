@@ -1,4 +1,5 @@
 import useQueryVoteActions from "../useQueryVoteActions";
+import VoteActionsLoadFailed from "../loadFailed";
 import { useOnchainData } from "next-common/context/post";
 import { desktopColumns, mobileColumns } from "./columns";
 import { cn } from "next-common/utils";
@@ -98,13 +99,14 @@ function MobileTable({
 
 export const useReferendumActions = () => {
   const { referendumIndex } = useOnchainData();
-  const { loading, voteActions } = useQueryVoteActions(referendumIndex);
-  return { loading, voteActions };
+  const { loading, voteActions, failed, retry } =
+    useQueryVoteActions(referendumIndex);
+  return { loading, voteActions, failed, retry };
 };
 
 function VoteActionsTable({ search = "", listHeight }) {
   const [sortedColumn, setSortedColumn] = useState("");
-  const { loading, voteActions = [] } = useReferendumActions();
+  const { loading, voteActions = [], failed, retry } = useReferendumActions();
   const maxImpactVotes = useMaxImpactVotes(voteActions);
 
   const getVoter = useCallback((vote) => vote.who, []);
@@ -114,6 +116,10 @@ function VoteActionsTable({ search = "", listHeight }) {
     filteredVoteActions,
     sortedColumn,
   );
+
+  if (failed) {
+    return <VoteActionsLoadFailed onRetry={retry} />;
+  }
 
   return (
     <>

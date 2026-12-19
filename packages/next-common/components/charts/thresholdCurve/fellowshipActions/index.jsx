@@ -10,6 +10,7 @@ import {
 } from "next-common/components/pages/components/fellowship/referendum/sidebar/tally/voteActions/table";
 import { useMemo, useCallback, useState } from "react";
 import { useFellowshipReferendaActionsList } from "../context/fellowshipReferendaActionsContext";
+import VoteActionsLoadFailed from "next-common/components/pages/components/gov2/sidebar/tally/voteActions/loadFailed";
 
 export default function FellowshipActions() {
   const chain = useChain();
@@ -24,7 +25,8 @@ export default function FellowshipActions() {
 
 function FellowshipActionsImpl() {
   const { search, searchBtn, searchBar, showSearch } = useVoteSearch();
-  const { voteActions, loading } = useFellowshipReferendaActionsList();
+  const { voteActions, loading, failed, retry } =
+    useFellowshipReferendaActionsList();
 
   const getVoter = useCallback((vote) => vote.who, []);
   const filteredVoteActions = useSearchVotes(search, voteActions, getVoter);
@@ -40,11 +42,15 @@ function FellowshipActionsImpl() {
         {searchBtn}
       </div>
       {searchBar}
-      <FellowshipActionsTable
-        loading={loading}
-        search={search}
-        filteredVoteActions={filteredVoteActions}
-      />
+      {failed ? (
+        <VoteActionsLoadFailed onRetry={retry} />
+      ) : (
+        <FellowshipActionsTable
+          loading={loading}
+          search={search}
+          filteredVoteActions={filteredVoteActions}
+        />
+      )}
     </div>
   );
 }
