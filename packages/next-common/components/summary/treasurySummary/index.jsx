@@ -6,7 +6,6 @@ import SpendPeriod, {
   SpendPeriodWithPapi,
 } from "next-common/components/treasury/status/summarys/spendPeriod";
 import LoadableContent from "next-common/components/common/loadableContent";
-import { isNil } from "lodash-es";
 import { useContextApi } from "next-common/context/api";
 import SummaryLayout from "next-common/components/summary/layout/layout";
 import SummaryItem from "next-common/components/summary/layout/item";
@@ -34,8 +33,12 @@ export function ToBeAwardedItem({ price }) {
   const toBeAwarded = useToBeAwarded();
   return (
     <SummaryItem title="To Be Awarded">
-      <LoadableContent isLoading={isNil(toBeAwarded)}>
-        <BalanceWithFiat balance={toBeAwarded} fiatPrice={price} />
+      <LoadableContent isLoading={toBeAwarded === undefined}>
+        {toBeAwarded === null ? (
+          "-"
+        ) : (
+          <BalanceWithFiat balance={toBeAwarded} fiatPrice={price} />
+        )}
       </LoadableContent>
     </SummaryItem>
   );

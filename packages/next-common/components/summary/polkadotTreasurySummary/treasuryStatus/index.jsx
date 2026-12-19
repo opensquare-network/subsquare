@@ -24,7 +24,7 @@ export default function TreasuryStatus() {
       <LoadableContent
         isLoading={
           isRelayChainTreasuryBalanceLoading ||
-          isNil(toBeAwarded) ||
+          toBeAwarded === undefined ||
           isNil(summary)
         }
       >
