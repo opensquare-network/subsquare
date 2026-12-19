@@ -5,7 +5,8 @@ import { toPrecision } from "next-common/utils";
 export default function ToBeAwarded({ toBeAwarded }) {
   const { decimals, symbol } = useChainSettings();
 
-  const value = toPrecision(toBeAwarded || 0, decimals);
+  if (toBeAwarded === null) return "-";
+  const value = toPrecision(toBeAwarded, decimals);
 
   return (
     <ValueDisplay
