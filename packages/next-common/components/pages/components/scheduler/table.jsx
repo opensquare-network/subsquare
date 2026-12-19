@@ -4,13 +4,16 @@ import { SecondaryCard } from "next-common/components/styled/containers/secondar
 import useUpcomingAgendas from "./useUpcomingAgendas";
 import { useColumnsDef } from "./columns";
 import { ExecutionTimeProvider } from "./context";
+import { SchedulerCallsProvider } from "next-common/hooks/useSchedulerCalls";
 import ScheduledTreasurySpendPrompt from "./scheduledTreasurySpendPrompt";
 
 export default function SchedulerTable() {
   const [attempt, retry] = useReducer((n) => n + 1, 0);
   return (
     <ExecutionTimeProvider>
-      <SchedulerTableContent key={attempt} retry={retry} />
+      <SchedulerCallsProvider key={attempt}>
+        <SchedulerTableContent retry={retry} />
+      </SchedulerCallsProvider>
     </ExecutionTimeProvider>
   );
 }

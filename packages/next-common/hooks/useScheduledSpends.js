@@ -1,13 +1,9 @@
 import { useCallback, useRef } from "react";
-import { useContextPapi } from "next-common/context/papi";
+import useSchedulerCalls from "./useSchedulerCalls";
 import useSchedulerQuery from "./useSchedulerQuery";
 import treasuryPallets, {
   getTreasuryPapiPallet,
 } from "next-common/utils/treasury/pallets";
-import {
-  metadata as metadataCodec,
-  unifyMetadata,
-} from "@polkadot-api/substrate-bindings";
 
 const treasuryPallet = getTreasuryPapiPallet(treasuryPallets.standard);
 
@@ -86,24 +82,20 @@ function collectSpends(decoded, depth = 0) {
   return results;
 }
 
-async function buildCallCodec(client, blockHash, signal) {
+async function buildCallCodec(calls, signal) {
   const { getDynamicBuilder, getLookupFn } = await import(
     "@polkadot-api/metadata-builders"
   );
   if (signal.aborted) return;
-  const metadataRaw = await client._request(
-    "state_getMetadata",
-    blockHash ? [blockHash] : [],
-  );
+  const metadata = await calls.getMetadata();
   if (signal.aborted) return;
-  const metadata = unifyMetadata(metadataCodec.dec(metadataRaw));
   const lookup = getLookupFn(metadata);
   const dynamicBuilder = getDynamicBuilder(lookup);
   return dynamicBuilder.buildDefinition(lookup.call);
 }
 
 export default function useScheduledSpends(agendas, agendasLoading) {
-  const { api, client, blockHash } = useContextPapi();
+  const calls = useSchedulerCalls();
 
   const codecCacheRef = useRef(null);
 
@@ -111,10 +103,10 @@ export default function useScheduledSpends(agendas, agendasLoading) {
     async (signal) => {
       if (!agendas.some((entry) => entry.call)) return [];
       const cached = codecCacheRef.current;
-      if (cached?.client !== client || cached.blockHash !== blockHash) {
-        const codec = await buildCallCodec(client, blockHash, signal);
+      if (cached?.calls !== calls) {
+        const codec = await buildCallCodec(calls, signal);
         if (signal.aborted) return [];
-        codecCacheRef.current = { client, blockHash, codec };
+        codecCacheRef.current = { calls, codec };
       }
       const callCodec = codecCacheRef.current.codec;
 
@@ -131,10 +123,7 @@ export default function useScheduledSpends(agendas, agendasLoading) {
         } else if (call.type === "Lookup") {
           const { hash, len } = call.value;
           try {
-            const storage = api.query.Preimage.PreimageFor;
-            callBytes = blockHash
-              ? await storage.getValue([hash, len])
-              : await storage.getValue([hash, len], { signal });
+            callBytes = await calls.getPreimage(hash, len, signal);
             if (signal.aborted) return [];
           } catch (e) {
             if (signal.aborted) return [];
@@ -160,11 +149,9 @@ export default function useScheduledSpends(agendas, agendasLoading) {
 
       return results;
     },
-    [agendas, api, client, blockHash],
+    [agendas, calls],
   );
 
-  const result = useSchedulerQuery(
-    !agendasLoading && client && api ? query : null,
-  );
+  const result = useSchedulerQuery(!agendasLoading && calls ? query : null);
   return { ...result, count: result.data.length };
 }
