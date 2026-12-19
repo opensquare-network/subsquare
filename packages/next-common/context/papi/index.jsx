@@ -1,4 +1,11 @@
-import { createContext, useCallback, useContext, useMemo } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
 import { currentNodeSelector } from "next-common/store/reducers/nodeSlice";
 import { useSelector } from "react-redux";
 import usePapiConnection from "./usePapiConnection";
@@ -6,15 +13,25 @@ import BlockPapi from "next-common/utils/papiUtils/blockPapi.mjs";
 
 const PapiContext = createContext(null);
 
-export function PapiProvider({ children, blockHash = null }) {
+export function PapiProvider({ children, blockHash = null, pathname }) {
   const currentEndpoint = useSelector(currentNodeSelector);
   const {
     api: rawApi,
     client,
     pallets,
+    error: connectionError,
+    retry: retryConnection,
   } = usePapiConnection(currentEndpoint, {
     withPallets: true,
   });
+
+  // A failed global session should not leave the next page waiting forever.
+  const previousPath = useRef(pathname);
+  useEffect(() => {
+    const changed = previousPath.current !== pathname;
+    previousPath.current = pathname;
+    if (changed && connectionError) retryConnection();
+  }, [pathname, connectionError, retryConnection]);
 
   const api = useMemo(() => {
     if (!rawApi) return null;
@@ -23,7 +40,16 @@ export function PapiProvider({ children, blockHash = null }) {
   }, [rawApi, blockHash]);
 
   return (
-    <PapiContext.Provider value={{ api, client, pallets, blockHash }}>
+    <PapiContext.Provider
+      value={{
+        api,
+        client,
+        pallets,
+        blockHash,
+        connectionError,
+        retryConnection,
+      }}
+    >
       {children}
     </PapiContext.Provider>
   );
@@ -64,6 +90,8 @@ export function useContextPapi() {
     api: context?.api,
     client: context?.client,
     blockHash: context?.blockHash,
+    connectionError: context?.connectionError,
+    retryConnection: context?.retryConnection,
     checkPallet,
   };
 }

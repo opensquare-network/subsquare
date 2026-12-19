@@ -3,7 +3,7 @@ import { useContextPapi } from "next-common/context/papi";
 import useSchedulerQuery from "./useSchedulerQuery";
 
 export default function useSchedulerAgendas() {
-  const { api, blockHash } = useContextPapi();
+  const { api, blockHash, connectionError, retryConnection } = useContextPapi();
   const query = useCallback(
     async (signal) => {
       const agenda = api.query.Scheduler.Agenda;
@@ -27,7 +27,15 @@ export default function useSchedulerAgendas() {
     [api, blockHash],
   );
 
-  return useSchedulerQuery(api ? query : null);
+  const result = useSchedulerQuery(api ? query : null);
+  if (api) return result;
+  return {
+    ...result,
+    awaitingApi: true,
+    loading: !connectionError,
+    error: connectionError ?? null,
+    retryConnection,
+  };
 }
 
 export function useSchedulerAgendasWithScanHeight(height) {

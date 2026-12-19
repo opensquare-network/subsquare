@@ -47,7 +47,7 @@ export default function GlobalProvider({
                       >
                         <ApiProvider>
                           <MigrationConditionalApiProvider>
-                            <PapiProvider>
+                            <PapiProvider pathname={pathname}>
                               <ConnectedAccountProvider
                                 connectedAccount={connectedAccount}
                               >
