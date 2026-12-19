@@ -193,6 +193,22 @@ it("does not cache a timeout or failed response and clears loading", async () =>
   expect(view.loadingComments).toBe(true);
 });
 
+it("does not request or merge Polkassembly data on Collectives", async () => {
+  chain = "collectives";
+  nativeComments = { items: [{ _id: "native", replies: [] }] };
+  await render(7, "referendum", Mixed);
+  expect(requests).toHaveLength(0);
+  expect(view).toMatchObject({ loading: false, commentsData: nativeComments });
+
+  await render(7, "referendum", External);
+  expect(requests).toHaveLength(0);
+  expect(view).toMatchObject({
+    comments: [],
+    loadingComments: false,
+    isPolkassemblyCommentRepliesLoading: false,
+  });
+});
+
 it("merges native and external replies only for the current mixed thread", async () => {
   nativeComments = { items: [{ _id: "native", replies: [] }] };
   await render(5, "referendum", Mixed);

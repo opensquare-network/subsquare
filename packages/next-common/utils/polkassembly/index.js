@@ -6,11 +6,7 @@ import { getTitle } from "next-common/utils/post";
 import { getPostLastActivityAt } from "next-common/utils/viewfuncs/postUpdatedTime";
 import Chains from "../consts/chains";
 
-export const PolkassemblyChains = [
-  Chains.kusama,
-  Chains.polkadot,
-  Chains.collectives,
-];
+export const PolkassemblyChains = [Chains.kusama, Chains.polkadot];
 
 export function getPolkassemblyLink(type, post) {
   const chain = process.env.NEXT_PUBLIC_CHAIN;
