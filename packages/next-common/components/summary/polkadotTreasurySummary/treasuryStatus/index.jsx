@@ -7,7 +7,7 @@ import useSpendPeriodSummaryWithPapi from "../../treasurySummary/useSpendPeriodS
 import { isNil } from "lodash-es";
 import useToBeAwardedWithPapi from "next-common/hooks/useToBeAwardedWithPapi";
 import NextBurn from "./nextBurn";
-import SpendPeriod from "./spendPeriod";
+import SpendPeriod from "../../treasurySummary/spendPeriod";
 import { usePolkadotTreasury } from "next-common/context/treasury/polkadotTreasury";
 import SpendPeriodLabelTip from "../../labelTips/spendPeriod";
 
@@ -37,7 +37,7 @@ export default function TreasuryStatus() {
               <NextBurn free={nativeTreasuryBalanceOnRelayChain} />
             </SummaryLabelItem>
             <SummaryLabelItem label={<SpendPeriodLabelTip />}>
-              <SpendPeriod summary={summary} />
+              <SpendPeriod summary={summary} inline />
               <SpendPeriodCountdown summary={summary} />
             </SummaryLabelItem>
           </div>
