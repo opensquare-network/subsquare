@@ -1,102 +1,110 @@
-import { useCallback, useEffect, useState } from "react";
+import { useMemo } from "react";
 import BigNumber from "bignumber.js";
-import { isNil } from "lodash-es";
 import { backendApi } from "next-common/services/nextApi";
+import useTreasuryQuery from "next-common/utils/hooks/useTreasuryQuery";
 import {
   getAssetInfoFromPapiAssetKind,
   extractPapiAssetId,
 } from "next-common/utils/treasury/multiAssetBounty/papiAssetKind";
-import { querySystemAccountBalanceWithPapi } from "next-common/utils/hooks/useAddressBalance";
 
-const MULTI_ASSET_BOUNTY_ACTIVE_STATUS_TYPES = [
-  "FundingAttempted",
-  "Funded",
-  "Active",
-];
+const ACTIVE_STATUSES = ["FundingAttempted", "Funded", "Active"];
 
-function filterActiveMultiAssetBounties(items) {
-  return items.filter((item) =>
-    MULTI_ASSET_BOUNTY_ACTIVE_STATUS_TYPES.includes(item?.status?.type),
-  );
+async function readBounties({ papi, checkPallet }) {
+  if (!checkPallet("MultiAssetBounties", "Bounties")) return [];
+
+  const entries = await papi.query.MultiAssetBounties.Bounties.getEntries();
+  return entries
+    .filter(({ value }) => ACTIVE_STATUSES.includes(value?.status?.type))
+    .map(({ keyArgs, value }) => ({ index: keyArgs?.[0], ...value }));
 }
 
 export function useQueryMultiAssetsBounties(papi, checkPallet) {
-  const [bounties, setBounties] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    if (!papi) {
-      return;
-    }
-
-    if (!checkPallet("MultiAssetBounties", "Bounties")) {
-      setIsLoading(false);
-      setBounties([]);
-      return;
-    }
-
-    setIsLoading(true);
-    papi.query.MultiAssetBounties.Bounties.getEntries()
-      .then((entries) => {
-        const all = entries.map(({ keyArgs, value }) => ({
-          index: keyArgs?.[0],
-          ...value,
-        }));
-        setBounties(filterActiveMultiAssetBounties(all));
-      })
-      .finally(() => {
-        setIsLoading(false);
-      });
-  }, [papi, checkPallet]);
+  const source = useMemo(
+    () => (papi ? { papi, checkPallet } : null),
+    [papi, checkPallet],
+  );
+  const result = useTreasuryQuery(source, readBounties);
+  const bounties = result ? result.value ?? null : undefined;
 
   return {
     bounties,
-    bountiesCount: bounties?.length ?? 0,
-    isLoading,
+    bountiesCount: bounties?.length ?? null,
+    isLoading: !result,
   };
 }
 
-async function fetchSingleBountyBalance(
-  bounty,
-  papi,
-  chainDecimals,
-  chainSymbol,
-) {
-  const bountyIndex = bounty?.index;
-  if (isNil(bountyIndex)) {
-    return null;
+async function readDetail({ index, asset_kind }, chainDecimals, chainSymbol) {
+  if (index == null) throw new Error("Missing multi-asset bounty index");
+  const { result, error } = await backendApi.fetch(
+    `treasury/multi-asset-bounties/${index}`,
+  );
+  const address = result?.onchainData?.address;
+  if (error || !address?.trim()) {
+    throw new Error(`Missing address for bounty ${index}`);
   }
 
+  const assetId = extractPapiAssetId(asset_kind);
   const { symbol, decimals } = getAssetInfoFromPapiAssetKind(
-    bounty?.asset_kind,
+    asset_kind,
     chainDecimals,
     chainSymbol,
   );
+  // Unknown indexed assets fall back to the chain symbol in the display helper.
+  if (
+    !symbol ||
+    decimals == null ||
+    (assetId != null && symbol === chainSymbol)
+  ) {
+    throw new Error(`Unsupported asset for bounty ${index}`);
+  }
+  return { address, assetId, symbol, decimals };
+}
 
-  let balance;
-  try {
-    const response = await backendApi.fetch(
-      `treasury/multi-asset-bounties/${bountyIndex}`,
-    );
-    const address = response?.result?.onchainData?.address;
+async function readDetails({ papi, bounties, chainDecimals, chainSymbol }) {
+  const details = await Promise.all(
+    bounties.map((bounty) => readDetail(bounty, chainDecimals, chainSymbol)),
+  );
+  return { papi, details };
+}
 
-    if (address) {
-      const assetId = extractPapiAssetId(bounty?.asset_kind);
-      if (!isNil(assetId)) {
-        const account = await papi.query.Assets.Account.getValue(
-          assetId,
-          address,
-        );
-        balance = account?.balance?.toString?.() || "0";
-      } else {
-        balance = await querySystemAccountBalanceWithPapi(papi, address);
-      }
-    }
-  } catch (e) {
-    console.error(`Error fetching balance for bounty index ${bountyIndex}:`, e);
+function parseBalance(value) {
+  if (
+    (typeof value !== "bigint" &&
+      typeof value !== "string" &&
+      !Number.isSafeInteger(value)) ||
+    !/^\d+$/.test(value)
+  ) {
+    throw new Error("Invalid bounty balance");
+  }
+  return new BigNumber(value);
+}
+
+async function readBalance(papi, { address, assetId, symbol, decimals }) {
+  if (assetId != null) {
+    const account = await papi.query.Assets.Account.getValue(assetId, address);
+    const balance = parseBalance(account == null ? 0 : account.balance);
+    return { symbol, decimals, balance };
   }
 
-  return { symbol, decimals, amount: balance ?? "0" };
+  const { data } = await papi.query.System.Account.getValue(address);
+  const balance = parseBalance(data.free).plus(parseBalance(data.reserved));
+  return { symbol, decimals, balance };
+}
+
+function sumByAsset(balances) {
+  const totals = {};
+  for (const { symbol, decimals, balance } of balances) {
+    const total = balance.plus(totals[symbol]?.total ?? 0);
+    totals[symbol] = { symbol, decimals, total };
+  }
+  return totals;
+}
+
+async function readTotals({ papi, details }) {
+  const balances = await Promise.all(
+    details.map((detail) => readBalance(papi, detail)),
+  );
+  return sumByAsset(balances);
 }
 
 export function useMultiAssetsBountiesTotalBalance(
@@ -105,48 +113,25 @@ export function useMultiAssetsBountiesTotalBalance(
   chainDecimals,
   chainSymbol,
 ) {
-  const [isLoading, setIsLoading] = useState(true);
-  const [totalByAsset, setTotalByAsset] = useState({});
+  const source = useMemo(
+    () =>
+      papi && bounties?.length
+        ? { papi, bounties, chainDecimals, chainSymbol }
+        : null,
+    [papi, bounties, chainDecimals, chainSymbol],
+  );
+  const details = useTreasuryQuery(source, readDetails);
+  const totals = useTreasuryQuery(details?.value, readTotals);
 
-  const fetchBalances = useCallback(async () => {
-    if (!bounties?.length || !papi) {
-      setTotalByAsset({});
-      setIsLoading(false);
-      return;
-    }
-
-    setIsLoading(true);
-
-    try {
-      const results = await Promise.all(
-        bounties.map((bounty) =>
-          fetchSingleBountyBalance(bounty, papi, chainDecimals, chainSymbol),
-        ),
-      );
-
-      const aggregated = {};
-      for (const item of results) {
-        if (!item) {
-          continue;
-        }
-        const { symbol, decimals, amount } = item;
-        if (!aggregated[symbol]) {
-          aggregated[symbol] = { symbol, decimals, total: new BigNumber(0) };
-        }
-        aggregated[symbol].total = aggregated[symbol].total.plus(amount);
-      }
-      setTotalByAsset(aggregated);
-    } catch (error) {
-      console.error("Error fetching multi-asset bounty balances:", error);
-      setTotalByAsset({});
-    } finally {
-      setIsLoading(false);
-    }
-  }, [bounties, papi, chainDecimals, chainSymbol]);
-
-  useEffect(() => {
-    fetchBalances();
-  }, [fetchBalances]);
-
-  return { totalByAsset, isLoading };
+  if (bounties?.length === 0) {
+    return { totalByAsset: {}, isLoading: false };
+  }
+  return {
+    totalByAsset: totals?.value ?? null,
+    isLoading:
+      !papi ||
+      bounties === undefined ||
+      (!!source && !details) ||
+      (!!details?.value && !totals),
+  };
 }
