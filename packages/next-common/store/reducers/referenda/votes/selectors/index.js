@@ -7,6 +7,9 @@ import { isSameAddress } from "next-common/utils";
 export const votesTriggerSelector = (state) => state[name].votesTrigger;
 export const allVotesSelector = (state) => state[name].allVotes;
 export const votesLoadingSelector = (state) => state[name].loading;
+export const votesLoadFailedSelector = (state) => state[name].failed;
+export const votesUnavailableSelector = (state) =>
+  votesLoadFailedSelector(state) && allVotesSelector(state) == null;
 
 export const showVotesNumberSelector = createSelector(
   allVotesSelector,

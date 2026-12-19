@@ -8,10 +8,12 @@ const referendaVotesSlice = createSlice({
     allVotes: null,
     votesTrigger: 1,
     loading: false,
+    failed: false,
   },
   reducers: {
     setAllVotes(state, { payload }) {
       state.allVotes = payload;
+      state.failed = false;
     },
     incVotesTrigger(state) {
       state.votesTrigger += 1;
@@ -21,12 +23,22 @@ const referendaVotesSlice = createSlice({
     },
     setLoading(state, { payload }) {
       state.loading = payload;
+      if (payload) state.failed = false;
+    },
+    votesLoadFailed(state) {
+      state.loading = false;
+      state.failed = true;
     },
   },
 });
 
-export const { setAllVotes, incVotesTrigger, clearVotersTrigger, setLoading } =
-  referendaVotesSlice.actions;
+export const {
+  setAllVotes,
+  incVotesTrigger,
+  clearVotersTrigger,
+  setLoading,
+  votesLoadFailed,
+} = referendaVotesSlice.actions;
 
 export const clearVotes = () => async (dispatch) => {
   dispatch(setAllVotes(null));

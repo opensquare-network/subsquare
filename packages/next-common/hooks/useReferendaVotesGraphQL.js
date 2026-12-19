@@ -53,13 +53,16 @@ export async function queryReferendaVotes(referendumIndex) {
   }
 
   try {
-    const { data } = await client.query({
+    const { data, errors } = await client.query({
       query: REFERENDA_VOTES_QUERY,
       variables: { referendumIndex },
       fetchPolicy: "no-cache",
     });
 
-    return data?.referendaVotes || [];
+    if (errors?.length || !Array.isArray(data?.referendaVotes)) {
+      throw new Error("Missing referendum votes");
+    }
+    return data.referendaVotes;
   } catch (e) {
     console.error("Error fetching referenda votes from GraphQL:", e);
     throw new Error("Error fetching referenda votes from GraphQL");

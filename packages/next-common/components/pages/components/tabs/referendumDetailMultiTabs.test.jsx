@@ -6,6 +6,11 @@ import { useOnchainData } from "next-common/context/post";
 import Tabs from "next-common/components/tabs";
 import ReferendumDetailMultiTabs from "./referendumDetailMultiTabs";
 
+let votes = { failed: false };
+vi.mock("react-redux", () => ({
+  useSelector: (select) => select({ referendaVotes: votes }),
+}));
+vi.mock("next-common/utils", () => ({ isSameAddress: vi.fn() }));
 vi.mock("next/router", () => ({ useRouter: vi.fn() }));
 vi.mock("next-common/context/post", () => ({ useOnchainData: vi.fn() }));
 vi.mock("next-common/context/chain", () => ({
@@ -35,6 +40,23 @@ vi.mock(
 );
 vi.mock("./referendumCallTab", () => ({ default: () => null }));
 
+it.each([null, []])(
+  "only replaces vote charts when a failed read has no previous result (%j)",
+  (allVotes) => {
+    votes = { failed: true, allVotes };
+    useRouter.mockReturnValue({ query: {} });
+    useOnchainData.mockReturnValue({});
+    renderToStaticMarkup(<ReferendumDetailMultiTabs />);
+    const { tabs } = Tabs.mock.calls.at(-1)[0];
+    for (const value of ["votes_bubble", "statistics"]) {
+      const { content } = tabs.find((tab) => tab.value === value);
+      expect(
+        renderToStaticMarkup(content).includes("Failed to load votes"),
+      ).toBe(allVotes === null);
+    }
+  },
+);
+
 it.each([
   [true, undefined, "call"],
   [false, undefined, "metadata"],
@@ -44,6 +66,7 @@ it.each([
 ])(
   "defers only hidden metadata and timeline panels with call=%s and tab=%s",
   (hasCall, tab, active) => {
+    votes = { failed: false };
     const replace = vi.fn();
     useRouter.mockReturnValue({ query: { id: "0", tab }, replace });
     useOnchainData.mockReturnValue({ proposal: { call: hasCall } });
