@@ -21,7 +21,6 @@ vi.mock("next-common/services/address", () => ({
 }));
 
 // Keep the mocked PAPI byte arrays in the same realm as @polkadot/util.
-vi.mock("polkadot-api", () => ({ Binary: { fromText: id } }));
 function id(text) {
   return Uint8Array.from(new TextEncoder().encode(text));
 }
