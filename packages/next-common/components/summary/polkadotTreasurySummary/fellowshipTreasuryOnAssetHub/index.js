@@ -56,6 +56,13 @@ export default function FellowshipTreasuryOnAssetHub() {
     isFellowshipSalaryUsdtBalanceLoading,
   } = usePolkadotTreasury();
 
+  if (
+    fellowshipTreasuryDotBalance === null ||
+    fellowshipSalaryUsdtBalance === null
+  ) {
+    return <SummaryItem title="Fellowship">-</SummaryItem>;
+  }
+
   return (
     <SummaryItem title="Fellowship">
       <LoadableContent
