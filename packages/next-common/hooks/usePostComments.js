@@ -112,7 +112,9 @@ export function usePostCommentsData() {
 
   return {
     commentsData,
-    loading: isLoading,
+    // Native comments are already rendered from SSR; Polkassembly data merges
+    // when available and must not block the local comment list.
+    loading: false,
   };
 }
 

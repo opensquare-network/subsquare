@@ -209,9 +209,11 @@ it("does not request or merge Polkassembly data on Collectives", async () => {
   });
 });
 
-it("merges native and external replies only for the current mixed thread", async () => {
+it("renders native comments without waiting and merges external replies for the current mixed thread", async () => {
   nativeComments = { items: [{ _id: "native", replies: [] }] };
   await render(5, "referendum", Mixed);
+  expect(view.loading).toBe(false);
+  expect(view.commentsData).toEqual(nativeComments);
   await act(async () => {
     requests[0].resolve({
       result: {
@@ -233,6 +235,6 @@ it("merges native and external replies only for the current mixed thread", async
   ]);
   expect(nativeComments.items).toHaveLength(1);
   await render(6, "referendum", Mixed);
-  expect(view.loading).toBe(true);
+  expect(view.loading).toBe(false);
   expect(view.commentsData).toEqual(nativeComments);
 });
