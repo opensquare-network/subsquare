@@ -3,24 +3,25 @@ import ValueDisplay from "next-common/components/valueDisplay";
 import { toPrecision } from "next-common/utils";
 import { useChainSettings } from "next-common/context/chain";
 import Tooltip from "next-common/components/tooltip";
-import LoadableContent from "next-common/components/common/loadableContent";
 import { TreasurySummaryWithPapi } from "next-common/components/summary/treasurySummary";
-// import FiatPriceLabel from "next-common/components/summary/polkadotTreasurySummary/common/fiatPriceLabel";
 import FieldLoading from "next-common/components/icons/fieldLoading";
 import { useBountiesSummary } from "next-common/hooks/treasury/bounty/useBountiesSummary";
-import { isNil, lowerCase } from "lodash-es";
+import { lowerCase } from "lodash-es";
 import PriceDisplay from "next-common/components/summary/treasurySummary/priceDisplay";
 import { useContextPapi } from "next-common/context/papi";
 
 export function BountiesSummaryPanelImpl() {
   const { symbol, decimals } = useChainSettings();
-  const { groupedTotal, isLoading, totalBalance = 0 } = useBountiesSummary();
+  const { groupedTotal, isLoading, totalBalance } = useBountiesSummary();
+
+  if (isLoading) return <FieldLoading />;
+  if (!groupedTotal) return <span>-</span>;
 
   return (
-    <LoadableContent isLoading={isLoading || isNil(groupedTotal)}>
+    <>
       <PriceDisplay value={totalBalance} className="!ml-0" />
       <div className="flex items-center gap-x-2 mt-2 !ml-0">
-        {Object.entries(groupedTotal || {}).map(([label, value]) => (
+        {Object.entries(groupedTotal).map(([label, value]) => (
           <Tooltip
             key={label}
             content={
@@ -53,24 +54,24 @@ export function BountiesSummaryPanelImpl() {
           </Tooltip>
         ))}
       </div>
-    </LoadableContent>
+    </>
   );
 }
 
 export default function BountiesSummaryPanel() {
-  const { api: papi, checkPallet } = useContextPapi();
+  const { api: papi, checkPallet, connectionError } = useContextPapi();
 
-  if (!papi) {
+  if (!papi && !connectionError) {
     return <FieldLoading />;
   }
 
-  if (!checkPallet("Bounties", "Bounties")) {
+  if (papi && !checkPallet("Bounties", "Bounties")) {
     return <TreasurySummaryWithPapi />;
   }
 
   return (
     <SummaryItem title="Total Bounty Value">
-      <BountiesSummaryPanelImpl />
+      {connectionError ? <span>-</span> : <BountiesSummaryPanelImpl />}
     </SummaryItem>
   );
 }
