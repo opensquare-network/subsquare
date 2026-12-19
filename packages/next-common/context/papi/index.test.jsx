@@ -72,11 +72,11 @@ function Probe() {
   current = useContextPapi();
   return null;
 }
-async function select(url, blockHash) {
+async function select(url, blockHash, pathname) {
   endpoint = url;
   await act(async () =>
     root.render(
-      <PapiProvider blockHash={blockHash}>
+      <PapiProvider blockHash={blockHash} pathname={pathname}>
         <Probe />
       </PapiProvider>,
     ),
@@ -170,6 +170,26 @@ it.each(["api", "request", "decode", "unify"])(
     expect(failed.destroy).toHaveBeenCalledTimes(1);
   },
 );
+
+it("retries a failed global connection once on a new page and keeps pending and ready sessions", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const pending = Promise.withResolvers();
+  clientFor("first")._request.mockReturnValueOnce(pending.promise);
+  clientFor("second")._request.mockRejectedValueOnce(new Error("offline"));
+  const ready = clientFor("ready");
+  await select("A", null, "/terms");
+  await select("A", null, "/scheduler");
+  expect(createClient).toHaveBeenCalledOnce();
+  await act(async () => pending.reject(new Error("failed")));
+  await select("A", null, "/scheduler");
+  expect(createClient).toHaveBeenCalledOnce();
+  await select("A", null, "/preimages");
+  expect(createClient).toHaveBeenCalledTimes(2);
+  await select("A", null, "/delegation");
+  await select("A", null, "/delegation/mine");
+  expect(current.client).toBe(ready);
+  expect(createClient).toHaveBeenCalledTimes(3);
+});
 
 it("changes the block view without reconnecting and releases the ready client on unmount", async () => {
   const client = clientFor("A");
