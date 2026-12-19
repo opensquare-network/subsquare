@@ -9,7 +9,6 @@ import { useApprovalThreshold } from "next-common/context/post/gov2/threshold";
 import SupportBar from "./supportBar";
 import Issuance from "./values/issuance";
 import useSupportPerbill from "next-common/utils/gov2/tally/useSupportPerbill";
-import useSubActiveIssuance from "next-common/hooks/referenda/useSubActiveIssuance";
 import useReferendaIssuance from "next-common/hooks/referenda/useReferendaIssuance";
 import { CurvePopupOpener } from "next-common/components/gov2/referendum/curvePopup";
 import VotesInfo from "./votesInfo";
@@ -27,7 +26,6 @@ const Title = styled(TitleContainer)`
 `;
 
 export default function Gov2Tally() {
-  useSubActiveIssuance();
   const tally = useReferendumTally();
   const approvalThreshold = useApprovalThreshold();
   const supportPerbill = useSupportPerbill(tally);

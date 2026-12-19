@@ -13,12 +13,18 @@ import ThresholdCurvePopup from "next-common/components/gov2/referendum/curvePop
 import { ReferendaContentWrapper } from "next-common/components/layout/DetailLayout/referendaDetailLayout";
 import { usePost } from "next-common/context/post";
 import useSubscribeReferendumDetail from "next-common/hooks/referendum/useSubscribeReferendumDetail";
+import useSubActiveIssuance from "next-common/hooks/referenda/useSubActiveIssuance";
+import { useWindowWidthContext } from "next-common/context/windowSize";
+import { SM_SIZE } from "next-common/utils/responsive";
 
 export function ReferendumContent() {
   const dispatch = useDispatch();
   const post = usePost();
+  const width = useWindowWidthContext();
+  const showMobileSidebar = width !== undefined && width < SM_SIZE;
   useSubReferendumInfo();
   useSubscribeReferendumDetail(post?.referendumIndex);
+  useSubActiveIssuance();
 
   useEffect(() => {
     return () => {
@@ -35,15 +41,19 @@ export function ReferendumContent() {
             <ReferendaAppendants />
           </ReferendaAppendantsProvider>
           <ThresholdCurvePopup />
-          <div className="md:hidden">
-            <Gov2Sidebar />
-          </div>
+          {showMobileSidebar && (
+            <div className="md:hidden">
+              <Gov2Sidebar />
+            </div>
+          )}
           <ReferendumDetailMultiTabs />
         </ContentWithComment>
       </ReferendaContentWrapper>
-      <div className="max-md:hidden">
-        <Gov2Sidebar />
-      </div>
+      {!showMobileSidebar && (
+        <div className="max-md:hidden">
+          <Gov2Sidebar />
+        </div>
+      )}
     </MaybeSimaContent>
   );
 }
