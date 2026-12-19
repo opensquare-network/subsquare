@@ -5,7 +5,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { summarizeScripts, compareTraffic } from "./traffic.mjs";
+import {
+  navigationScenario,
+  matchesDetail,
+  summarizeData,
+  summarizeScripts,
+  compareTraffic,
+} from "./traffic.mjs";
 
 const { values } = parseArgs({
   options: {
@@ -13,15 +19,14 @@ const { values } = parseArgs({
     out: { type: "string" },
     ordinary: { type: "string" },
     sima: { type: "string" },
+    referenda: { type: "string" },
     baseline: { type: "string" },
   },
 });
-const scenarios = ["ordinary", "sima"].map((kind) => {
-  const match = values[kind]?.match(/^([1-9]\d*):([1-9]\d*)$/);
-  if (!match || !values.out)
-    throw new Error("Use --ordinary PAGE:ID --sima PAGE:ID --out REPORT");
-  return { kind, listPage: match[1], id: match[2] };
-});
+if (!values.out) throw new Error("Use --out REPORT");
+const scenarios = ["ordinary", "sima", "referenda"].map((kind) =>
+  navigationScenario(kind, values[kind]),
+);
 
 const dir = resolve(values.app);
 const { pages } = JSON.parse(
@@ -33,23 +38,23 @@ process.env.NEXT_TELEMETRY_DISABLED = "1";
 const next = createRequire(join(dir, "package.json"))("next");
 const app = next({ dev: false, dir });
 
-async function measure(browser, origin, { kind, listPage, id }) {
+async function measure(browser, origin, scenario) {
+  const { kind, listPage, id, listRoute, detailRoute, path } = scenario;
   const page = await browser.newPage({
     viewport: { width: 1440, height: 960 },
   });
-  const path = `/posts/${id}`;
   const sockets = { opened: 0, peak: 0, active: 0, metadataRequests: 0 };
   const errors = [];
-  const dataPath = `/_next/data/${buildId}${path}.json`;
+  const dataUrl = `${origin}/_next/data/${buildId}${path}.json`;
   let dataStatus = "not requested";
   page.on("response", (response) => {
-    if (new URL(response.url()).pathname === dataPath)
+    if (response.url().split("?")[0] === dataUrl)
       dataStatus = response.status();
   });
   let documents = 0;
   page.on("pageerror", (e) => errors.push(e.name));
   page.on("request", (req) => {
-    if (new URL(req.url()).pathname === dataPath) dataStatus = "pending";
+    if (req.url().split("?")[0] === dataUrl) dataStatus = "pending";
     if (req.isNavigationRequest() && req.frame() === page.mainFrame())
       documents++;
   });
@@ -67,58 +72,66 @@ async function measure(browser, origin, { kind, listPage, id }) {
   });
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   try {
-    const response = await page.goto(`${origin}/discussions?page=${listPage}`, {
+    const response = await page.goto(`${origin}${listRoute}?page=${listPage}`, {
       waitUntil: "domcontentloaded",
       timeout: 60000,
     });
     if (!response.ok()) throw new Error(`List HTTP ${response.status()}`);
     await page.waitForFunction(() => window.next?.router?.isReady);
-    const listBuild = await page.evaluate(() => window.__NEXT_DATA__.buildId);
-    if (listBuild !== buildId) throw new Error("Unexpected build ID");
+    const list = await page.evaluate(() => ({
+      buildId: window.__NEXT_DATA__.buildId,
+      route: window.next.router.pathname,
+    }));
+    if (list.buildId !== buildId || list.route !== listRoute)
+      throw new Error(`Unexpected build or list route for ${kind}`);
     const link = page.locator(`p[title] a[href="${path}"]`).first();
     await link.scrollIntoViewIfNeeded({ timeout: 10000 });
     // Keep the visible-link prefetch window equal across builds.
     await page.waitForTimeout(1500);
     const beforeSockets = { ...sockets };
     await link.evaluate((anchor) =>
-      anchor.addEventListener(
-        "click",
-        () => performance.mark("discussion-click"),
-        { once: true },
-      ),
+      anchor.addEventListener("click", () => performance.mark("detail-click"), {
+        once: true,
+      }),
     );
     await link.click();
     await page.waitForFunction((target) => location.pathname === target, path, {
       timeout: 60000,
     });
     if (documents !== 1) throw new Error(`Full document navigation to ${path}`);
-    await page.waitForFunction(
-      () =>
-        window.next.router.pathname === "/posts/[id]" &&
-        document.querySelector("h1.text20Bold")?.innerText.trim(),
-    );
-    const timing = await page.evaluate(() => {
-      const click =
-        performance.getEntriesByName("discussion-click")[0]?.startTime;
+    const heading = await page.waitForFunction((route) => {
+      if (
+        window.next.router.pathname !== route ||
+        !document.querySelector("h1.text20Bold")?.innerText.trim()
+      )
+        return;
+      const click = performance.getEntriesByName("detail-click")[0]?.startTime;
       return { click, headingMs: Math.round(performance.now() - click) };
-    });
+    }, detailRoute);
+    const timing = await heading.jsonValue();
     if (!Number.isFinite(timing.click))
       throw new Error(`Lost click mark for ${path}`);
     await page.waitForTimeout(1000);
-    const { entries, source, uid } = await page.evaluate(() => {
+    const { entries, detail } = await page.evaluate((route) => {
       const detail =
-        window.next.router.components["/posts/[id]"].props.pageProps
-          .pageProperties.props.detail;
+        window.next.router.components[route].props.pageProps.pageProperties
+          .props.detail;
       return {
         entries: performance
           .getEntriesByType("resource")
           .map((entry) => entry.toJSON()),
-        source: detail?.dataSource,
-        uid: detail?.postUid,
+        detail: {
+          dataSource: detail?.dataSource,
+          postUid: detail?.postUid,
+          referendumIndex: detail?.referendumIndex,
+        },
       };
-    });
-    if (String(uid) !== id || (source === "sima") !== (kind === "sima"))
+    }, detailRoute);
+    if (!matchesDetail(scenario, detail))
       throw new Error(`Unexpected post or source for ${kind} ${path}`);
+    const nextData = summarizeData(entries, dataUrl, timing.click);
+    if (dataStatus !== 200 || !nextData.length)
+      throw new Error(`Missing successful Next data timing for ${path}`);
     if (documents !== 1 || errors.length)
       throw new Error(
         `${path} documents=${documents} page errors=${errors.join(",")}`,
@@ -129,8 +142,9 @@ async function measure(browser, origin, { kind, listPage, id }) {
       id,
       documents,
       headingMs: timing.headingMs,
+      nextData,
       sockets: { beforeClick: beforeSockets, afterClick: { ...sockets } },
-      ...summarizeScripts(entries, origin, pages, timing.click),
+      ...summarizeScripts(entries, origin, pages, timing.click, scenario),
     };
   } catch (error) {
     console.error(
@@ -140,7 +154,7 @@ async function measure(browser, origin, { kind, listPage, id }) {
       await page
         .evaluate(() => ({
           route: window.next?.router?.pathname,
-          clicked: performance.getEntriesByName("discussion-click").length,
+          clicked: performance.getEntriesByName("detail-click").length,
         }))
         .catch(() => null),
     );
@@ -165,6 +179,8 @@ try {
     results.push(result);
     console.log(result.kind, {
       headingMs: result.headingMs,
+      nextData: result.nextData,
+      documents: result.documents,
       preClickDetailBytes: result.beforeClick.detailTransferBytes,
       postClickDetailBytes: result.afterClick.detailTransferBytes,
       postClickTotalBytes: result.afterClick.transferBytes,

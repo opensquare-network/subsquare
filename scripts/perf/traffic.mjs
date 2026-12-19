@@ -1,8 +1,51 @@
-export function summarizeScripts(entries, origin, pages, click) {
-  const list = new Set(pages["/discussions"]);
-  const detail = new Set(
-    pages["/posts/[id]"].filter((file) => !list.has(file)),
+export function navigationScenario(kind, pair) {
+  const match = pair?.match(/^([1-9]\d*):(0|[1-9]\d*)$/);
+  if (!match) throw new Error(`Use --${kind} PAGE:ID`);
+  const [, listPage, id] = match;
+  const referendum = kind === "referenda";
+  const listRoute = referendum ? "/referenda" : "/discussions";
+  const base = referendum ? "/referenda" : "/posts";
+  return {
+    kind,
+    listPage,
+    id,
+    listRoute,
+    detailRoute: `${base}/[id]`,
+    path: `${base}/${id}`,
+  };
+}
+
+export function matchesDetail({ kind, id }, detail) {
+  if (kind === "referenda") return String(detail?.referendumIndex) === id;
+  return (
+    String(detail?.postUid) === id &&
+    (detail?.dataSource === "sima") === (kind === "sima")
   );
+}
+
+export function summarizeData(entries, dataUrl, click) {
+  return entries
+    .filter((entry) => entry.name.split("?")[0] === dataUrl)
+    .map((entry) => ({
+      status: entry.responseStatus,
+      startMs: Math.round(entry.startTime - click),
+      firstByteMs: Math.round(entry.responseStart - click),
+      endMs: Math.round(entry.responseEnd - click),
+      durationMs: Math.round(entry.responseEnd - entry.startTime),
+      transferBytes: entry.transferSize,
+      encodedBytes: entry.encodedBodySize,
+    }));
+}
+
+export function summarizeScripts(
+  entries,
+  origin,
+  pages,
+  click,
+  { listRoute, detailRoute },
+) {
+  const list = new Set(pages[listRoute]);
+  const detail = new Set(pages[detailRoute].filter((file) => !list.has(file)));
   const result = {};
   for (const phase of ["beforeClick", "afterClick"]) {
     result[phase] = {
