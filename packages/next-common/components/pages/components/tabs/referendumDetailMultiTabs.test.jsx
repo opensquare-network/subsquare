@@ -17,12 +17,8 @@ vi.mock("next-common/context/chain", () => ({
   useChain: () => "polkadot",
   useChainSettings: () => ({ enablePapi: true }),
 }));
-vi.mock("next-common/utils/chain", () => ({ isPolkadotChain: () => true }));
 vi.mock("next-common/hooks/referenda/useReferendumInfo", () => ({
   useReferendumInfo: () => ({}),
-}));
-vi.mock("next-common/hooks/referenda/useOgTrackerReferendumDetail", () => ({
-  default: () => ({}),
 }));
 vi.mock("next-common/hooks/useTabSwitch", () => ({
   useTimelineTabSwitch: () => ({ isCompact: true }),
@@ -75,6 +71,7 @@ it.each([
     expect(activeTabValue).toBe(active);
     const metadata = tabs.find((item) => item.value === "metadata");
     const timeline = tabs.find((item) => item.value === "timeline");
+    expect(tabs.find((item) => item.value === "report")).toBeUndefined();
     expect(metadata.lazy).toBe(active !== "metadata");
     expect(timeline.lazy).toBe(active !== "timeline");
     expect(timeline.activeCount).toBe(2);
