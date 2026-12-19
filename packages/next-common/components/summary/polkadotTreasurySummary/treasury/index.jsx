@@ -43,6 +43,14 @@ export default function Treasury() {
     isDotTreasuryTotalUsdcLoading,
   } = usePolkadotTreasury();
 
+  if (
+    dotTreasuryTotalBalance === null ||
+    dotTreasuryTotalUsdtBalance === null ||
+    dotTreasuryTotalUsdcBalance === null
+  ) {
+    return <SummaryItem title="Treasury">-</SummaryItem>;
+  }
+
   const isLoading =
     isDotTreasuryTotalBalanceLoading ||
     isDotTreasuryTotalUsdtLoading ||

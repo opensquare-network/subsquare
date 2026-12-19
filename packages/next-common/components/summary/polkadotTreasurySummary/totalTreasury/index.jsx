@@ -54,6 +54,16 @@ export default function TotalTreasury() {
     isHydrationTreasuryLoading ||
     isDotTreasuryBalanceOnBountiesLoading;
 
+  if (
+    dotTreasuryTotalBalance === null ||
+    dotTreasuryTotalUsdtBalance === null ||
+    dotTreasuryTotalUsdcBalance === null ||
+    fellowshipTreasuryDotBalance === null ||
+    fellowshipSalaryUsdtBalance === null
+  ) {
+    return <SummaryItem title="Total">-</SummaryItem>;
+  }
+
   const totalDotBalance = new BigNumber(dotTreasuryTotalBalance || 0)
     .plus(fellowshipTreasuryDotBalance || 0)
     .plus(hydrationTreasuryDot || 0)

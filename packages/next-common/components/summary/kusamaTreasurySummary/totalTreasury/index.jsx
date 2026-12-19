@@ -28,7 +28,10 @@ export default function TotalTreasury() {
     isNativeTreasuryBalanceOnRelayChainLoading ||
     isNativeTreasuryBalanceOnAssetHubLoading;
 
-  if (nativeTreasuryBalanceOnRelayChain === null) {
+  if (
+    nativeTreasuryBalanceOnRelayChain === null ||
+    nativeTreasuryBalanceOnAssetHub === null
+  ) {
     return <SummaryItem title="Total">-</SummaryItem>;
   }
 

@@ -27,6 +27,10 @@ export default function FellowshipSalary() {
 
   const loading = usdtLoading || hollarLoading || fiatPriceLoading;
 
+  if (usdtBalance === null) {
+    return <SummaryItem title={Title}>-</SummaryItem>;
+  }
+
   return (
     <SummaryItem title={Title}>
       <LoadableContent isLoading={loading}>
