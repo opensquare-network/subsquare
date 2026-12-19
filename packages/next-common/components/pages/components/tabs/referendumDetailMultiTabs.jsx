@@ -6,8 +6,6 @@ import { useReferendumInfo } from "next-common/hooks/referenda/useReferendumInfo
 import VotesBubbleViewTabs from "next-common/components/detail/detailMultiTabs/votesBubbleViewTabs";
 import Tabs from "next-common/components/tabs";
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
-import useOgTrackerReferendumDetail from "next-common/hooks/referenda/useOgTrackerReferendumDetail";
-import { isPolkadotChain } from "next-common/utils/chain";
 import { useChain, useChainSettings } from "next-common/context/chain";
 import Chains from "next-common/utils/consts/chains";
 import { useRouter } from "next/router";
@@ -28,7 +26,6 @@ const Timeline = dynamicClientOnly(() =>
 const Gov2ReferendaVotesBubble = dynamicClientOnly(() =>
   import("next-common/components/gov2/referendum/votesBubble"),
 );
-const ReferendumReport = dynamicClientOnly(() => import("../referenda/report"));
 const CurvesChartTab = dynamicClientOnly(() =>
   import("../referenda/curvesChartTab"),
 );
@@ -43,7 +40,6 @@ export default function ReferendumDetailMultiTabs() {
   const onchainData = useOnchainData();
   const proposal = onchainData?.proposal ?? {};
   const proposalIndexer = proposal?.indexer || onchainData?.indexer;
-  const referendumDetailForOGTrack = useOgTrackerReferendumDetail();
   const { component: timeLineTabSwitchComponent, isCompact } =
     useTimelineTabSwitch();
   const timelineData = useReferendumTimelineData();
@@ -126,21 +122,6 @@ export default function ReferendumDetailMultiTabs() {
         </div>
       ),
     },
-    ...(isPolkadotChain(chain) && referendumDetailForOGTrack.detail
-      ? [
-          {
-            value: "report",
-            label: "Report",
-            lazy: true,
-            tooltip: tabsTooltipContentMap.report,
-            content: (
-              <div className="space-y-4">
-                <ReferendumReport detail={referendumDetailForOGTrack.detail} />
-              </div>
-            ),
-          },
-        ]
-      : []),
   ];
 
   function onTabClick(tab) {
