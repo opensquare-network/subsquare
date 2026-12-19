@@ -1,7 +1,4 @@
-import {
-  StatemintFellowShipTreasuryAccount,
-  StatemintTreasuryAccount,
-} from "next-common/hooks/treasury/useAssetHubTreasuryBalance";
+import { StatemintFellowShipTreasuryAccount } from "next-common/hooks/treasury/useAssetHubTreasuryBalance";
 import { createContext, useContext } from "react";
 import { useQueryAssetHubTreasuryFreeWithPapi } from "./hooks/useQueryAssetHubTreasuryFreeWithPapi";
 import {
@@ -43,11 +40,6 @@ export default function PolkadotTreasuryProvider({ children }) {
     balance: fellowshipSalaryUsdtBalance,
     isLoading: isFellowshipSalaryUsdtBalanceLoading,
   } = useQueryFellowshipSalaryBalance("USDT");
-
-  const {
-    free: dotTreasuryBalanceOnAssetHub,
-    isLoading: isDotTreasuryBalanceOnAssetHubLoading,
-  } = useQueryAssetHubTreasuryFreeWithPapi(StatemintTreasuryAccount);
 
   const {
     bounties,
@@ -97,9 +89,6 @@ export default function PolkadotTreasuryProvider({ children }) {
         isDotTreasuryTotalUsdtLoading,
         dotTreasuryTotalUsdcBalance,
         isDotTreasuryTotalUsdcLoading,
-
-        dotTreasuryBalanceOnAssetHub,
-        isDotTreasuryBalanceOnAssetHubLoading,
 
         // fellowship treasury
         fellowshipTreasuryDotBalance,
