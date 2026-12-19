@@ -30,7 +30,7 @@ export default function MultiAssetBounties() {
       >
         Multi-Asset Bounties
       </Link>
-      {isLoading ? null : (
+      {isLoading || multiAssetBountiesCount == null ? null : (
         <>
           <span>{" · "}</span>
           <Tooltip content="Active multi-asset bounties">
@@ -40,6 +40,10 @@ export default function MultiAssetBounties() {
       )}
     </>
   );
+
+  if (!isLoading && totalByAsset == null) {
+    return <SummaryItem title={Title}>-</SummaryItem>;
+  }
 
   return (
     <SummaryItem title={Title}>
