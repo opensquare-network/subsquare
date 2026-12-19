@@ -28,7 +28,7 @@ export function useLastSpendPeriodWithPapi(papi) {
 
 export default function useSpendPeriodSummaryWithPapi() {
   const papi = useContextPapiApi();
-  const period = useSpendPeriodWithPapi(papi);
-  const last = useLastSpendPeriodWithPapi(papi);
-  return useSpendPeriodProgress(period, last);
+  const periodBlocks = useSpendPeriodWithPapi(papi);
+  const lastSpendHeight = useLastSpendPeriodWithPapi(papi);
+  return useSpendPeriodProgress(periodBlocks, lastSpendHeight);
 }

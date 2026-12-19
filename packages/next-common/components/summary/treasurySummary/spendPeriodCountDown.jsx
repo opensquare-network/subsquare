@@ -5,9 +5,13 @@ export default function TreasurySummarySpendPeriodCountDown({
   size,
   width,
 }) {
+  const { elapsedBlocks, periodBlocks } = summary;
+  if (!periodBlocks) return null;
+
+  const percent = Math.floor((elapsedBlocks * 100) / periodBlocks);
   return (
     <div className="flex max-sm:hidden">
-      <CountDown percent={summary?.progress ?? 0} size={size} width={width} />
+      <CountDown percent={percent} size={size} width={width} />
     </div>
   );
 }

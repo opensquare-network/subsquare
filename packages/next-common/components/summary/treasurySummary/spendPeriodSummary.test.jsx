@@ -6,16 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import useSpendPeriodSummary from "./useSpendPeriodSummary";
 import useSpendPeriodSummaryWithPapi from "./useSpendPeriodSummaryWithPapi";
 
-let api, height, blockTime, pallet, root, summary;
-vi.mock("next-common/utils", async () => {
-  const { formatTimeDuration } = await import(
-    "next-common/utils/viewfuncs/formatTimeDuration"
-  );
-  return {
-    estimateBlocksTime: (blocks, ms) =>
-      formatTimeDuration(blocks * ms, { withUnitSpace: true }),
-  };
-});
+let api, height, pallet, root, summary;
 vi.mock("next-common/context/migration/conditionalApi", () => ({
   useConditionalContextApi: () => api,
 }));
@@ -32,10 +23,6 @@ vi.mock("next-common/context/treasury", () => ({
 }));
 vi.mock("next-common/hooks/ahm/useAhmLatestheight", () => ({
   default: () => height,
-}));
-vi.mock("react-redux", () => ({ useSelector: () => blockTime }));
-vi.mock("next-common/store/reducers/chainSlice", () => ({
-  blockTimeSelector: vi.fn(),
 }));
 
 function connection(last = 103, period = 10) {
@@ -66,7 +53,6 @@ beforeEach(() => {
   root = createRoot(document.createElement("div"));
   api = connection();
   height = 108;
-  blockTime = 6000;
   pallet = "treasury";
 });
 afterEach(() => {
@@ -91,50 +77,54 @@ for (const useSummary of [
     height = 34365557;
     api = connection(34214400, 345600);
     await render();
-    expect(summary.progress).toBeCloseTo(43.737558, 6);
-    expect(summary.spendPeriod).toEqual(["13", "d", "12", "hrs"]);
-    expect(summary.totalPeriod).toEqual(["/", "24", "d"]);
+    expect(summary).toEqual({
+      periodBlocks: 345600,
+      elapsedBlocks: 151157,
+      remainingBlocks: 194443,
+    });
 
     // Kusama Asset Hub #25213556.
     height = 36570354;
     api = connection(36547200, 86400);
     await render();
-    expect(summary.progress).toBeCloseTo(26.798611, 6);
-    expect(summary.spendPeriod).toEqual(["4", "d", "9", "hrs"]);
-    expect(summary.totalPeriod).toEqual(["/", "6", "d"]);
+    expect(summary).toEqual({
+      periodBlocks: 86400,
+      elapsedBlocks: 23154,
+      remainingBlocks: 63246,
+    });
   });
 
   it(`${useSummary.name} resets at the boundary and rolls over without another RPC`, async () => {
     await render();
     expect(summary).toEqual({
-      progress: 50,
-      spendPeriod: ["30", "s"],
-      totalPeriod: ["/", "1", "min"],
+      periodBlocks: 10,
+      elapsedBlocks: 5,
+      remainingBlocks: 5,
     });
     height = 113;
     await render();
     expect(summary).toEqual({
-      progress: 0,
-      spendPeriod: ["1", "min"],
-      totalPeriod: ["/", "1", "min"],
+      periodBlocks: 10,
+      elapsedBlocks: 0,
+      remainingBlocks: 10,
     });
     height = 135;
     await render();
-    expect(summary.progress).toBe(20);
+    expect(summary.elapsedBlocks).toBe(2);
     expect(api.read).toHaveBeenCalledOnce();
   });
 
   it(`${useSummary.name} shows a full period at the recorded start and supports missing storage`, async () => {
     height = 103;
     await render();
-    expect(summary.progress).toBe(0);
+    expect(summary.remainingBlocks).toBe(10);
     api = connection();
     api.query = {};
     await render();
-    expect(summary.progress).toBe(30);
+    expect(summary.elapsedBlocks).toBe(3);
     height = 110;
     await render();
-    expect(summary.progress).toBe(0);
+    expect(summary.elapsedBlocks).toBe(0);
   });
 
   it(`${useSummary.name} clears stale estimates for missing inputs and a disconnected API`, async () => {
@@ -145,12 +135,8 @@ for (const useSummary of [
       expect(summary).toEqual({});
     }
     height = 108;
-    blockTime = 0;
     await render();
-    expect(summary).toEqual({});
-    blockTime = 6000;
-    await render();
-    expect(summary.progress).toBe(50);
+    expect(summary.remainingBlocks).toBe(5);
     api = null;
     await render();
     expect(summary).toEqual({});
@@ -169,13 +155,17 @@ for (const useSummary of [
     pallet = "communityTreasury";
     await render();
     await act(async () => current.resolve(107));
-    expect(summary.progress).toBe(20);
+    expect(summary).toEqual({
+      periodBlocks: 20,
+      elapsedBlocks: 4,
+      remainingBlocks: 16,
+    });
   });
 
   it(`${useSummary.name} distinguishes unavailable storage from a failed lookup`, async () => {
     api = connection(null);
     await render();
-    expect(summary.progress).toBe(80);
+    expect(summary.elapsedBlocks).toBe(8);
     api = connection();
     api.read.mockRejectedValueOnce(Error("RPC failure"));
     await render();
@@ -185,7 +175,7 @@ for (const useSummary of [
     expect(summary).toEqual({});
     api = connection(0);
     await render();
-    expect(summary.progress).toBe(80);
+    expect(summary.elapsedBlocks).toBe(8);
   });
 }
 
@@ -200,7 +190,7 @@ it("ignores a late PAPI constant and drops the old period when the new read fail
   api = connection();
   await act(async () => root.render(<Probe />));
   await act(async () => old.resolve(20));
-  expect(summary.progress).toBe(50);
+  expect(summary.periodBlocks).toBe(10);
   api = connection();
   api.constant.mockRejectedValueOnce(Error("disconnected"));
   await act(async () => root.render(<Probe />));

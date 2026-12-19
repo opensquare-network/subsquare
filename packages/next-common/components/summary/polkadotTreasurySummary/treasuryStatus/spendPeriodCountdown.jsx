@@ -3,8 +3,9 @@ import CountDown from "next-common/components/_CountDown";
 import { toPercentage } from "next-common/utils";
 
 export default function SpendPeriodCountdown({ summary }) {
-  const progress = summary?.progress ?? 0;
-  const percentage = toPercentage(progress / 100, 2);
+  const { elapsedBlocks, periodBlocks } = summary;
+  if (!periodBlocks) return null;
+  const percentage = toPercentage(elapsedBlocks / periodBlocks, 2);
   return (
     <Tooltip
       content={`${percentage}%`}

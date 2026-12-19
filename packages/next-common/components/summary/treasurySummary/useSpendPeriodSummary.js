@@ -21,7 +21,7 @@ export function useLastSpendPeriod(api) {
 
 export default function useSpendPeriodSummary() {
   const api = useConditionalContextApi();
-  const period = useSpendPeriod(api);
-  const last = useLastSpendPeriod(api);
-  return useSpendPeriodProgress(period, last);
+  const periodBlocks = useSpendPeriod(api);
+  const lastSpendHeight = useLastSpendPeriod(api);
+  return useSpendPeriodProgress(periodBlocks, lastSpendHeight);
 }
