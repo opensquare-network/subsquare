@@ -12,6 +12,8 @@ export function PapiProvider({ children, blockHash = null }) {
     api: rawApi,
     client,
     pallets,
+    error: connectionError,
+    retry: retryConnection,
   } = usePapiConnection(currentEndpoint, {
     withPallets: true,
   });
@@ -23,7 +25,16 @@ export function PapiProvider({ children, blockHash = null }) {
   }, [rawApi, blockHash]);
 
   return (
-    <PapiContext.Provider value={{ api, client, pallets, blockHash }}>
+    <PapiContext.Provider
+      value={{
+        api,
+        client,
+        pallets,
+        blockHash,
+        connectionError,
+        retryConnection,
+      }}
+    >
       {children}
     </PapiContext.Provider>
   );
@@ -64,6 +75,8 @@ export function useContextPapi() {
     api: context?.api,
     client: context?.client,
     blockHash: context?.blockHash,
+    connectionError: context?.connectionError,
+    retryConnection: context?.retryConnection,
     checkPallet,
   };
 }

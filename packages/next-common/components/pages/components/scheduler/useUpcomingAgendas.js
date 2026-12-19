@@ -12,12 +12,17 @@ export default function useUpcomingAgendas() {
   const initialHeight = isAssetHubMigrated() ? relayScanHeight : scanHeight;
   // The scan API reports zero when the height isn't available yet.
   const height = liveHeight || initialHeight || null;
-  const { filteredData, loading, error } =
+  const { data, filteredData, loading, error, awaitingApi, retryConnection } =
     useSchedulerAgendasWithScanHeight(height);
+  // An empty response needs no height to establish that no tasks are due.
+  const waitingForHeight =
+    !loading && !error && data.length > 0 && height == null;
   return {
     height,
     agendas: height == null ? empty : filteredData,
-    loading: loading || (!error && height == null),
+    loading: loading || waitingForHeight,
     error,
+    stage: awaitingApi ? "connection" : waitingForHeight ? "height" : "agenda",
+    retryConnection,
   };
 }

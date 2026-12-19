@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useReducer, useState } from "react";
 import { getPapi, getPapiPallets } from "next-common/services/chain/papi";
 
 const empty = { api: null, client: null, pallets: [] };
@@ -8,10 +8,15 @@ export default function usePapiConnection(
   { withPallets = false } = {},
 ) {
   const [connection, setConnection] = useState(null);
+  const [attempt, retry] = useReducer((n) => n + 1, 0);
+  const request = useMemo(
+    () => (endpoint ? { endpoint, withPallets, attempt } : null),
+    [endpoint, withPallets, attempt],
+  );
 
   useEffect(() => {
     setConnection(null);
-    if (!endpoint) return;
+    if (!request) return;
 
     // Own the client before requesting metadata, which may never settle.
     let disposed = false;
@@ -23,19 +28,26 @@ export default function usePapiConnection(
     }
 
     async function connect() {
-      const session = getPapi(endpoint);
+      const session = getPapi(request.endpoint);
       client = session.client;
-      const pallets = withPallets ? await getPapiPallets(client) : [];
-      if (!disposed) setConnection({ endpoint, ...session, pallets });
+      const pallets = request.withPallets ? await getPapiPallets(client) : [];
+      if (!disposed)
+        setConnection({ request, session: { ...session, pallets } });
     }
 
     connect().catch((error) => {
       if (disposed) return;
       dispose();
+      setConnection({
+        request,
+        error: error ?? new Error("PAPI initialization failed"),
+      });
       console.error("Failed to initialize PAPI", error);
     });
     return dispose;
-  }, [endpoint, withPallets]);
+  }, [request]);
 
-  return connection && connection.endpoint === endpoint ? connection : empty;
+  if (!request) return empty;
+  const current = connection?.request === request ? connection : null;
+  return current?.session ?? { ...empty, error: current?.error, retry };
 }
