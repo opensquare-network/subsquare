@@ -7,6 +7,7 @@ import { useChainSettings } from "next-common/context/chain";
 
 const METADATA_REQUEST_ID = 1;
 const METADATA_TIMEOUT = 10 * 1000;
+const MAX_CANDIDATES = 2;
 
 const metadataPromises = new Map();
 
@@ -14,7 +15,7 @@ const metadataPromises = new Map();
 // plain socket. A polkadot-api client would keep a chain head subscription
 // open, and closing it right away makes it fail while it is still unfollowing
 // the chain.
-function requestMetadata(url) {
+function requestMetadata(url, timeoutMs) {
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(url);
     let timeout = null;
@@ -37,7 +38,7 @@ function requestMetadata(url) {
 
     timeout = setTimeout(
       () => settle(new Error(`Requesting metadata from ${url} timed out`)),
-      METADATA_TIMEOUT,
+      timeoutMs,
     );
 
     socket.onopen = () =>
@@ -51,7 +52,13 @@ function requestMetadata(url) {
       );
 
     socket.onmessage = (event) => {
-      const message = JSON.parse(event.data);
+      let message;
+      try {
+        message = JSON.parse(event.data);
+      } catch (error) {
+        settle(error);
+        return;
+      }
       if (message.id !== METADATA_REQUEST_ID) {
         // Subscription notifications and other messages of the endpoint.
         return;
@@ -70,35 +77,44 @@ function requestMetadata(url) {
   });
 }
 
-async function fetchRelayChainMetadata(url) {
-  const rawMetadata = await requestMetadata(url);
-  return unifyMetadata(metadataCodec.dec(rawMetadata));
+async function fetchRelayChainMetadata(urls) {
+  // Keep the total wait for this optional decoder within the original budget.
+  for (const url of urls) {
+    try {
+      const raw = await requestMetadata(url, METADATA_TIMEOUT / urls.length);
+      return unifyMetadata(metadataCodec.dec(raw));
+    } catch (error) {
+      console.warn("Failed to load relay chain metadata", error);
+    }
+  }
+  return null;
 }
 
 // Preimages of a chain that migrated to the asset hub can be calls of either
 // chain, so both metadata are needed to decode them. The relay chain metadata
-// does not depend on the preimage, so it is fetched once per endpoint and
-// reused for the rest of the session.
-export function getRelayChainMetadataPromise(url) {
-  if (!url) {
-    return null;
-  }
-
-  let promise = metadataPromises.get(url);
-  if (!promise) {
-    promise = fetchRelayChainMetadata(url).catch((error) => {
-      console.warn("Failed to load the relay chain metadata", error);
-      return null;
-    });
-    metadataPromises.set(url, promise);
-  }
-
+// does not depend on the preimage. Only successful reads survive a remount.
+export function getRelayChainMetadataPromise(endpoints) {
+  const urls = [
+    ...new Set(endpoints.map(({ url }) => url).filter(Boolean)),
+  ].slice(0, MAX_CANDIDATES);
+  if (!urls.length) return null;
+  const key = JSON.stringify(urls);
+  if (metadataPromises.has(key)) return metadataPromises.get(key);
+  const promise = fetchRelayChainMetadata(urls).then((metadata) => {
+    if (!metadata) metadataPromises.delete(key);
+    return metadata;
+  });
+  metadataPromises.set(key, promise);
   return promise;
 }
 
 export default function useRelayChainMetadata(enabled = true) {
   const { relayChainEndpoints } = useChainSettings();
-  const url = enabled ? relayChainEndpoints?.[0]?.url : null;
-
-  return useMemo(() => getRelayChainMetadataPromise(url), [url]);
+  return useMemo(
+    () =>
+      enabled && relayChainEndpoints?.length
+        ? getRelayChainMetadataPromise(relayChainEndpoints)
+        : null,
+    [enabled, relayChainEndpoints],
+  );
 }

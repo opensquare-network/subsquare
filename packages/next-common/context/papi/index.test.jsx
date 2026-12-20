@@ -276,3 +276,21 @@ it("drops a missing parent API without destroying a borrowed client", async () =
   expect(client.destroy).not.toHaveBeenCalled();
   expect(createClient).not.toHaveBeenCalled();
 });
+
+it("gives the owned PAPI session every eligible relay endpoint without mixing in the hub", async () => {
+  isAssetHubMigrated.mockReturnValue(true);
+  const previous = settings.relayChainEndpoints;
+  settings.relayChainEndpoints = [{ url: "relay1" }, { url: "relay2" }];
+  try {
+    clientFor("relay");
+    await showCall({ blockTime: 20, blockHash: "0xold" }, { endpoint: "hub" });
+    await showCall(
+      { blockTime: 30, blockHash: "0xother" },
+      { endpoint: "hub" },
+    );
+    expect(createClient).toHaveBeenCalledOnce();
+    expect(createClient.mock.calls[0][0]).toEqual(["relay1", "relay2"]);
+  } finally {
+    settings.relayChainEndpoints = previous;
+  }
+});

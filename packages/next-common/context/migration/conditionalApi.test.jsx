@@ -5,6 +5,7 @@ import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getChainApi, getChainApiAt } from "next-common/utils/getChainApi";
 import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
+import { acquireChainApi } from "./sharedChainApi";
 import useCollectiveValue from "next-common/utils/hooks/collectives/useCollectiveValue";
 import {
   MigrationConditionalApiProvider,
@@ -77,8 +78,57 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => root.unmount());
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.resetAllMocks();
+});
+
+it("shares one failover attempt and releases the timed-out and active APIs", async () => {
+  vi.useFakeTimers();
+  const first = Promise.withResolvers();
+  const stale = { disconnect: vi.fn() };
+  const ready = { disconnect: vi.fn() };
+  getChainApi.mockReturnValueOnce(first.promise).mockResolvedValueOnce(ready);
+  const nodes = [{ url: "relay1" }, { url: "relay1" }, { url: "relay2" }];
+  const a = acquireChainApi(nodes);
+  const b = acquireChainApi(nodes);
+  expect(a.promise).toBe(b.promise);
+  await vi.advanceTimersByTimeAsync(20000);
+  expect(getChainApi.mock.calls.map(([urls]) => urls)).toEqual([
+    ["relay1", "relay2"],
+    ["relay2", "relay1"],
+  ]);
+  expect(getChainApi.mock.calls[0][2].aborted).toBe(true);
+  expect(await a.promise).toBe(ready);
+  first.resolve(stale);
+  a.release();
+  a.release();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(stale.disconnect).toHaveBeenCalledOnce();
+  expect(ready.disconnect).not.toHaveBeenCalled();
+  b.release();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(ready.disconnect).toHaveBeenCalledOnce();
+});
+
+it("does not start a fallback after the last consumer leaves", async () => {
+  getChainApi.mockReturnValueOnce(new Promise(() => {}));
+  const shared = acquireChainApi([{ url: "one" }, { url: "two" }]);
+  shared.release();
+  await expect(shared.promise).rejects.toMatchObject({ name: "AbortError" });
+  expect(getChainApi.mock.calls[0][2].aborted).toBe(true);
+  expect(getChainApi).toHaveBeenCalledOnce();
+});
+
+it("reports a stalled historical lookup without exposing live state", async () => {
+  vi.useFakeTimers();
+  const late = Promise.withResolvers();
+  getChainApiAt.mockReturnValueOnce(late.promise);
+  await render({ blockHeight: 42 });
+  await act(async () => vi.advanceTimersByTimeAsync(20000));
+  expect(container.textContent).toMatch(/timed out/);
+  await act(async () => late.resolve({ name: "late" }));
+  expect(container.textContent).toMatch(/timed out/);
 });
 
 describe.each([false, true])("historical API (migrated: %s)", (migrated) => {

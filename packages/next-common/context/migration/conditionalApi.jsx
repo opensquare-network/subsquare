@@ -1,7 +1,9 @@
 import { isNil } from "lodash-es";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { getChainApi, getChainApiAt } from "next-common/utils/getChainApi";
+import { getChainApiAt } from "next-common/utils/getChainApi";
+import { withRpcTimeout } from "next-common/services/chain/rpcTimeout";
+import { acquireChainApi } from "./sharedChainApi";
 import { useContextApi } from "next-common/context/api";
 import { currentNodeSelector } from "next-common/store/reducers/nodeSlice";
 import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
@@ -11,55 +13,6 @@ const ConditionalApiContext = createContext(null);
 const ConditionalApiErrorContext = createContext(null);
 const missingBlock = new Error("Historical block is unavailable");
 const missingEndpoints = new Error("No RPC endpoints configured");
-const sharedConnections = new Map();
-
-function acquireChainApi(endpoints) {
-  const urls = endpoints.map((item) => item.url);
-  const key = JSON.stringify(urls);
-  let entry = sharedConnections.get(key);
-  if (!entry) {
-    const connection = {
-      consumers: 0,
-      disposed: false,
-      api: null,
-    };
-    connection.promise = getChainApi(urls);
-    connection.promise.then(
-      (api) => {
-        if (connection.disposed) {
-          api?.disconnect?.();
-        } else {
-          connection.api = api;
-        }
-      },
-      () => {
-        if (sharedConnections.get(key) === connection) {
-          sharedConnections.delete(key);
-        }
-      },
-    );
-    sharedConnections.set(key, connection);
-    entry = connection;
-  }
-
-  entry.consumers += 1;
-  let released = false;
-  function release() {
-    if (released) return;
-    released = true;
-    entry.consumers -= 1;
-    if (entry.consumers > 0) return;
-    entry.disposed = true;
-    if (sharedConnections.get(key) === entry) {
-      sharedConnections.delete(key);
-    }
-    if (entry.api) {
-      entry.api.disconnect?.();
-      entry.api = null;
-    }
-  }
-  return { promise: entry.promise, release };
-}
 
 function useMigratedApi(indexer) {
   const endpoints = useEndpoints(indexer);
@@ -110,18 +63,17 @@ function BlockApiProvider({
     setResult(null);
     if (!api || isNil(block)) return;
 
-    let cancelled = false;
-    getChainApiAt(api, block).then(
+    const controller = new AbortController();
+    const { signal } = controller;
+    withRpcTimeout(getChainApiAt(api, block), signal).then(
       (blockApi) => {
-        if (!cancelled) setResult({ api, block, blockApi });
+        if (!signal.aborted) setResult({ api, block, blockApi });
       },
       (blockError) => {
-        if (!cancelled) setResult({ api, block, error: blockError });
+        if (!signal.aborted) setResult({ api, block, error: blockError });
       },
     );
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, [api, block]);
 
   // Never expose the previous chain or block while the next lookup is pending.
