@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useChain } from "next-common/context/chain";
 import { backendApi } from "next-common/services/nextApi";
 import { useAsync } from "react-use";
@@ -23,31 +23,24 @@ function useIdentityApiUrl(address = "") {
 
 export default function useFetchIdentityInfo(address = "") {
   const identityApiUrl = useIdentityApiUrl(address);
-  const [isLoading, setIsLoading] = useState(true);
 
-  const { value } = useAsync(async () => {
-    setIsLoading(true);
+  const { value, loading, error } = useAsync(async () => {
     if (!identityApiUrl) {
-      return {};
+      return { subs: [], info: undefined };
     }
 
-    try {
-      const resp = await backendApi.fetch(identityApiUrl);
-      const { subs = [], info } = resp?.result || {};
-
-      return {
-        subs,
-        info,
-      };
-    } catch {
-      return {};
-    } finally {
-      setIsLoading(false);
+    const resp = await backendApi.fetch(identityApiUrl);
+    if (resp?.error) {
+      throw new Error(resp.error.message || "Failed to load identity info");
     }
+    const { subs = [], info } = resp?.result || {};
+    return { subs, info };
   }, [identityApiUrl]);
 
   return {
-    data: value,
-    isLoading,
+    data: error ? null : value,
+    isLoading: loading,
+    failed: !loading && !!error,
+    error: loading ? null : error ?? null,
   };
 }
