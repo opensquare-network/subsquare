@@ -1,11 +1,8 @@
 import { createContext, useCallback, useContext } from "react";
 import { useOnchainData } from "next-common/context/post";
 import { Binary } from "polkadot-api";
-import {
-  getBlockMetadata,
-  getMetadata,
-} from "next-common/utils/callDecoder/decoder.mjs";
-import { decodePreimageCall } from "next-common/utils/preimage/decodeCall.mjs";
+import { decodeReferendumCall } from "next-common/hooks/preimages/papi/decodeReferendumCall";
+import useRelayChainMetadata from "next-common/hooks/preimages/useRelayChainMetadata";
 import { useConditionalContextPapi } from "../migration/conditionalPapi";
 import useCallResult from "../referenda/call/useCallResult";
 
@@ -30,7 +27,8 @@ function useReferendumCall() {
   const onchainData = useOnchainData();
   const { proposalHash, indexer, inlineCall, proposal } = onchainData || {};
   const blockHash = proposal?.indexer?.blockHash || indexer?.blockHash;
-  const { client, api } = useConditionalContextPapi();
+  const { client, api, isMigratedHub } = useConditionalContextPapi();
+  const loadRelayMetadata = useRelayChainMetadata(isMigratedHub);
 
   const hex = inlineCall?.hex;
   const load = useCallback(
@@ -40,28 +38,32 @@ function useReferendumCall() {
         ? Binary.fromHex(hex)
         : await fetchPreimage(api, proposalHash, signal);
       if (signal.aborted || !bytes) return null;
-      const decoded = await decodePreimageCall(
-        bytes,
-        [() => getBlockMetadata(client, blockHash), () => getMetadata(client)],
+      return decodeReferendumCall(bytes, {
+        client,
+        blockHash,
+        loadRelayMetadata,
         signal,
-      );
-      return decoded?.proposal ?? null;
+      });
     },
-    [api, client, proposalHash, blockHash, hex],
+    [api, client, proposalHash, blockHash, hex, loadRelayMetadata],
   );
   const { call, isLoading } = useCallResult(
     api && client && blockHash ? load : null,
   );
-  return { callTreeData: call, isLoading };
+  return {
+    callTreeData: call?.proposal ?? null,
+    isLoading,
+    ...(call?.warning && { warning: call.warning }),
+  };
 }
 
 export const PapiCallTreeContext = createContext(null);
 
 export default function PapiCallTreeProvider({ children }) {
-  const { callTreeData, isLoading } = useReferendumCall();
+  const result = useReferendumCall();
 
   return (
-    <PapiCallTreeContext.Provider value={{ callTreeData, isLoading }}>
+    <PapiCallTreeContext.Provider value={result}>
       {children}
     </PapiCallTreeContext.Provider>
   );

@@ -1,7 +1,7 @@
 import { isNil } from "lodash-es";
 import { toTypedCallTree } from "./treeBuilder.mjs";
 import { normalizeCallTree } from "./treeNormalize.mjs";
-import { isPrintableTextPayload } from "./payloadText.mjs";
+import { isPrintableTextPayload, TextPreimageError } from "./payloadText.mjs";
 import { withBoundedArrayLength } from "./boundedArray.mjs";
 import {
   getDynamicBuilder,
@@ -19,8 +19,13 @@ export async function getMetadata(client) {
   return unifyMetadata(metadataCodec.dec(metadataRaw));
 }
 
-export async function getBlockMetadata(client, blockHash) {
-  const metadataRaw = await client._request("state_getMetadata", [blockHash]);
+export async function getBlockMetadata(client, blockHash, signal) {
+  const metadataRaw = await client._request(
+    "state_getMetadata",
+    [blockHash],
+    signal,
+  );
+  signal?.throwIfAborted();
   return unifyMetadata(metadataCodec.dec(metadataRaw));
 }
 
@@ -166,7 +171,7 @@ function decodeCallData(bytes, metadata) {
   // decoded as one, the codec reads a text byte as a compact length and
   // allocates an array of that size before it fails.
   if (candidates.some(isPrintableTextPayload)) {
-    throw new Error("Preimage payload is text, not a call");
+    throw new TextPreimageError();
   }
 
   // Decoding bytes that are not a call of this runtime is expensive, and the

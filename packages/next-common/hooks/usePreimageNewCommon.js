@@ -71,18 +71,12 @@ export function buildBasePapiResult(proposalHash, inlineData) {
 export async function resolveInlinePapiPreimage(
   proposalHash,
   inlineData,
-  client,
-  signal,
+  options,
 ) {
-  throwIfAborted(signal);
+  throwIfAborted(options.signal);
   const base = buildBasePapiResult(proposalHash, inlineData);
 
-  const decoded = await decodePreimageWithPapi(
-    base,
-    inlineData,
-    client,
-    signal,
-  );
+  const decoded = await decodePreimageWithPapi(base, inlineData, options);
 
   if (!decoded) {
     return {

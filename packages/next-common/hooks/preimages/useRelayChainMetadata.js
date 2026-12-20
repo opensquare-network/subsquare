@@ -108,13 +108,17 @@ export function getRelayChainMetadataPromise(endpoints) {
   return promise;
 }
 
+// The loader is stable for this chain. Opening a socket is deferred until a
+// preimage fails to decode with the primary runtime.
 export default function useRelayChainMetadata(enabled = true) {
-  const { relayChainEndpoints } = useChainSettings();
+  const { assethubMigration, relayChainEndpoints } = useChainSettings();
+  const canFallback =
+    enabled && assethubMigration?.migrated && relayChainEndpoints?.length;
   return useMemo(
     () =>
-      enabled && relayChainEndpoints?.length
-        ? getRelayChainMetadataPromise(relayChainEndpoints)
+      canFallback
+        ? () => getRelayChainMetadataPromise(relayChainEndpoints)
         : null,
-    [enabled, relayChainEndpoints],
+    [canFallback, relayChainEndpoints],
   );
 }

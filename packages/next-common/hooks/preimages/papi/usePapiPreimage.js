@@ -6,9 +6,11 @@ import {
 } from "../../usePreimageNewCommon";
 import useSharedPreimageQuery from "../useSharedPreimageQuery";
 import { readPreimage } from "./readPreimage";
+import useRelayChainMetadata from "../useRelayChainMetadata";
 
 export default function usePapiPreimage(hashOrBounded, storage) {
   const { api: papi, client, blockHash } = useContextPapi();
+  const loadRelayMetadata = useRelayChainMetadata(!blockHash);
   const { proposalHash, inlineData } = useMemo(
     () => (hashOrBounded ? parsePapiHashOrBounded(hashOrBounded) : {}),
     [hashOrBounded],
@@ -24,12 +26,12 @@ export default function usePapiPreimage(hashOrBounded, storage) {
     cacheKey,
     (signal) => {
       if (inlineData) {
-        return resolveInlinePapiPreimage(
-          proposalHash,
-          inlineData,
+        return resolveInlinePapiPreimage(proposalHash, inlineData, {
           client,
+          blockHash,
+          loadRelayMetadata,
           signal,
-        );
+        });
       }
       return readPreimage({
         proposalHash,
@@ -37,6 +39,7 @@ export default function usePapiPreimage(hashOrBounded, storage) {
         client,
         storage,
         blockHash,
+        loadRelayMetadata,
         signal,
       });
     },

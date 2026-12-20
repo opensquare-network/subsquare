@@ -14,6 +14,7 @@ const context = vi.hoisted(() => ({
 vi.mock("next-common/context/api", () => ({
   useContextApi: () => context.api,
 }));
+vi.mock("next-common/context/chain", () => ({ useChainSettings: () => ({}) }));
 vi.mock("next-common/context/papi", () => ({
   useContextPapi: () => context.papi,
 }));
