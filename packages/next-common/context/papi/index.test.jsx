@@ -221,6 +221,22 @@ async function showCall(indexer, parent) {
   );
 }
 
+it("reuses the parent PAPI client when the migrated endpoints include its endpoint", async () => {
+  isAssetHubMigrated.mockReturnValue(true);
+  const parentClient = { destroy: vi.fn() };
+  const parentApi = { name: "parent" };
+  await showCall(
+    { blockHash: "new", blockTime: 110 },
+    { endpoint: "hub", api: parentApi, client: parentClient },
+  );
+  expect(createClient).not.toHaveBeenCalled();
+  expect(current.client).toBe(parentClient);
+  expect(current.api.papi).toBe(parentApi);
+  expect(current.api.blockHash).toBe("new");
+  await act(async () => root.render(null));
+  expect(parentClient.destroy).not.toHaveBeenCalled();
+});
+
 it("keeps a historical connection across block changes and releases it on migration and unmount", async () => {
   isAssetHubMigrated.mockReturnValue(true);
   const relay = clientFor("relay");
