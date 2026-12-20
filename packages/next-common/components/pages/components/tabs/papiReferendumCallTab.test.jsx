@@ -62,6 +62,10 @@ vi.mock("next-common/utils/callDecoder/decoder.mjs", () => ({
   getBlockMetadata: vi.fn(),
   getMetadata: vi.fn(),
   decodeCallTree: vi.fn(),
+  decodeCallTreeWithInfo: (bytes, metadata) => ({
+    proposal: decodeCallTree(bytes, metadata),
+    callData: bytes,
+  }),
 }));
 
 function connection(name) {

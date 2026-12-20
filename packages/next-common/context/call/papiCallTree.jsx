@@ -2,10 +2,10 @@ import { createContext, useCallback, useContext } from "react";
 import { useOnchainData } from "next-common/context/post";
 import { Binary } from "polkadot-api";
 import {
-  decodeCallTree,
   getBlockMetadata,
   getMetadata,
 } from "next-common/utils/callDecoder/decoder.mjs";
+import { decodePreimageCall } from "next-common/utils/preimage/decodeCall.mjs";
 import { useConditionalContextPapi } from "../migration/conditionalPapi";
 import useCallResult from "../referenda/call/useCallResult";
 
@@ -26,20 +26,6 @@ async function fetchPreimage(papi, preimageHash, signal) {
   return papi.query.Preimage.PreimageFor.getValue([preimageHash, preimageLen]);
 }
 
-async function decodeCallTreeWithFallback(client, bytes, blockHash, signal) {
-  try {
-    const metadata = await getBlockMetadata(client, blockHash);
-    if (signal.aborted) return null;
-    if (metadata) return decodeCallTree(bytes, metadata);
-  } catch (e) {
-    if (signal.aborted) return null;
-    console.warn("Failed to decode call with block metadata:", e);
-  }
-
-  const metadata = await getMetadata(client);
-  return signal.aborted || !metadata ? null : decodeCallTree(bytes, metadata);
-}
-
 function useReferendumCall() {
   const onchainData = useOnchainData();
   const { proposalHash, indexer, inlineCall, proposal } = onchainData || {};
@@ -54,7 +40,12 @@ function useReferendumCall() {
         ? Binary.fromHex(hex)
         : await fetchPreimage(api, proposalHash, signal);
       if (signal.aborted || !bytes) return null;
-      return decodeCallTreeWithFallback(client, bytes, blockHash, signal);
+      const decoded = await decodePreimageCall(
+        bytes,
+        [() => getBlockMetadata(client, blockHash), () => getMetadata(client)],
+        signal,
+      );
+      return decoded?.proposal ?? null;
     },
     [api, client, proposalHash, blockHash, hex],
   );

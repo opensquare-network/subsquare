@@ -9,7 +9,6 @@ import {
   u8aToHex,
 } from "@polkadot/util";
 import { isNil } from "lodash-es";
-import { getCachedMetadata as getPapiMetadata } from "next-common/utils/papi/getCachedMetadata";
 import { throwIfAborted } from "./preimages/preimageReader";
 import {
   convertPapiDepositTuple,
@@ -202,32 +201,6 @@ export function getCallData(optBytes) {
   return callData;
 }
 
-export function createPapiResult(interimResult, proposal, callData) {
-  let proposalWarning = null;
-  let proposalLength;
-  const callLength = callData.length;
-
-  if (interimResult.proposalLength) {
-    const storeLength = interimResult.proposalLength.toNumber();
-
-    if (callLength !== storeLength) {
-      proposalWarning = `Decoded call length does not match on-chain stored preimage length (${formatNumber(
-        callLength,
-      )} bytes vs ${formatNumber(storeLength)} bytes)`;
-    }
-  } else {
-    proposalLength = new BN(callLength);
-  }
-
-  return objectSpread({}, interimResult, {
-    isCompleted: true,
-    proposal,
-    proposalError: null,
-    proposalLength: proposalLength || interimResult.proposalLength,
-    proposalWarning,
-  });
-}
-
 export function createPapiErrorResult(interimResult, proposalError) {
   return objectSpread({}, interimResult, {
     isCompleted: true,
@@ -247,33 +220,6 @@ export function createPapiLoadingResult(interimResult) {
     proposalLength: interimResult.proposalLength,
     proposalWarning: null,
   });
-}
-
-export async function decodePreimageWithPapi(
-  interimResult,
-  optBytes,
-  client,
-  signal,
-) {
-  throwIfAborted(signal);
-  const callData = getCallData(optBytes);
-  if (!callData || !client) {
-    return null;
-  }
-
-  const metadata = await getPapiMetadata(client);
-  throwIfAborted(signal);
-  if (!metadata) {
-    return null;
-  }
-
-  const { decodeCallTree } = await import(
-    "next-common/utils/callDecoder/decoder.mjs"
-  );
-  throwIfAborted(signal);
-  const proposal = decodeCallTree(callData, metadata);
-
-  return createPapiResult(interimResult, proposal, callData);
 }
 
 export function getPapiStorageValue(storage, key, { blockHash, signal } = {}) {
