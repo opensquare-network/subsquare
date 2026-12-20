@@ -85,14 +85,23 @@ export function readReserveBalance(result, tokenType) {
   return new BigNumber(result.balance.toString());
 }
 
-export function buildBalanceQuery(papi, token, address) {
+export function buildBalanceQuery(papi, token, address, signal) {
+  const options = signal ? [{ signal }] : [];
   if (token.type === "native") {
-    return papi.query.System.Account.getValue(address);
+    return papi.query.System.Account.getValue(address, ...options);
   }
   if (token.type === "asset") {
-    return papi.query.Assets.Account.getValue(token.assetId, address);
+    return papi.query.Assets.Account.getValue(
+      token.assetId,
+      address,
+      ...options,
+    );
   }
-  return papi.query.ForeignAssets.Account.getValue(token.location, address);
+  return papi.query.ForeignAssets.Account.getValue(
+    token.location,
+    address,
+    ...options,
+  );
 }
 
 // Normalized pool helpers -------------------------------------------------

@@ -1,7 +1,7 @@
 import { isNil } from "lodash-es";
 import { useRouter } from "next/router";
 import { useChain, useChainSettings } from "next-common/context/chain";
-import { isKusamaChain } from "next-common/utils/chain";
+import { getRelayChain, isKusamaChain } from "next-common/utils/chain";
 import { getNodeChain } from "next-common/utils/consts/rpcChain";
 
 export function useEndpointSelection(indexer) {
@@ -17,7 +17,7 @@ export function useEndpointSelection(indexer) {
 
   if (isKusamaFellowship || beforeMigration) {
     return {
-      target: relayChainEndpoints ? chain : null,
+      target: getRelayChain(chain),
       endpoints: relayChainEndpoints,
       isRelay: true,
     };

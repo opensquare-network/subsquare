@@ -1,43 +1,33 @@
 import { useEffect, useState } from "react";
 import { useChainSettings } from "next-common/context/chain";
-import {
-  getAssetHubPapi,
-  getAssetHubPapiClient,
-} from "next-common/utils/assetHub";
+import { useAssetHubPapiConnection } from "next-common/hooks/chain/useAssetHubApi";
 import { fetchDotUsdPools } from "./poolUtils";
 
 export default function useDotUsdPools() {
+  const { api, client } = useAssetHubPapiConnection();
   const { symbol: dotSymbol, decimals: dotDecimals } = useChainSettings();
-  const [state, setState] = useState({ pools: [], isLoading: true });
+  const [result, setResult] = useState(null);
 
   useEffect(() => {
-    let isMounted = true;
+    setResult(null);
+    if (!api) return;
 
-    getAssetHubPapi()
-      .then((api) =>
-        fetchDotUsdPools(api, {
-          dotSymbol,
-          dotDecimals,
-          clientPromise: getAssetHubPapiClient().catch(() => null),
-        }),
-      )
+    const controller = new AbortController();
+    const { signal } = controller;
+    fetchDotUsdPools(api, { dotSymbol, dotDecimals, client, signal })
       .then((pools) => {
-        if (isMounted) {
-          setState({ pools, isLoading: false });
-        }
+        if (!signal.aborted) setResult({ api, client, pools });
       })
       .catch((error) => {
+        if (signal.aborted) return;
         console.error("Failed to fetch the dotUSD pools", error);
-
-        if (isMounted) {
-          setState({ pools: [], isLoading: false });
-        }
+        setResult({ api, client, pools: [] });
       });
 
-    return () => {
-      isMounted = false;
-    };
-  }, [dotSymbol, dotDecimals]);
+    return () => controller.abort();
+  }, [api, client, dotSymbol, dotDecimals]);
 
-  return state;
+  return result && result.api === api && result.client === client
+    ? { pools: result.pools, isLoading: false }
+    : { pools: [], isLoading: true };
 }

@@ -12,6 +12,7 @@ import {
   useConditionalContextPapi,
 } from "../migration/conditionalPapi";
 import PapiContext, { PapiProvider, useContextPapi } from "./index";
+import { RpcChainContext } from "../api/scope";
 
 let root, endpoint, current;
 const settings = {
@@ -30,7 +31,10 @@ vi.mock("next-common/context/chain", () => ({
 vi.mock("next/router", () => ({
   useRouter: () => ({ pathname: "/referenda/1" }),
 }));
-vi.mock("next-common/utils/chain", () => ({ isKusamaChain: () => false }));
+vi.mock("next-common/utils/chain", () => ({
+  isKusamaChain: () => false,
+  getRelayChain: () => "polkadot",
+}));
 vi.mock("next-common/utils/consts/isAssetHubMigrated", () => ({
   isAssetHubMigrated: vi.fn(),
 }));
@@ -221,22 +225,29 @@ function CallProbe() {
 async function showCall(indexer, parent) {
   await act(async () =>
     root.render(
-      <PapiContext.Provider value={parent}>
-        <MigrationConditionalPapiProvider indexer={indexer}>
-          <CallProbe />
-        </MigrationConditionalPapiProvider>
-      </PapiContext.Provider>,
+      <RpcChainContext.Provider value={parent?.rpcChain}>
+        <PapiContext.Provider value={parent}>
+          <MigrationConditionalPapiProvider indexer={indexer}>
+            <CallProbe />
+          </MigrationConditionalPapiProvider>
+        </PapiContext.Provider>
+      </RpcChainContext.Provider>,
     ),
   );
 }
 
-it("reuses the parent PAPI client when the migrated endpoints include its endpoint", async () => {
+it("reuses the selected Hub even with a custom endpoint outside the public list", async () => {
   isAssetHubMigrated.mockReturnValue(true);
   const parentClient = { destroy: vi.fn() };
   const parentApi = { name: "parent" };
   await showCall(
     { blockHash: "new", blockTime: 110 },
-    { endpoint: "hub", api: parentApi, client: parentClient },
+    {
+      rpcChain: "polkadot-assethub",
+      endpoint: "custom",
+      api: parentApi,
+      client: parentClient,
+    },
   );
   expect(createClient).not.toHaveBeenCalled();
   expect(current.client).toBe(parentClient);
@@ -244,6 +255,28 @@ it("reuses the parent PAPI client when the migrated endpoints include its endpoi
   expect(current.api.blockHash).toBe("new");
   await act(async () => root.render(null));
   expect(parentClient.destroy).not.toHaveBeenCalled();
+});
+
+it("isolates the old proposal from a disconnected Hub and never queries latest for a missing hash", async () => {
+  isAssetHubMigrated.mockReturnValue(true);
+  const parent = {
+    rpcChain: "polkadot-assethub",
+    endpoint: "relay",
+    api: null,
+    client: null,
+  };
+  const relay = clientFor("relay");
+  await showCall({ blockTime: 99, blockHash: "old" }, parent);
+  expect(current.client).toBe(relay);
+  expect(current.api.blockHash).toBe("old");
+  expect(current.isMigratedHub).toBe(false);
+  await showCall({ blockTime: 100, blockHash: "new" }, parent);
+  expect(current.api).toBeNull();
+  expect(current.isMigratedHub).toBe(true);
+  expect(relay.destroy).toHaveBeenCalledOnce();
+  await showCall({ blockTime: 101 }, { ...parent, api: {}, client: {} });
+  expect(current.api).toBeNull();
+  expect(createClient.mock.calls.map(([url]) => url)).toEqual(["relay"]);
 });
 
 it("keeps a historical connection across block changes and releases it on migration and unmount", async () => {

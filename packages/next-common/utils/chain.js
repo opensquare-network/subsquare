@@ -1,5 +1,6 @@
 import { blake2AsHex } from "@polkadot/util-crypto";
 import Chains from "./consts/chains";
+import { ASSET_HUB_OF } from "./consts/rpcChain";
 import getChainSettings from "./consts/settings";
 import { u8aToHex } from "@polkadot/util";
 
@@ -121,27 +122,16 @@ export function isBifrostChain(chain) {
 }
 
 export function getAssetHubChain(chain) {
-  if (isAssetHubChain(chain)) {
-    return chain;
-  } else if (isPolkadotChain(chain)) {
-    return Chains.polkadotAssetHub;
-  } else if (isKusamaChain(chain)) {
-    return Chains.kusamaAssetHub;
-  } else if (isWestendChain(chain)) {
-    return Chains.westendAssetHub;
-  } else if (isPaseoChain(chain)) {
-    return Chains.paseoAssetHub;
-  }
-
-  const relayChain = getRelayChain(chain);
-  if (relayChain === chain) {
-    throw new Error("Unsupported asset hub chain");
-  }
-
-  return getAssetHubChain(relayChain);
+  return ASSET_HUB_OF[findRelayChain(chain)] ?? null;
 }
 
 export function getRelayChain(chain) {
+  const relay = findRelayChain(chain);
+  if (!relay) throw new Error("Unsupported relay chain");
+  return relay;
+}
+
+function findRelayChain(chain) {
   if (isRelayChain(chain)) {
     return chain;
   } else if (isPolkadotAssetHubChain(chain)) {
@@ -172,7 +162,7 @@ export function getRelayChain(chain) {
     return Chains.paseo;
   }
 
-  throw new Error("Unsupported relay chain");
+  return null;
 }
 
 export function chainApiHash(...args) {

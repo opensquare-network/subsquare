@@ -43,15 +43,19 @@ vi.mock("next-common/services/preimages/call", () => ({ default: vi.fn() }));
 vi.mock("next-common/utils/consts/isAssetHubMigrated", () => ({
   isAssetHubMigrated: () => migrated,
 }));
+const settings = {
+  relayChainEndpoints: [{ url: "relay" }],
+  endpoints: [{ url: "hub" }],
+  assethubMigration: { timestamp: 100 },
+};
 vi.mock("next-common/context/chain", () => ({
   useChain: () => "polkadot",
-  useChainSettings: () => ({
-    relayChainEndpoints: [{ url: "relay" }],
-    endpoints: [{ url: "hub" }],
-    assethubMigration: { timestamp: 100 },
-  }),
+  useChainSettings: () => settings,
 }));
-vi.mock("next-common/utils/chain", () => ({ isKusamaChain: () => false }));
+vi.mock("next-common/utils/chain", () => ({
+  isKusamaChain: () => false,
+  getRelayChain: () => "polkadot",
+}));
 vi.mock("next/router", () => ({
   useRouter: () => ({ pathname: "/referenda/[id]" }),
 }));

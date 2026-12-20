@@ -32,7 +32,10 @@ vi.mock("next-common/context/chain", () => ({
 vi.mock("next/router", () => ({
   useRouter: () => ({ pathname: "/council/motions/1" }),
 }));
-vi.mock("next-common/utils/chain", () => ({ isKusamaChain: () => false }));
+vi.mock("next-common/utils/chain", () => ({
+  isKusamaChain: () => false,
+  getRelayChain: () => "polkadot",
+}));
 vi.mock("next-common/utils/consts/isAssetHubMigrated", () => ({
   isAssetHubMigrated: vi.fn(),
 }));
