@@ -8,10 +8,6 @@ const defaultKusamaNodes = [
     url: "wss://rpc-kusama.stakeworld.io",
   },
   {
-    name: "OnFinality",
-    url: "wss://kusama.api.onfinality.io/public-ws",
-  },
-  {
     name: "Dwellir",
     url: "wss://kusama-rpc.n.dwellir.com",
   },

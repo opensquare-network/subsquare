@@ -4,10 +4,6 @@ const westendRelayChainNodes = [
     url: "wss://westend-rpc.polkadot.io",
   },
   {
-    name: "OnFinality",
-    url: "wss://westend.api.onfinality.io/public-ws",
-  },
-  {
     name: "Dwellir",
     url: "wss://westend-rpc.n.dwellir.com",
   },

@@ -21,10 +21,6 @@ const kusamaPeople = {
       url: "wss://kusama-people-rpc.polkadot.io",
     },
     {
-      name: "OnFinality",
-      url: "wss://people-kusama.api.onfinality.io/public-ws",
-    },
-    {
       name: "Dwellir",
       url: "wss://people-kusama-rpc.n.dwellir.com",
     },

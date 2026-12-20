@@ -21,10 +21,6 @@ const polkadotPeople = {
       url: "wss://polkadot-people-rpc.polkadot.io",
     },
     {
-      name: "OnFinality",
-      url: "wss://people-polkadot.api.onfinality.io/public-ws",
-    },
-    {
       name: "LuckyFriday",
       url: "wss://rpc-people-polkadot.luckyfriday.io",
     },

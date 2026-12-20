@@ -7,10 +7,6 @@ import { defaultPostLabels } from "./common";
 
 const DEFAULT_CALAMARI_NODES = [
   {
-    name: "OnFinality",
-    url: "wss://calamari.api.onfinality.io/public-ws",
-  },
-  {
     name: "Dwellir",
     url: "wss://calamari-rpc.dwellir.com",
   },

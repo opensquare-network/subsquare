@@ -21,9 +21,5 @@ export default {
       name: "LuckyFriday",
       url: "wss://rpc-bridge-hub-polkadot.luckyfriday.io",
     },
-    {
-      name: "OnFinality",
-      url: "wss://bridgehub-polkadot.api.onfinality.io/public-ws",
-    },
   ],
 };

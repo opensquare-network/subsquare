@@ -28,10 +28,6 @@ const DEFAULT_LITENTRY_NODES = [
     name: "Dwellir",
     url: "wss://heima-rpc.n.dwellir.com/",
   },
-  // {
-  //   name: "OnFinality",
-  //   url: "wss://litentry.api.onfinality.io/public-ws",
-  // },
 ];
 
 const links = [

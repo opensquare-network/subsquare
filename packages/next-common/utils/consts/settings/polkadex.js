@@ -12,10 +12,6 @@ const DEFAULT_POLKADEX_NODES = [
     name: "Polkadex-JP",
     url: "wss://mainnet-jp-1.polkadex.trade",
   },
-  {
-    name: "OnFinality",
-    url: "wss://polkadex.api.onfinality.io/public-ws",
-  },
 ];
 
 const polkadex = {
