@@ -7,7 +7,7 @@ import {
   u8aToHex,
 } from "@polkadot/util";
 import { blake2AsHex } from "@polkadot/util-crypto";
-import { decodePreimageWithPapi } from "./useOldPreimageCommon";
+import { decodePreimageWithPapi } from "./preimages/papi/decodePreimage";
 import { throwIfAborted } from "./preimages/preimageReader";
 
 export function parsePapiHashOrBounded(hashOrBounded) {

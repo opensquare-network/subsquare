@@ -8,7 +8,7 @@ import MyDeposit from "../myDeposit";
 import { queryPreimages } from "./gql";
 import { isSameAddress } from "next-common/utils";
 import DesktopList from "./desktop";
-import { formatNumber } from "@polkadot/util";
+import { preimageLengthWarning } from "next-common/utils/preimage/lengthWarning";
 import MobileList from "./mobile";
 import { getPreimageTicket } from "./common";
 import { preImagesTriggerSelector } from "next-common/store/reducers/preImagesSlice";
@@ -24,12 +24,7 @@ import useRelayChainMetadata from "next-common/hooks/preimages/useRelayChainMeta
 
 function addLengthWarning(item, proposal, callLength) {
   const storeLength = item.requested?.maybeLen || item.unrequested?.len;
-  const proposalWarning =
-    typeof storeLength === "number" && callLength !== storeLength
-      ? `Decoded call length does not match on-chain stored preimage length (${formatNumber(
-          callLength,
-        )} bytes vs ${formatNumber(storeLength)} bytes)`
-      : null;
+  const proposalWarning = preimageLengthWarning(callLength, storeLength);
 
   return {
     ...item,
@@ -75,26 +70,19 @@ function decodeWithLegacyApi(item, api) {
   return addLengthWarning(item, proposal, proposal.encodedLength);
 }
 
-function decodeWithPapi(item, metadataList, decodeCallTreeWithInfo) {
+async function decodeWithPapi(item, decode) {
   if (!item.hex) {
     return addNoPreimageBytes(item);
   }
 
   const callBytes = Binary.fromHex(item.hex);
 
-  // A preimage can be a call of any of the chains involved in the asset hub
-  // migration, and metadata only decodes the calls of its own chain.
-  for (const metadata of metadataList) {
-    try {
-      const { proposal, callData } = decodeCallTreeWithInfo(
-        callBytes,
-        metadata,
-      );
-
-      return addLengthWarning(item, proposal, callData.length);
-    } catch {
-      // Try the next metadata.
-    }
+  try {
+    const decoded = await decode(callBytes);
+    if (decoded)
+      return addLengthWarning(item, decoded.proposal, decoded.callData.length);
+  } catch {
+    // A preimage can also be a plain text note.
   }
 
   const textPreimage = getTextPreimage(callBytes);
@@ -125,7 +113,7 @@ async function decodeInSlices(preimages, decode) {
   let sliceEnd = performance.now() + DECODE_TIME_SLICE;
 
   for (const preimage of preimages) {
-    decoded.push(decode(preimage));
+    decoded.push(await decode(preimage));
 
     if (performance.now() >= sliceEnd) {
       await yieldToMainThread();
@@ -178,14 +166,12 @@ function useServerPreimages() {
     }
 
     const relayMetadata = relayChainMetadata ? await relayChainMetadata : null;
-    const metadataList = relayMetadata ? [metadata, relayMetadata] : [metadata];
-    const { decodeCallTreeWithInfo } = await import(
-      "next-common/utils/callDecoder/decoder.mjs"
+    const sources = [() => metadata, () => relayMetadata];
+    const { decodePreimageCall } = await import(
+      "next-common/utils/preimage/decodeCall.mjs"
     );
-
-    return decodeInSlices(preimages, (item) =>
-      decodeWithPapi(item, metadataList, decodeCallTreeWithInfo),
-    );
+    const decode = (bytes) => decodePreimageCall(bytes, sources);
+    return decodeInSlices(preimages, (item) => decodeWithPapi(item, decode));
   }, dependencies);
 
   return {

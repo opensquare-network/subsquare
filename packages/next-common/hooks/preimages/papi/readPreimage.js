@@ -1,6 +1,5 @@
 import {
   fetchPapiPreimageBytes,
-  decodePreimageWithPapi,
   getPapiStorageValue,
   toPreimageCount,
   toPreimageLength,
@@ -12,6 +11,7 @@ import {
   buildBasePapiResult,
 } from "../../usePreimageNewCommon";
 import { throwIfAborted } from "../preimageReader";
+import { decodePreimageWithPapi } from "./decodePreimage";
 
 function parseRequestStatus({ type, value = {} }) {
   if (type === "Requested") {
