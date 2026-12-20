@@ -14,6 +14,13 @@ import getCallByPreimageHash from "next-common/services/preimages/call";
 import { usePapiCallTree } from "next-common/context/call/papiCallTree";
 import { RawCallContext } from "next-common/context/call/raw";
 import PapiReferendumCallTab from "./papiReferendumCallTab";
+import {
+  forceBatch,
+  hub,
+  relay,
+  spend,
+  spendLocal,
+} from "next-common/hooks/preimages/fixtures/polkadot";
 
 let root, parent, post, rawApi, migrated, tree, raw;
 function Probe() {
@@ -105,6 +112,32 @@ async function show(blockHash, proposalHash = "A", hex, blockTime = 100) {
     ),
   );
 }
+
+it.each([spend, spendLocal, forceBatch])(
+  "decodes $method using the proposal block's runtime",
+  async (sample) => {
+    const decoder = await vi.importActual(
+      "next-common/utils/callDecoder/decoder.mjs",
+    );
+    decodeCallTree.mockImplementation(decoder.decodeCallTree);
+    getBlockMetadata.mockResolvedValue(sample === forceBatch ? hub : relay);
+    await show("proposal-block", sample.hash, sample.hex);
+    expect(tree.callTreeData.method).toBe(sample.method);
+    if (sample.amount) {
+      expect(
+        tree.callTreeData.children.find(({ name }) => name === "amount").value,
+      ).toBe(sample.amount);
+    }
+    expect(getBlockMetadata).toHaveBeenCalledWith(
+      parent.client,
+      "proposal-block",
+    );
+    expect(getMetadata).not.toHaveBeenCalled();
+    expect(
+      parent.api.query.Preimage.PreimageFor.getValue,
+    ).not.toHaveBeenCalled();
+  },
+);
 
 it("borrows the global client and pins preimage and metadata reads to the proposal block", async () => {
   await show("one");
