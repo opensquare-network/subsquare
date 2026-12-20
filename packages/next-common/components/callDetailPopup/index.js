@@ -24,7 +24,7 @@ function PapiCallTreeOnReferendum() {
     return <LegacyCallTreeOnReferendum />;
   }
 
-  const { callTreeData, isLoading } = papiCallContextData || {};
+  const { callTreeData, isLoading, warning } = papiCallContextData;
 
   if (isLoading) {
     return (
@@ -40,7 +40,16 @@ function PapiCallTreeOnReferendum() {
       </div>
     );
   }
-  return <PapiCallTreeView proposal={callTreeData} isLoading={isLoading} />;
+  return (
+    <>
+      {warning && (
+        <p role="status" className="mb-3 text14Medium text-orange500">
+          {warning}
+        </p>
+      )}
+      <PapiCallTreeView proposal={callTreeData} isLoading={isLoading} />
+    </>
+  );
 }
 
 function LegacyCallTreeOnReferendum() {

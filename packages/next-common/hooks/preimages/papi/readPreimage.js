@@ -54,6 +54,7 @@ export async function readPreimage({
   client,
   storage,
   blockHash,
+  loadRelayMetadata,
   signal,
 }) {
   throwIfAborted(signal);
@@ -87,7 +88,12 @@ export async function readPreimage({
 
   let decoded;
   try {
-    decoded = await decodePreimageWithPapi(withStatus, bytes, client, signal);
+    decoded = await decodePreimageWithPapi(withStatus, bytes, {
+      client,
+      blockHash,
+      loadRelayMetadata,
+      signal,
+    });
   } catch (error) {
     if (signal?.aborted) {
       throw error;

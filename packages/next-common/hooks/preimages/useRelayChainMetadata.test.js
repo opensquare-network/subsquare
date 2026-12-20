@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { getRelayChainMetadataPromise } from "./useRelayChainMetadata";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { useChainSettings } from "next-common/context/chain";
+import useRelayChainMetadata, {
+  getRelayChainMetadataPromise,
+} from "./useRelayChainMetadata";
 
-vi.mock("next-common/context/chain", () => ({}));
+vi.mock("next-common/context/chain", () => ({ useChainSettings: vi.fn() }));
 vi.mock("@polkadot-api/substrate-bindings", () => ({
   metadata: { dec: (value) => value },
   unifyMetadata: (value) => value,
@@ -31,6 +36,36 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+function renderLoader(enabled) {
+  let loader;
+  function Probe() {
+    loader = useRelayChainMetadata(enabled);
+    return null;
+  }
+  renderToString(createElement(Probe));
+  return loader;
+}
+
+it("only enables relay reads for migrated hubs and leaves sockets closed until needed", async () => {
+  const relayChainEndpoints = [{ url: "relay" }];
+  useChainSettings.mockReturnValue({ relayChainEndpoints });
+  expect(renderLoader(true)).toBeNull();
+  useChainSettings.mockReturnValue({
+    relayChainEndpoints,
+    assethubMigration: { migrated: true },
+  });
+  expect(renderLoader(false)).toBeNull();
+  const first = renderLoader(true);
+  const second = renderLoader(true);
+  expect(sockets).toHaveLength(0);
+  const work = Promise.all([first(), second()]);
+  expect(sockets).toHaveLength(1);
+  sockets[0].respond("shared");
+  expect(await work).toEqual(["shared", "shared"]);
+  expect(await second()).toBe("shared");
+  expect(sockets).toHaveLength(1);
 });
 
 it("closes the slow socket, switches once and shares the decoded metadata", async () => {

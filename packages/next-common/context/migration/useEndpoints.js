@@ -3,7 +3,7 @@ import { useRouter } from "next/router";
 import { useChain, useChainSettings } from "next-common/context/chain";
 import { isKusamaChain } from "next-common/utils/chain";
 
-export default function useEndpoints(indexer) {
+export function useEndpointSelection(indexer) {
   const { relayChainEndpoints, endpoints, assethubMigration } =
     useChainSettings();
   const { pathname } = useRouter();
@@ -14,7 +14,10 @@ export default function useEndpoints(indexer) {
     !isNil(indexer) &&
     BigInt(indexer.blockTime || 0) < BigInt(assethubMigration?.timestamp || 0);
 
-  return isKusamaFellowship || beforeMigration
-    ? relayChainEndpoints
-    : endpoints;
+  const isRelay = isKusamaFellowship || beforeMigration;
+  return { endpoints: isRelay ? relayChainEndpoints : endpoints, isRelay };
+}
+
+export default function useEndpoints(indexer) {
+  return useEndpointSelection(indexer).endpoints;
 }

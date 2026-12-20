@@ -129,12 +129,12 @@ function useServerPreimages() {
   const { enablePapi } = useChainSettings();
   const api = useContextApi();
   const { client } = useContextPapi();
-  const relayChainMetadata = useRelayChainMetadata(enablePapi);
+  const loadRelayMetadata = useRelayChainMetadata(enablePapi);
 
   // The legacy api is not used while papi is enabled, and leaving it out of
   // the dependencies avoids decoding every preimage again when it connects.
   const dependencies = enablePapi
-    ? [trigger, enablePapi, client, relayChainMetadata]
+    ? [trigger, enablePapi, client, loadRelayMetadata]
     : [trigger, enablePapi, api];
 
   // Nothing can be decoded before the api of the chain is ready. Waiting for
@@ -165,8 +165,12 @@ function useServerPreimages() {
       );
     }
 
-    const relayMetadata = relayChainMetadata ? await relayChainMetadata : null;
-    const sources = [() => metadata, () => relayMetadata];
+    const sources = [() => metadata];
+    // One attempt per list, including failures. A later refresh can try again.
+    if (loadRelayMetadata) {
+      let pending;
+      sources.push(() => (pending ??= loadRelayMetadata()));
+    }
     const { decodePreimageCall } = await import(
       "next-common/utils/preimage/decodeCall.mjs"
     );

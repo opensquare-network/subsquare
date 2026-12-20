@@ -40,7 +40,17 @@ The browser gives the node lookup and each backend check 15 seconds. Changing th
 
 The OpenGov, Fellowship and Ambassador referendum detail tabs share `components/pages/components/tabs/referendumCallTab.jsx`. The Call tab is lazy in `Tabs`, so its provider tree mounts only when the Call tab is selected. The PAPI path is split into `papiReferendumCallTab.jsx` and loaded through `dynamicClientOnly`, keeping `PapiCallTreeProvider`, `context/migration/conditionalPapi.jsx` and `utils/callDecoder` out of the route's initial chunks. The legacy path uses the conditional API provider directly.
 
-On migrated chains the conditional PAPI provider owns a client for the selected relay or Asset Hub endpoint. Changing blocks on that endpoint only updates the historical query wrapper. Switching endpoints or closing the tab releases the client, including during initialization. Other chains borrow the parent PAPI client and leave cleanup to its owner.
+On migrated chains the conditional PAPI provider borrows the parent client when its endpoint matches. Otherwise the provider owns the client for the selected relay or Asset Hub endpoints. Changing blocks on that endpoint only updates the historical query wrapper. Switching endpoints or closing the tab releases an owned client, including during initialization.
+
+### Choosing a runtime for preimages
+
+`utils/preimage/decodeCall.mjs` tries metadata sources in order and stops at the first complete SCALE decode. A plain text payload stops the search. Keep the original bytes available for length validation and the list's text display.
+
+- The list and account deposits use the current client first. On migrated chains a failed decode can load relay metadata on demand. The list shares one attempt across its rows, and successful metadata reads are shared across views. A single storage read pinned to a block uses only that block's metadata.
+- The referendum Call tab uses the proposal block on the chain selected by `context/migration/useEndpoints.js`. A hub block whose metadata rejects the bytes can use the relay decoder. If historical metadata is unavailable, the latest metadata for the same chain can provide a preview. The Tree tab labels fallback results as unverified. Never send a hub block hash to the relay node.
+- `hooks/preimages/papi/metadata.js` shares pending reads for the same client and block and retains one successful historical result per client. It leaves the latest-runtime cache untouched. Switching clients or blocks must discard late results.
+
+Run `yarn vitest run packages/next-common/hooks/preimages packages/next-common/components/preImages/preImagesFromServer packages/next-common/components/pages/components/tabs/papiReferendumCallTab.test.jsx packages/next-common/utils/preimage` for offline regression coverage. The public samples in `hooks/preimages/fixtures/polkadot.js` include `treasury.spend`, `treasury.spendLocal` and `utility.forceBatch` with 200 nested calls.
 
 The preimage, scheduler and liquidity-pool consumers also import `utils/callDecoder` and `@polkadot-api/metadata-builders` dynamically, so those modules stay out of the shared app chunks and load only when the relevant view or action runs.
 

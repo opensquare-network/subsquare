@@ -14,6 +14,8 @@ import {
 } from "next-common/hooks/preimages/fixtures/polkadot";
 import { cacheMetadata } from "next-common/utils/papi/getCachedMetadata";
 import { readPreimage } from "next-common/hooks/preimages/papi/readPreimage";
+import usePreimagePapi from "next-common/hooks/usePreimagePapiNew";
+import useOldPreimagePapi from "next-common/hooks/useOldPreimagePapiNew";
 import { queryPreimages } from "./gql";
 import PreImagesList from "./index";
 
@@ -23,13 +25,13 @@ vi.mock("next-common/context/api/rpcFailover", () => ({
 }));
 vi.mock("next-common/context/api", () => ({ useContextApi: () => null }));
 vi.mock("next-common/context/papi", () => ({
-  useContextPapi: () => ({ client }),
+  useContextPapi: () => ({ client, api }),
 }));
 vi.mock("next-common/context/chain", () => ({
   useChainSettings: () => ({ enablePapi: true }),
 }));
 vi.mock("next-common/hooks/preimages/useRelayChainMetadata", () => ({
-  default: () => relay,
+  default: (enabled) => (enabled ? loadRelay : null),
 }));
 vi.mock("next-common/utils/hooks/useRealAddress", () => ({
   default: () => null,
@@ -51,12 +53,15 @@ vi.mock("./desktop", () => ({
   },
 }));
 
-let root, rows, client;
+let root, rows, client, api, loadRelay, account;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   root = createRoot(document.createElement("div"));
   client = { _request: vi.fn() };
   cacheMetadata(client, hub);
+  loadRelay = vi.fn(async () => relay);
+  account = null;
+  api = null;
   rows = null;
 });
 afterEach(() => {
@@ -99,6 +104,37 @@ function read(sample, { signal, len } = {}) {
   });
 }
 
+function AccountProbe({ hash, storage }) {
+  const useRead =
+    storage === "StatusFor" ? useOldPreimagePapi : usePreimagePapi;
+  account = useRead(hash);
+  return null;
+}
+
+async function loadAccount(sample, storage) {
+  const bytes = Binary.fromHex(sample.hex);
+  const status = vi.fn(async () => ({
+    type: "Unrequested",
+    value: { len: bytes.length },
+  }));
+  const preimage = vi.fn(async () => bytes);
+  api = {
+    query: {
+      Preimage: {
+        [storage]: { getValue: status },
+        PreimageFor: { getValue: preimage },
+      },
+    },
+  };
+  await act(async () =>
+    root.render(<AccountProbe hash={sample.hash} storage={storage} />),
+  );
+  expect(status).toHaveBeenCalledOnce();
+  expect(preimage).toHaveBeenCalledOnce();
+  expect(account.slice(1)).toEqual([true, true, null]);
+  return account[0];
+}
+
 it.each([spend, spendLocal, forceBatch])(
   "matches the on-chain hash of $method",
   ({ hash, hex }) => {
@@ -118,13 +154,21 @@ it.each([spend, spendLocal])(
       sample.amount,
     );
     expect((await read(sample)).proposalError).toMatch(/Unable to decode/);
+    const result = await loadAccount(
+      sample,
+      sample === spend ? "RequestStatusFor" : "StatusFor",
+    );
+    expect(result.proposal).toEqual(row.proposal);
+    expect(result.proposalError).toBeNull();
+    expect(loadRelay).toHaveBeenCalledTimes(2);
     expect(client._request).not.toHaveBeenCalled();
   },
 );
 
 it("keeps the same 200 calls and arguments for a hub batch in both views", async () => {
   const [row] = await list([forceBatch]);
-  const result = await read(forceBatch);
+  const result = await loadAccount(forceBatch, "RequestStatusFor");
+  expect(loadRelay).not.toHaveBeenCalled();
   expect(result.proposal).toEqual(row.proposal);
   expect(result.proposal).toMatchObject({
     section: "utility",
@@ -160,4 +204,24 @@ it("stops a cancelled read before decoding", async () => {
   const pending = read(forceBatch, { signal: controller.signal });
   controller.abort();
   await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+});
+
+it("does not start relay reads for a list of notes or missing bytes", async () => {
+  const [note, wrapped] = await list([
+    { hash: "note", hex: "0x68656c6c6f" },
+    { hash: "wrapped", hex: "0x1468656c6c6f" },
+    { hash: "missing" },
+  ]);
+  expect(note.textPreimage).toBe("hello");
+  expect(wrapped.textPreimage).toBe("hello");
+  expect(loadRelay).not.toHaveBeenCalled();
+});
+
+it("limits a failed relay lookup to one attempt per list", async () => {
+  loadRelay.mockResolvedValue(null);
+  const result = await list([spend, spendLocal, forceBatch]);
+  expect(loadRelay).toHaveBeenCalledOnce();
+  expect(result[0].proposal).toBeFalsy();
+  expect(result[1].proposal).toBeFalsy();
+  expect(result[2].proposal.method).toBe("forceBatch");
 });

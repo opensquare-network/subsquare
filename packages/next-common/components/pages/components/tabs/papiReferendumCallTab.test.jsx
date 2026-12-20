@@ -22,6 +22,11 @@ import {
   spendLocal,
 } from "next-common/hooks/preimages/fixtures/polkadot";
 
+const loadRelay = vi.fn();
+vi.mock("next-common/hooks/preimages/useRelayChainMetadata", () => ({
+  default: (enabled) => (enabled ? loadRelay : null),
+}));
+
 let root, parent, post, rawApi, migrated, tree, raw;
 function Probe() {
   tree = usePapiCallTree();
@@ -135,6 +140,7 @@ it.each([spend, spendLocal, forceBatch])(
     expect(getBlockMetadata).toHaveBeenCalledWith(
       parent.client,
       "proposal-block",
+      expect.any(AbortSignal),
     );
     expect(getMetadata).not.toHaveBeenCalled();
     expect(
@@ -169,18 +175,27 @@ it("keeps relay and hub clients separate and ignores late metadata after migrati
   expect(decodeCallTree).toHaveBeenCalledOnce();
 });
 
+it("reuses the block metadata but decodes new inline bytes in the same block", async () => {
+  await show("one", "A", "0x01");
+  await show("one", "A", "0x02");
+  expect(getBlockMetadata).toHaveBeenCalledOnce();
+  expect(decodeCallTree).toHaveBeenCalledTimes(2);
+  expect(Array.from(tree.callTreeData.bytes)).toEqual([2]);
+  expect(tree.warning).toBeUndefined();
+});
+
 it("clears the previous tree while loading and after a failed inline decode", async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
   await show("one", "A", "0x01");
   const pending = Promise.withResolvers();
   getBlockMetadata.mockReturnValueOnce(pending.promise);
-  await show("one", "A", "0x02");
+  await show("two", "A", "0x02");
   expect(tree).toEqual({ callTreeData: null, isLoading: true });
   decodeCallTree.mockImplementation(() => {
     throw Error("invalid call");
   });
-  await act(async () => pending.resolve("one"));
+  await act(async () => pending.resolve("two"));
   expect(tree).toEqual({ callTreeData: null, isLoading: false });
   expect(getMetadata).toHaveBeenCalledWith(parent.client);
 });
@@ -225,9 +240,36 @@ it("keeps metadata fallback for current calls and clears the tree on disconnect"
   getBlockMetadata.mockRejectedValueOnce(Error("pruned"));
   await show("one");
   expect(tree.callTreeData).toEqual({ bytes: "A", metadata: "latest" });
+  expect(tree.warning).toMatch(/could not be verified/);
   parent = { api: null, client: null };
   await show("one");
   expect(tree).toEqual({ callTreeData: null, isLoading: true });
+});
+
+it("labels a migrated relay interpretation and never requests hub metadata for a relay block", async () => {
+  migrated = true;
+  const decoder = await vi.importActual(
+    "next-common/utils/callDecoder/decoder.mjs",
+  );
+  decodeCallTree.mockImplementation(decoder.decodeCallTree);
+  getBlockMetadata.mockResolvedValueOnce(hub).mockResolvedValueOnce(relay);
+  getMetadata.mockResolvedValue(hub);
+  loadRelay.mockResolvedValue(relay);
+  await show("new", spend.hash, spend.hex, 110);
+  expect(tree.callTreeData.method).toBe("spend");
+  expect(tree.warning).toMatch(/relay chain/);
+  expect(getMetadata).not.toHaveBeenCalled();
+  expect(loadRelay).toHaveBeenCalledOnce();
+  await show("old", spend.hash, spend.hex, 90);
+  expect(tree.callTreeData.method).toBe("spend");
+  expect(tree.warning).toBeUndefined();
+  expect(
+    getBlockMetadata.mock.calls.map(([client, hash]) => [client.name, hash]),
+  ).toEqual([
+    ["hub", "new"],
+    ["relay", "old"],
+  ]);
+  expect(loadRelay).toHaveBeenCalledOnce();
 });
 
 it("isolates raw calls with the same hash across historical APIs", async () => {

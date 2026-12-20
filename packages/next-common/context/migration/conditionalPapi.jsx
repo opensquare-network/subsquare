@@ -3,13 +3,13 @@ import { useContextPapi } from "next-common/context/papi";
 import usePapiConnection from "next-common/context/papi/usePapiConnection";
 import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
 import BlockPapi from "next-common/utils/papiUtils/blockPapi.mjs";
-import useEndpoints from "./useEndpoints";
+import { useEndpointSelection } from "./useEndpoints";
 
 const ConditionalPapiContext = createContext(null);
 
 export function MigrationConditionalPapiProvider({ indexer, children }) {
   const parent = useContextPapi();
-  const endpoints = useEndpoints(indexer);
+  const { endpoints, isRelay } = useEndpointSelection(indexer);
   const migrated = isAssetHubMigrated();
   const canReuseParent =
     migrated &&
@@ -34,8 +34,9 @@ export function MigrationConditionalPapiProvider({ indexer, children }) {
     () => ({
       api: api && historical ? new BlockPapi(api, blockHash) : api,
       client,
+      isMigratedHub: migrated && !isRelay,
     }),
-    [api, client, historical, blockHash],
+    [api, client, historical, blockHash, migrated, isRelay],
   );
 
   return (
