@@ -11,14 +11,9 @@ vi.mock("next-common/services/nextApi", () => {
 vi.mock("next-common/utils/consts/isAssetHubMigrated", () => ({
   isAssetHubMigrated: vi.fn(),
 }));
-vi.mock("next-common/utils/constants", () => ({
-  CACHE_KEY: {
-    connectedAccount: "connected-account",
-    themeMode: "theme-mode",
-    navCollapsed: "nav-collapsed",
-    navSubmenuVisible: "nav-submenu-visible",
-  },
-}));
+vi.mock("next-common/utils/constants", () =>
+  import("./commonProps/testCookies"),
+);
 
 function request(overrides = {}) {
   return {
@@ -113,8 +108,53 @@ it("starts all public and viewer reads alongside the page and keeps route and pa
   });
 });
 
+it.each([
+  undefined,
+  "theme-mode=light",
+  "auth-token=; connected-account=%ZZ",
+  "other-auth-token=ignored",
+  "connected-account=%7B%7D",
+])("skips both viewer requests without an identity (%s)", async (cookie) => {
+  backendApi.fetch.mockResolvedValueOnce({ result: ["admin"] });
+  const { props } = await withCommonProps()(
+    request({ req: { headers: { cookie } } }),
+  );
+  expect(backendApi.fetch.mock.calls).toEqual([
+    ["admins"],
+    ["inspect/scan-height"],
+  ]);
+  expect(props.user).toBeNull();
+  expect(props.userStatus).toEqual({ isLoggedIn: false, isSignedUp: false });
+  expect(props.admins).toEqual(["admin"]);
+});
+
+it.each(["member", "admin"])(
+  "keeps viewer and admin data for a logged-in %s",
+  async (address) => {
+    const cookie = "auth-token=test-only";
+    const status = { isLoggedIn: true, isSignedUp: true };
+    backendApi.fetch
+      .mockResolvedValueOnce({ result: { address } })
+      .mockResolvedValueOnce({ result: status })
+      .mockResolvedValueOnce({ result: ["admin"] });
+    const { props } = await withCommonProps()(
+      request({ req: { headers: { cookie } } }),
+    );
+    expect(props.user).toEqual({ address });
+    expect(props.userStatus).toEqual(status);
+    expect(props.admins).toEqual(["admin"]);
+    expect(backendApi.fetch.mock.calls.slice(0, 2)).toEqual([
+      ["user/profile", {}, { headers: { Cookie: cookie } }],
+      ["user/status", {}, { headers: { Cookie: cookie } }],
+    ]);
+    expect(JSON.stringify(props)).not.toContain("test-only");
+  },
+);
+
 it("keeps defaults for malformed preferences and unavailable common data", async () => {
-  const req = { headers: { cookie: "connected-account=%ZZ" } };
+  const req = {
+    headers: { cookie: "auth-token=expired; connected-account=%ZZ" },
+  };
   const { props } = await withCommonProps()(request({ req }));
   expect(backendApi.fetch).not.toHaveBeenCalledWith(
     "inspect/relay-scan-height",
@@ -158,5 +198,12 @@ it("redirects anonymous settings requests except unsubscribe links", async () =>
     (await load({ ...context, query: { unsubscribe: "yes" } })).redirect,
   ).toBeUndefined();
   backendApi.fetch.mockResolvedValueOnce({ result: { name: "viewer" } });
-  expect((await load(context)).redirect).toBeUndefined();
+  expect(
+    (
+      await load({
+        ...context,
+        req: { headers: { cookie: "auth-token=test-only" } },
+      })
+    ).redirect,
+  ).toBeUndefined();
 });

@@ -14,10 +14,10 @@ export function withCommonProps(
     const invalid = validateRequest(context, validateParams);
     if (invalid) return invalid;
 
-    const pageContext = readPageContext(context);
+    const { hasViewerCookie, ...pageContext } = readPageContext(context);
     const [page, common] = await Promise.all([
       getServerSideProps(context),
-      fetchCommonData(context),
+      fetchCommonData(context, hasViewerCookie),
     ]);
 
     const response = getPageResponse(context, page, common.user);

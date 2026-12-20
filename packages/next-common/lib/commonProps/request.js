@@ -21,9 +21,13 @@ export function validateRequest(context, validateParams) {
 
 export function readPageContext(context) {
   const cookies = new Cookies(context.req, context.res);
+  const connectedAccount = getConnectedAccount(cookies);
   return {
+    hasViewerCookie: Boolean(
+      cookies.get(CACHE_KEY.authToken) || connectedAccount?.address,
+    ),
     pathname: context.resolvedUrl?.split("?")[0],
-    connectedAccount: getConnectedAccount(cookies) ?? null,
+    connectedAccount: connectedAccount ?? null,
     themeMode: cookies.get(CACHE_KEY.themeMode) ?? null,
     navCollapsed: cookies.get(CACHE_KEY.navCollapsed) || "true",
     navSubmenuVisible: cookies.get(CACHE_KEY.navSubmenuVisible) || "{}",

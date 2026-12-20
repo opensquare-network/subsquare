@@ -15,7 +15,9 @@ vi.mock("next-common/components/profile", () => ({ default: null }));
 vi.mock("../../../collectives-next/components/profile", () => ({
   default: null,
 }));
-vi.mock("next-common/utils/constants", () => ({ CACHE_KEY: {} }));
+vi.mock("next-common/utils/constants", () =>
+  import("next-common/lib/commonProps/testCookies"),
+);
 vi.mock("next-common/utils/consts/isAssetHubMigrated", () => ({
   isAssetHubMigrated: () => false,
 }));
@@ -77,7 +79,9 @@ it.each([
       ["posted", "discussions"],
       ["posted", "comments"],
     ]) {
-      const { props } = await handler(context("Ousman", ...segments));
+      const ctx = context("Ousman", ...segments);
+      ctx.req.headers.cookie = "auth-token=test-only";
+      const { props } = await handler(ctx);
       expect(props?.pageProperties.props).toMatchObject({
         id: "Ousman",
         web2Profile: true,
@@ -91,6 +95,12 @@ it.each([
     expect(fetchCollectiveUserProfileProps).not.toHaveBeenCalled();
   },
 );
+
+it("keeps a public profile separate from an anonymous viewer", async () => {
+  const { props } = await load(context("Ousman"));
+  expect(props.user).toBeNull();
+  expect(props.pageProperties.props.user).toEqual(user);
+});
 
 it("preserves address-based profiles even without a registered user", async () => {
   const result = await load(context(address, "identity"));

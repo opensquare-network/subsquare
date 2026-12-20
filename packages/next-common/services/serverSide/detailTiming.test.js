@@ -40,13 +40,7 @@ const extra = [
   "gov2/referenda/0/appendants",
   ...nav,
 ];
-const common = [
-  "user/profile",
-  "user/status",
-  "admins",
-  "inspect/scan-height",
-  "inspect/relay-scan-height",
-];
+const common = ["admins", "inspect/scan-height", "inspect/relay-scan-height"];
 const post = { _id: "post-id" };
 
 beforeEach(() => {
@@ -72,7 +66,7 @@ it("starts route reads with the detail on navigation and starts comments without
   votes.resolve({ result: { votes: 5 } });
   const { props } = await result;
   expect(props.pageProperties.props.voteStats).toEqual({ votes: 5 });
-  expect(paths()).toHaveLength(12);
+  expect(paths()).toHaveLength(10);
 });
 
 it("overlaps a slow HTML detail with route reads and never starts them twice", async () => {
@@ -85,14 +79,14 @@ it("overlaps a slow HTML detail with route reads and never starts them twice", a
   expect(paths()).toEqual(["gov2/referendums/0", ...common, ...extra]);
   detail.resolve({ result: post });
   await result;
-  expect(paths()).toHaveLength(12);
+  expect(paths()).toHaveLength(10);
   expect(vi.getTimerCount()).toBe(0);
 });
 
 it("does not delay fast HTML responses or start work after a fast miss", async () => {
   backendApi.fetch.mockResolvedValueOnce({ result: post });
   await openGov(request());
-  expect(paths()).toHaveLength(12);
+  expect(paths()).toHaveLength(10);
   backendApi.fetch.mockClear();
   await openGov(request());
   await vi.advanceTimersByTimeAsync(100);
@@ -116,7 +110,7 @@ it.each([404, 503])(
       ...(status === 503 && { detailUnavailable: true }),
     });
     expect(ctx.res.statusCode).toBe(200);
-    expect(paths()).toHaveLength(11);
+    expect(paths()).toHaveLength(9);
     for (const [path, , options] of backendApi.fetch.mock.calls) {
       if (extra.includes(path)) expect(options.signal.aborted).toBe(true);
     }

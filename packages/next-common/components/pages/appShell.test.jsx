@@ -9,7 +9,9 @@ import { withCommonProps } from "next-common/lib";
 import App from "./appShell";
 import { backendApi } from "next-common/services/nextApi";
 
-vi.mock("next-common/utils/constants", () => ({ CACHE_KEY: {} }));
+vi.mock("next-common/utils/constants", () =>
+  import("next-common/lib/commonProps/testCookies"),
+);
 vi.mock("next-common/utils/consts/isAssetHubMigrated", () => ({
   isAssetHubMigrated: () => true,
 }));
@@ -37,7 +39,7 @@ vi.mock(
 
 async function load(id, props) {
   const result = await withCommonProps(async () => ({ props }))({
-    req: { headers: { "user-agent": "test" } },
+    req: { headers: { "user-agent": "test", cookie: "auth-token=test-only" } },
     resolvedUrl: `/referenda/${id}?page=2`,
     query: { id },
   });
