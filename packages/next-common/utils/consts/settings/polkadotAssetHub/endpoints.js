@@ -4,10 +4,6 @@ const polkadotAssetHubNodes = [
     url: "wss://polkadot-asset-hub-rpc.polkadot.io",
   },
   {
-    name: "OnFinality",
-    url: "wss://statemint.api.onfinality.io/public-ws",
-  },
-  {
     name: "LuckyFriday",
     url: "wss://rpc-asset-hub-polkadot.luckyfriday.io",
   },

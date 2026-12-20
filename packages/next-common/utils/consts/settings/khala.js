@@ -24,10 +24,6 @@ const DEFAULT_KHALA_NODES = [
     url: "wss://rpc.helikon.io/khala",
   },
   {
-    name: "OnFinality",
-    url: "wss://khala.api.onfinality.io/public-ws",
-  },
-  {
     name: "Phala",
     url: "wss://khala-api.phala.network/ws",
   },

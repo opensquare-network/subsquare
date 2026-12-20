@@ -7,10 +7,6 @@ import { defaultPostLabels } from "./common";
 
 const DEFAULT_CRAB_NODES = [
   {
-    name: "OnFinality",
-    url: "wss://darwinia-crab.api.onfinality.io/public-ws",
-  },
-  {
     name: "Darwinia",
     url: "wss://crab-rpc.darwinia.network",
   },

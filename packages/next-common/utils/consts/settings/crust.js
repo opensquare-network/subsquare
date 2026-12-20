@@ -17,10 +17,6 @@ const ProjectLogoCrustDark = dynamic(() =>
 
 const DEFAULT_CRUST_NODES = [
   {
-    name: "OnFinality",
-    url: "wss://crust.api.onfinality.io/public-ws",
-  },
-  {
     name: "Crust",
     url: "wss://rpc.crust.network",
   },

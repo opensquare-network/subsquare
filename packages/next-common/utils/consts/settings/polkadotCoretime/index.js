@@ -24,10 +24,6 @@ const polkadotCoretime = {
       url: "wss://rpc-coretime-polkadot.luckyfriday.io",
     },
     {
-      name: "OnFinality",
-      url: "wss://coretime-polkadot.api.onfinality.io/public-ws",
-    },
-    {
       name: "Dwellir",
       url: "wss://coretime-polkadot-rpc.n.dwellir.com",
     },

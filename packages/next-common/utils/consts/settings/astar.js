@@ -26,10 +26,6 @@ const nodes = [
     url: "wss://rpc.astar.network",
   },
   {
-    name: "OnFinality",
-    url: "wss://astar.api.onfinality.io/public-ws",
-  },
-  {
     name: "Dwellir",
     url: "wss://astar-rpc.n.dwellir.com",
   },

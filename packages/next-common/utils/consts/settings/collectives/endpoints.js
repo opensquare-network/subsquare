@@ -8,10 +8,6 @@ export const collectivesEndpoints = [
     url: "wss://rpc-collectives-polkadot.luckyfriday.io",
   },
   {
-    name: "OnFinality",
-    url: "wss://collectives.api.onfinality.io/public-ws",
-  },
-  {
     name: "Dwellir",
     url: "wss://collectives-polkadot-rpc.n.dwellir.com",
   },

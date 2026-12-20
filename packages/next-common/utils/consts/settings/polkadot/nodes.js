@@ -12,10 +12,6 @@ const defaultPolkadotNodes = [
     url: "wss://polkadot.rpc.subquery.network/public/ws",
   },
   {
-    name: "OnFinality",
-    url: "wss://polkadot.api.onfinality.io/public-ws",
-  },
-  {
     name: "Dwellir",
     url: "wss://polkadot-rpc.n.dwellir.com",
   },
