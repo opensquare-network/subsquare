@@ -1,5 +1,6 @@
 // Give the scheduler's 15s slow-connection prompt time to offer a manual retry.
 export const RPC_CONNECT_TIMEOUT = 20_000;
+export const RPC_RETRY_DELAY = 30_000;
 const CHECK_INTERVAL = 30_000;
 const CHECK_TIMEOUT = 10_000;
 

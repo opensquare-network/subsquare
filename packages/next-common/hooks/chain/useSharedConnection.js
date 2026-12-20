@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-
-const RETRY_DELAY = 30_000;
+import { RPC_RETRY_DELAY } from "next-common/services/chain/rpcTimeout";
 
 // A consumer leases a connection for the lifetime of its endpoint selection.
 // Only the pool disconnects it, including an API that resolves after release.
@@ -24,7 +23,7 @@ export default function useSharedConnection(acquire, target, endpoints) {
           if (closed) return;
           lease.release();
           setConnection({ endpoints, target, error });
-          retry = setTimeout(connect, RETRY_DELAY);
+          retry = setTimeout(connect, RPC_RETRY_DELAY);
         },
       );
     }
