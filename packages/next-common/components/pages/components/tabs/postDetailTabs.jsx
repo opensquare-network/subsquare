@@ -40,6 +40,12 @@ export default function PostDetailTabs({
     },
     trailingTab,
   ].filter(Boolean);
+  const activeTabValue =
+    tabs.find((tab) => tab.value === router.query.tab)?.value ?? tabs[0].value;
+  const tabsWithLazy = tabs.map((tab) => ({
+    ...tab,
+    lazy: tab.lazy ?? tab.value !== activeTabValue,
+  }));
 
   function handleTabClick(tab) {
     router.replace({ query: { id: router.query.id, tab: tab.value } }, null, {
@@ -50,12 +56,9 @@ export default function PostDetailTabs({
   return (
     <div>
       <Tabs
-        activeTabValue={
-          tabs.find((tab) => tab.value === router.query.tab)?.value ??
-          tabs[0].value
-        }
+        activeTabValue={activeTabValue}
         onTabClick={handleTabClick}
-        tabs={tabs}
+        tabs={tabsWithLazy}
       />
     </div>
   );

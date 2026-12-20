@@ -1,14 +1,13 @@
 import Tabs from "next-common/components/tabs";
+import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
 import { useRouter } from "next/router";
 import { useMemo } from "react";
-import { useReferendumInfo } from "next-common/hooks/referenda/useReferendumInfo";
 import { useOnchainData } from "next-common/context/post";
-import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
+import { useReferendumInfo } from "next-common/hooks/referenda/useReferendumInfo";
 import { useTimelineTabSwitch } from "next-common/hooks/useTabSwitch";
 import { useReferendumTimelineData } from "next-common/hooks/pages/timelineData";
 import tabsTooltipContentMap from "./tabsTooltipContentMap";
-import { useChain, useChainSettings } from "next-common/context/chain";
-import { isCollectivesChain } from "next-common/utils/chain";
+import { useChainSettings } from "next-common/context/chain";
 import ReferendumCallTab from "./referendumCallTab";
 
 const Gov2ReferendumMetadata = dynamicClientOnly(() =>
@@ -19,30 +18,25 @@ const Timeline = dynamicClientOnly(() =>
   import("next-common/components/timeline"),
 );
 
-const DetailCurveChart = dynamicClientOnly(() =>
-  import(
-    "next-common/components/charts/thresholdCurve/fellowshipCurveChart/detailCurveChart"
-  ),
-);
-
-export default function FellowshipReferendaDetailMultiTabs() {
-  const chain = useChain();
-  const { enablePapi } = useChainSettings();
-  const isCollectives = isCollectivesChain(chain);
+export default function AmbassadorReferendaDetailMultiTabs() {
   const router = useRouter();
   const info = useReferendumInfo();
   const onchainData = useOnchainData();
   const proposal = onchainData?.proposal ?? {};
-
+  const timelineData = useReferendumTimelineData();
   const { component: timeLineTabSwitchComponent, isCompact } =
     useTimelineTabSwitch();
-  const timelineData = useReferendumTimelineData();
+  const { enablePapi } = useChainSettings();
   const indexer = onchainData?.indexer;
   const proposalIndexer = proposal?.indexer || onchainData?.indexer;
+
   const proposalCall = proposal?.call;
   const proposalInline = proposal?.inline;
 
   const { tabs, activeTabValue } = useMemo(() => {
+    const activeTabValue =
+      router.query.tab ||
+      (proposalCall || proposalInline ? "call" : "metadata");
     const tabs = [
       ...(proposalCall || proposalInline
         ? [
@@ -61,7 +55,9 @@ export default function FellowshipReferendaDetailMultiTabs() {
             },
           ]
         : []),
+
       {
+        lazy: activeTabValue !== "metadata",
         value: "metadata",
         label: "Metadata",
         tooltip: tabsTooltipContentMap.metadata,
@@ -70,6 +66,7 @@ export default function FellowshipReferendaDetailMultiTabs() {
         ),
       },
       {
+        lazy: activeTabValue !== "timeline",
         value: "timeline",
         label: "Timeline",
         activeCount: timelineData?.length,
@@ -80,31 +77,19 @@ export default function FellowshipReferendaDetailMultiTabs() {
           </div>
         ),
       },
-      ...(isCollectives
-        ? [
-            {
-              lazy: true,
-              value: "curves",
-              label: "Curves",
-              content: <DetailCurveChart />,
-            },
-          ]
-        : []),
-    ];
-    const [defaultTab] = tabs;
-    return { tabs, activeTabValue: router.query.tab || defaultTab.value };
+    ].filter(Boolean);
+    return { tabs, activeTabValue };
   }, [
+    info,
     proposalCall,
     proposalInline,
-    indexer,
-    proposalIndexer,
-    enablePapi,
-    info,
-    timelineData,
+    router.query.tab,
     timeLineTabSwitchComponent,
     isCompact,
-    router,
-    isCollectives,
+    timelineData,
+    enablePapi,
+    indexer,
+    proposalIndexer,
   ]);
 
   function handleTabClick(tab) {
