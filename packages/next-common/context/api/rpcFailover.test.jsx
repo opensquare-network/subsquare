@@ -7,8 +7,10 @@ import { Provider } from "react-redux";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import node, {
   getInitNodeUrl,
+  setAutoSwitch,
   setCurrentNode,
 } from "next-common/store/reducers/nodeSlice";
+import { getInitialNodeSelection } from "next-common/store/nodePreferences";
 import { getOriginApi } from "next-common/services/chain/api";
 import { useChainSettings } from "next-common/context/chain";
 import { getPapi, getPapiPallets } from "next-common/services/chain/papi";
@@ -102,6 +104,91 @@ it("ignores removed preferences and keeps a valid manual preference", () => {
   expect(getInitNodeUrl("polkadot", ["hub"])).toBe("hub");
   localStorage.setItem("nodeUrl-polkadot", "hub");
   expect(getInitNodeUrl("polkadot", ["other", "hub"])).toBe("hub");
+});
+
+it("defaults to automatic failover even for an existing node preference", () => {
+  localStorage.setItem("nodeUrl-polkadot", "b");
+  expect(getInitialNodeSelection("polkadot", ["a", "b"])).toEqual({
+    currentNode: "b",
+    autoSwitch: true,
+  });
+});
+
+it("tries a selected node first and switches only after it fails", async () => {
+  await mount();
+  await act(async () => store.dispatch(setCurrentNode({ url: "c" })));
+  expect(legacy.url).toBe("c");
+  expect(papi.endpoint).toBe("c");
+  papi.client._request.mockRejectedValueOnce(new Error("closed"));
+  await advance(30000);
+  expect(legacy.url).toBe("a");
+  expect(papi.endpoint).toBe("a");
+  expect(localStorage.getItem("nodeUrl-polkadot")).toBe("c");
+
+  await act(async () => store.dispatch(setAutoSwitch(false)));
+  expect(getInitialNodeSelection("polkadot", ["a", "c"])).toEqual({
+    currentNode: "a",
+    autoSwitch: false,
+  });
+  expect(getInitialNodeSelection("polkadot-people", ["a"]).autoSwitch).toBe(
+    true,
+  );
+  expect(getInitialNodeSelection("polkadot", ["b"])).toEqual({
+    currentNode: "b",
+    autoSwitch: true,
+  });
+  legacy.rpc.system.chain.mockRejectedValueOnce(new Error("closed"));
+  await advance(30000);
+  expect(store.getState().node.exhausted).toBe(true);
+  await advance(30000);
+  expect(legacy.url).toBe("a");
+  expect(papi.endpoint).toBe("a");
+});
+
+it("stays on the selected URL until Auto Switch is enabled after failure", async () => {
+  await mount();
+  await act(async () => store.dispatch(setAutoSwitch(false)));
+  getPapiPallets.mockRejectedValue(new Error("offline"));
+  await act(async () => store.dispatch(setCurrentNode({ url: "b" })));
+  expect(store.getState().node).toMatchObject({
+    currentNode: "b",
+    autoSwitch: false,
+    exhausted: true,
+  });
+  await act(async () => papi.retryConnection());
+  expect(getPapi.mock.calls.map(([url]) => url)).toEqual(["a", "b", "b"]);
+  getPapiPallets.mockResolvedValue([]);
+  await act(async () => store.dispatch(setAutoSwitch(true)));
+  expect(legacy.url).toBe("a");
+  expect(papi.api.url).toBe("a");
+  expect(getInitialNodeSelection("polkadot", ["a", "b"])).toEqual({
+    currentNode: "b",
+    autoSwitch: true,
+  });
+  await advance(30000);
+  expect(getPapi).toHaveBeenCalledTimes(4);
+});
+
+it("keeps healthy sessions when changing the switch in either direction", async () => {
+  await mount();
+  await act(async () => store.dispatch(setAutoSwitch(false)));
+  await act(async () => store.dispatch(setAutoSwitch(true)));
+  expect(getOriginApi).toHaveBeenCalledOnce();
+  expect(getPapi).toHaveBeenCalledOnce();
+});
+
+it("can save the current fallback as a preference without reconnecting", async () => {
+  localStorage.setItem("nodeUrl-polkadot", "a");
+  getOriginApi.mockRejectedValueOnce(new Error("offline"));
+  await mount();
+  expect(legacy.url).toBe("b");
+  await act(async () => store.dispatch(setCurrentNode({ url: "b" })));
+  expect(getInitialNodeSelection("polkadot", ["a", "b"])).toEqual({
+    currentNode: "b",
+    autoSwitch: true,
+  });
+  expect(getOriginApi).toHaveBeenCalledTimes(2);
+  expect(getPapi).toHaveBeenCalledTimes(2);
 });
 
 it("switches both sessions once when both clients fail and preserves preferences", async () => {

@@ -2,7 +2,8 @@ import { configureStore } from "@reduxjs/toolkit";
 import rootReducer from "./reducers";
 import { CHAIN, defaultBlockTime } from "next-common/utils/constants";
 import getChainSettings from "next-common/utils/consts/settings";
-import { getEnvEndpoints, getInitNodeUrl } from "./reducers/nodeSlice";
+import { getEnvEndpoints } from "./reducers/nodeSlice";
+import { getInitialNodeSelection } from "./nodePreferences";
 import { merge } from "lodash-es";
 
 export const store = createStore({
@@ -34,7 +35,7 @@ export function createStore({
         },
         node: {
           chain,
-          currentNode: getInitNodeUrl(
+          ...getInitialNodeSelection(
             chain,
             nodes.map(({ url }) => url),
           ),
