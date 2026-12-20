@@ -62,13 +62,20 @@ function createDelegatedRelationship(rootNode, delegated = []) {
 }
 
 export default function useDelegatorsRelationshipNode(sourceAddress = "") {
-  const { result: delegators, loading: delegatorsLoading } =
-    useDelegators(sourceAddress);
+  const {
+    result: delegators,
+    loading: delegatorsLoading,
+    failed: delegatorsFailed,
+  } = useDelegators(sourceAddress);
 
-  const { result: delegated, loading: delegatedLoading } =
-    useDelegated(sourceAddress);
+  const {
+    result: delegated,
+    loading: delegatedLoading,
+    failed: delegatedFailed,
+  } = useDelegated(sourceAddress);
 
   const isLoading = delegatorsLoading || delegatedLoading;
+  const failed = !!(delegatorsFailed || delegatedFailed);
 
   const multisigAddress = useMaybeContextMultisigAddress(sourceAddress);
   const rootNode = createRootNode(sourceAddress, multisigAddress);
@@ -94,6 +101,7 @@ export default function useDelegatorsRelationshipNode(sourceAddress = "") {
 
   return {
     isLoading,
+    failed,
     nodes: [rootNode, ...delegatorsNodes, ...delegatedNodes],
     edges: [...delegatorsEdges, ...delegatedEdges],
   };

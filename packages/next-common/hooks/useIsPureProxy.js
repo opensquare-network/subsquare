@@ -24,18 +24,22 @@ export function useIsRelativesApiAvailable(address) {
 export default function useIsPureProxy(address) {
   const isRelativesApiAvailable = useIsRelativesApiAvailable(address);
 
-  const { value: isPure, loading } = useAsync(async () => {
+  const { value, loading, error } = useAsync(async () => {
     if (!isRelativesApiAvailable) {
       return false;
     }
 
-    try {
-      const { result } = await backendApi.fetch(`/proxies/pure/${address}`);
-      return !!result;
-    } catch {
-      return false;
+    const resp = await backendApi.fetch(`/proxies/pure/${address}`);
+    if (resp?.error) {
+      throw new Error(resp.error.message || "Failed to load pure proxy");
     }
+    return !!resp?.result;
   }, [address, isRelativesApiAvailable]);
 
-  return { isPure: isPure ?? false, loading };
+  return {
+    isPure: error ? null : value ?? false,
+    loading,
+    failed: !loading && !!error,
+    error: loading ? null : error ?? null,
+  };
 }

@@ -13,9 +13,22 @@ import {
 } from "next-common/context/relationship/selectViewType";
 import useTransferRelationshipNode from "next-common/hooks/useTransferRelationshipNode";
 
+function RelationshipLoadError() {
+  return (
+    <div role="alert" className="text14Medium text-textTertiary">
+      Failed to load relationship data.
+    </div>
+  );
+}
+
 export function CommonRelationshipContent() {
   const sourceAddress = useContextAddress();
-  const { isLoading, nodes, edges } = useCommonRelationshipNode(sourceAddress);
+  const { isLoading, failed, nodes, edges } =
+    useCommonRelationshipNode(sourceAddress);
+
+  if (failed && !isLoading) {
+    return <RelationshipLoadError />;
+  }
 
   return (
     <RelationshipProvider nodes={nodes} edges={edges} isLoading={isLoading}>
@@ -28,8 +41,12 @@ export function CommonRelationshipContent() {
 
 export function DelegationRelationshipContent() {
   const sourceAddress = useContextAddress();
-  const { isLoading, nodes, edges } =
+  const { isLoading, failed, nodes, edges } =
     useDelegatorsRelationshipNode(sourceAddress);
+
+  if (failed && !isLoading) {
+    return <RelationshipLoadError />;
+  }
 
   return (
     <RelationshipProvider nodes={nodes} edges={edges} isLoading={isLoading}>

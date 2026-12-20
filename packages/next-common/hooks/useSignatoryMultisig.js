@@ -5,24 +5,34 @@ import { useIsRelativesApiAvailable } from "next-common/hooks/useIsPureProxy";
 export default function useSignatoryMultisig(address) {
   const isRelativesApiAvailable = useIsRelativesApiAvailable(address);
 
-  const { value: result, loading } = useAsync(async () => {
+  const {
+    value: result,
+    loading,
+    error,
+  } = useAsync(async () => {
     if (!isRelativesApiAvailable) {
-      return false;
-    }
-
-    try {
-      const { result } = await backendApi.fetch(
-        `/multisig/signatories/${address}/addresses`,
-      );
-
-      return {
-        multisigAddresses: result ?? [],
-        total: result?.length ?? 0,
-      };
-    } catch {
       return null;
     }
+
+    const resp = await backendApi.fetch(
+      `/multisig/signatories/${address}/addresses`,
+    );
+    if (resp?.error) {
+      throw new Error(
+        resp.error.message || "Failed to load signatory multisig",
+      );
+    }
+    const list = resp?.result ?? [];
+    return {
+      multisigAddresses: list,
+      total: list.length,
+    };
   }, [address, isRelativesApiAvailable]);
 
-  return { result, loading };
+  return {
+    result: error ? null : result ?? null,
+    loading,
+    failed: !loading && !!error,
+    error: loading ? null : error ?? null,
+  };
 }

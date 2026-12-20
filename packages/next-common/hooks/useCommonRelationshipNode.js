@@ -184,6 +184,13 @@ export default function useCommonRelationshipNode(sourceAddress = "") {
     multisigAddress.loading ||
     signatoryMultisig.loading ||
     identityInfo.isLoading;
+  const failed = !!(
+    proxies.failed ||
+    receivedProxies.failed ||
+    multisigAddress.failed ||
+    signatoryMultisig.failed ||
+    identityInfo.failed
+  );
 
   const rootNode = createRootNode(sourceAddress, multisigAddress);
 
@@ -218,6 +225,7 @@ export default function useCommonRelationshipNode(sourceAddress = "") {
 
   return {
     isLoading,
+    failed,
     nodes: [
       rootNode,
       ...proxiesNodes,
