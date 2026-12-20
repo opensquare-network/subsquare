@@ -1,4 +1,4 @@
-import { backendApi } from "next-common/services/nextApi";
+import { fetchOverviewSummaryProps } from "next-common/services/serverSide/overviewSummary";
 import { useOnchainData } from "next-common/context/post";
 import TreasuryProposalDetailPage from "next-common/components/pages/components/treasuryProposal/detailPage";
 import DetailMultiTabs from "next-common/components/detail/detailMultiTabs";
@@ -34,8 +34,5 @@ export default function ProposalPage({ detail }) {
 
 export const getServerSideProps = getTreasuryProposalServerSideProps(
   pallet,
-  async () => {
-    const { result: summary } = await backendApi.fetch("overview/summary");
-    return { summary: summary ?? {} };
-  },
+  fetchOverviewSummaryProps,
 );

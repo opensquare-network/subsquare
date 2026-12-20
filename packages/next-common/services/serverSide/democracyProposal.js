@@ -2,20 +2,22 @@ import { backendApi } from "next-common/services/nextApi";
 import { publicProposalConfig } from "next-common/utils/democracy/proposal/detailConfig";
 import { democracyReferendumConfig } from "next-common/utils/democracy/referendum/detailConfig";
 import { getPostDetailServerSideProps } from "./postDetail";
+import { fetchOverviewSummaryProps } from "./overviewSummary";
 
 async function fetchKintsugiProposalProps(detail, { query: { id } }) {
   const index = detail.referendumIndex ?? detail.onchainData?.referendumIndex;
-  const [referendum, { result: summary }] = await Promise.all([
+  const referendum =
     index == null
       ? null
-      : backendApi.fetch(`${democracyReferendumConfig.apiPath}/${index}`),
-    backendApi.fetch("overview/summary"),
-  ]);
-  return { id, referendum: referendum?.result ?? null, summary: summary ?? {} };
+      : await backendApi.fetch(`${democracyReferendumConfig.apiPath}/${index}`);
+  return { id, referendum: referendum?.result ?? null };
 }
 
 export const getKintsugiProposalServerSideProps = getPostDetailServerSideProps(
   publicProposalConfig,
-  fetchKintsugiProposalProps,
-  { referendum: null },
+  {
+    fetchRouteProps: fetchOverviewSummaryProps,
+    fetchPostProps: fetchKintsugiProposalProps,
+    pendingProps: { referendum: null },
+  },
 );
