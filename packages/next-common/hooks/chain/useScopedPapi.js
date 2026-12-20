@@ -6,7 +6,7 @@ import { getPapi } from "next-common/services/chain/papi";
 import useSharedConnection from "./useSharedConnection";
 
 const empty = { api: null, client: null };
-const acquirePapi = createConnectionPool(
+const { acquire: acquirePapi } = createConnectionPool(
   async (urls) => {
     if (!urls.length) throw new Error("No RPC endpoints configured");
     // The PAPI WebSocket provider handles rotation within the target chain.

@@ -35,4 +35,5 @@ async function connect(urls, signal, target) {
   throw lastError ?? new Error("No RPC endpoints configured");
 }
 
-export const acquireChainApi = createConnectionPool(connect, disconnect);
+export const { acquire: acquireChainApi, retain: retainChainApi } =
+  createConnectionPool(connect, disconnect);

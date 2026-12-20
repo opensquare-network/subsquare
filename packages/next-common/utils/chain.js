@@ -117,6 +117,14 @@ export function isCoretimeChain(chain) {
   return [Chains.kusamaCoretime, Chains.polkadotCoretime].includes(chain);
 }
 
+export function getCoretimeChain(chain) {
+  if (isPolkadotChain(chain) || isCollectivesChain(chain)) {
+    return Chains.polkadotCoretime;
+  }
+  if (isKusamaChain(chain)) return Chains.kusamaCoretime;
+  return null;
+}
+
 export function isBifrostChain(chain) {
   return [Chains.bifrostPolkadot, Chains.bifrost].includes(chain);
 }

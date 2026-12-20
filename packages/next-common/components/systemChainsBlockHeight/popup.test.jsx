@@ -2,6 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import Popup from "./popup";
+import useChainApi from "next-common/hooks/chain/useChainApi";
 
 vi.mock("next-common/lib/dynamic/popup", () => ({
   default:
@@ -9,16 +10,8 @@ vi.mock("next-common/lib/dynamic/popup", () => ({
     ({ children }) =>
       children,
 }));
-vi.mock("next-common/context/people/api", () => ({
-  default: ({ children }) => children,
-  usePeopleApi: () => "people",
-  getPeopleChain: () => "polkadot-people",
-}));
-vi.mock("next-common/context/coretime/api", () => ({
-  default: () => {
-    throw new Error("Coretime height already comes from the scan stream");
-  },
-  getCoretimeChain: () => "polkadot-coretime",
+vi.mock("next-common/hooks/chain/useChainApi", () => ({
+  default: vi.fn(() => "people"),
 }));
 vi.mock("next-common/context/chain", () => ({
   useChain: () => "polkadot",
@@ -30,9 +23,6 @@ vi.mock("next-common/hooks/relayScanHeight", () => ({
 vi.mock("next-common/hooks/height", () => ({ default: () => 2 }));
 vi.mock("next-common/hooks/chain/useBestHeight", () => ({
   default: (api) => (api === "people" ? 3 : null),
-}));
-vi.mock("next-common/hooks/useAssetHubChain", () => ({
-  useAssetHubChain: () => "polkadot-assethub",
 }));
 vi.mock("next-common/utils/consts/settings", () => ({
   default: () => ({ blockTime: 12000 }),
@@ -55,6 +45,7 @@ it("keeps all four rows with a People subscription and a Coretime scan stream", 
     expect(renderToStaticMarkup(<Popup />)).toContain(
       "Relay Chain 1, Asset Hub 2, People 3, Coretime 4",
     );
+    expect(useChainApi).toHaveBeenCalledExactlyOnceWith("polkadot-people");
     expect(subscribe).toHaveBeenCalledWith(
       expect.objectContaining({
         enabled: true,

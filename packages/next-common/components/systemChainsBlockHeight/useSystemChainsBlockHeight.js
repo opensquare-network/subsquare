@@ -1,11 +1,10 @@
 import { usePeopleApi, getPeopleChain } from "next-common/context/people/api";
-import { getCoretimeChain } from "next-common/context/coretime/api";
+import { getCoretimeChain } from "next-common/utils/chain";
 import { useRelayChainLatestHeight } from "next-common/hooks/relayScanHeight";
 import useChainOrScanHeight from "next-common/hooks/height";
 import { useState, useMemo } from "react";
 import useBestHeight from "next-common/hooks/chain/useBestHeight";
-import { useChain } from "next-common/context/chain";
-import { useChainSettings } from "next-common/context/chain";
+import { useChain, useChainSettings } from "next-common/context/chain";
 import { useAssetHubChain } from "next-common/hooks/useAssetHubChain";
 import { useSubScanHeightStream } from "next-common/hooks/scanHeight/useSubScanHeightStream";
 import getChainSettings from "next-common/utils/consts/settings";

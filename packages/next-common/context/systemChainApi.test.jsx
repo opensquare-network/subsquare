@@ -3,7 +3,8 @@ import React from "react";
 import { act } from "react-dom/test-utils";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import CoretimeApiProvider, { useCoretimeApi } from "./coretime/api";
+import useChainApi from "next-common/hooks/chain/useChainApi";
+import { getCoretimeChain } from "next-common/utils/chain";
 import PeopleApiProvider, { usePeopleApi } from "./people/api";
 import { getChainApi } from "next-common/utils/getChainApi";
 import { ApiContext, RpcChainContext } from "./api/scope";
@@ -19,15 +20,13 @@ vi.mock("next-common/utils/getChainApi", () => ({ getChainApi: vi.fn() }));
 
 function Probe() {
   const people = usePeopleApi();
-  const coretime = useCoretimeApi();
+  const coretime = useChainApi(getCoretimeChain(chain));
   return `${people?.name ?? "-"}/${coretime?.name ?? "-"}`;
 }
 function Popup() {
   return (
     <PeopleApiProvider>
-      <CoretimeApiProvider>
-        <Probe />
-      </CoretimeApiProvider>
+      <Probe />
     </PeopleApiProvider>
   );
 }
@@ -104,21 +103,9 @@ it("closes a late Coretime connection without replacing the new chain", async ()
   const pending = Promise.withResolvers();
   const stale = makeApi("old");
   getChainApi.mockImplementationOnce(() => pending.promise);
-  expect(
-    await show(
-      <CoretimeApiProvider>
-        <Probe />
-      </CoretimeApiProvider>,
-    ),
-  ).toBe("-/-");
+  expect(await show(<Probe />)).toBe("-/-");
   chain = "kusama";
-  expect(
-    await show(
-      <CoretimeApiProvider>
-        <Probe />
-      </CoretimeApiProvider>,
-    ),
-  ).toBe("-/kusama-coretime");
+  expect(await show(<Probe />)).toBe("-/kusama-coretime");
   await act(async () => pending.resolve(stale));
   expect(container.textContent).toBe("-/kusama-coretime");
   expect(stale.disconnect).toHaveBeenCalledOnce();

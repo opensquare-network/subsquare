@@ -287,16 +287,10 @@ export function AccountHead({ width }) {
             <TransferButton />
           </OnlyChains>
           <OnlyChains chains={paraChainTeleportOnRelayChainEnabledChains}>
-            <RelayChainApiProvider>
-              <ParaChainTeleportOnRelayChainButton />
-            </RelayChainApiProvider>
+            <ParaChainTeleportOnRelayChainButton />
           </OnlyChains>
           <OnlyChains chains={paraChainTeleportEnabledChains}>
-            {!isEvmSigner && (
-              <RelayChainApiProvider>
-                <ParaChainTeleportButton />
-              </RelayChainApiProvider>
-            )}
+            {!isEvmSigner && <ParaChainTeleportButton />}
           </OnlyChains>
           <OnlyChains
             chains={[

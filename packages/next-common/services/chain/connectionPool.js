@@ -2,6 +2,7 @@
 // the ready connection, and the last release cancels pending work.
 export function createConnectionPool(connect, disconnect) {
   const connections = new Map();
+  const ready = new WeakMap();
 
   function open(key, urls, target) {
     const controller = new AbortController();
@@ -11,12 +12,20 @@ export function createConnectionPool(connect, disconnect) {
     function remove() {
       if (connections.get(key) === entry) connections.delete(key);
     }
-    promise.catch(remove);
+    promise.then((value) => {
+      if (!controller.signal.aborted) ready.set(value, entry);
+    }, remove);
     entry.close = () => {
       remove();
       controller.abort();
       promise
-        .then(disconnect, () => {})
+        .then(
+          (value) => {
+            ready.delete(value);
+            return disconnect(value);
+          },
+          () => {},
+        )
         .catch((error) => {
           console.warn("Failed to close chain connection", error);
         });
@@ -24,10 +33,7 @@ export function createConnectionPool(connect, disconnect) {
     return entry;
   }
 
-  return function acquire(endpoints, target) {
-    const urls = [...new Set(endpoints.map(({ url }) => url).filter(Boolean))];
-    const key = JSON.stringify([target, urls]);
-    const entry = connections.get(key) ?? open(key, urls, target);
+  function lease(entry) {
     entry.consumers++;
     let released = false;
     return {
@@ -39,5 +45,18 @@ export function createConnectionPool(connect, disconnect) {
         if (entry.consumers === 0) entry.close();
       },
     };
-  };
+  }
+
+  function acquire(endpoints, target) {
+    const urls = [...new Set(endpoints.map(({ url }) => url).filter(Boolean))];
+    const key = JSON.stringify([target, urls]);
+    return lease(connections.get(key) ?? open(key, urls, target));
+  }
+
+  function retain(value) {
+    const entry = ready.get(value);
+    return entry?.consumers ? lease(entry).release : null;
+  }
+
+  return { acquire, retain };
 }
