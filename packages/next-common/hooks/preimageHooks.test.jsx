@@ -4,6 +4,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { BN } from "@polkadot/util";
+import { Option, TypeRegistry } from "@polkadot/types";
 
 const context = vi.hoisted(() => ({
   api: null,
@@ -202,6 +203,76 @@ function createPapiApi({ requestStatus, statusFor, bytes } = {}) {
     },
   };
 }
+
+describe.each([
+  ["requestStatusFor", usePreimage, "ticket"],
+  ["statusFor", useOldPreimage, "deposit"],
+])("Polkadot.js %s", (storage, hook, field) => {
+  it("skips the byte lookup when status is absent", async () => {
+    const api = createLegacyApi();
+    context.api = api;
+    const { latest } = await renderHook(hook, ["0xhash"]);
+    expect(api.query.preimage[storage]).toHaveBeenCalledWith("0xhash");
+    expect(api.query.preimage.preimageFor).not.toHaveBeenCalled();
+    expect(latest()).toEqual([
+      expect.objectContaining({ status: null }),
+      true,
+      false,
+      null,
+    ]);
+  });
+
+  it("reads optional deposits using the historical hash-only key", async () => {
+    const api = createLegacyApi({ preimageForBytes: null });
+    context.api = api;
+    const { preimage } = api.query;
+    preimage.preimageFor.creator.meta.type = { isMap: true, asMap: { key: 1 } };
+    const registry = new TypeRegistry();
+    preimage[storage]
+      .mockResolvedValueOnce(
+        option({
+          isUnrequested: true,
+          asUnrequested: new Option(registry, "(u32,u32)", [3, 42]),
+        }),
+      )
+      .mockResolvedValueOnce(
+        option({
+          isRequested: true,
+          asRequested: new Option(registry, "u32"),
+        }),
+      );
+    const { latest, rerender } = await renderHook(hook, ["0xfirst"]);
+    expect(preimage.preimageFor).toHaveBeenCalledWith("0xfirst");
+    expect(latest()[0][field].who).toBe("3");
+    expect(latest()[0][field].amount.toNumber()).toBe(42);
+    expect(latest()[0].proposalWarning).toBe("No preimage bytes found");
+    expect(latest().slice(1)).toEqual([true, true, null]);
+    await rerender(["0xsecond"]);
+    expect(latest()[0].statusName).toBe("requested");
+    expect(latest()[0][field]).toBeUndefined();
+  });
+
+  it("uses the registry for inline calls and ignores a superseded status", async () => {
+    const api = createLegacyApi();
+    context.api = api;
+    const pending = deferred();
+    api.query.preimage[storage].mockReturnValueOnce(pending.promise);
+    api.registry.hash = () => new Uint8Array([1]);
+    api.registry.createType.mockImplementationOnce(() => {
+      throw new Error("bad call");
+    });
+    const { latest, rerender } = await renderHook(hook, ["0x01"]);
+    await rerender([
+      { isInline: true, asInline: { toU8a: () => new Uint8Array([1, 2]) } },
+    ]);
+    await act(async () => pending.resolve(newUnrequestedStatus()));
+    expect(api.query.preimage[storage]).toHaveBeenCalledTimes(1);
+    expect(api.query.preimage.preimageFor).not.toHaveBeenCalled();
+    expect(latest()[0].proposalHash).toBe("0x01");
+    expect(latest()[0].proposalError).toMatch(/Unable to decode/);
+    expect(latest().slice(1)).toEqual([true, true, null]);
+  });
+});
 
 describe("usePreimageNew", () => {
   it("starts loading and reads status, bytes and decoded call", async () => {
