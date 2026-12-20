@@ -18,21 +18,23 @@ import { fetchOpenGovTracksProps } from "../tracks";
 
 export const getOpenGovReferendumServerSideProps = getPostDetailServerSideProps(
   getReferendumDetailConfig(pallets.openGov),
-  async (_, { query: { id } }) => {
-    const [votes, tracks, appendants, navigation] = await Promise.all([
-      backendApi.fetch(gov2ReferendumsVoteStatsApi(id)),
-      backendApi.fetch(gov2TracksApi),
-      backendApi.fetch(gov2ReferendaAppendantApi(id)),
-      fetchOpenGovTracksProps(),
-    ]);
-    return {
-      voteStats: votes.result ?? {},
-      tracksDetail: compactTrackDetails(tracks.result),
-      appendants: appendants.result ?? [],
-      ...navigation,
-    };
+  {
+    async fetchRouteProps({ id, read }) {
+      const [votes, tracks, appendants, navigation] = await Promise.all([
+        read(gov2ReferendumsVoteStatsApi(id)),
+        read(gov2TracksApi),
+        read(gov2ReferendaAppendantApi(id)),
+        fetchOpenGovTracksProps({ read }),
+      ]);
+      return {
+        voteStats: votes.result ?? {},
+        tracksDetail: compactTrackDetails(tracks.result),
+        appendants: appendants.result ?? [],
+        ...navigation,
+      };
+    },
+    pendingProps: { voteStats: {} },
   },
-  { voteStats: {} },
 );
 
 async function getEvidenceProps(detail, context) {
@@ -53,24 +55,22 @@ async function getEvidenceProps(detail, context) {
 }
 
 export const getFellowshipReferendumServerSideProps =
-  getPostDetailServerSideProps(
-    getReferendumDetailConfig(pallets.fellowship),
-    async (detail, context) => {
-      const [navigation, params, evidence] = await Promise.all([
-        fetchOpenGovTracksProps(),
-        backendApi.fetch(fellowshipParamsApi),
-        getEvidenceProps(detail, context),
+  getPostDetailServerSideProps(getReferendumDetailConfig(pallets.fellowship), {
+    async fetchRouteProps({ read }) {
+      const [navigation, params] = await Promise.all([
+        fetchOpenGovTracksProps({ read }),
+        read(fellowshipParamsApi),
       ]);
       return {
         ...navigation,
-        ...evidence,
         fellowshipParams: params.result ?? {},
       };
     },
-  );
+    fetchPostProps: getEvidenceProps,
+  });
 
-async function getAmbassadorParams() {
-  const { result } = await backendApi.fetch(ambassadorParamsApi);
+async function getAmbassadorParams({ read }) {
+  const { result } = await read(ambassadorParamsApi);
   return { ambassadorParams: result ?? {} };
 }
 
@@ -78,11 +78,9 @@ async function getAmbassadorParams() {
 export const getAmbassadorReferendumServerSideProps = withCommonProps(
   async (context) => {
     const [{ props }, navigation] = await Promise.all([
-      loadPostDetail(
-        context,
-        getReferendumDetailConfig(pallets.ambassador),
-        getAmbassadorParams,
-      ),
+      loadPostDetail(context, getReferendumDetailConfig(pallets.ambassador), {
+        fetchRouteProps: getAmbassadorParams,
+      }),
       fetchOpenGovTracksProps(),
     ]);
     return { props: { ...props, ...navigation } };

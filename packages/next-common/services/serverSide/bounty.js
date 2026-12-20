@@ -11,7 +11,6 @@ import { getBountyDetailConfig } from "next-common/utils/treasury/bounty/detailC
 import { compactBountyStatistics } from "next-common/utils/treasury/bounty/statistics";
 import compactTrackDetails from "next-common/utils/gov2/compactTrackDetails";
 import { pick } from "lodash-es";
-import { fetchOpenGovTracksProps } from "./tracks";
 
 // The preview needs display fields and the inputs to getChildBountyIndex.
 // Full posts, timelines and linked discussions belong on the child pages.
@@ -50,9 +49,13 @@ export function getBountyServerSideProps(pallet) {
         { result: statistics },
         appendants,
       ] = await Promise.all([
-        loadPostDetail(context, { apiPath }, fetchOpenGovTracksProps, {
-          childBounties: EmptyList,
-        }),
+        loadPostDetail(
+          context,
+          { apiPath },
+          {
+            pendingProps: { childBounties: EmptyList },
+          },
+        ),
         backendApi.fetch(`${path}/${childPath}`, { pageSize: 5 }),
         backendApi.fetch(gov2TracksApi),
         backendApi.fetch(`${path}/statistics`),
