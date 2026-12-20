@@ -56,6 +56,10 @@ The preimage, scheduler and liquidity-pool consumers also import `utils/callDeco
 
 ## Chain subscriptions
 
+Relay, People, Coretime and migration-specific Polkadot.js providers share `services/chain/sharedChainApi.js`. The ordered set of endpoint URLs identifies a connection. `hooks/chain/useSharedChainApi.js` acquires it after mount and releases it on a network change or unmount. Initialization tries each endpoint with a 20-second deadline. After all attempts fail, mounted consumers retry after 30 seconds. A provider borrowing the current global API leaves its lifetime to the global owner.
+
+`hooks/chain/useBlockApi.js` reads the requested height or hash from the live connection. It hides an old result as soon as the API or block changes. Height zero is a historical lookup. A missing reference is valid for live relay views, while views requiring a historical block report it as unavailable. Children must leave the parent connection open. `hooks/chain/useBestHeight.js` shares a single new-head subscription per API for Relay and People consumers.
+
 `hooks/common/useSubStorage.js` defaults to the active node and uses the raw storage RPC. `useConditionalSubStorage` defaults to the migration provider and keeps the decorated Polkadot.js query. Pass `api: null` while a specific API is pending. An `api.at(hash)` instance performs one read at that block. Keep a missing map argument in its position or set `skip` until all arguments are ready. Zero is a valid index.
 
 `hooks/common/subscriptionStore.js` shares a snapshot within an API instance, chain, query mode and encoded storage key. The first mounted listener starts the request. The last listener schedules cleanup on the next timer tick so a same-turn remount can reuse it. A late handle is released if its entry has already gone away. SSR uses a loading snapshot and starts no RPC. Derive display values from the current snapshot to avoid carrying old account or membership data across transitions.

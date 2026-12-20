@@ -37,5 +37,6 @@ export default function useSharedChainApi(endpoints) {
     };
   }, [endpoints]);
 
-  return connection && connection.endpoints === endpoints ? connection : {};
+  if (!connection || connection.endpoints !== endpoints) return {};
+  return connection;
 }

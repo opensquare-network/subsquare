@@ -1,8 +1,8 @@
 import useSharedChainApi from "./chain/useSharedChainApi";
-import { useRelayChainEndpoints } from "./useRelayChain";
+import { useRelayChainNodes } from "./useRelayChain";
 
 export function useGlobalRelayChainApi() {
-  const endpoints = useRelayChainEndpoints();
+  const endpoints = useRelayChainNodes();
   const { api } = useSharedChainApi(endpoints);
   return api ?? null;
 }

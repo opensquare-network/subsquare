@@ -106,6 +106,26 @@ it("closes a late relay after changing the staking chain", async () => {
   expect(container.textContent).toBe("kusama");
 });
 
+it("ignores a late connection from the first Strict Mode mount", async () => {
+  const first = Promise.withResolvers();
+  const old = { name: "old", disconnect: vi.fn() };
+  const current = { name: "current", disconnect: vi.fn() };
+  getChainApi.mockReturnValueOnce(first.promise).mockResolvedValueOnce(current);
+  await show(
+    <React.StrictMode>
+      <View staking />
+    </React.StrictMode>,
+  );
+  expect(getChainApi).toHaveBeenCalledTimes(2);
+  expect(getChainApi.mock.calls[0][2].aborted).toBe(true);
+  await act(async () => first.resolve(old));
+  expect(container.textContent).toBe("currentcurrent");
+  expect(old.disconnect).toHaveBeenCalledOnce();
+  expect(current.disconnect).not.toHaveBeenCalled();
+  await show(null);
+  expect(current.disconnect).toHaveBeenCalledOnce();
+});
+
 it("keeps live access for an omitted block and never substitutes it for a failed lookup", async () => {
   expect(await show(<View block={null} />)).toBe("polkadotpolkadot");
   expect(getChainApiAt).not.toHaveBeenCalled();

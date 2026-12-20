@@ -8,7 +8,7 @@ export function useRelayChain() {
   return getRelayChain(chain);
 }
 
-export function useRelayChainEndpoints() {
+export function useRelayChainNodes() {
   const relayChain = useRelayChain();
 
   return useMemo(() => {
@@ -18,4 +18,9 @@ export function useRelayChainEndpoints() {
     }
     return relayChainSettings?.endpoints;
   }, [relayChain]);
+}
+
+export function useRelayChainEndpoints() {
+  const nodes = useRelayChainNodes();
+  return useMemo(() => nodes?.map(({ url }) => url), [nodes]);
 }
