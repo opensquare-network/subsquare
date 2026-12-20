@@ -40,7 +40,9 @@ The browser gives the node lookup and each backend check 15 seconds. Changing th
 
 The OpenGov, Fellowship and Ambassador referendum detail tabs share `components/pages/components/tabs/referendumCallTab.jsx`. The Call tab is lazy in `Tabs`, so its provider tree mounts only when the Call tab is selected. The PAPI path is split into `papiReferendumCallTab.jsx` and loaded through `dynamicClientOnly`, keeping `PapiCallTreeProvider`, `context/migration/conditionalPapi.jsx` and `utils/callDecoder` out of the route's initial chunks. The legacy path uses the conditional API provider directly.
 
-On migrated chains the conditional PAPI provider borrows the parent client when its endpoint matches. Otherwise the provider owns the client for the selected relay or Asset Hub endpoints. Changing blocks on that endpoint only updates the historical query wrapper. Switching endpoints or closing the tab releases an owned client, including during initialization.
+Both historical providers use `context/migration/useEndpoints.js` to select the proposal's network. On the Polkadot site, NodeSwitch controls Asset Hub. Proposals from before the migration timestamp still use Relay. At the migration timestamp and later they use Asset Hub. Kusama Fellowship keeps its Relay exception. The proposal block can precede the referendum's creation block. Use its hash and timestamp together.
+
+The conditional PAPI provider wraps the selected client for the requested hash. Changing blocks on the same network keeps the client. Missing historical hashes leave the PAPI view unavailable. Never retry a failed Relay block on the live Hub.
 
 ### Choosing a runtime for preimages
 
@@ -56,7 +58,11 @@ The preimage, scheduler and liquidity-pool consumers also import `utils/callDeco
 
 ## Chain subscriptions
 
-Relay, People, Coretime and migration-specific Polkadot.js providers share `services/chain/sharedChainApi.js`. The ordered set of endpoint URLs identifies a connection. `hooks/chain/useSharedChainApi.js` acquires it after mount and releases it on a network change or unmount. Initialization tries each endpoint with a 20-second deadline. After all attempts fail, mounted consumers retry after 30 seconds. A provider borrowing the current global API leaves its lifetime to the global owner.
+`hooks/chain/useChainApi.js` takes a concrete network. `Chains.polkadot` requests Relay and `Chains.polkadotAssetHub` requests Asset Hub. `ApiProvider` publishes the network that NodeSwitch controls, even while its API is unavailable. Requests for that network wait for the selected session and follow node changes. Auxiliary requests use their own candidates and ignore saved node preferences from other pages.
+
+`services/chain/connectionPool.js` shares initialization and counts consumers separately for Polkadot.js and PAPI. Each pool keys connections by target network and ordered, deduplicated URLs. Polkadot.js tries each candidate with a 20-second deadline. PAPI delegates rotation to its WebSocket provider. After initialization fails, mounted consumers retry after 30 seconds. The last release closes the connection. A submitted transaction retains its auxiliary source API through inclusion or requested finalization, with a five-minute limit for missing status callbacks.
+
+Teleport requests the source and destination networks when its popup opens. The block height popup uses the Coretime scan stream and only needs a People API for the additional live height.
 
 `hooks/chain/useBlockApi.js` reads the requested height or hash from the live connection. It hides an old result as soon as the API or block changes. Height zero is a historical lookup. A missing reference is valid for live relay views, while views requiring a historical block report it as unavailable. Children must leave the parent connection open. `hooks/chain/useBestHeight.js` shares a single new-head subscription per API for Relay and People consumers.
 

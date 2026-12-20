@@ -23,6 +23,7 @@ export function MigrationConditionalPapiProvider({ indexer, children }) {
     () => ({
       api: blockView(api, blockHash, historical),
       client,
+      blockHash,
       isMigratedHub: migrated && !isRelay,
     }),
     [api, client, historical, blockHash, migrated, isRelay],
