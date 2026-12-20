@@ -1,4 +1,4 @@
-import { useAsync } from "react-use";
+import { useMemo } from "react";
 import { useContextApi } from "next-common/context/api";
 import { BN_ZERO } from "@polkadot/util";
 import { Option } from "@polkadot/types";
@@ -13,8 +13,8 @@ import {
   parseHashOrBounded,
   resolveInlinePreimage,
 } from "./usePreimageNewCommon";
-
-const oldPreimageResultCache = new Map();
+import useSharedPreimageQuery from "./preimages/useSharedPreimageQuery";
+import { throwIfAborted } from "./preimages/preimageReader";
 
 function parseDeposit(rawDeposit) {
   if (!rawDeposit) return undefined;
@@ -62,12 +62,14 @@ function parseStatusFor(optStatus) {
   return { status };
 }
 
-async function fetchOldPreimage(proposalHash, api, hashOnly) {
+async function fetchOldPreimage(proposalHash, api, hashOnly, signal) {
+  throwIfAborted(signal);
   const base = buildBaseResult(proposalHash, hashOnly, api.registry, null);
 
   if (!api.query.preimage?.statusFor) return base;
 
   const optStatus = await api.query.preimage.statusFor(proposalHash);
+  throwIfAborted(signal);
   const parsedStatus = parseStatusFor(optStatus);
   const withStatus = { ...base, ...parsedStatus };
 
@@ -81,6 +83,7 @@ async function fetchOldPreimage(proposalHash, api, hashOnly) {
     hashOnly,
   );
   const optBytes = await api.query.preimage.preimageFor(...bytesKey);
+  throwIfAborted(signal);
   const callData = extractCallData(optBytes);
 
   if (!callData) return buildNoBytesResult(withStatus);
@@ -95,33 +98,35 @@ async function fetchOldPreimage(proposalHash, api, hashOnly) {
 
 export default function useOldPreimage(hashOrBounded) {
   const api = useContextApi();
+  const parsed = useMemo(
+    () =>
+      api && hashOrBounded ? parseHashOrBounded(hashOrBounded, api) : null,
+    [api, hashOrBounded],
+  );
+  const proposalHash = parsed?.proposalHash;
+  const inlineData = parsed?.inlineData;
+  const cacheKey =
+    api && proposalHash
+      ? `legacy:status:${proposalHash}:${inlineData ? "inline" : "chain"}`
+      : null;
 
-  const { value, loading } = useAsync(async () => {
-    if (!hashOrBounded || !api) return null;
+  const { value, loading, error } = useSharedPreimageQuery(
+    api,
+    cacheKey,
+    (signal) => {
+      throwIfAborted(signal);
+      const hashOnly = isHashOnlyStorageKey(api);
 
-    const { proposalHash, inlineData } = parseHashOrBounded(hashOrBounded, api);
-    if (!proposalHash) return null;
+      if (inlineData) {
+        return resolveInlinePreimage(proposalHash, hashOnly, api, inlineData);
+      }
 
-    if (oldPreimageResultCache.has(proposalHash)) {
-      return oldPreimageResultCache.get(proposalHash);
-    }
+      return fetchOldPreimage(proposalHash, api, hashOnly, signal);
+    },
+  );
 
-    const hashOnly = isHashOnlyStorageKey(api);
+  const isStatusLoaded = Boolean(api) && !loading && !error;
+  const isPreimageLoaded = isStatusLoaded && Boolean(value?.isCompleted);
 
-    const result = inlineData
-      ? resolveInlinePreimage(proposalHash, hashOnly, api, inlineData)
-      : await fetchOldPreimage(proposalHash, api, hashOnly);
-
-    if (result?.isCompleted) {
-      oldPreimageResultCache.set(proposalHash, result);
-    }
-
-    return result;
-  }, [hashOrBounded, api]);
-
-  const isStatusLoaded = Boolean(api) && !loading;
-  const isPreimageLoaded =
-    Boolean(api) && !loading && Boolean(value?.isCompleted);
-
-  return [value ?? {}, isStatusLoaded, isPreimageLoaded];
+  return [value ?? {}, isStatusLoaded, isPreimageLoaded, error];
 }

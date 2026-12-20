@@ -8,6 +8,7 @@ import {
 } from "@polkadot/util";
 import { blake2AsHex } from "@polkadot/util-crypto";
 import { decodePreimageWithPapi } from "./useOldPreimageCommon";
+import { throwIfAborted } from "./preimages/preimageReader";
 
 export function parsePapiHashOrBounded(hashOrBounded) {
   if (isString(hashOrBounded)) {
@@ -71,10 +72,17 @@ export async function resolveInlinePapiPreimage(
   proposalHash,
   inlineData,
   client,
+  signal,
 ) {
+  throwIfAborted(signal);
   const base = buildBasePapiResult(proposalHash, inlineData);
 
-  const decoded = await decodePreimageWithPapi(base, inlineData, client);
+  const decoded = await decodePreimageWithPapi(
+    base,
+    inlineData,
+    client,
+    signal,
+  );
 
   if (!decoded) {
     return {

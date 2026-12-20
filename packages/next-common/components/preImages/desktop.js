@@ -14,7 +14,14 @@ import {
 import FieldLoading from "next-common/components/icons/fieldLoading";
 import ScrollerX from "next-common/components/styled/containers/scrollerX";
 import DataList from "next-common/components/dataList";
-import { Deposit, Hash, Proposal, Status } from "./fields";
+import {
+  Deposit,
+  Hash,
+  Proposal,
+  Status,
+  PreimageLoadError,
+  PreimageFieldUnavailable,
+} from "./fields";
 import dynamicPopup from "next-common/lib/dynamic/popup";
 import { newSuccessToast } from "next-common/store/reducers/toastSlice";
 
@@ -26,6 +33,7 @@ function useCreatePreimageRow(
   isStatusLoaded,
   isBytesLoaded,
   setShowArgumentsDetail,
+  error,
 ) {
   const dispatch = useDispatch();
   const triggerUpdate = useSelector(preImagesTriggerSelector);
@@ -38,7 +46,9 @@ function useCreatePreimageRow(
       proposal={preimage.proposal}
       setShowArgumentsDetail={setShowArgumentsDetail}
     />,
-    isBytesLoaded ? (
+    error ? (
+      <PreimageLoadError key="proposal" error={error} />
+    ) : isBytesLoaded ? (
       <Proposal
         key="proposal"
         proposal={preimage.proposal}
@@ -49,7 +59,9 @@ function useCreatePreimageRow(
     ) : (
       <FieldLoading />
     ),
-    isStatusLoaded ? (
+    error ? (
+      <PreimageFieldUnavailable />
+    ) : isStatusLoaded ? (
       deposit && (
         <Deposit
           key="deposit"
@@ -71,12 +83,16 @@ function useCreatePreimageRow(
     ) : (
       <FieldLoading />
     ),
-    isStatusLoaded ? (
+    error ? (
+      <PreimageFieldUnavailable />
+    ) : isStatusLoaded ? (
       preimage.proposalLength?.toNumber()?.toLocaleString()
     ) : (
       <FieldLoading />
     ),
-    isStatusLoaded ? (
+    error ? (
+      <PreimageFieldUnavailable />
+    ) : isStatusLoaded ? (
       preimage.statusName && (
         <Status
           key="status"
@@ -113,25 +129,28 @@ function PreimageRow({ DataListItem, hash, setShowArgumentsDetail }) {
 }
 
 function LegacyPreimageRow({ DataListItem, hash, setShowArgumentsDetail }) {
-  const [preimage, isStatusLoaded, isBytesLoaded] = usePreimage(hash);
+  const [preimage, isStatusLoaded, isBytesLoaded, error] = usePreimage(hash);
   const row = useCreatePreimageRow(
     hash,
     preimage,
     isStatusLoaded,
     isBytesLoaded,
     setShowArgumentsDetail,
+    error,
   );
   return <DataListItem row={row} />;
 }
 
 function PapiPreimageRow({ DataListItem, hash, setShowArgumentsDetail }) {
-  const [preimage, isStatusLoaded, isBytesLoaded] = usePreimagePapi(hash);
+  const [preimage, isStatusLoaded, isBytesLoaded, error] =
+    usePreimagePapi(hash);
   const row = useCreatePreimageRow(
     hash,
     preimage,
     isStatusLoaded,
     isBytesLoaded,
     setShowArgumentsDetail,
+    error,
   );
   return <DataListItem row={row} />;
 }
@@ -155,25 +174,28 @@ function OldPreimageRow({ DataListItem, hash, setShowArgumentsDetail }) {
 }
 
 function LegacyOldPreimageRow({ DataListItem, hash, setShowArgumentsDetail }) {
-  const [preimage, isStatusLoaded, isBytesLoaded] = useOldPreimage(hash);
+  const [preimage, isStatusLoaded, isBytesLoaded, error] = useOldPreimage(hash);
   const row = useCreatePreimageRow(
     hash,
     preimage,
     isStatusLoaded,
     isBytesLoaded,
     setShowArgumentsDetail,
+    error,
   );
   return <DataListItem row={row} />;
 }
 
 function PapiOldPreimageRow({ DataListItem, hash, setShowArgumentsDetail }) {
-  const [preimage, isStatusLoaded, isBytesLoaded] = useOldPreimagePapi(hash);
+  const [preimage, isStatusLoaded, isBytesLoaded, error] =
+    useOldPreimagePapi(hash);
   const row = useCreatePreimageRow(
     hash,
     preimage,
     isStatusLoaded,
     isBytesLoaded,
     setShowArgumentsDetail,
+    error,
   );
   return <DataListItem row={row} />;
 }

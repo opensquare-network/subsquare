@@ -4,13 +4,8 @@ import { useMemo } from "react";
 import { useSelector } from "react-redux";
 import { useContextApi } from "next-common/context/api";
 import { isValidPreimageHash } from "next-common/utils";
-import {
-  createNoPreimageBytesResult,
-  createResult,
-  getPreimageHash,
-} from "./useOldPreimageCommon";
-import { getBytesParams } from "./usePreimageCommon";
 import { createCombinedHashes } from "./usePreimageHashesCommon";
+import usePreimageNew from "./usePreimageNew";
 
 export function usePreimageHashesCommon(method) {
   const trigger = useSelector(preImagesTriggerSelector);
@@ -67,62 +62,9 @@ export function useCombinedPreimageHashes() {
 }
 
 export function usePreimageWithHash(hash) {
-  const api = useContextApi();
+  const validHash = isValidPreimageHash(hash) ? hash : "";
+  const [preimage, isLoaded, , error] = usePreimageNew(validHash);
+  const loading = Boolean(validHash) && !isLoaded && !error;
 
-  // retrieve the status using only the hash of the image
-  const { inlineData, paramsStatus, resultPreimageHash } = useMemo(
-    () => (isValidPreimageHash(hash) ? getPreimageHash(api, hash) : {}),
-    [api, hash],
-  );
-
-  const { value: optStatus, loading: optLoading } = useCall(
-    !inlineData && paramsStatus && api?.query.preimage?.requestStatusFor,
-    paramsStatus ? paramsStatus : [undefined],
-  );
-
-  // from the retrieved status (if any), get the on-chain stored bytes
-  const { paramsBytes, resultPreimageFor } = useMemo(
-    () =>
-      resultPreimageHash && optStatus
-        ? getBytesParams(resultPreimageHash, optStatus)
-        : {},
-    [optStatus, resultPreimageHash],
-  );
-
-  const {
-    value: optBytes,
-    loaded: isBytesLoaded,
-    loading: bytesLoading,
-  } = useCall(
-    paramsBytes && api?.query.preimage?.preimageFor,
-    paramsBytes ? paramsBytes : [undefined],
-    { cacheKey: `usePreimage/preimageFor/${hash}` },
-  );
-
-  // extract all the preimage info we have retrieved
-  return useMemo(
-    () => [
-      resultPreimageFor
-        ? optBytes
-          ? createResult(resultPreimageFor, optBytes)
-          : isBytesLoaded
-          ? createNoPreimageBytesResult(resultPreimageFor)
-          : resultPreimageFor
-        : resultPreimageHash
-        ? inlineData
-          ? createResult(resultPreimageHash, inlineData)
-          : resultPreimageHash
-        : undefined,
-      bytesLoading || optLoading,
-    ],
-    [
-      resultPreimageFor,
-      optBytes,
-      resultPreimageHash,
-      inlineData,
-      isBytesLoaded,
-      bytesLoading,
-      optLoading,
-    ],
-  );
+  return [validHash ? preimage : undefined, loading];
 }

@@ -10,6 +10,7 @@ import {
 } from "@polkadot/util";
 import { isNil } from "lodash-es";
 import { getCachedMetadata as getPapiMetadata } from "next-common/utils/papi/getCachedMetadata";
+import { throwIfAborted } from "./preimages/preimageReader";
 import {
   convertPapiDepositTuple,
   toPreimageLength,
@@ -248,13 +249,20 @@ export function createPapiLoadingResult(interimResult) {
   });
 }
 
-export async function decodePreimageWithPapi(interimResult, optBytes, client) {
+export async function decodePreimageWithPapi(
+  interimResult,
+  optBytes,
+  client,
+  signal,
+) {
+  throwIfAborted(signal);
   const callData = getCallData(optBytes);
   if (!callData || !client) {
     return null;
   }
 
   const metadata = await getPapiMetadata(client);
+  throwIfAborted(signal);
   if (!metadata) {
     return null;
   }
@@ -262,20 +270,34 @@ export async function decodePreimageWithPapi(interimResult, optBytes, client) {
   const { decodeCallTree } = await import(
     "next-common/utils/callDecoder/decoder.mjs"
   );
+  throwIfAborted(signal);
   const proposal = decodeCallTree(callData, metadata);
 
   return createPapiResult(interimResult, proposal, callData);
+}
+
+export function getPapiStorageValue(storage, key, { blockHash, signal } = {}) {
+  throwIfAborted(signal);
+  if (blockHash) {
+    return storage.getValue(key);
+  }
+  if (signal) {
+    return storage.getValue(key, { signal });
+  }
+  return storage.getValue(key);
 }
 
 export async function fetchPapiPreimageBytes(
   papi,
   proposalHash,
   proposalLength,
+  options = {},
 ) {
   if (!papi || !proposalHash) {
     return null;
   }
 
+  const { blockHash, signal } = options;
   const keyCandidates = [];
 
   const resolvedLength = toPreimageLength(proposalLength);
@@ -287,15 +309,24 @@ export async function fetchPapiPreimageBytes(
   keyCandidates.push(proposalHash);
 
   for (const key of keyCandidates) {
+    throwIfAborted(signal);
     try {
-      const value = await papi.query.Preimage.PreimageFor.getValue(key);
+      const value = await getPapiStorageValue(
+        papi.query.Preimage.PreimageFor,
+        key,
+        { blockHash, signal },
+      );
       if (value) {
         return value.asBytes ? value.asBytes() : value;
       }
-    } catch {
+    } catch (error) {
+      if (signal?.aborted) {
+        throw error;
+      }
       // Try the next key shape.
     }
   }
 
+  throwIfAborted(signal);
   return null;
 }

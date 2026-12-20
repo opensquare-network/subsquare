@@ -5,8 +5,8 @@ import useColumns from "next-common/components/styledList/useColumns";
 import Tooltip from "next-common/components/tooltip";
 import ValueDisplay from "next-common/components/valueDisplay";
 import { useChainSettings } from "next-common/context/chain";
-import usePreimage from "next-common/hooks/usePreimage";
-import useOldPreimage from "next-common/hooks/useOldPreimage";
+import usePreimage from "next-common/hooks/usePreimageNew";
+import useOldPreimage from "next-common/hooks/useOldPreimageNew";
 import usePreimagePapi from "next-common/hooks/usePreimagePapiNew";
 import useOldPreimagePapi from "next-common/hooks/useOldPreimagePapiNew";
 import { incPreImagesTrigger } from "next-common/store/reducers/preImagesSlice";
@@ -16,7 +16,13 @@ import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import DepositTemplate from "./depositTemplate";
-import { Hash, Proposal, Status } from "../preImages/fields";
+import {
+  Hash,
+  Proposal,
+  Status,
+  PreimageLoadError,
+  PreimageFieldUnavailable,
+} from "../preImages/fields";
 import { PreimageMobileListItemTemplate } from "../preImages/mobile";
 import { useScreenSize } from "next-common/utils/hooks/useScreenSize";
 import Loading from "../loading";
@@ -39,6 +45,7 @@ function createPreimageRow(
   isStatusLoaded,
   isBytesLoaded,
   setShowArgumentsDetail,
+  error,
 ) {
   const deposit = preimage?.ticket || preimage?.deposit;
 
@@ -49,7 +56,9 @@ function createPreimageRow(
       proposal={preimage.proposal}
       setShowArgumentsDetail={setShowArgumentsDetail}
     />,
-    isBytesLoaded ? (
+    error ? (
+      <PreimageLoadError key="proposal" error={error} />
+    ) : isBytesLoaded ? (
       <Proposal
         key="proposal"
         proposal={preimage.proposal}
@@ -60,24 +69,32 @@ function createPreimageRow(
     ) : (
       <FieldLoading />
     ),
-    isStatusLoaded ? (
+    error ? (
+      <PreimageFieldUnavailable />
+    ) : isStatusLoaded ? (
       deposit && <BalanceCell deposit={deposit} />
     ) : (
       <FieldLoading />
     ),
-    isStatusLoaded ? (
+    error ? (
+      <PreimageFieldUnavailable />
+    ) : isStatusLoaded ? (
       preimage.proposalLength?.toNumber()?.toLocaleString()
     ) : (
       <FieldLoading />
     ),
-    isStatusLoaded ? (
+    error ? (
+      <PreimageFieldUnavailable />
+    ) : isStatusLoaded ? (
       preimage.statusName && (
         <Status statusName={preimage.statusName} count={preimage.count} />
       )
     ) : (
       <FieldLoading />
     ),
-    isStatusLoaded ? (
+    error ? (
+      <PreimageFieldUnavailable />
+    ) : isStatusLoaded ? (
       <UnnoteButton
         hash={hash}
         count={preimage.count}
@@ -113,25 +130,28 @@ function PreimageRow({ DataListItem, hash, setShowArgumentsDetail }) {
 }
 
 function LegacyPreimageRow({ DataListItem, hash, setShowArgumentsDetail }) {
-  const [preimage, isStatusLoaded, isBytesLoaded] = usePreimage(hash);
+  const [preimage, isStatusLoaded, isBytesLoaded, error] = usePreimage(hash);
   const row = createPreimageRow(
     hash,
     preimage,
     isStatusLoaded,
     isBytesLoaded,
     setShowArgumentsDetail,
+    error,
   );
   return <DataListItem row={row} />;
 }
 
 function PapiPreimageRow({ DataListItem, hash, setShowArgumentsDetail }) {
-  const [preimage, isStatusLoaded, isBytesLoaded] = usePreimagePapi(hash);
+  const [preimage, isStatusLoaded, isBytesLoaded, error] =
+    usePreimagePapi(hash);
   const row = createPreimageRow(
     hash,
     preimage,
     isStatusLoaded,
     isBytesLoaded,
     setShowArgumentsDetail,
+    error,
   );
   return <DataListItem row={row} />;
 }
@@ -155,25 +175,28 @@ function OldPreimageRow({ DataListItem, hash, setShowArgumentsDetail }) {
 }
 
 function LegacyOldPreimageRow({ DataListItem, hash, setShowArgumentsDetail }) {
-  const [preimage, isStatusLoaded, isBytesLoaded] = useOldPreimage(hash);
+  const [preimage, isStatusLoaded, isBytesLoaded, error] = useOldPreimage(hash);
   const row = createPreimageRow(
     hash,
     preimage,
     isStatusLoaded,
     isBytesLoaded,
     setShowArgumentsDetail,
+    error,
   );
   return <DataListItem row={row} />;
 }
 
 function PapiOldPreimageRow({ DataListItem, hash, setShowArgumentsDetail }) {
-  const [preimage, isStatusLoaded, isBytesLoaded] = useOldPreimagePapi(hash);
+  const [preimage, isStatusLoaded, isBytesLoaded, error] =
+    useOldPreimagePapi(hash);
   const row = createPreimageRow(
     hash,
     preimage,
     isStatusLoaded,
     isBytesLoaded,
     setShowArgumentsDetail,
+    error,
   );
   return <DataListItem row={row} />;
 }
@@ -343,7 +366,7 @@ function MobilePreimageListItem({ hash, setShowArgumentsDetail }) {
 }
 
 function LegacyMobilePreimageListItem({ hash, setShowArgumentsDetail }) {
-  const [preimage, isStatusLoaded, isBytesLoaded] = usePreimage(hash);
+  const [preimage, isStatusLoaded, isBytesLoaded, error] = usePreimage(hash);
   return (
     <MobileListItem
       hash={hash}
@@ -351,12 +374,14 @@ function LegacyMobilePreimageListItem({ hash, setShowArgumentsDetail }) {
       preimage={preimage}
       isStatusLoaded={isStatusLoaded}
       isBytesLoaded={isBytesLoaded}
+      error={error}
     />
   );
 }
 
 function PapiMobilePreimageListItem({ hash, setShowArgumentsDetail }) {
-  const [preimage, isStatusLoaded, isBytesLoaded] = usePreimagePapi(hash);
+  const [preimage, isStatusLoaded, isBytesLoaded, error] =
+    usePreimagePapi(hash);
   return (
     <MobileListItem
       hash={hash}
@@ -364,6 +389,7 @@ function PapiMobilePreimageListItem({ hash, setShowArgumentsDetail }) {
       preimage={preimage}
       isStatusLoaded={isStatusLoaded}
       isBytesLoaded={isBytesLoaded}
+      error={error}
     />
   );
 }
@@ -385,7 +411,7 @@ function MobileOldPreimageListItem({ hash, setShowArgumentsDetail }) {
 }
 
 function LegacyMobileOldPreimageListItem({ hash, setShowArgumentsDetail }) {
-  const [preimage, isStatusLoaded, isBytesLoaded] = useOldPreimage(hash);
+  const [preimage, isStatusLoaded, isBytesLoaded, error] = useOldPreimage(hash);
   return (
     <MobileListItem
       hash={hash}
@@ -393,12 +419,14 @@ function LegacyMobileOldPreimageListItem({ hash, setShowArgumentsDetail }) {
       preimage={preimage}
       isStatusLoaded={isStatusLoaded}
       isBytesLoaded={isBytesLoaded}
+      error={error}
     />
   );
 }
 
 function PapiMobileOldPreimageListItem({ hash, setShowArgumentsDetail }) {
-  const [preimage, isStatusLoaded, isBytesLoaded] = useOldPreimagePapi(hash);
+  const [preimage, isStatusLoaded, isBytesLoaded, error] =
+    useOldPreimagePapi(hash);
   return (
     <MobileListItem
       hash={hash}
@@ -406,6 +434,7 @@ function PapiMobileOldPreimageListItem({ hash, setShowArgumentsDetail }) {
       preimage={preimage}
       isStatusLoaded={isStatusLoaded}
       isBytesLoaded={isBytesLoaded}
+      error={error}
     />
   );
 }
@@ -416,13 +445,16 @@ function MobileListItem({
   preimage,
   isStatusLoaded,
   isBytesLoaded,
+  error,
 }) {
   const deposit = preimage?.ticket || preimage?.deposit;
 
   return (
     <PreimageMobileListItemTemplate
       title={
-        isBytesLoaded ? (
+        error ? (
+          <PreimageLoadError error={error} />
+        ) : isBytesLoaded ? (
           <Proposal
             key="proposal"
             proposal={preimage.proposal}
@@ -435,6 +467,7 @@ function MobileListItem({
         )
       }
       titleExtra={
+        !error &&
         isStatusLoaded && (
           <UnnoteButton
             hash={hash}
@@ -445,7 +478,9 @@ function MobileListItem({
         )
       }
       status={
-        isStatusLoaded ? (
+        error ? (
+          <PreimageFieldUnavailable />
+        ) : isStatusLoaded ? (
           preimage.statusName && (
             <Status
               key="status"
@@ -466,14 +501,18 @@ function MobileListItem({
         />
       }
       depositBalance={
-        isStatusLoaded ? (
+        error ? (
+          <PreimageFieldUnavailable />
+        ) : isStatusLoaded ? (
           deposit && <BalanceCell deposit={deposit} />
         ) : (
           <FieldLoading />
         )
       }
       length={
-        isStatusLoaded ? (
+        error ? (
+          <PreimageFieldUnavailable />
+        ) : isStatusLoaded ? (
           <span className="text-textPrimary">
             {preimage.proposalLength?.toNumber()?.toLocaleString()}
           </span>

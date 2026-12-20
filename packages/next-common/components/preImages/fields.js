@@ -156,6 +156,21 @@ export function Proposal({
   );
 }
 
+export function PreimageLoadError({ error }) {
+  return (
+    <span
+      className="block truncate text-red500 font-medium"
+      title={error?.message || "Failed to load preimage"}
+    >
+      Failed to load preimage
+    </span>
+  );
+}
+
+export function PreimageFieldUnavailable() {
+  return <span className="text-textTertiary">-</span>;
+}
+
 export function Status({ statusName, count }) {
   return (
     <span key="status" className="capitalize text-textTertiary text14Medium">
