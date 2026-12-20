@@ -76,7 +76,20 @@ it("starts OpenGov statistics, tracks, appendants and navigation while comments 
     .mockResolvedValueOnce({ result: detail })
     .mockReturnValueOnce(pending.promise)
     .mockResolvedValueOnce({ result: { votes: 5 } })
-    .mockResolvedValueOnce({ result: [4] })
+    .mockResolvedValueOnce({
+      result: [
+        {
+          _id: "mongo-id",
+          id: 4,
+          name: "treasury",
+          originalName: "treasury\u0000",
+          description: "Treasury track",
+          minApproval: { reciprocal: { factor: 1 } },
+          minSupport: { linearDecreasing: { length: 1 } },
+          minEnactmentPeriod: 10,
+        },
+      ],
+    })
     .mockResolvedValueOnce({ result: ["note"] });
   const result = openGov(context);
   await vi.waitFor(() =>
@@ -95,7 +108,14 @@ it("starts OpenGov statistics, tracks, appendants and navigation while comments 
     comments,
     ...navigation,
     voteStats: { votes: 5 },
-    tracksDetail: [4],
+    tracksDetail: [
+      {
+        id: 4,
+        name: "treasury",
+        description: "Treasury track",
+        minEnactmentPeriod: 10,
+      },
+    ],
     appendants: ["note"],
   });
 });
@@ -136,7 +156,6 @@ it("keeps Fellowship evidence comments separate and paginates both lists", async
     "fellowship/referenda/0": post,
     "fellowship/referenda/post-id/comments": comments,
     "fellowship/params": { period: 3 },
-    "fellowship/tracks": [1],
     [path]: { cid: "cid" },
     [`${path}/comments`]: evidenceComments,
   };
@@ -149,9 +168,9 @@ it("keeps Fellowship evidence comments separate and paginates both lists", async
     evidence: { cid: "cid" },
     evidenceComments,
     fellowshipParams: { period: 3 },
-    fellowshipTracksDetail: [1],
     ...navigation,
   });
+  expect(backendApi.fetch).not.toHaveBeenCalledWith("fellowship/tracks");
   expect(backendApi.fetch).toHaveBeenCalledWith(`${path}/comments`, page);
   expect(backendApi.fetch).toHaveBeenCalledWith(
     "fellowship/referenda/post-id/comments",
@@ -177,12 +196,11 @@ it.each([
       evidence: null,
       evidenceComments: EmptyList,
       fellowshipParams: {},
-      fellowshipTracksDetail: {},
       ...navigation,
     });
     expect(JSON.parse(JSON.stringify(props))).toStrictEqual(props);
     expect(backendApi.fetch).toHaveBeenCalledTimes(
-      membership.who && membership.evidence.cid ? 6 : 4,
+      membership.who && membership.evidence.cid ? 5 : 3,
     );
   },
 );

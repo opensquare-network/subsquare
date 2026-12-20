@@ -9,6 +9,7 @@ import { EmptyList } from "next-common/utils/constants";
 import { isNumericId } from "next-common/utils/routeParams";
 import { getBountyDetailConfig } from "next-common/utils/treasury/bounty/detailConfig";
 import { compactBountyStatistics } from "next-common/utils/treasury/bounty/statistics";
+import compactTrackDetails from "next-common/utils/gov2/compactTrackDetails";
 import { pick } from "lodash-es";
 import { fetchOpenGovTracksProps } from "./tracks";
 
@@ -65,7 +66,7 @@ export function getBountyServerSideProps(pallet) {
         props: {
           ...props,
           childBounties: childPreview(childBounties),
-          tracksDetail: tracksDetail ?? null,
+          tracksDetail: compactTrackDetails(tracksDetail),
           statistics: compactBountyStatistics(statistics),
           ...(hasAppendants && { appendants: appendants?.result ?? [] }),
         },

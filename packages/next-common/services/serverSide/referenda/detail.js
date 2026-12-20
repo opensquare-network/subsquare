@@ -4,7 +4,6 @@ import { fetchDetailComments } from "next-common/services/detail/comments";
 import {
   ambassadorParamsApi,
   fellowshipParamsApi,
-  fellowshipTracksApi,
   gov2ReferendumsVoteStatsApi,
   gov2TracksApi,
   gov2ReferendaAppendantApi,
@@ -14,6 +13,7 @@ import { getReferendumDetailConfig } from "next-common/utils/referendum/detailCo
 import pallets from "next-common/utils/referendum/pallets";
 import { isNumericId } from "next-common/utils/routeParams";
 import { getPostDetailServerSideProps, loadPostDetail } from "../postDetail";
+import compactTrackDetails from "next-common/utils/gov2/compactTrackDetails";
 import { fetchOpenGovTracksProps } from "../tracks";
 
 export const getOpenGovReferendumServerSideProps = getPostDetailServerSideProps(
@@ -27,7 +27,7 @@ export const getOpenGovReferendumServerSideProps = getPostDetailServerSideProps(
     ]);
     return {
       voteStats: votes.result ?? {},
-      tracksDetail: tracks.result ?? null,
+      tracksDetail: compactTrackDetails(tracks.result),
       appendants: appendants.result ?? [],
       ...navigation,
     };
@@ -56,17 +56,15 @@ export const getFellowshipReferendumServerSideProps =
   getPostDetailServerSideProps(
     getReferendumDetailConfig(pallets.fellowship),
     async (detail, context) => {
-      const [navigation, params, tracks, evidence] = await Promise.all([
+      const [navigation, params, evidence] = await Promise.all([
         fetchOpenGovTracksProps(),
         backendApi.fetch(fellowshipParamsApi),
-        backendApi.fetch(fellowshipTracksApi),
         getEvidenceProps(detail, context),
       ]);
       return {
         ...navigation,
         ...evidence,
         fellowshipParams: params.result ?? {},
-        fellowshipTracksDetail: tracks.result ?? {},
       };
     },
   );

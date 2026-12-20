@@ -77,7 +77,16 @@ describe.each([
       [`${path}/0/${childPath}`]: { items: [{ index: 2 }], total: 1 },
       [`${path}/0/statistics`]: statistics,
       [`${path}/post-id/comments`]: { items: [{ content: "test" }], total: 1 },
-      "gov2/tracks": [{ id: 4 }],
+      "gov2/tracks": [
+        {
+          id: 4,
+          name: "treasury",
+          _id: "mongo-id",
+          originalName: "treasury\u0000",
+          minApproval: { reciprocal: { factor: 1 } },
+          minSupport: { linearDecreasing: { length: 1 } },
+        },
+      ],
       "treasury/bounties/0/appendants": [{ content: "Note" }],
     };
     backendApi.fetch.mockImplementation(async (url) => ({
@@ -99,7 +108,7 @@ describe.each([
       childBounties: results[`${path}/0/${childPath}`],
       comments: results[`${path}/post-id/comments`],
       statistics: compact,
-      tracksDetail: [{ id: 4 }],
+      tracksDetail: [{ id: 4, name: "treasury" }],
       tracks: [1],
       ...(standard && { appendants: [{ content: "Note" }] }),
     });
