@@ -11,8 +11,18 @@ export function MigrationConditionalPapiProvider({ indexer, children }) {
   const parent = useContextPapi();
   const endpoints = useEndpoints(indexer);
   const migrated = isAssetHubMigrated();
-  const owned = usePapiConnection(migrated ? endpoints?.[0]?.url : null);
-  const { api, client } = migrated ? owned : parent;
+  const canReuseParent =
+    migrated &&
+    !!parent.endpoint &&
+    endpoints?.some((item) => item?.url === parent.endpoint);
+  const owned = usePapiConnection(
+    migrated && !canReuseParent ? endpoints?.[0]?.url : null,
+  );
+  const { api, client } = migrated
+    ? canReuseParent
+      ? { api: parent.api, client: parent.client }
+      : owned
+    : parent;
   const blockHash = indexer?.blockHash;
   const historical = indexer != null;
   const value = useMemo(
