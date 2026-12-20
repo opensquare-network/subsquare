@@ -1,14 +1,14 @@
 import { getRelayChain } from "next-common/utils/chain";
-import { createContext, useContext } from "react";
+import React, { createContext, useContext } from "react";
 import { useChain } from "../chain";
-import usePeopleChainApi from "./usePeopleChainApi";
+import useSystemChainApi from "next-common/hooks/chain/useSystemChainApi";
 import Chains from "next-common/utils/consts/chains";
 
 const PeopleApiContext = createContext(null);
 
 export default function PeopleApiProvider({ children }) {
   const chain = useChain();
-  const api = usePeopleChainApi(getPeopleChain(chain));
+  const api = useSystemChainApi(getPeopleChain(chain));
 
   return (
     <PeopleApiContext.Provider value={{ api }}>
@@ -23,19 +23,20 @@ export function usePeopleApi() {
 }
 
 export function getPeopleChain(chain) {
-  if (getRelayChain(chain) === Chains.polkadot) {
+  const relay = getRelayChain(chain);
+  if (relay === Chains.polkadot) {
     return Chains.polkadotPeople;
   }
 
-  if (getRelayChain(chain) === Chains.kusama) {
+  if (relay === Chains.kusama) {
     return Chains.kusamaPeople;
   }
 
-  if (getRelayChain(chain) === Chains.westend) {
+  if (relay === Chains.westend) {
     return Chains.westendPeople;
   }
 
-  if (getRelayChain(chain) === Chains.paseo) {
+  if (relay === Chains.paseo) {
     return Chains.paseoPeople;
   }
 
