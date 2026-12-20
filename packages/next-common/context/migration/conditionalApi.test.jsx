@@ -5,7 +5,7 @@ import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getChainApi, getChainApiAt } from "next-common/utils/getChainApi";
 import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
-import { acquireChainApi } from "./sharedChainApi";
+import { acquireChainApi } from "next-common/services/chain/sharedChainApi";
 import useCollectiveValue from "next-common/utils/hooks/collectives/useCollectiveValue";
 import {
   MigrationConditionalApiProvider,

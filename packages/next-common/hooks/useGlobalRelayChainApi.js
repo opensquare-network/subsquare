@@ -1,19 +1,8 @@
-import createGlobalCachedFetch from "next-common/utils/createGlobalCachedFetch";
-import { useCallback } from "react";
+import useSharedChainApi from "./chain/useSharedChainApi";
 import { useRelayChainEndpoints } from "./useRelayChain";
-import { getChainApi } from "next-common/utils/getChainApi";
-
-const { useGlobalCachedFetch } = createGlobalCachedFetch();
 
 export function useGlobalRelayChainApi() {
   const endpoints = useRelayChainEndpoints();
-  const fetchDataFunc = useCallback(
-    async (setResult) => {
-      const api = await getChainApi(endpoints);
-      setResult(api);
-    },
-    [endpoints],
-  );
-  const { result: api } = useGlobalCachedFetch(fetchDataFunc, "relayChainApi");
-  return api;
+  const { api } = useSharedChainApi(endpoints);
+  return api ?? null;
 }

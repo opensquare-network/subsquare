@@ -11,16 +11,11 @@ export function useRelayChain() {
 export function useRelayChainEndpoints() {
   const relayChain = useRelayChain();
 
-  const endpointConfig = useMemo(() => {
+  return useMemo(() => {
     const relayChainSettings = getChainSettings(relayChain);
     if (relayChainSettings?.assethubMigration) {
       return relayChainSettings?.relayChainEndpoints;
     }
     return relayChainSettings?.endpoints;
   }, [relayChain]);
-
-  return useMemo(
-    () => endpointConfig?.map?.((item) => item.url),
-    [endpointConfig],
-  );
 }
