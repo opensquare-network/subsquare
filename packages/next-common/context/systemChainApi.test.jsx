@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import CoretimeApiProvider, { useCoretimeApi } from "./coretime/api";
 import PeopleApiProvider, { usePeopleApi } from "./people/api";
 import { getChainApi } from "next-common/utils/getChainApi";
+import { ApiContext, RpcChainContext } from "./api/scope";
 
 let chain, root, container;
 vi.mock("./chain", () => ({ useChain: () => chain }));
@@ -49,6 +50,28 @@ afterEach(async () => {
   vi.useRealTimers();
   vi.resetAllMocks();
   vi.unstubAllGlobals();
+});
+
+it("waits for the selected People node, follows its replacement and leaves Coretime independent", async () => {
+  function scoped(api) {
+    return (
+      <RpcChainContext.Provider value="polkadot-people">
+        <ApiContext.Provider value={api}>
+          <Popup />
+        </ApiContext.Provider>
+      </RpcChainContext.Provider>
+    );
+  }
+  const selected = makeApi("selected");
+  expect(await show(scoped(null))).toBe("-/polkadot-coretime");
+  expect(await show(scoped(selected))).toBe("selected/polkadot-coretime");
+  expect(await show(scoped(null))).toBe("-/polkadot-coretime");
+  expect(await show(scoped(makeApi("next")))).toBe("next/polkadot-coretime");
+  await show(null);
+  expect(selected.disconnect).not.toHaveBeenCalled();
+  expect(getChainApi.mock.calls.map(([urls]) => urls[0])).toEqual([
+    "polkadot-coretime",
+  ]);
 });
 
 it("shares separate People and Coretime clients across two popups and Collectives", async () => {

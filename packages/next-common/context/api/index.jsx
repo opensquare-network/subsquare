@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useChain, useChainSettings } from "next-common/context/chain";
 import { currentNodeSelector } from "next-common/store/reducers/nodeSlice";
 import { useDispatch, useSelector } from "react-redux";
@@ -9,12 +9,16 @@ import {
 } from "next-common/services/chain/rpcTimeout";
 import { RpcFailoverContext, useRpcFailover } from "./rpcFailover";
 import { measureNodeDelay } from "next-common/services/chain/measureNodeDelay";
+import { getNodeChain } from "next-common/utils/consts/rpcChain";
+import { ApiContext, RpcChainContext } from "./scope";
 
-export const ApiContext = createContext(null);
+export { ApiContext };
 
 export default function ApiProvider({ children }) {
   const chain = useChain();
-  const { enablePapi } = useChainSettings();
+  const settings = useChainSettings();
+  const { enablePapi } = settings;
+  const rpcChain = getNodeChain(chain, settings);
   const dispatch = useDispatch();
   const currentEndpoint = useSelector(currentNodeSelector);
   const failover = useRpcFailover(currentEndpoint);
@@ -57,9 +61,11 @@ export default function ApiProvider({ children }) {
     connection?.attempt === attempt;
   return (
     <RpcFailoverContext.Provider value={{ ...failover, enablePapi }}>
-      <ApiProviderWithApi api={current ? connection.api : null}>
-        {children}
-      </ApiProviderWithApi>
+      <RpcChainContext.Provider value={rpcChain}>
+        <ApiProviderWithApi api={current ? connection.api : null}>
+          {children}
+        </ApiProviderWithApi>
+      </RpcChainContext.Provider>
     </RpcFailoverContext.Provider>
   );
 }

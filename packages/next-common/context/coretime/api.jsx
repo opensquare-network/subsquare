@@ -5,14 +5,14 @@ import {
 } from "next-common/utils/chain";
 import React, { createContext, useContext } from "react";
 import { useChain } from "../chain";
-import useSystemChainApi from "next-common/hooks/chain/useSystemChainApi";
+import useChainApi from "next-common/hooks/chain/useChainApi";
 import Chains from "next-common/utils/consts/chains";
 
 const CoretimeApiContext = createContext(null);
 
 export default function CoretimeApiProvider({ children }) {
   const chain = useChain();
-  const api = useSystemChainApi(getCoretimeChain(chain));
+  const api = useChainApi(getCoretimeChain(chain));
 
   return (
     <CoretimeApiContext.Provider value={{ api }}>

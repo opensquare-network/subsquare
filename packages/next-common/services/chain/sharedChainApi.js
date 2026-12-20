@@ -1,4 +1,6 @@
 import { getChainApi } from "next-common/utils/getChainApi";
+import { ASSET_HUB_OF } from "next-common/utils/consts/rpcChain";
+import { getXcmPaymentApiRuntime } from "./apis/options";
 import { withRpcTimeout } from "./rpcTimeout";
 
 const connections = new Map();
@@ -11,14 +13,17 @@ async function disconnect(api) {
   }
 }
 
-async function connect(urls, signal) {
+async function connect(urls, signal, target) {
+  const runtime = Object.values(ASSET_HUB_OF).includes(target)
+    ? getXcmPaymentApiRuntime()
+    : undefined;
   let lastError;
   for (let index = 0; index < urls.length; index++) {
     signal.throwIfAborted();
     const attempt = new AbortController();
     // Rotate the first choice while retaining reconnect candidates for WsProvider.
     const candidates = [...urls.slice(index), ...urls.slice(0, index)];
-    const pending = getChainApi(candidates, undefined, attempt.signal);
+    const pending = getChainApi(candidates, runtime, attempt.signal);
     try {
       return await withRpcTimeout(pending, signal);
     } catch (error) {
@@ -31,9 +36,9 @@ async function connect(urls, signal) {
   throw lastError ?? new Error("No RPC endpoints configured");
 }
 
-function openConnection(key, urls) {
+function openConnection(key, urls, target) {
   const controller = new AbortController();
-  const promise = connect(urls, controller.signal);
+  const promise = connect(urls, controller.signal, target);
   const entry = { controller, promise, consumers: 0 };
   connections.set(key, entry);
   promise.catch(() => {
@@ -42,10 +47,10 @@ function openConnection(key, urls) {
   return entry;
 }
 
-export function acquireChainApi(endpoints) {
+export function acquireChainApi(endpoints, target) {
   const urls = [...new Set(endpoints.map(({ url }) => url).filter(Boolean))];
-  const key = JSON.stringify(urls);
-  const entry = connections.get(key) ?? openConnection(key, urls);
+  const key = JSON.stringify([target, urls]);
+  const entry = connections.get(key) ?? openConnection(key, urls, target);
   entry.consumers++;
   let released = false;
   return {

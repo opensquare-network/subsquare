@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getChainApi, getChainApiAt } from "next-common/utils/getChainApi";
 import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
 import { acquireChainApi } from "next-common/services/chain/sharedChainApi";
+import { ApiContext, RpcChainContext } from "next-common/context/api/scope";
 import useCollectiveValue from "next-common/utils/hooks/collectives/useCollectiveValue";
 import {
   MigrationConditionalApiProvider,
@@ -19,12 +20,7 @@ const settings = {
   relayChainEndpoints: [{ url: "relay" }],
   assethubMigration: { timestamp: 100 },
 };
-let currentEndpoint;
-
-vi.mock("react-redux", () => ({ useSelector: () => currentEndpoint }));
-vi.mock("next-common/store/reducers/nodeSlice", () => ({
-  currentNodeSelector: () => null,
-}));
+let scope;
 vi.mock("next-common/context/api", () => ({ useContextApi: () => contextApi }));
 vi.mock("next-common/context/collective", () => ({
   useCollectivePallet: () => "council",
@@ -58,19 +54,23 @@ let root, container;
 async function render(indexer, requireHistorical = false) {
   await act(async () => {
     root.render(
-      <MigrationConditionalApiProvider
-        indexer={indexer}
-        requireHistorical={requireHistorical}
-      >
-        <Probe />
-      </MigrationConditionalApiProvider>,
+      <RpcChainContext.Provider value={scope}>
+        <ApiContext.Provider value={contextApi}>
+          <MigrationConditionalApiProvider
+            indexer={indexer}
+            requireHistorical={requireHistorical}
+          >
+            <Probe />
+          </MigrationConditionalApiProvider>
+        </ApiContext.Provider>
+      </RpcChainContext.Provider>,
     );
   });
 }
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  currentEndpoint = null;
+  scope = null;
   container = document.createElement("div");
   root = createRoot(container);
   getChainApi.mockResolvedValue({ name: "hub", disconnect: vi.fn() });
@@ -180,9 +180,9 @@ describe.each([false, true])("historical API (migrated: %s)", (migrated) => {
   });
 });
 
-it("reuses the global API when its endpoint is one of the conditional endpoints", async () => {
+it("reuses the active Asset Hub session for current and post-migration reads", async () => {
   isAssetHubMigrated.mockReturnValue(true);
-  currentEndpoint = "hub";
+  scope = "polkadot-assethub";
   getChainApiAt.mockResolvedValue({ name: "at" });
   await render(null);
   expect(container.textContent).toBe("current");
@@ -192,6 +192,33 @@ it("reuses the global API when its endpoint is one of the conditional endpoints"
   expect(container.textContent).toBe("at");
   expect(getChainApiAt).toHaveBeenCalledWith(contextApi, "0xhub");
   expect(getChainApi).not.toHaveBeenCalled();
+});
+
+it("reads an old referendum on Relay and switches to the selected Hub exactly at migration", async () => {
+  isAssetHubMigrated.mockReturnValue(true);
+  scope = "polkadot-assethub";
+  const relay = { name: "relay", disconnect: vi.fn() };
+  getChainApi.mockResolvedValue(relay);
+  getChainApiAt.mockImplementation(async (api, hash) => ({
+    name: `${api.name}@${hash}`,
+  }));
+  await render({ blockTime: "99", blockHash: "0xold" });
+  expect(getChainApi.mock.calls[0][0]).toEqual(["relay"]);
+  expect(container.textContent).toBe("relay@0xold");
+  await render({ blockTime: "100", blockHash: "0xnew" });
+  expect(container.textContent).toBe("current@0xnew");
+  expect(relay.disconnect).toHaveBeenCalledOnce();
+  expect(getChainApi).toHaveBeenCalledOnce();
+});
+
+it("surfaces a failed Relay lookup without retrying the block on the current Hub", async () => {
+  isAssetHubMigrated.mockReturnValue(true);
+  scope = "polkadot-assethub";
+  getChainApi.mockRejectedValue(new Error("Relay unavailable"));
+  await render({ blockTime: 99, blockHeight: 42 });
+  expect(container.textContent).toBe("Relay unavailable");
+  expect(getChainApiAt).not.toHaveBeenCalled();
+  expect(getChainApi.mock.calls.map(([urls]) => urls)).toEqual([["relay"]]);
 });
 
 it("shares one migrated connection and disconnects after the last consumer unmounts", async () => {

@@ -2,10 +2,11 @@ import { isNil } from "lodash-es";
 import { useRouter } from "next/router";
 import { useChain, useChainSettings } from "next-common/context/chain";
 import { isKusamaChain } from "next-common/utils/chain";
+import { getNodeChain } from "next-common/utils/consts/rpcChain";
 
 export function useEndpointSelection(indexer) {
-  const { relayChainEndpoints, endpoints, assethubMigration } =
-    useChainSettings();
+  const settings = useChainSettings();
+  const { relayChainEndpoints, endpoints, assethubMigration } = settings;
   const { pathname } = useRouter();
   const chain = useChain();
   const isKusamaFellowship =
@@ -14,10 +15,12 @@ export function useEndpointSelection(indexer) {
     !isNil(indexer) &&
     BigInt(indexer.blockTime || 0) < BigInt(assethubMigration?.timestamp || 0);
 
-  const isRelay = isKusamaFellowship || beforeMigration;
-  return { endpoints: isRelay ? relayChainEndpoints : endpoints, isRelay };
-}
-
-export default function useEndpoints(indexer) {
-  return useEndpointSelection(indexer).endpoints;
+  if (isKusamaFellowship || beforeMigration) {
+    return {
+      target: relayChainEndpoints ? chain : null,
+      endpoints: relayChainEndpoints,
+      isRelay: true,
+    };
+  }
+  return { target: getNodeChain(chain, settings), endpoints, isRelay: false };
 }

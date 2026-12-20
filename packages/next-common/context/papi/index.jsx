@@ -11,11 +11,13 @@ import { useSelector } from "react-redux";
 import usePapiConnection from "./usePapiConnection";
 import BlockPapi from "next-common/utils/papiUtils/blockPapi.mjs";
 import { RpcFailoverContext } from "../api/rpcFailover";
+import { RpcChainContext } from "../api/scope";
 
 const PapiContext = createContext(null);
 
 export function PapiProvider({ children, blockHash = null, pathname }) {
   const currentEndpoint = useSelector(currentNodeSelector);
+  const rpcChain = useContext(RpcChainContext);
   const failover = useContext(RpcFailoverContext);
   const {
     api: rawApi,
@@ -51,6 +53,7 @@ export function PapiProvider({ children, blockHash = null, pathname }) {
         pallets,
         blockHash,
         endpoint: currentEndpoint,
+        rpcChain,
         connectionError,
         retryConnection,
       }}
@@ -96,6 +99,7 @@ export function useContextPapi() {
     client: context?.client,
     blockHash: context?.blockHash,
     endpoint: context?.endpoint,
+    rpcChain: context?.rpcChain,
     connectionError: context?.connectionError,
     retryConnection: context?.retryConnection,
     checkPallet,

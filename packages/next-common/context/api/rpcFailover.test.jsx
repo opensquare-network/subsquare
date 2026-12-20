@@ -115,7 +115,12 @@ it("defaults to automatic failover even for an existing node preference", () => 
 });
 
 it("tries a selected node first and switches only after it fails", async () => {
+  useChainSettings.mockReturnValue({
+    enablePapi: true,
+    assethubMigration: { timestamp: 100 },
+  });
   await mount();
+  expect(papi.rpcChain).toBe("polkadot-assethub");
   await act(async () => store.dispatch(setCurrentNode({ url: "c" })));
   expect(legacy.url).toBe("c");
   expect(papi.endpoint).toBe("c");

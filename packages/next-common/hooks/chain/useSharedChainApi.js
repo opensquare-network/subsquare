@@ -5,7 +5,7 @@ const RETRY_DELAY = 30_000;
 
 // A consumer leases a connection for the lifetime of its endpoint selection.
 // Only the pool disconnects it, including an API that resolves after release.
-export default function useSharedChainApi(endpoints) {
+export default function useSharedChainApi(endpoints, target) {
   const [connection, setConnection] = useState(null);
 
   useEffect(() => {
@@ -16,15 +16,15 @@ export default function useSharedChainApi(endpoints) {
     let lease;
     let retry;
     function connect() {
-      lease = acquireChainApi(endpoints);
+      lease = acquireChainApi(endpoints, target);
       lease.promise.then(
         (api) => {
-          if (!closed) setConnection({ endpoints, api });
+          if (!closed) setConnection({ endpoints, target, api });
         },
         (error) => {
           if (closed) return;
           lease.release();
-          setConnection({ endpoints, error });
+          setConnection({ endpoints, target, error });
           retry = setTimeout(connect, RETRY_DELAY);
         },
       );
@@ -35,8 +35,9 @@ export default function useSharedChainApi(endpoints) {
       clearTimeout(retry);
       lease.release();
     };
-  }, [endpoints]);
+  }, [endpoints, target]);
 
-  if (!connection || connection.endpoints !== endpoints) return {};
-  return connection;
+  if (connection?.endpoints !== endpoints || connection?.target !== target)
+    return {};
+  return connection ?? {};
 }

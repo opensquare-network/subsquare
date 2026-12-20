@@ -1,31 +1,14 @@
 import { isNil } from "lodash-es";
 import React, { createContext, useContext } from "react";
-import { useSelector } from "react-redux";
-import useSharedChainApi from "next-common/hooks/chain/useSharedChainApi";
+import useScopedChainApi from "next-common/hooks/chain/useScopedChainApi";
 import useBlockApi from "next-common/hooks/chain/useBlockApi";
 import { useContextApi } from "next-common/context/api";
-import { currentNodeSelector } from "next-common/store/reducers/nodeSlice";
 import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
-import useEndpoints from "./useEndpoints";
+import { useEndpointSelection } from "./useEndpoints";
 
 const ConditionalApiContext = createContext(null);
 const ConditionalApiErrorContext = createContext(null);
 const missingBlock = new Error("Historical block is unavailable");
-const missingEndpoints = new Error("No RPC endpoints configured");
-
-function useMigratedApi(indexer) {
-  const endpoints = useEndpoints(indexer);
-  const contextApi = useContextApi();
-  const currentEndpoint = useSelector(currentNodeSelector);
-  const canReuseContextApi =
-    !!currentEndpoint &&
-    endpoints?.some((item) => item?.url === currentEndpoint);
-  const connection = useSharedChainApi(canReuseContextApi ? null : endpoints);
-
-  if (!endpoints?.length) return { error: missingEndpoints };
-  if (canReuseContextApi) return { endpoints, api: contextApi };
-  return connection;
-}
 
 function BlockApiProvider({
   api,
@@ -57,7 +40,8 @@ function DefaultContextApiProvider(props) {
 }
 
 function ConditionalContextApiProvider(props) {
-  const { api, error } = useMigratedApi(props.indexer);
+  const { target, endpoints } = useEndpointSelection(props.indexer);
+  const { api, error } = useScopedChainApi(target, endpoints);
   return <BlockApiProvider {...props} api={api} error={error} />;
 }
 
