@@ -18,7 +18,12 @@ const settings = {
   relayChainEndpoints: [{ url: "relay" }],
   assethubMigration: { timestamp: 100 },
 };
+let currentEndpoint;
 
+vi.mock("react-redux", () => ({ useSelector: () => currentEndpoint }));
+vi.mock("next-common/store/reducers/nodeSlice", () => ({
+  currentNodeSelector: () => null,
+}));
 vi.mock("next-common/context/api", () => ({ useContextApi: () => contextApi }));
 vi.mock("next-common/context/collective", () => ({
   useCollectivePallet: () => "council",
@@ -64,6 +69,7 @@ async function render(indexer, requireHistorical = false) {
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  currentEndpoint = null;
   container = document.createElement("div");
   root = createRoot(container);
   getChainApi.mockResolvedValue({ name: "hub", disconnect: vi.fn() });
@@ -122,6 +128,56 @@ describe.each([false, true])("historical API (migrated: %s)", (migrated) => {
     await act(async () => next.reject(new Error("block unavailable")));
     expect(container.textContent).toBe("block unavailable");
   });
+});
+
+it("reuses the global API when its endpoint is one of the conditional endpoints", async () => {
+  isAssetHubMigrated.mockReturnValue(true);
+  currentEndpoint = "hub";
+  getChainApiAt.mockResolvedValue({ name: "at" });
+  await render(null);
+  expect(container.textContent).toBe("current");
+  expect(getChainApi).not.toHaveBeenCalled();
+
+  await render({ blockHash: "0xhub", blockTime: 110 });
+  expect(container.textContent).toBe("at");
+  expect(getChainApiAt).toHaveBeenCalledWith(contextApi, "0xhub");
+  expect(getChainApi).not.toHaveBeenCalled();
+});
+
+it("shares one migrated connection and disconnects after the last consumer unmounts", async () => {
+  isAssetHubMigrated.mockReturnValue(true);
+  const pending = Promise.withResolvers();
+  const api = { name: "hub", disconnect: vi.fn() };
+  getChainApi.mockReturnValueOnce(pending.promise);
+
+  function Pair({ first = true, second = true }) {
+    return (
+      <>
+        {first && (
+          <MigrationConditionalApiProvider key="first">
+            <Probe />
+          </MigrationConditionalApiProvider>
+        )}
+        {second && (
+          <MigrationConditionalApiProvider key="second">
+            <Probe />
+          </MigrationConditionalApiProvider>
+        )}
+      </>
+    );
+  }
+
+  await act(async () => root.render(<Pair />));
+  expect(getChainApi).toHaveBeenCalledOnce();
+  await act(async () => pending.resolve(api));
+  expect(container.textContent).toBe("hubhub");
+
+  await act(async () => root.render(<Pair second={false} />));
+  expect(api.disconnect).not.toHaveBeenCalled();
+  expect(container.textContent).toBe("hub");
+
+  await act(async () => root.render(null));
+  expect(api.disconnect).toHaveBeenCalledOnce();
 });
 
 it("ignores a late relay connection after switching to Asset Hub", async () => {
