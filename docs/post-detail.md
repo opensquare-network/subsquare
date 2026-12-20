@@ -5,7 +5,7 @@ The three Pages Router applications share the detail infrastructure in `packages
 ## Follow a request
 
 1. The route picks a business configuration and a server loader. `lib/index.js` validates route parameters before querying the backend. Match the backend lookup rules in `utils/routeParams.js`. A valid route can still point to an unindexed record.
-2. `services/serverSide/postDetail.js` fetches the detail, then loads comments by the post's `_id` and extra page data concurrently. It returns `detail`, `comments` and the extras. An absent detail skips those dependent queries. Choose a dedicated loader when the page needs a different request graph.
+2. `services/serverSide/postDetail.js` starts the detail and schedules `fetchRouteProps` for independent reads. Pass its `read` function to nested loaders so missing posts can cancel pending work. Comments use the post's `_id`. Use `fetchPostProps` for reads that need fields from the post, such as a parent bounty ID or evidence CID.
 3. `withCommonProps` stores the loader result under `pageProperties.props`. `components/pages/appShell.jsx` restores the component props during rendering, with common fields and route parameters taking precedence. `usePageProps()` reads the original loader snapshot. Keep private request data out of both the snapshot and common props.
 4. A business provider in `context/post` supplies a resource to `PostProvider`. A stable post key isolates state across routes. `usePost()` reads the current detail after refreshes and edits. Use the page snapshot for initial comments and auxiliary data such as tracks. A post refresh does not automatically refresh a related record from that snapshot.
 5. A business hook chooses the current URL and a stop condition. `hooks/useSubscribePost.js` skips overlapping requests and aborts pending requests on cleanup. `context/post/update.js` ignores late results and dispatches a replacement post. A terminal state can still allow manual reloads after an edit.
@@ -24,7 +24,7 @@ The three Pages Router applications share the detail infrastructure in `packages
 
 The browser gives the node lookup and each backend check 15 seconds. Changing the route or API instance cancels outstanding polling and ignores late results. A failed poll stops the loop and offers a retry.
 
-`services/serverSide/tracks.js` starts the overview and enabled track summaries together. `services/serverSide/referenda/detail.js` groups independent requests after loading a valid referendum. Ambassador navigation starts alongside the primary request. Bounty comments can start while statistics and child lists are still loading.
+`services/serverSide/routeProps.js` starts route reads immediately for Next data requests. HTML gives the detail a 20 ms head start, so fast misses skip those reads and fast successes start them as soon as the post arrives. `services/serverSide/tracks.js` starts the overview and enabled track summaries together. Ambassador navigation also loads on missing pages. See [detail SSR checks](performance-report.md#detail-ssr-checks) for request counts and timing checks.
 
 ## Where changes belong
 
