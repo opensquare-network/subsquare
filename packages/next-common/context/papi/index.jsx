@@ -10,20 +10,24 @@ import { currentNodeSelector } from "next-common/store/reducers/nodeSlice";
 import { useSelector } from "react-redux";
 import usePapiConnection from "./usePapiConnection";
 import BlockPapi from "next-common/utils/papiUtils/blockPapi.mjs";
+import { RpcFailoverContext } from "../api/rpcFailover";
 
 const PapiContext = createContext(null);
 
 export function PapiProvider({ children, blockHash = null, pathname }) {
   const currentEndpoint = useSelector(currentNodeSelector);
+  const failover = useContext(RpcFailoverContext);
   const {
     api: rawApi,
     client,
     pallets,
     error: connectionError,
-    retry: retryConnection,
+    retry,
   } = usePapiConnection(currentEndpoint, {
     withPallets: true,
+    onFailure: failover?.enablePapi ? failover.fail : undefined,
   });
+  const retryConnection = failover?.exhausted ? failover.retry : retry;
 
   // A failed global session should not leave the next page waiting forever.
   const previousPath = useRef(pathname);

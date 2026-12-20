@@ -1,0 +1,207 @@
+// @vitest-environment jsdom
+import React from "react";
+import { act } from "react-dom/test-utils";
+import { createRoot } from "react-dom/client";
+import { configureStore } from "@reduxjs/toolkit";
+import { Provider } from "react-redux";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import node, {
+  getInitNodeUrl,
+  setCurrentNode,
+} from "next-common/store/reducers/nodeSlice";
+import { getOriginApi } from "next-common/services/chain/api";
+import { useChainSettings } from "next-common/context/chain";
+import { getPapi, getPapiPallets } from "next-common/services/chain/papi";
+import ApiProvider, { useContextApi } from "./index";
+import { PapiProvider, useContextPapi } from "../papi";
+
+vi.mock("next-common/context/chain", () => ({
+  useChain: () => "polkadot",
+  useChainSettings: vi.fn(() => ({ enablePapi: true })),
+}));
+vi.mock("next-common/utils/consts/settings", () => ({
+  default: () => ({ endpoints: [{ url: "default" }] }),
+}));
+vi.mock("next-common/services/chain/api", () => ({ getOriginApi: vi.fn() }));
+vi.mock("next-common/services/chain/papi", () => ({
+  getPapi: vi.fn(),
+  getPapiPallets: vi.fn(),
+}));
+
+let store, root, legacy, papi;
+function Probe() {
+  legacy = useContextApi();
+  papi = useContextPapi();
+  return null;
+}
+
+async function mount(urls = ["a", "b", "c"]) {
+  store = configureStore({
+    reducer: { node },
+    preloadedState: {
+      node: {
+        chain: "polkadot",
+        currentNode: urls[0],
+        nodes: urls.map((url) => ({ url })),
+      },
+    },
+  });
+  await act(async () =>
+    root.render(
+      <Provider store={store}>
+        <ApiProvider>
+          <PapiProvider>
+            <Probe />
+          </PapiProvider>
+        </ApiProvider>
+      </Provider>,
+    ),
+  );
+}
+
+async function advance(ms) {
+  await act(async () => vi.advanceTimersByTimeAsync(ms));
+}
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.useFakeTimers();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  root = createRoot(document.createElement("div"));
+  getOriginApi.mockImplementation(async (_, url) => ({
+    url,
+    rpc: { system: { chain: vi.fn().mockResolvedValue("chain") } },
+  }));
+  getPapi.mockImplementation((url) => ({
+    api: { url },
+    client: {
+      url,
+      destroy: vi.fn(),
+      _request: vi.fn().mockResolvedValue("chain"),
+    },
+  }));
+  getPapiPallets.mockResolvedValue([]);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  localStorage.clear();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.resetAllMocks();
+  vi.unstubAllGlobals();
+});
+
+it("ignores removed preferences and keeps a valid manual preference", () => {
+  localStorage.setItem("nodeUrl-polkadot", "removed");
+  expect(getInitNodeUrl("polkadot", ["hub"])).toBe("hub");
+  localStorage.setItem("nodeUrl-polkadot", "hub");
+  expect(getInitNodeUrl("polkadot", ["other", "hub"])).toBe("hub");
+});
+
+it("switches both sessions once when both clients fail and preserves preferences", async () => {
+  localStorage.setItem("nodeUrl-polkadot", "a");
+  getOriginApi.mockRejectedValueOnce(new Error("offline"));
+  getPapiPallets.mockRejectedValueOnce(new Error("offline"));
+  await mount();
+  expect(legacy.url).toBe("b");
+  expect(papi.api.url).toBe("b");
+  expect(getPapi).toHaveBeenCalledTimes(2);
+  expect(getOriginApi.mock.calls[0][2].aborted).toBe(true);
+  expect(getPapi.mock.results[0].value.client.destroy).toHaveBeenCalledOnce();
+  expect(localStorage.getItem("nodeUrl-polkadot")).toBe("a");
+});
+
+it("keeps a working legacy chain when optional PAPI setup fails", async () => {
+  useChainSettings.mockReturnValue({ enablePapi: false });
+  getPapiPallets.mockRejectedValue(new Error("unsupported"));
+  await mount();
+  await advance(60000);
+  expect(legacy.url).toBe("a");
+  expect(getOriginApi).toHaveBeenCalledOnce();
+});
+
+it("reconsiders failed nodes after a stable connection", async () => {
+  getOriginApi.mockRejectedValueOnce(new Error("offline"));
+  await mount(["a", "b"]);
+  expect(papi.endpoint).toBe("b");
+  await advance(60000);
+  papi.client._request.mockRejectedValueOnce(new Error("closed"));
+  await advance(30000);
+  expect(papi.endpoint).toBe("a");
+  expect(legacy.url).toBe("a");
+});
+
+it.each(["papi", "legacy"])(
+  "times out %s initialization and ignores its late result",
+  async (kind) => {
+    const slow = Promise.withResolvers();
+    (kind === "papi" ? getPapiPallets : getOriginApi).mockReturnValueOnce(
+      slow.promise,
+    );
+    await mount();
+    await advance(19999);
+    expect(getPapi).toHaveBeenCalledOnce();
+    await advance(1);
+    expect(legacy.url).toBe("b");
+    expect(papi.endpoint).toBe("b");
+    await act(async () =>
+      slow.resolve(kind === "papi" ? [{ name: "stale" }] : { url: "old" }),
+    );
+    expect(papi.checkPallet("stale")).toBe(false);
+    expect(legacy.url).toBe("b");
+    expect(getPapi.mock.results[0].value.client.destroy).toHaveBeenCalledOnce();
+  },
+);
+
+it("skips duplicate nodes, backs off after one pass and cancels retry after a manual switch", async () => {
+  getPapiPallets.mockRejectedValue(new Error("offline"));
+  await mount(["a", "a", "b"]);
+  expect(getPapi.mock.calls.map(([url]) => url)).toEqual(["a", "b"]);
+  expect(store.getState().node.exhausted).toBe(true);
+  await advance(29999);
+  expect(getPapi).toHaveBeenCalledTimes(2);
+  await advance(1);
+  expect(getPapi).toHaveBeenCalledTimes(4);
+  getPapiPallets.mockResolvedValue([]);
+  await act(async () => store.dispatch(setCurrentNode({ url: "a" })));
+  await advance(30000);
+  expect(papi.api.url).toBe("a");
+  expect(getPapi).toHaveBeenCalledTimes(5);
+});
+
+it.each(["manual", "online"])(
+  "retries a single node on %s recovery",
+  async (source) => {
+    getPapiPallets.mockRejectedValueOnce(new Error("offline"));
+    await mount(["a"]);
+    expect(papi.connectionError.message).toBe("offline");
+    await act(async () => {
+      if (source === "manual") papi.retryConnection();
+      else window.dispatchEvent(new Event("online"));
+    });
+    expect(papi.api.url).toBe("a");
+    await advance(30000);
+    expect(getOriginApi).toHaveBeenCalledTimes(2);
+  },
+);
+
+it.each(["papi", "legacy"])(
+  "switches after a stalled %s health check and stops checking after unmount",
+  async (kind) => {
+    await mount();
+    const ping =
+      kind === "papi" ? papi.client._request : legacy.rpc.system.chain;
+    ping.mockReturnValueOnce(new Promise(() => {}));
+    await advance(30000);
+    expect(ping).toHaveBeenCalledOnce();
+    await advance(10000);
+    expect(legacy.url).toBe("b");
+    expect(papi.api.url).toBe("b");
+    const active = papi.client;
+    await act(async () => root.render(null));
+    await advance(60000);
+    expect(active.destroy).toHaveBeenCalledOnce();
+    expect(active._request).not.toHaveBeenCalled();
+  },
+);

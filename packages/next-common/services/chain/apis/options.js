@@ -68,8 +68,8 @@ function mergeRuntimeDefinitions(runtime = {}) {
   };
 }
 
-async function getOptions(chain, endpoint) {
-  const provider = await getApiProvider(endpoint);
+async function getOptions(chain, endpoint, signal) {
+  const provider = await getApiProvider(endpoint, signal);
   let options = { provider };
 
   const allOptions = (await import("@osn/provider-options")).default;

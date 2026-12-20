@@ -1,46 +1,66 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { useChain } from "next-common/context/chain";
+import { useChain, useChainSettings } from "next-common/context/chain";
 import { currentNodeSelector } from "next-common/store/reducers/nodeSlice";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { getOriginApi } from "next-common/services/chain/api";
+import {
+  monitorRpc,
+  withRpcTimeout,
+} from "next-common/services/chain/rpcTimeout";
+import { RpcFailoverContext, useRpcFailover } from "./rpcFailover";
+import { measureNodeDelay } from "next-common/services/chain/measureNodeDelay";
 
 export const ApiContext = createContext(null);
 
 export default function ApiProvider({ children }) {
   const chain = useChain();
+  const { enablePapi } = useChainSettings();
+  const dispatch = useDispatch();
   const currentEndpoint = useSelector(currentNodeSelector);
+  const failover = useRpcFailover(currentEndpoint);
+  const { attempt, fail } = failover;
   const [connection, setConnection] = useState(null);
 
   useEffect(() => {
     setConnection(null);
     if (!currentEndpoint) return;
 
-    let cancelled = false;
-    getOriginApi(chain, currentEndpoint)
+    const controller = new AbortController();
+    const { signal } = controller;
+    function failed(error) {
+      if (signal.aborted) return;
+      controller.abort();
+      setConnection(null);
+      console.error("Polkadot.js connection failed", error);
+      fail();
+    }
+    withRpcTimeout(getOriginApi(chain, currentEndpoint, signal), signal)
       .then((api) => {
-        if (!cancelled) setConnection({ chain, currentEndpoint, api });
+        if (signal.aborted) return;
+        setConnection({ chain, currentEndpoint, api, attempt });
+        const ping = () =>
+          measureNodeDelay(
+            currentEndpoint,
+            () => api.rpc.system.chain(),
+            dispatch,
+            signal,
+          );
+        monitorRpc(ping, signal, failed);
       })
-      .catch((error) => {
-        if (cancelled) return;
-        console.error("Failed to getOriginApi", {
-          chain,
-          currentEndpoint,
-          error,
-        });
-      });
-    return () => {
-      // Origin APIs share the endpoint's WsProvider with other consumers.
-      cancelled = true;
-    };
-  }, [currentEndpoint, chain]);
+      .catch(failed);
+    return () => controller.abort();
+  }, [currentEndpoint, chain, attempt, fail, dispatch]);
 
   const current =
     connection?.chain === chain &&
-    connection?.currentEndpoint === currentEndpoint;
+    connection?.currentEndpoint === currentEndpoint &&
+    connection?.attempt === attempt;
   return (
-    <ApiProviderWithApi api={current ? connection.api : null}>
-      {children}
-    </ApiProviderWithApi>
+    <RpcFailoverContext.Provider value={{ ...failover, enablePapi }}>
+      <ApiProviderWithApi api={current ? connection.api : null}>
+        {children}
+      </ApiProviderWithApi>
+    </RpcFailoverContext.Provider>
   );
 }
 

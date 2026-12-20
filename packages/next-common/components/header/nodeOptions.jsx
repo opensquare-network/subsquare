@@ -9,6 +9,7 @@ import NodeSignalIcon from "./nodeSignalIcon";
 import { useDispatch } from "react-redux";
 import { noop } from "lodash-es";
 import NodeSelectedIcon from "./nodeSelectedIcon";
+import useNodePreviews from "next-common/services/chain/apis/useNodePreviews";
 export default function NodeOptions({
   small,
   currentNodeSetting,
@@ -16,6 +17,7 @@ export default function NodeOptions({
 }) {
   const nodes = useSelector(nodesSelector);
   const dispatch = useDispatch();
+  useNodePreviews();
 
   return (
     <NeutralPanel
