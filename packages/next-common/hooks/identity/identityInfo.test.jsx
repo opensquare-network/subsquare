@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useIdentityInfoContext } from "next-common/context/people/identityInfoContext";
-import useSystemChainApi from "next-common/hooks/chain/useSystemChainApi";
+import useChainApi from "next-common/hooks/chain/useChainApi";
 import { getChainApi } from "next-common/utils/getChainApi";
 import {
   fetchIdentity,
@@ -42,7 +42,7 @@ function Person({ chain = "polkadot", address }) {
   return null;
 }
 function Connection({ chain }) {
-  current = useSystemChainApi(chain);
+  current = useChainApi(chain);
   return null;
 }
 async function show(component) {

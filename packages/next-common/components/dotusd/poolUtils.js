@@ -44,27 +44,31 @@ function readSymbol(metadata, fallback) {
   return symbol || fallback;
 }
 
-async function readTokenMetadata(api, token) {
+async function readTokenMetadata(api, token, signal) {
   try {
     if (token.type === "asset") {
-      return await api.query.Assets.Metadata.getValue(token.assetId);
+      return await api.query.Assets.Metadata.getValue(token.assetId, {
+        signal,
+      });
     }
     if (token.type === "foreign") {
-      return await api.query.ForeignAssets.Metadata.getValue(token.location);
+      return await api.query.ForeignAssets.Metadata.getValue(token.location, {
+        signal,
+      });
     }
   } catch (error) {
-    console.warn("Failed to read token metadata", error);
+    if (!signal?.aborted) console.warn("Failed to read token metadata", error);
   }
 
   return null;
 }
 
-async function describeToken(api, token, nativeToken) {
+async function describeToken(api, token, nativeToken, signal) {
   if (token.type === "native") {
     return { ...token, ...nativeToken };
   }
 
-  const metadata = await readTokenMetadata(api, token);
+  const metadata = await readTokenMetadata(api, token, signal);
   const fallback =
     token.type === "asset"
       ? token.key === DOTUSD_KEY
@@ -79,20 +83,19 @@ async function describeToken(api, token, nativeToken) {
   };
 }
 
-async function withForeignIcon(token, clientPromise) {
-  if (token.type !== "foreign" || !clientPromise) {
+async function withForeignIcon(token, client, signal) {
+  if (token.type !== "foreign" || !client) {
     return token;
   }
 
   try {
-    const client = await clientPromise;
-    const assetId = client
-      ? await getLocationHash(client, token.location)
-      : undefined;
+    const assetId = await getLocationHash(client, token.location);
 
     return assetId ? { ...token, assetId } : token;
   } catch (error) {
-    console.warn("Failed to compute foreign token location hash", error);
+    if (!signal?.aborted) {
+      console.warn("Failed to compute foreign token location hash", error);
+    }
     return token;
   }
 }
@@ -103,17 +106,18 @@ async function withForeignIcon(token, clientPromise) {
  * the lp fee. The price is the dotUSD reserve over the other token's reserve, both scaled to
  * token units, and the tvl values both reserves in dotUSD.
  *
- * `clientPromise` is only used to resolve icons of foreign tokens, and may be omitted by
+ * `client` is only used to resolve icons of foreign tokens, and may be omitted by
  * callers that do not need them.
  */
 export async function fetchDotUsdPools(
   api,
-  { dotSymbol, dotDecimals, clientPromise },
+  { dotSymbol, dotDecimals, client, signal },
 ) {
   const [entries, lpFee] = await Promise.all([
-    api.query.AssetConversion.Pools.getEntries(),
-    api.constants.AssetConversion.LPFee(),
+    api.query.AssetConversion.Pools.getEntries({ signal }),
+    api.constants.AssetConversion.LPFee({ signal }),
   ]);
+  if (signal?.aborted) return [];
 
   const dotUsdPools = entries
     .map((entry) => ({
@@ -137,9 +141,11 @@ export async function fetchDotUsdPools(
         return null;
       }
 
-      const poolAsset = await api.query.PoolAssets.Asset.getValue(poolAssetId);
+      const poolAsset = await api.query.PoolAssets.Asset.getValue(poolAssetId, {
+        signal,
+      });
       const owner = poolAsset?.owner;
-      if (!owner) {
+      if (!owner || signal?.aborted) {
         return null;
       }
 
@@ -150,11 +156,12 @@ export async function fetchDotUsdPools(
       const otherToken = tokens[otherIndex];
 
       const [other, dotUsd, otherAccount, dotUsdAccount] = await Promise.all([
-        describeToken(api, otherToken, nativeToken),
-        describeToken(api, dotUsdToken, nativeToken),
-        buildBalanceQuery(api, otherToken, owner),
-        buildBalanceQuery(api, dotUsdToken, owner),
+        describeToken(api, otherToken, nativeToken, signal),
+        describeToken(api, dotUsdToken, nativeToken, signal),
+        buildBalanceQuery(api, otherToken, owner, signal),
+        buildBalanceQuery(api, dotUsdToken, owner, signal),
       ]);
+      if (signal?.aborted) return null;
 
       const otherReserve = toTokenUnits(
         readReserveBalance(otherAccount, otherToken.type),
@@ -169,8 +176,8 @@ export async function fetchDotUsdPools(
         : null;
 
       const [otherWithIcon, dotUsdWithIcon] = await Promise.all([
-        withForeignIcon(other, clientPromise),
-        withForeignIcon(dotUsd, clientPromise),
+        withForeignIcon(other, client, signal),
+        withForeignIcon(dotUsd, client, signal),
       ]);
 
       return {

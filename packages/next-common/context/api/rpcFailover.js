@@ -1,5 +1,6 @@
 import { createContext, useCallback, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { RPC_RETRY_DELAY } from "next-common/services/chain/rpcTimeout";
 import {
   rpcFailed,
   retryRpc,
@@ -7,7 +8,6 @@ import {
 } from "next-common/store/reducers/nodeSlice";
 
 export const RpcFailoverContext = createContext(null);
-const RETRY_DELAY = 30_000;
 const STABLE_AFTER = 60_000;
 
 export function useRpcFailover(url) {
@@ -26,7 +26,7 @@ export function useRpcFailover(url) {
   useEffect(() => {
     if (!url) return;
     if (exhausted) {
-      const timer = setTimeout(retry, RETRY_DELAY);
+      const timer = setTimeout(retry, RPC_RETRY_DELAY);
       window.addEventListener("online", retry);
       return () => {
         clearTimeout(timer);

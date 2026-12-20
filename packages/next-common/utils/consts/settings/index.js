@@ -46,14 +46,7 @@ import paseoPeople from "./paseoPeople";
 import westendPeople from "./westendPeople";
 import hyperBridge from "./hyperBridge";
 import acurast from "./acurast";
-import Chains from "../chains";
-
-const ASSET_HUB_OF = {
-  [Chains.polkadot]: Chains.polkadotAssetHub,
-  [Chains.kusama]: Chains.kusamaAssetHub,
-  [Chains.westend]: Chains.westendAssetHub,
-  [Chains.paseo]: Chains.paseoAssetHub,
-};
+import { ASSET_HUB_OF } from "../rpcChain";
 
 const settingsMap = {
   polkadot,

@@ -13,11 +13,9 @@ import {
 } from "next-common/store/reducers/toastSlice";
 import { useCallback } from "react";
 import { useDispatch } from "react-redux";
-import { useChainApi, useGetTeleportTxFunc } from "./crossChainApi";
+import { useGetTeleportTxFunc, useTeleportApis } from "./crossChainApi";
 import useCrossChainDirection from "./useCrossChainDirection";
 import useNativeTransferAmount from "./useNativeTransferAmount";
-import PeopleApiProvider from "next-common/context/people/api";
-import CoretimeApiProvider from "next-common/context/coretime/api";
 
 function PopupContent() {
   const { onClose } = usePopupParams();
@@ -26,8 +24,10 @@ function PopupContent() {
     destinationChain,
     component: crossChainDirection,
   } = useCrossChainDirection();
-  const sourceApi = useChainApi(sourceChain);
-  const destinationApi = useChainApi(destinationChain);
+  const { sourceApi, destinationApi } = useTeleportApis(
+    sourceChain,
+    destinationChain,
+  );
   const getTeleportTx = useGetTeleportTxFunc({
     sourceApi,
     sourceChain,
@@ -104,11 +104,7 @@ function PopupContent() {
 export default function ParaChainTeleportPopup(props) {
   return (
     <PopupWithSigner title="Cross-chain" {...props}>
-      <PeopleApiProvider>
-        <CoretimeApiProvider>
-          <PopupContent />
-        </CoretimeApiProvider>
-      </PeopleApiProvider>
+      <PopupContent />
     </PopupWithSigner>
   );
 }

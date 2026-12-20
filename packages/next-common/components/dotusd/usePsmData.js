@@ -1,22 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isNil } from "lodash-es";
-import { getAssetHubPapi } from "next-common/utils/assetHub";
+import { useAssetHubPapi } from "next-common/hooks/chain/useAssetHubApi";
 import { DOT_USD_ASSET_ID } from "./assetMetas";
 import { assetIndexFromLocation, buildPsmData } from "./psmUtils";
 
-async function fetchAssetMetadata(api, index) {
+async function fetchAssetMetadata(api, index, signal) {
   if (isNil(index)) {
     return null;
   }
 
-  return api.query.Assets.Metadata.getValue(index).catch(() => null);
+  return api.query.Assets.Metadata.getValue(index, { signal }).catch(
+    () => null,
+  );
 }
 
 /**
  * Reads the state of the dotUSD PSM instance from Asset Hub. The assembly itself lives in
  * buildPsmData, which is pure and covered by tests.
  */
-export async function fetchPsmData(api, internalAssetIndex) {
+export async function fetchPsmData(api, internalAssetIndex, signal) {
   if (isNil(internalAssetIndex)) {
     return null;
   }
@@ -30,14 +32,15 @@ export async function fetchPsmData(api, internalAssetIndex) {
     redemptionEntries,
     adminEntries,
   ] = await Promise.all([
-    api.query.Psm.Psm.getEntries(),
-    api.query.Psm.ExternalAssets.getEntries(),
-    api.query.Psm.AssetCeilingWeight.getEntries(),
-    api.query.Psm.PsmDebt.getEntries(),
-    api.query.Psm.MintingFee.getEntries(),
-    api.query.Psm.RedemptionFee.getEntries(),
-    api.query.Psm.PsmAdmin.getEntries(),
+    api.query.Psm.Psm.getEntries({ signal }),
+    api.query.Psm.ExternalAssets.getEntries({ signal }),
+    api.query.Psm.AssetCeilingWeight.getEntries({ signal }),
+    api.query.Psm.PsmDebt.getEntries({ signal }),
+    api.query.Psm.MintingFee.getEntries({ signal }),
+    api.query.Psm.RedemptionFee.getEntries({ signal }),
+    api.query.Psm.PsmAdmin.getEntries({ signal }),
   ]);
+  if (signal?.aborted) return null;
 
   const belongsToInstance = (location) =>
     assetIndexFromLocation(location) === internalAssetIndex;
@@ -62,7 +65,7 @@ export async function fetchPsmData(api, internalAssetIndex) {
     await Promise.all(
       [...indices].map(async (index) => [
         index,
-        await fetchAssetMetadata(api, index),
+        await fetchAssetMetadata(api, index, signal),
       ]),
     ),
   );
@@ -81,37 +84,42 @@ export async function fetchPsmData(api, internalAssetIndex) {
 }
 
 export default function usePsmData() {
-  const [state, setState] = useState({ isLoading: true });
-  const isMountedRef = useRef(true);
-
-  const load = useCallback(async () => {
-    try {
-      const api = await getAssetHubPapi();
-      const data = await fetchPsmData(api, DOT_USD_ASSET_ID);
-
-      if (isMountedRef.current) {
-        setState({ data, isLoading: false });
-      }
-    } catch (error) {
-      console.error("Failed to fetch dotUSD PSM data", error);
-
-      if (isMountedRef.current) {
-        setState({ isLoading: false });
-      }
-    }
-  }, []);
+  const api = useAssetHubPapi();
+  const [snapshot, setSnapshot] = useState(null);
+  const loadRef = useRef(null);
+  // A mint or redeem may finish after a node switch. Refresh the current session
+  // and keep its previous snapshot visible while the update is pending.
+  const refresh = useCallback(() => loadRef.current?.(), []);
 
   useEffect(() => {
-    isMountedRef.current = true;
+    setSnapshot(null);
+    if (!api) return;
+
+    let controller;
+    async function load() {
+      controller?.abort();
+      controller = new AbortController();
+      const { signal } = controller;
+      try {
+        const data = await fetchPsmData(api, DOT_USD_ASSET_ID, signal);
+        if (!signal.aborted) setSnapshot({ api, data });
+      } catch (error) {
+        if (signal.aborted) return;
+        console.error("Failed to fetch dotUSD PSM data", error);
+        setSnapshot({ api });
+      }
+    }
+
+    loadRef.current = load;
     load();
 
     return () => {
-      isMountedRef.current = false;
+      loadRef.current = null;
+      controller.abort();
     };
-  }, [load]);
+  }, [api]);
 
-  // The balances are subscriptions, but this snapshot is read once, so a mint leaves the debt,
-  // utilisation and cap panels behind until the page is reloaded. `refresh` re-reads it; it
-  // deliberately leaves `isLoading` alone so the tables do not flash.
-  return { ...state, refresh: load };
+  return snapshot && snapshot.api === api
+    ? { data: snapshot.data, isLoading: false, refresh }
+    : { isLoading: true, refresh };
 }

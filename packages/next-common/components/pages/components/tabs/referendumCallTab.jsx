@@ -1,6 +1,7 @@
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
 import ReferendumCallProvider from "next-common/context/referenda/call";
 import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
+import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
 
 const Gov2ReferendumCall = dynamicClientOnly(() =>
   import("next-common/components/gov2/referendum/call"),
@@ -28,5 +29,6 @@ export default function ReferendumCallTab({
   if (enablePapi) {
     return <PapiReferendumCallTab indexer={proposalIndexer} />;
   }
-  return <LegacyReferendumCallTab indexer={indexer} />;
+  const block = isAssetHubMigrated() ? proposalIndexer ?? indexer : indexer;
+  return <LegacyReferendumCallTab indexer={block} />;
 }

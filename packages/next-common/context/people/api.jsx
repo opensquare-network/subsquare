@@ -1,14 +1,14 @@
 import { getRelayChain } from "next-common/utils/chain";
 import React, { createContext, useContext } from "react";
 import { useChain } from "../chain";
-import useSystemChainApi from "next-common/hooks/chain/useSystemChainApi";
+import useChainApi from "next-common/hooks/chain/useChainApi";
 import Chains from "next-common/utils/consts/chains";
 
 const PeopleApiContext = createContext(null);
 
 export default function PeopleApiProvider({ children }) {
   const chain = useChain();
-  const api = useSystemChainApi(getPeopleChain(chain));
+  const api = useChainApi(getPeopleChain(chain));
 
   return (
     <PeopleApiContext.Provider value={{ api }}>

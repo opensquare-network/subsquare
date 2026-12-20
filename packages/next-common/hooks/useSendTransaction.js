@@ -29,6 +29,7 @@ import { isEmptyFunc } from "next-common/utils/isEmptyFunc";
 import isHydradx from "next-common/utils/isHydradx";
 import { HydradxAssets } from "next-common/utils/hydradx";
 import { sendWalletConnectTx } from "next-common/utils/sendTransaction/sendWalletConnectTx";
+import retainSubmittedApi from "next-common/utils/sendTransaction/retainSubmittedApi";
 import { useWalletConnectBuildPayload } from "next-common/hooks/useWalletConnectBuildPayload";
 import { useVaultSigner } from "next-common/context/polkadotVault/vaultSignerProvider";
 import { useWalletConnect } from "next-common/context/walletconnect";
@@ -124,6 +125,7 @@ export function useSendTransaction() {
       const noWaitForFinalized = isEmptyFunc(onFinalized);
       const totalSteps = noWaitForFinalized ? 2 : 3;
       const toastId = newToastId();
+      let releaseApi;
 
       const onStarted = () => {
         dispatch(
@@ -133,6 +135,7 @@ export function useSendTransaction() {
       };
 
       const _onSubmitted = () => {
+        releaseApi = retainSubmittedApi(api);
         dispatch(
           updatePendingToast(
             toastId,
@@ -145,6 +148,7 @@ export function useSendTransaction() {
       const _onInBlock = (data) => {
         setIsSubmitting(false);
         if (noWaitForFinalized) {
+          releaseApi?.();
           dispatch(removeToast(toastId));
         } else {
           dispatch(
@@ -158,11 +162,13 @@ export function useSendTransaction() {
       };
 
       const _onFinalized = (data) => {
+        releaseApi?.();
         dispatch(removeToast(toastId));
         onFinalized(data);
       };
 
       const onError = (e) => {
+        releaseApi?.();
         setIsSubmitting(false);
         dispatch(removeToast(toastId));
         if (e.message === "Cancelled") {
@@ -296,6 +302,7 @@ export function useSendTransaction() {
           feeAssetLocation: feeAssetInfo?.location,
         });
       } catch (e) {
+        releaseApi?.();
         dispatch(newErrorToast(e.message));
         onTxError(e);
       } finally {

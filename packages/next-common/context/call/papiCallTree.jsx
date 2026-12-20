@@ -25,9 +25,8 @@ async function fetchPreimage(papi, preimageHash, signal) {
 
 function useReferendumCall() {
   const onchainData = useOnchainData();
-  const { proposalHash, indexer, inlineCall, proposal } = onchainData || {};
-  const blockHash = proposal?.indexer?.blockHash || indexer?.blockHash;
-  const { client, api, isMigratedHub } = useConditionalContextPapi();
+  const { proposalHash, inlineCall } = onchainData || {};
+  const { client, api, blockHash, isMigratedHub } = useConditionalContextPapi();
   const loadRelayMetadata = useRelayChainMetadata(isMigratedHub);
 
   const hex = inlineCall?.hex;

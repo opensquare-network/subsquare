@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import BigNumber from "bignumber.js";
 import { isNil } from "lodash-es";
-import { useAssetHubPapi } from "next-common/hooks/chain/useAssetHubApi";
-import { getAssetHubPapiClient } from "next-common/utils/assetHub";
+import { useAssetHubPapiConnection } from "next-common/hooks/chain/useAssetHubApi";
 import { useAssetHubChain } from "next-common/hooks/useAssetHubChain";
 import { useChainSettings } from "next-common/context/chain";
 import Chains from "next-common/utils/consts/chains";
@@ -71,18 +70,20 @@ function normalizeToken(
 }
 
 // Fetch all chain entries the liquidity pools list needs, in parallel.
-async function fetchPoolEntries(papi) {
+async function fetchPoolEntries(papi, signal) {
   const [
     poolsEntries,
     poolAssetsEntries,
     assetsMetadataEntries,
     foreignAssetsMetadataEntries,
   ] = await Promise.all([
-    papi.query.AssetConversion.Pools.getEntries(),
-    papi.query.PoolAssets.Asset.getEntries(),
-    papi.query.Assets.Metadata.getEntries(),
-    papi.query.ForeignAssets.Metadata.getEntries().catch((error) => {
-      console.warn("Failed to get ForeignAssets.Metadata entries:", error);
+    papi.query.AssetConversion.Pools.getEntries({ signal }),
+    papi.query.PoolAssets.Asset.getEntries({ signal }),
+    papi.query.Assets.Metadata.getEntries({ signal }),
+    papi.query.ForeignAssets.Metadata.getEntries({ signal }).catch((error) => {
+      if (!signal.aborted) {
+        console.warn("Failed to get ForeignAssets.Metadata entries:", error);
+      }
       return [];
     }),
   ]);
@@ -130,10 +131,13 @@ function buildPoolAssetMap(entries) {
 
 // Location hash of every registered foreign asset, used as the icon assetId
 // for foreign tokens (matches the Foreign Assets tab).
-async function buildForeignLocationHashes(foreignAssetsMetadataEntries) {
+async function buildForeignLocationHashes(
+  client,
+  foreignAssetsMetadataEntries,
+  signal,
+) {
   const map = new Map();
   try {
-    const client = await getAssetHubPapiClient();
     await Promise.all(
       foreignAssetsMetadataEntries.map(async ({ keyArgs }) => {
         const location = keyArgs[0];
@@ -146,7 +150,9 @@ async function buildForeignLocationHashes(foreignAssetsMetadataEntries) {
   } catch (e) {
     // Location hashes are only used for foreign token icons; fall back to
     // placeholder icons rather than failing the whole pools list.
-    console.error("Failed to compute foreign token location hashes", e);
+    if (!signal.aborted) {
+      console.error("Failed to compute foreign token location hashes", e);
+    }
   }
   return map;
 }
@@ -214,10 +220,10 @@ function buildPools(
 }
 
 // Fetch a single pool's reserve balances ([reserve1, reserve2]) as BigNumbers.
-async function fetchPoolReserves(papi, pool) {
+async function fetchPoolReserves(papi, pool, signal) {
   const tokens = [pool.token1, pool.token2];
   const balanceResults = await Promise.all(
-    tokens.map((token) => buildBalanceQuery(papi, token, pool.owner)),
+    tokens.map((token) => buildBalanceQuery(papi, token, pool.owner, signal)),
   );
 
   return tokens.map((token, index) =>
@@ -275,12 +281,13 @@ function formatPoolRow(pool, anchor, lpFee) {
 
 async function fetchLiquidPools(
   papi,
-  { isUsdcAnchor, nativeSymbol, nativeDecimals },
+  { client, signal, isUsdcAnchor, nativeSymbol, nativeDecimals },
 ) {
   const [poolEntries, lpFee] = await Promise.all([
-    fetchPoolEntries(papi),
-    papi.constants.AssetConversion.LPFee(),
+    fetchPoolEntries(papi, signal),
+    papi.constants.AssetConversion.LPFee({ signal }),
   ]);
+  if (signal.aborted) return [];
   const {
     poolsEntries,
     poolAssetsEntries,
@@ -294,8 +301,11 @@ async function fetchLiquidPools(
   );
   const poolAssetMap = buildPoolAssetMap(poolAssetsEntries);
   const foreignLocationHashes = await buildForeignLocationHashes(
+    client,
     foreignAssetsMetadataEntries,
+    signal,
   );
+  if (signal.aborted) return [];
 
   const pools = buildPools(poolsEntries, {
     poolAssetMap,
@@ -310,7 +320,7 @@ async function fetchLiquidPools(
   const poolsWithReserves = await Promise.all(
     pools.map(async (pool) => ({
       ...pool,
-      reserves: await fetchPoolReserves(papi, pool),
+      reserves: await fetchPoolReserves(papi, pool, signal),
     })),
   );
 
@@ -339,49 +349,46 @@ async function fetchLiquidPools(
 }
 
 export default function useLiquidPools() {
-  const papi = useAssetHubPapi();
+  const { api, client } = useAssetHubPapiConnection();
   const assetHubChain = useAssetHubChain();
   const { symbol: nativeSymbol, decimals: nativeDecimals } = useChainSettings();
 
   // TVL anchor: USDC on Polkadot (relay or asset hub), native elsewhere.
   const isUsdcAnchor = assetHubChain === Chains.polkadotAssetHub;
 
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [result, setResult] = useState(null);
 
   useEffect(() => {
-    if (!papi) {
-      return;
-    }
+    setResult(null);
+    if (!api) return;
 
-    let cancelled = false;
-    setLoading(true);
-
-    fetchLiquidPools(papi, { isUsdcAnchor, nativeSymbol, nativeDecimals })
-      .then((pools) => {
-        if (!cancelled) {
-          setData(pools);
-        }
+    const controller = new AbortController();
+    const { signal } = controller;
+    fetchLiquidPools(api, {
+      client,
+      signal,
+      isUsdcAnchor,
+      nativeSymbol,
+      nativeDecimals,
+    })
+      .then((data) => {
+        if (!signal.aborted) setResult({ api, client, data });
       })
-      .catch((err) => {
-        console.error("Failed to fetch liquidity pools", err);
-        if (!cancelled) {
-          setData([]);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false);
-        }
+      .catch((error) => {
+        if (signal.aborted) return;
+        console.error("Failed to fetch liquidity pools", error);
+        setResult({ api, client, data: [] });
       });
 
-    return () => {
-      cancelled = true;
-    };
-  }, [papi, isUsdcAnchor, nativeSymbol, nativeDecimals]);
+    return () => controller.abort();
+  }, [api, client, isUsdcAnchor, nativeSymbol, nativeDecimals]);
 
+  const data =
+    result && result.api === api && result.client === client
+      ? result.data
+      : null;
   return useMemo(
-    () => ({ data, loading, count: data?.length ?? 0 }),
-    [data, loading],
+    () => ({ data, loading: !data, count: data?.length ?? 0 }),
+    [data],
   );
 }

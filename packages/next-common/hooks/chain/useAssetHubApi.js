@@ -1,40 +1,18 @@
-import { getAssetHubApi, getAssetHubPapi } from "next-common/utils/assetHub";
-import { useEffect, useState } from "react";
-
-let nowApi = null;
+import { useAssetHubChain } from "next-common/hooks/useAssetHubChain";
+import useChainApi, { useRpcEndpoints } from "./useChainApi";
+import useScopedPapi from "./useScopedPapi";
 
 export function useAssetHubApi() {
-  const [api, setApi] = useState(nowApi);
-
-  useEffect(() => {
-    if (api) {
-      return;
-    }
-
-    getAssetHubApi().then((value) => {
-      nowApi = value;
-      setApi(value);
-    });
-  }, [api]);
-
-  return api;
+  const target = useAssetHubChain();
+  return useChainApi(target);
 }
 
-let nowPapi = null;
+export function useAssetHubPapiConnection() {
+  const target = useAssetHubChain();
+  const endpoints = useRpcEndpoints(target);
+  return useScopedPapi({ target, endpoints });
+}
 
 export function useAssetHubPapi() {
-  const [api, setApi] = useState(nowPapi);
-
-  useEffect(() => {
-    if (api) {
-      return;
-    }
-
-    getAssetHubPapi().then((value) => {
-      nowPapi = value;
-      setApi(value);
-    });
-  }, [api]);
-
-  return api;
+  return useAssetHubPapiConnection().api;
 }
