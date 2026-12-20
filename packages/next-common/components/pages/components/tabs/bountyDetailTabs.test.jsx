@@ -75,7 +75,7 @@ it.each([TreasuryBountiesDetailMultiTabs, MultiAssetBountiesDetailMultiTabs])(
       "statistics",
     ]);
     expect(tabs[0].content.props.childBounties).toBe(childBounties);
-    expect(tabs[3].lazy).toBe(true);
+    expect(tabs.map((tab) => tab.lazy)).toEqual([false, true, true, true]);
     onTabClick(tabs[2]);
     expect(useRouter.mock.results[0].value.replace).toHaveBeenCalledWith(
       { query: { id: "0", tab: "timeline" } },
@@ -86,7 +86,12 @@ it.each([TreasuryBountiesDetailMultiTabs, MultiAssetBountiesDetailMultiTabs])(
     renderToStaticMarkup(<Component />);
     const direct = Tabs.mock.calls.at(-1)[0];
     expect(direct.activeTabValue).toBe("statistics");
-    expect(direct.tabs[3].lazy).toBe(false);
+    expect(direct.tabs.map((tab) => tab.lazy)).toEqual([
+      true,
+      true,
+      true,
+      false,
+    ]);
   },
 );
 
@@ -107,6 +112,7 @@ it("defaults to metadata and excludes empty motion timelines", () => {
   const { tabs, activeTabValue } = Tabs.mock.calls[0][0];
   expect(activeTabValue).toBe("metadata");
   expect(tabs.map((tab) => tab.value)).toEqual(["metadata", "timeline"]);
+  expect(tabs.map((tab) => tab.lazy)).toEqual([false, true]);
   expect(tabs[0].content.props.id).toBe(0);
   expect(tabs[1].activeCount).toBe(2);
   expect(tabs[1].content.props.children[1].props.indent).toBe(true);
@@ -134,6 +140,7 @@ it("keeps the indexed multi-asset value available after storage removal and hono
   renderToStaticMarkup(<MultiAssetBountiesDetailMultiTabs />);
   const { tabs, activeTabValue } = Tabs.mock.calls[0][0];
   expect(activeTabValue).toBe("timeline");
+  expect(tabs.map((tab) => tab.lazy)).toEqual([true, false]);
   expect(tabs[0].content.props).toEqual({
     id: 0,
     meta: { value: "42000000" },
@@ -172,6 +179,7 @@ it.each([
     const { tabs, activeTabValue } = Tabs.mock.calls[0][0];
     expect(activeTabValue).toBe("timeline");
     expect(tabs.map((tab) => tab.value)).toEqual(["metadata", "timeline"]);
+    expect(tabs.map((tab) => tab.lazy)).toEqual([true, false]);
     expect(tabs[0].content.props).toMatchObject({
       id: 0,
       meta: { parentBounty: 0, value: "0" },
