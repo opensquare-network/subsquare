@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
+import { RpcFailoverContext } from "next-common/context/api/rpcFailover";
 import { useAsync } from "react-use";
 import ListTitleBar from "next-common/components/listTitleBar";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
@@ -187,11 +188,16 @@ function useServerPreimages() {
     );
   }, dependencies);
 
-  return { value: parsedPreimages, loading: loading || waitingForApi };
+  return {
+    value: parsedPreimages,
+    loading: loading || waitingForApi,
+    waitingForApi,
+  };
 }
 
 export default function PreImagesList() {
-  const { value: data, loading } = useServerPreimages();
+  const { value: data, loading, waitingForApi } = useServerPreimages();
+  const failover = useContext(RpcFailoverContext);
   const [searchValue, setSearchValue] = useState("");
   const [isMyDepositOn, setIsMyDepositOn] = useState(false);
   const realAddress = useRealAddress();
@@ -210,6 +216,21 @@ export default function PreImagesList() {
       }),
     [data, searchValue, isMyDepositOn, realAddress],
   );
+
+  if (waitingForApi && failover?.exhausted) {
+    return (
+      <div role="status" className="text14Medium text-textTertiary">
+        Unable to connect to any RPC node. Retrying automatically.
+        <button
+          type="button"
+          className="ml-2 text-textLink"
+          onClick={failover.retry}
+        >
+          Retry now
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-[16px]">

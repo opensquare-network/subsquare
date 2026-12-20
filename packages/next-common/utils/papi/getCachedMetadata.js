@@ -1,5 +1,9 @@
 const metadataCache = new WeakMap();
 
+export function cacheMetadata(client, metadata) {
+  metadataCache.set(client, Promise.resolve(metadata));
+}
+
 export async function getCachedMetadata(client) {
   if (!client) {
     return null;

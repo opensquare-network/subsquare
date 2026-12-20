@@ -15,8 +15,13 @@ export function MigrationConditionalPapiProvider({ indexer, children }) {
     migrated &&
     !!parent.endpoint &&
     endpoints?.some((item) => item?.url === parent.endpoint);
+  // PAPI's WebSocket provider rotates through this chain's candidates on timeout.
+  const candidates = useMemo(() => {
+    const urls = endpoints?.map(({ url }) => url).filter(Boolean) ?? [];
+    return urls.length > 1 ? urls : urls[0];
+  }, [endpoints]);
   const owned = usePapiConnection(
-    migrated && !canReuseParent ? endpoints?.[0]?.url : null,
+    migrated && !canReuseParent ? candidates : null,
   );
   const { api, client } = migrated
     ? canReuseParent

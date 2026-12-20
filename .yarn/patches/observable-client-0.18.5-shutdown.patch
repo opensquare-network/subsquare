@@ -1,0 +1,19 @@
+diff --git a/dist/chainHead/streams/follow.js b/dist/chainHead/streams/follow.js
+--- a/dist/chainHead/streams/follow.js
++++ b/dist/chainHead/streams/follow.js
+@@ -147,6 +147,7 @@ const getFollow$ = (chainHead, withRecoveryFn) => {
+     getFollower,
+     getCodeHash,
+     (e) => {
++      if (isDone) return;
+       console.warn("ChainHead subfollow request failed, retrying\u2026", e);
+       token = setTimeout(() => reset(), 250);
+     }
+@@ -180,6 +181,7 @@ const getFollow$ = (chainHead, withRecoveryFn) => {
+       bufferMessages = null;
+     };
+     reset = () => {
++      if (isDone) return;
+       observer.next({ type: "stop-error" });
+       clearTimeout(token);
+       follower?.unfollow();

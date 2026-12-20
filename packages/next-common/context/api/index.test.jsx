@@ -11,11 +11,18 @@ import { useFellowshipSalaryStats } from "next-common/hooks/fellowship/salary/us
 import ApiProvider, { ApiProviderWithApi, useContextApi } from "./index";
 
 let endpoint, container, root;
-vi.mock("react-redux", () => ({ useSelector: () => endpoint }));
-vi.mock("next-common/store/reducers/nodeSlice", () => ({
-  currentNodeSelector: vi.fn(),
+const dispatch = vi.fn();
+vi.mock("react-redux", () => ({
+  useSelector: (selector) => selector({ node: {} }),
+  useDispatch: () => dispatch,
 }));
-vi.mock("next-common/context/chain", () => ({ useChain: () => "collectives" }));
+vi.mock("next-common/store/reducers/nodeSlice", () => ({
+  currentNodeSelector: () => endpoint,
+}));
+vi.mock("next-common/context/chain", () => ({
+  useChain: () => "collectives",
+  useChainSettings: () => ({ enablePapi: true }),
+}));
 vi.mock("next-common/context/collectives/collectives", () => ({
   useSalaryFellowshipPallet: () => "salary",
 }));

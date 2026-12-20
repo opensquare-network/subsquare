@@ -1,5 +1,6 @@
 import { createClient } from "polkadot-api";
 import { getWsProvider } from "polkadot-api/ws";
+import { cacheMetadata } from "next-common/utils/papi/getCachedMetadata";
 import {
   getMetadata as getCachedMetadata,
   setMetadata,
@@ -29,5 +30,6 @@ export function getPapi(endpoint, options = {}) {
 export async function getPapiPallets(client) {
   const metadataRaw = await client._request("state_getMetadata", []);
   const metadata = unifyMetadata(metadataCodec.dec(metadataRaw));
+  cacheMetadata(client, metadata);
   return metadata?.pallets ?? [];
 }

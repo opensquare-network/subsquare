@@ -7,6 +7,7 @@
   "repository": "git@github.com:opensquare-network/subsquare.git",
   "author": "OpenSquare <https://www.opensquare.network/>",
   "resolutions": {
+    "@polkadot-api/observable-client@npm:0.18.5": "patch:@polkadot-api/observable-client@npm%3A0.18.5#./.yarn/patches/observable-client-0.18.5-shutdown.patch",
     "cross-spawn@npm:^7.0.3": "7.1.1",
     "cross-spawn@npm:^7.0.6": "7.1.1",
     "css-what@npm:^6.1.0": "8.1.0",

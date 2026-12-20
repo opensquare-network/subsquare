@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createClient } from "polkadot-api";
+import { getCachedMetadata } from "next-common/utils/papi/getCachedMetadata";
 import { metadata, unifyMetadata } from "@polkadot-api/substrate-bindings";
 import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
 import {
@@ -82,6 +83,14 @@ async function select(url, blockHash, pathname) {
     ),
   );
 }
+
+it("shares initialized metadata with call decoders without another request", async () => {
+  const client = clientFor("A");
+  await select("A");
+  const data = await getCachedMetadata(client);
+  expect(data.pallets[0].name).toBe("A");
+  expect(client._request).toHaveBeenCalledOnce();
+});
 
 it("clears all endpoint data and disposes even a pending client before a late result arrives", async () => {
   const first = clientFor("A");
@@ -266,4 +275,22 @@ it("drops a missing parent API without destroying a borrowed client", async () =
   await act(async () => root.render(null));
   expect(client.destroy).not.toHaveBeenCalled();
   expect(createClient).not.toHaveBeenCalled();
+});
+
+it("gives the owned PAPI session every eligible relay endpoint without mixing in the hub", async () => {
+  isAssetHubMigrated.mockReturnValue(true);
+  const previous = settings.relayChainEndpoints;
+  settings.relayChainEndpoints = [{ url: "relay1" }, { url: "relay2" }];
+  try {
+    clientFor("relay");
+    await showCall({ blockTime: 20, blockHash: "0xold" }, { endpoint: "hub" });
+    await showCall(
+      { blockTime: 30, blockHash: "0xother" },
+      { endpoint: "hub" },
+    );
+    expect(createClient).toHaveBeenCalledOnce();
+    expect(createClient.mock.calls[0][0]).toEqual(["relay1", "relay2"]);
+  } finally {
+    settings.relayChainEndpoints = previous;
+  }
 });

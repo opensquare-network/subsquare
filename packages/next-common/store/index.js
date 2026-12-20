@@ -34,7 +34,10 @@ export function createStore({
         },
         node: {
           chain,
-          currentNode: getInitNodeUrl(chain),
+          currentNode: getInitNodeUrl(
+            chain,
+            nodes.map(({ url }) => url),
+          ),
           nodes,
         },
       },

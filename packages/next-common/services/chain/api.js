@@ -15,9 +15,10 @@ export async function getApi(chain, endpoint) {
   return api;
 }
 
-export async function getOriginApi(chain, endpoint) {
-  const api = await newOriginApi(chain, endpoint);
-  await api.isReady;
+export async function getOriginApi(chain, endpoint, signal) {
+  const api = await newOriginApi(chain, endpoint, signal);
+  await api.isReadyOrError;
+  signal?.throwIfAborted();
   maybeSetHasher(chain, api);
   return api;
 }
