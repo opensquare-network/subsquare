@@ -8,7 +8,14 @@ import { useChainSettings } from "next-common/context/chain";
 import { useDispatch } from "react-redux";
 import { incPreImagesTrigger } from "next-common/store/reducers/preImagesSlice";
 import FieldLoading from "../icons/fieldLoading";
-import { Deposit, Hash, Proposal, Status } from "./fields";
+import {
+  Deposit,
+  Hash,
+  Proposal,
+  Status,
+  PreimageLoadError,
+  PreimageFieldUnavailable,
+} from "./fields";
 import tw from "tailwind-styled-components";
 import DetailButton from "../detailButton";
 import dynamicPopup from "next-common/lib/dynamic/popup";
@@ -32,26 +39,29 @@ function PreimageItemComp({ hash, index }) {
 }
 
 function LegacyPreimageItemComp({ hash, index }) {
-  const [preimage, isStatusLoaded, isBytesLoaded] = usePreimage(hash);
+  const [preimage, isStatusLoaded, isBytesLoaded, error] = usePreimage(hash);
   return (
     <Item
       hash={hash}
       preimage={preimage}
       isStatusLoaded={isStatusLoaded}
       isBytesLoaded={isBytesLoaded}
+      error={error}
       index={index}
     />
   );
 }
 
 function PapiPreimageItemComp({ hash, index }) {
-  const [preimage, isStatusLoaded, isBytesLoaded] = usePreimagePapi(hash);
+  const [preimage, isStatusLoaded, isBytesLoaded, error] =
+    usePreimagePapi(hash);
   return (
     <Item
       hash={hash}
       preimage={preimage}
       isStatusLoaded={isStatusLoaded}
       isBytesLoaded={isBytesLoaded}
+      error={error}
       index={index}
     />
   );
@@ -68,26 +78,29 @@ function OldPreimageItemComp({ hash, index }) {
 }
 
 function LegacyOldPreimageItemComp({ hash, index }) {
-  const [preimage, isStatusLoaded, isBytesLoaded] = useOldPreimage(hash);
+  const [preimage, isStatusLoaded, isBytesLoaded, error] = useOldPreimage(hash);
   return (
     <Item
       hash={hash}
       preimage={preimage}
       isStatusLoaded={isStatusLoaded}
       isBytesLoaded={isBytesLoaded}
+      error={error}
       index={index}
     />
   );
 }
 
 function PapiOldPreimageItemComp({ hash, index }) {
-  const [preimage, isStatusLoaded, isBytesLoaded] = useOldPreimagePapi(hash);
+  const [preimage, isStatusLoaded, isBytesLoaded, error] =
+    useOldPreimagePapi(hash);
   return (
     <Item
       hash={hash}
       preimage={preimage}
       isStatusLoaded={isStatusLoaded}
       isBytesLoaded={isBytesLoaded}
+      error={error}
       index={index}
     />
   );
@@ -95,7 +108,7 @@ function PapiOldPreimageItemComp({ hash, index }) {
 const PreimageItem = React.memo(PreimageItemComp);
 const OldPreimageItem = React.memo(OldPreimageItemComp);
 
-function Item({ hash, preimage, isStatusLoaded, isBytesLoaded, index }) {
+function Item({ hash, preimage, isStatusLoaded, isBytesLoaded, error, index }) {
   const dispatch = useDispatch();
   const [showArgumentsDetail, setShowArgumentsDetail] = useState(null);
   const deposit = preimage?.ticket || preimage?.deposit;
@@ -104,7 +117,9 @@ function Item({ hash, preimage, isStatusLoaded, isBytesLoaded, index }) {
     <>
       <PreimageMobileListItemTemplate
         title={
-          isBytesLoaded ? (
+          error ? (
+            <PreimageLoadError error={error} />
+          ) : isBytesLoaded ? (
             <Proposal
               key="proposal"
               proposal={preimage.proposal}
@@ -123,7 +138,9 @@ function Item({ hash, preimage, isStatusLoaded, isBytesLoaded, index }) {
           />
         }
         status={
-          isStatusLoaded ? (
+          error ? (
+            <PreimageFieldUnavailable />
+          ) : isStatusLoaded ? (
             preimage.statusName && (
               <Status
                 key="status"
@@ -144,7 +161,9 @@ function Item({ hash, preimage, isStatusLoaded, isBytesLoaded, index }) {
           />
         }
         depositBalance={
-          isStatusLoaded ? (
+          error ? (
+            <PreimageFieldUnavailable />
+          ) : isStatusLoaded ? (
             deposit && (
               <Deposit
                 key="deposit"
@@ -168,7 +187,9 @@ function Item({ hash, preimage, isStatusLoaded, isBytesLoaded, index }) {
           )
         }
         length={
-          isStatusLoaded ? (
+          error ? (
+            <PreimageFieldUnavailable />
+          ) : isStatusLoaded ? (
             <span className="text-textPrimary">
               {preimage.proposalLength?.toNumber()?.toLocaleString()}
             </span>

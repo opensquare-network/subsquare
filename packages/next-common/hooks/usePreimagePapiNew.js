@@ -1,8 +1,9 @@
-import { useAsync } from "react-use";
+import { useMemo } from "react";
 import { useContextPapi } from "next-common/context/papi";
 import {
   fetchPapiPreimageBytes,
   decodePreimageWithPapi,
+  getPapiStorageValue,
   toPreimageCount,
   toPreimageLength,
   convertPapiDepositTuple,
@@ -14,8 +15,8 @@ import {
   buildBasePapiResult,
   resolveInlinePapiPreimage,
 } from "./usePreimageNewCommon";
-
-const papiPreimageResultCache = new Map();
+import useSharedPreimageQuery from "./preimages/useSharedPreimageQuery";
+import { throwIfAborted } from "./preimages/preimageReader";
 
 function parsePapiRequestStatus(rawStatus) {
   if (!rawStatus) return { status: null };
@@ -40,14 +41,23 @@ function parsePapiRequestStatus(rawStatus) {
   return result;
 }
 
-async function fetchPapiPreimage(proposalHash, papi, client) {
+async function fetchPapiPreimage(
+  proposalHash,
+  papi,
+  client,
+  { blockHash, signal },
+) {
+  throwIfAborted(signal);
   const base = buildBasePapiResult(proposalHash, null);
 
   if (!papi.query?.Preimage?.RequestStatusFor) return base;
 
-  const rawStatus = await papi.query.Preimage.RequestStatusFor.getValue(
+  const rawStatus = await getPapiStorageValue(
+    papi.query.Preimage.RequestStatusFor,
     proposalHash,
+    { blockHash, signal },
   );
+  throwIfAborted(signal);
 
   const parsedStatus = parsePapiRequestStatus(rawStatus);
   const withStatus = { ...base, ...parsedStatus };
@@ -58,16 +68,22 @@ async function fetchPapiPreimage(proposalHash, papi, client) {
     papi,
     proposalHash,
     withStatus.proposalLength,
+    { blockHash, signal },
   );
+  throwIfAborted(signal);
 
   if (!bytes) return buildNoBytesResult(withStatus);
 
   let decoded;
   try {
-    decoded = await decodePreimageWithPapi(withStatus, bytes, client);
-  } catch {
+    decoded = await decodePreimageWithPapi(withStatus, bytes, client, signal);
+  } catch (error) {
+    if (signal?.aborted) {
+      throw error;
+    }
     // ignore
   }
+  throwIfAborted(signal);
 
   if (!decoded) {
     return {
@@ -81,32 +97,43 @@ async function fetchPapiPreimage(proposalHash, papi, client) {
 }
 
 export default function usePreimagePapi(hashOrBounded) {
-  const { api: papi, client } = useContextPapi();
+  const { api: papi, client, blockHash } = useContextPapi();
+  const parsed = useMemo(
+    () => (hashOrBounded ? parsePapiHashOrBounded(hashOrBounded) : null),
+    [hashOrBounded],
+  );
+  const proposalHash = parsed?.proposalHash;
+  const inlineData = parsed?.inlineData;
+  const resource = papi && client ? client : null;
+  const cacheKey =
+    resource && proposalHash
+      ? `papi:request:${blockHash || "latest"}:${proposalHash}:${
+          inlineData ? "inline" : "chain"
+        }`
+      : null;
 
-  const { value, loading } = useAsync(async () => {
-    if (!hashOrBounded || !papi || !client) return null;
+  const { value, loading, error } = useSharedPreimageQuery(
+    resource,
+    cacheKey,
+    (signal) => {
+      throwIfAborted(signal);
+      if (inlineData) {
+        return resolveInlinePapiPreimage(
+          proposalHash,
+          inlineData,
+          client,
+          signal,
+        );
+      }
+      return fetchPapiPreimage(proposalHash, papi, client, {
+        blockHash,
+        signal,
+      });
+    },
+  );
 
-    const { proposalHash, inlineData } = parsePapiHashOrBounded(hashOrBounded);
-    if (!proposalHash) return null;
+  const isStatusLoaded = Boolean(papi) && Boolean(client) && !loading && !error;
+  const isPreimageLoaded = isStatusLoaded && Boolean(value?.isCompleted);
 
-    if (papiPreimageResultCache.has(proposalHash)) {
-      return papiPreimageResultCache.get(proposalHash);
-    }
-
-    const result = inlineData
-      ? await resolveInlinePapiPreimage(proposalHash, inlineData, client)
-      : await fetchPapiPreimage(proposalHash, papi, client);
-
-    if (result?.isCompleted) {
-      papiPreimageResultCache.set(proposalHash, result);
-    }
-
-    return result;
-  }, [hashOrBounded, papi, client]);
-
-  const isStatusLoaded = Boolean(papi) && Boolean(client) && !loading;
-  const isPreimageLoaded =
-    Boolean(papi) && Boolean(client) && !loading && Boolean(value?.isCompleted);
-
-  return [value ?? {}, isStatusLoaded, isPreimageLoaded];
+  return [value ?? {}, isStatusLoaded, isPreimageLoaded, error];
 }
