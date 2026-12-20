@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { useWindowSizeContext } from "next-common/context/windowSize";
 import {
@@ -7,7 +7,8 @@ import {
   nodesSelector,
 } from "../../store/reducers/nodeSlice";
 import Caret from "../icons/caret";
-import { useChainSettings } from "../../context/chain";
+import { useContextApi } from "next-common/context/api";
+import { RpcFailoverContext } from "next-common/context/api/rpcFailover";
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
 import NodeSignalIcon from "./nodeSignalIcon";
 import { useClickAway } from "react-use";
@@ -16,7 +17,7 @@ const NodeOptions = dynamicClientOnly(() => import("./nodeOptions"));
 
 const Wrapper = styled.div``;
 
-const SmallSelect = styled.div`
+const SmallSelect = styled.button`
   width: 40px;
   height: 40px;
   background-color: var(--neutral100);
@@ -38,7 +39,8 @@ const SmallSelect = styled.div`
   }
 `;
 
-const Select = styled.div`
+const Select = styled.button`
+  width: 100%;
   background-color: var(--neutral100);
   border: 1px solid;
   border-color: var(--neutral400);
@@ -64,12 +66,16 @@ export default function NodeSwitch({ small }) {
   const [show, setShow] = useState(false);
   const ref = useRef();
   const windowSize = useWindowSizeContext();
-  const chainSettings = useChainSettings();
+  const api = useContextApi();
+  const failover = useContext(RpcFailoverContext);
   const currentNode = useSelector(currentNodeSelector);
   const nodes = useSelector(nodesSelector);
-  const [currentNodeSetting, setCurrentNodeSetting] = useState(
-    chainSettings.endpoints[0],
-  );
+  // Saved preferences and the randomized first choice can differ from SSR.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const currentNodeSetting = mounted
+    ? nodes.find((node) => node.url === currentNode)
+    : nodes[0];
 
   useClickAway(ref, () => setShow(false));
 
@@ -79,35 +85,45 @@ export default function NodeSwitch({ small }) {
     }
   }, [small, windowSize]);
 
-  useEffect(() => {
-    const url = currentNode;
-    if (url) {
-      const nodeSetting = (nodes || []).find((item) => item.url === url);
-      setCurrentNodeSetting(nodeSetting);
-    }
-  }, [currentNode, nodes]);
-
   if (!currentNodeSetting) {
     return null;
   }
 
+  const status = failover?.exhausted
+    ? "Failed"
+    : api
+    ? "Connected"
+    : "Connecting";
+  const Trigger = small ? SmallSelect : Select;
+  const { name, url, delay } = currentNodeSetting;
+
   return (
-    <Wrapper className="max-sm:relative" ref={ref}>
-      {small && (
-        <SmallSelect role="button" onClick={() => setShow(!show)}>
-          <NodeSignalIcon delay={currentNodeSetting?.delay} />
-        </SmallSelect>
-      )}
-      {!small && (
-        <Select role="button" onClick={() => setShow(!show)}>
-          <NodeSignalIcon delay={currentNodeSetting?.delay} />
-          <div>{currentNodeSetting?.name}</div>
-          <Caret />
-        </Select>
-      )}
+    <Wrapper
+      className="relative"
+      ref={ref}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setShow(false);
+      }}
+    >
+      <Trigger
+        type="button"
+        aria-label={`RPC node ${name}, ${status}`}
+        aria-expanded={show}
+        title={`${name} (${status})\n${url}`}
+        onClick={() => setShow(!show)}
+      >
+        <NodeSignalIcon delay={status === "Connected" ? delay : null} />
+        {!small && (
+          <>
+            <div>{name}</div>
+            <Caret />
+          </>
+        )}
+      </Trigger>
       {show && (
         <NodeOptions
           small={small}
+          status={status}
           currentNodeSetting={currentNodeSetting}
           setShow={setShow}
         />

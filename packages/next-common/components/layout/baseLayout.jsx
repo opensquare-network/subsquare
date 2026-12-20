@@ -2,6 +2,7 @@ import { useScreenSize } from "next-common/utils/hooks/useScreenSize";
 import CMDKPalette from "../cmdk/cmdkPalette";
 import CookiesConsent from "../cookiesConsent";
 import Header from "../header";
+import NodeConnectionAlert from "../header/nodeConnectionAlert";
 import Nav from "../nav";
 import SEO from "../SEO";
 import Toast from "../toast";
@@ -39,6 +40,7 @@ export default function BaseLayout({
             </div>
           )}
 
+          <NodeConnectionAlert />
           <GlobalNotification />
 
           <section className="flex flex-col flex-1" style={contentStyle}>
