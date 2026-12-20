@@ -8,19 +8,19 @@ export function useRelayChain() {
   return getRelayChain(chain);
 }
 
-export function useRelayChainEndpoints() {
+export function useRelayChainNodes() {
   const relayChain = useRelayChain();
 
-  const endpointConfig = useMemo(() => {
+  return useMemo(() => {
     const relayChainSettings = getChainSettings(relayChain);
     if (relayChainSettings?.assethubMigration) {
       return relayChainSettings?.relayChainEndpoints;
     }
     return relayChainSettings?.endpoints;
   }, [relayChain]);
+}
 
-  return useMemo(
-    () => endpointConfig?.map?.((item) => item.url),
-    [endpointConfig],
-  );
+export function useRelayChainEndpoints() {
+  const nodes = useRelayChainNodes();
+  return useMemo(() => nodes?.map(({ url }) => url), [nodes]);
 }

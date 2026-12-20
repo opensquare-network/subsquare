@@ -1,9 +1,8 @@
 import { isNil } from "lodash-es";
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext } from "react";
 import { useSelector } from "react-redux";
-import { getChainApiAt } from "next-common/utils/getChainApi";
-import { withRpcTimeout } from "next-common/services/chain/rpcTimeout";
-import { acquireChainApi } from "./sharedChainApi";
+import useSharedChainApi from "next-common/hooks/chain/useSharedChainApi";
+import useBlockApi from "next-common/hooks/chain/useBlockApi";
 import { useContextApi } from "next-common/context/api";
 import { currentNodeSelector } from "next-common/store/reducers/nodeSlice";
 import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
@@ -21,31 +20,11 @@ function useMigratedApi(indexer) {
   const canReuseContextApi =
     !!currentEndpoint &&
     endpoints?.some((item) => item?.url === currentEndpoint);
-  const [connection, setConnection] = useState(null);
-
-  useEffect(() => {
-    setConnection(null);
-    if (!endpoints?.length || canReuseContextApi) return;
-
-    let cancelled = false;
-    const shared = acquireChainApi(endpoints);
-    shared.promise.then(
-      (api) => {
-        if (!cancelled) setConnection({ endpoints, api });
-      },
-      (error) => {
-        if (!cancelled) setConnection({ endpoints, error });
-      },
-    );
-    return () => {
-      cancelled = true;
-      shared.release();
-    };
-  }, [endpoints, canReuseContextApi]);
+  const connection = useSharedChainApi(canReuseContextApi ? null : endpoints);
 
   if (!endpoints?.length) return { error: missingEndpoints };
   if (canReuseContextApi) return { endpoints, api: contextApi };
-  return connection?.endpoints === endpoints ? connection : {};
+  return connection;
 }
 
 function BlockApiProvider({
@@ -57,32 +36,11 @@ function BlockApiProvider({
 }) {
   const reference = indexer?.blockHash || indexer?.blockHeight;
   const block = reference === "" ? null : reference;
-  const [result, setResult] = useState(null);
-
-  useEffect(() => {
-    setResult(null);
-    if (!api || isNil(block)) return;
-
-    const controller = new AbortController();
-    const { signal } = controller;
-    withRpcTimeout(getChainApiAt(api, block), signal).then(
-      (blockApi) => {
-        if (!signal.aborted) setResult({ api, block, blockApi });
-      },
-      (blockError) => {
-        if (!signal.aborted) setResult({ api, block, error: blockError });
-      },
-    );
-    return () => controller.abort();
-  }, [api, block]);
-
-  // Never expose the previous chain or block while the next lookup is pending.
-  const current =
-    result?.api === api && result?.block === block ? result : null;
+  const { blockApi, error: blockError } = useBlockApi(api, block);
   const historical = requireHistorical || !isNil(indexer);
-  const selectedApi = historical ? current?.blockApi : api;
-  const selectedError =
-    historical && isNil(block) ? missingBlock : error || current?.error;
+  const unavailable = historical && isNil(block);
+  const selectedApi = unavailable ? null : blockApi;
+  const selectedError = unavailable ? missingBlock : error || blockError;
 
   return (
     <ConditionalApiErrorContext.Provider value={selectedError ?? null}>

@@ -1,5 +1,5 @@
 import { getChainApi } from "next-common/utils/getChainApi";
-import { withRpcTimeout } from "next-common/services/chain/rpcTimeout";
+import { withRpcTimeout } from "./rpcTimeout";
 
 const connections = new Map();
 
