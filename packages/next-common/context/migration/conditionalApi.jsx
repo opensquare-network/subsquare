@@ -1,7 +1,9 @@
 import { isNil } from "lodash-es";
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { getChainApi, getChainApiAt } from "next-common/utils/getChainApi";
 import { useContextApi } from "next-common/context/api";
+import { currentNodeSelector } from "next-common/store/reducers/nodeSlice";
 import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
 import useEndpoints from "./useEndpoints";
 
@@ -9,38 +11,87 @@ const ConditionalApiContext = createContext(null);
 const ConditionalApiErrorContext = createContext(null);
 const missingBlock = new Error("Historical block is unavailable");
 const missingEndpoints = new Error("No RPC endpoints configured");
+const sharedConnections = new Map();
+
+function acquireChainApi(endpoints) {
+  const urls = endpoints.map((item) => item.url);
+  const key = JSON.stringify(urls);
+  let entry = sharedConnections.get(key);
+  if (!entry) {
+    const connection = {
+      consumers: 0,
+      disposed: false,
+      api: null,
+    };
+    connection.promise = getChainApi(urls);
+    connection.promise.then(
+      (api) => {
+        if (connection.disposed) {
+          api?.disconnect?.();
+        } else {
+          connection.api = api;
+        }
+      },
+      () => {
+        if (sharedConnections.get(key) === connection) {
+          sharedConnections.delete(key);
+        }
+      },
+    );
+    sharedConnections.set(key, connection);
+    entry = connection;
+  }
+
+  entry.consumers += 1;
+  let released = false;
+  function release() {
+    if (released) return;
+    released = true;
+    entry.consumers -= 1;
+    if (entry.consumers > 0) return;
+    entry.disposed = true;
+    if (sharedConnections.get(key) === entry) {
+      sharedConnections.delete(key);
+    }
+    if (entry.api) {
+      entry.api.disconnect?.();
+      entry.api = null;
+    }
+  }
+  return { promise: entry.promise, release };
+}
 
 function useMigratedApi(indexer) {
   const endpoints = useEndpoints(indexer);
+  const contextApi = useContextApi();
+  const currentEndpoint = useSelector(currentNodeSelector);
+  const canReuseContextApi =
+    !!currentEndpoint &&
+    endpoints?.some((item) => item?.url === currentEndpoint);
   const [connection, setConnection] = useState(null);
 
   useEffect(() => {
     setConnection(null);
-    if (!endpoints?.length) return;
+    if (!endpoints?.length || canReuseContextApi) return;
 
     let cancelled = false;
-    let connectedApi;
-    getChainApi(endpoints.map((item) => item.url)).then(
+    const shared = acquireChainApi(endpoints);
+    shared.promise.then(
       (api) => {
-        if (cancelled) {
-          api.disconnect();
-          return;
-        }
-        connectedApi = api;
-        setConnection({ endpoints, api });
+        if (!cancelled) setConnection({ endpoints, api });
       },
       (error) => {
         if (!cancelled) setConnection({ endpoints, error });
       },
     );
-
     return () => {
       cancelled = true;
-      connectedApi?.disconnect();
+      shared.release();
     };
-  }, [endpoints]);
+  }, [endpoints, canReuseContextApi]);
 
   if (!endpoints?.length) return { error: missingEndpoints };
+  if (canReuseContextApi) return { endpoints, api: contextApi };
   return connection?.endpoints === endpoints ? connection : {};
 }
 
