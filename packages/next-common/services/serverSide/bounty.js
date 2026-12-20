@@ -1,12 +1,10 @@
-import { withCommonProps } from "next-common/lib";
-import { backendApi } from "next-common/services/nextApi";
 import {
   gov2TracksApi,
   treasuryBountiesAppendantApi,
 } from "next-common/services/url";
-import { loadPostDetail } from "./postDetail";
+import { getPostDetailServerSideProps } from "./postDetail";
+import { fetchOpenGovTracksProps } from "./tracks";
 import { EmptyList } from "next-common/utils/constants";
-import { isNumericId } from "next-common/utils/routeParams";
 import { getBountyDetailConfig } from "next-common/utils/treasury/bounty/detailConfig";
 import { compactBountyStatistics } from "next-common/utils/treasury/bounty/statistics";
 import compactTrackDetails from "next-common/utils/gov2/compactTrackDetails";
@@ -38,43 +36,34 @@ function childPreview(list) {
 
 export function getBountyServerSideProps(pallet) {
   const { apiPath, childPath, hasAppendants } = getBountyDetailConfig(pallet);
-  return withCommonProps(
-    async (context) => {
-      const { id } = context.query;
-      const path = `${apiPath}/${id}`;
-      const [
-        { props },
-        { result: childBounties },
-        { result: tracksDetail },
-        { result: statistics },
-        appendants,
-      ] = await Promise.all([
-        loadPostDetail(
-          context,
-          { apiPath },
-          {
-            pendingProps: { childBounties: EmptyList },
-          },
-        ),
-        backendApi.fetch(`${path}/${childPath}`, { pageSize: 5 }),
-        backendApi.fetch(gov2TracksApi),
-        backendApi.fetch(`${path}/statistics`),
-        hasAppendants
-          ? backendApi.fetch(treasuryBountiesAppendantApi(id))
-          : null,
-      ]);
+  return getPostDetailServerSideProps(
+    { apiPath },
+    {
+      pendingProps: { childBounties: EmptyList },
+      async fetchRouteProps({ id, read }) {
+        const path = `${apiPath}/${id}`;
+        const [
+          navigation,
+          { result: childBounties },
+          { result: tracksDetail },
+          { result: statistics },
+          appendants,
+        ] = await Promise.all([
+          fetchOpenGovTracksProps({ read }),
+          read(`${path}/${childPath}`, { pageSize: 5 }),
+          read(gov2TracksApi),
+          read(`${path}/statistics`),
+          hasAppendants ? read(treasuryBountiesAppendantApi(id)) : null,
+        ]);
 
-      if (!props.detail) return { props };
-      return {
-        props: {
-          ...props,
+        return {
+          ...navigation,
           childBounties: childPreview(childBounties),
           tracksDetail: compactTrackDetails(tracksDetail),
           statistics: compactBountyStatistics(statistics),
           ...(hasAppendants && { appendants: appendants?.result ?? [] }),
-        },
-      };
+        };
+      },
     },
-    { validateParams: { id: isNumericId } },
   );
 }

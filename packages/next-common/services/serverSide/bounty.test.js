@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { backendApi } from "next-common/services/nextApi";
 import { EmptyList } from "next-common/utils/constants";
 import { fetchOpenGovTracksProps } from "./tracks";
@@ -40,6 +40,8 @@ beforeEach(() => {
   fetchOpenGovTracksProps.mockResolvedValue({ tracks: [1] });
 });
 
+afterEach(() => vi.useRealTimers());
+
 it("does not block comments or navigation on slow bounty statistics", async () => {
   const slow = Promise.withResolvers();
   backendApi.fetch.mockImplementation(async (url) => {
@@ -70,6 +72,44 @@ describe.each([
   const load = getBountyServerSideProps(pallet);
   const detail = { _id: "post-id", bountyIndex: 0 };
   const standard = pallet === "bounties";
+
+  it.each([404, 503])(
+    "returns HTTP %i fallbacks before stalled route reads finish",
+    async (status) => {
+      vi.useFakeTimers();
+      const response = Promise.withResolvers();
+      const stalled = Promise.withResolvers();
+      backendApi.fetch
+        .mockReturnValueOnce(response.promise)
+        .mockReturnValue(stalled.promise);
+      const done = vi.fn();
+      const result = load({ query: { id: "0" } }).then(done);
+      await vi.advanceTimersByTimeAsync(20);
+      const reads = backendApi.fetch.mock.calls.slice(1);
+      expect(reads.map(([url]) => url)).toEqual([
+        `${path}/0/${childPath}`,
+        "gov2/tracks",
+        `${path}/0/statistics`,
+        ...(standard ? [`${path}/0/appendants`] : []),
+      ]);
+      expect(reads[0][1]).toEqual({ pageSize: 5 });
+      response.resolve({ error: { status } });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(done).toHaveBeenCalledWith({
+        props: {
+          id: "0",
+          comments: EmptyList,
+          childBounties: EmptyList,
+          detail: null,
+          ...(status === 503 && { detailUnavailable: true }),
+        },
+      });
+      for (const [, , options] of reads)
+        expect(options.signal.aborted).toBe(true);
+      stalled.reject(new Error("late statistics failure"));
+      await result;
+    },
+  );
 
   it("loads matching child bounties, comments, statistics and tracks", async () => {
     const results = {
@@ -187,9 +227,7 @@ describe.each([
       childBounties: EmptyList,
     });
     expect(fetchOpenGovTracksProps).not.toHaveBeenCalled();
-    expect(
-      backendApi.fetch.mock.calls.some(([url]) => url.endsWith("/comments")),
-    ).toBe(false);
+    expect(backendApi.fetch.mock.calls).toEqual([[`${path}/42`]]);
   });
 
   it.each(["summary", "0_1"])(
