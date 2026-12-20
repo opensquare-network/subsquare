@@ -339,6 +339,81 @@ describe("useOldPreimageNew", () => {
   });
 });
 
+describe.each([
+  ["RequestStatusFor", usePreimagePapi],
+  ["StatusFor", useOldPreimagePapi],
+])("PAPI %s", (storage, hook) => {
+  it("stops before fetching bytes when status is absent", async () => {
+    const api = createPapiApi();
+    context.papi = { api, client: {}, blockHash: "0xblock" };
+    const { latest } = await renderHook(hook, ["0xhash"]);
+    expect(api.query.Preimage[storage].getValue).toHaveBeenCalledWith("0xhash");
+    expect(api.query.Preimage.PreimageFor.getValue).not.toHaveBeenCalled();
+    expect(latest()).toEqual([
+      expect.objectContaining({ status: null }),
+      true,
+      false,
+      null,
+    ]);
+  });
+
+  it("distinguishes missing bytes from an undecodable call", async () => {
+    const api = createPapiApi();
+    context.papi = { api, client: {} };
+    const { Preimage } = api.query;
+    Preimage[storage].getValue.mockResolvedValue({
+      type: "Requested",
+      value: {
+        count: 3,
+        maybe_len: 2,
+        maybe_ticket: ["alice", 10],
+        len: 2,
+        deposit: ["bob", 20],
+      },
+    });
+    const { latest, rerender } = await renderHook(hook, ["0xfirst"]);
+    expect(latest()).toEqual([
+      expect.objectContaining({
+        count: 3,
+        proposalWarning: "No preimage bytes found",
+        proposalError: null,
+      }),
+      true,
+      true,
+      null,
+    ]);
+    expect(latest()[0]).toMatchObject(
+      storage === "RequestStatusFor"
+        ? { ticket: { who: "alice" }, deposit: undefined }
+        : { deposit: { who: "bob" }, ticket: undefined },
+    );
+
+    Preimage.PreimageFor.getValue.mockResolvedValue(new Uint8Array([1, 2]));
+    await rerender(["0xsecond"]);
+    expect(latest()[0].proposalError).toMatch(/Unable to decode/);
+    expect(latest().slice(1)).toEqual([true, true, null]);
+  });
+
+  it("aborts the pending read when switching to inline data", async () => {
+    const api = createPapiApi();
+    context.papi = { api, client: {} };
+    const pending = deferred();
+    const getStatus = api.query.Preimage[storage].getValue;
+    getStatus.mockReturnValueOnce(pending.promise);
+    const { latest, rerender } = await renderHook(hook, ["0xfirst"]);
+    const { signal } = getStatus.mock.calls[0][1];
+    await rerender([
+      { isInline: true, asInline: { toU8a: () => new Uint8Array([1, 2]) } },
+    ]);
+    expect(signal.aborted).toBe(true);
+    await act(async () => pending.resolve({ type: "Requested" }));
+    expect(getStatus).toHaveBeenCalledTimes(1);
+    expect(api.query.Preimage.PreimageFor.getValue).not.toHaveBeenCalled();
+    expect(latest()[0].proposalLength.toNumber()).toBe(2);
+    expect(latest().slice(1)).toEqual([true, true, null]);
+  });
+});
+
 describe("usePreimagePapiNew", () => {
   it("shares PAPI reads between duplicate consumers", async () => {
     const papi = createPapiApi({
