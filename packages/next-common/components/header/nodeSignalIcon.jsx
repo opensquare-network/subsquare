@@ -8,7 +8,7 @@ import {
 import { cn } from "next-common/utils";
 
 export default function NodeSignalIcon({ delay, className = "" }) {
-  if (!delay || isNaN(delay)) {
+  if (!Number.isFinite(delay) || delay < 0) {
     return (
       <>
         <SignalDefault className={cn("w-6 h-6 dark:hidden", className)} />
