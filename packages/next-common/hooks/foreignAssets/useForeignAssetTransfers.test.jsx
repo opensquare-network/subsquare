@@ -177,6 +177,48 @@ it("reports request errors", async () => {
   expect(current.error?.message).toBe("gateway down");
 });
 
+it("uses the migrated endpoint and fetches each foreign location only once per page", async () => {
+  isAssetHubMigrated.mockReturnValue(true);
+  const transfers = ["01", "1", "01"].map((assetId, index) =>
+    Object.freeze({ assetId, balance: String(index) }),
+  );
+  request.mockImplementation(async ({ variables }) => {
+    if (variables.address)
+      return { foreignAssetTransfers: { transfers, total: 11 } };
+    return {
+      foreignAsset: {
+        location: { id: variables.assetId },
+        metadata: { decimals: 0 },
+      },
+    };
+  });
+  await show({ address: "a", page: 1, pageSize: 5 });
+  expect(request.mock.calls.map(([options]) => options.variables)).toEqual([
+    { address: "a", limit: 5, offset: 5 },
+    { assetId: "01" },
+    { assetId: "1" },
+  ]);
+  for (const [options] of request.mock.calls) {
+    expect(options.url).toBe("https://ahp-migrated.statescan.io/graphql");
+  }
+  expect(current.value).toEqual(
+    transfers.map((row) => ({
+      ...row,
+      metadata: { location: { id: row.assetId }, decimals: 0 },
+    })),
+  );
+  expect(current.total).toBe(11);
+});
+
+it("does not fetch metadata for an empty page", async () => {
+  request.mockResolvedValueOnce({
+    foreignAssetTransfers: { transfers: [], total: 7 },
+  });
+  await show({ address: "a", page: 2 });
+  expect(request).toHaveBeenCalledOnce();
+  expect(current).toEqual({ value: [], total: 7, loading: false, error: null });
+});
+
 it("does not request when foreign assets are disabled or the address is missing", async () => {
   useChainSettings.mockReturnValue({
     ...CHAIN_SETTINGS,
