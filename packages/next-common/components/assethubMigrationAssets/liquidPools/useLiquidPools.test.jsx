@@ -230,3 +230,23 @@ it("keeps a late foreign icon when another location fails to encode", async () =
   await act(async () => pending.resolve("0x42"));
   expect(renders.at(-1).data[1].token1.assetId).toBe("0x42");
 });
+
+it("flags a failed reserve read while keeping an empty array for Swap", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  api.query.System.Account.getValue.mockRejectedValueOnce(new Error("offline"));
+  expect(await render()).toEqual({
+    data: [],
+    count: 0,
+    loading: false,
+    failed: true,
+  });
+});
+
+it("does not begin reserve reads after unmount during icon lookup", async () => {
+  const pending = Promise.withResolvers();
+  utils.getLocationHash.mockReturnValueOnce(pending.promise);
+  await render();
+  act(() => root.render(null));
+  await act(async () => pending.resolve("0x42"));
+  expect(api.query.System.Account.getValue).not.toHaveBeenCalled();
+});

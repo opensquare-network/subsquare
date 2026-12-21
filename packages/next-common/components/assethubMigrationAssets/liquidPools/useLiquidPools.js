@@ -4,38 +4,44 @@ import { useAssetHubChain } from "next-common/hooks/useAssetHubChain";
 import { useChainSettings } from "next-common/context/chain";
 import { fetchLiquidPools } from "./fetchLiquidPools";
 
+const loading = { data: null, loading: true, count: 0 };
+
 export default function useLiquidPools() {
   const { api, client } = useAssetHubPapiConnection();
   const chain = useAssetHubChain();
   const { symbol, decimals } = useChainSettings();
+  const request = useMemo(
+    () => ({ api, client, chain, native: { symbol, decimals } }),
+    [api, client, chain, symbol, decimals],
+  );
   const [result, setResult] = useState(null);
 
   useEffect(() => {
     setResult(null);
-    if (!api) return;
+    if (!request.api) return;
 
     const controller = new AbortController();
     const { signal } = controller;
-    const native = { symbol, decimals };
-    fetchLiquidPools({ api, client, chain, native }, signal)
+    fetchLiquidPools(request, signal)
       .then((data) => {
-        if (!signal.aborted) setResult({ api, client, data });
+        if (signal.aborted) return;
+        setResult({
+          request,
+          value: { data, loading: false, count: data.length },
+        });
       })
       .catch((error) => {
         if (signal.aborted) return;
         console.error("Failed to fetch liquidity pools", error);
-        setResult({ api, client, data: [] });
+        setResult({
+          request,
+          value: { data: [], loading: false, count: 0, failed: true },
+        });
       });
 
     return () => controller.abort();
-  }, [api, client, chain, symbol, decimals]);
+  }, [request]);
 
-  const data =
-    result && result.api === api && result.client === client
-      ? result.data
-      : null;
-  return useMemo(
-    () => ({ data, loading: !data, count: data?.length ?? 0 }),
-    [data],
-  );
+  // Effects run after render, so a new request must hide the previous result now.
+  return result?.request === request ? result.value : loading;
 }
