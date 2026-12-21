@@ -1,10 +1,11 @@
 import { useCallback } from "react";
 import { useChain } from "next-common/context/chain";
-import { fetchRelationshipIdentity } from "next-common/services/relationships/identity";
+import {
+  EMPTY_IDENTITY,
+  fetchRelationshipIdentity,
+} from "next-common/services/relationships/identity";
 import useIsRelativesApiAvailable from "./useIsRelativesApiAvailable";
 import useRelationshipQuery from "./useRelationshipQuery";
-
-const EMPTY_IDENTITY = { subs: [], info: undefined };
 
 export default function useFetchIdentityInfo(address = "") {
   const chain = useChain();
