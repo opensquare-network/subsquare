@@ -1,75 +1,39 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useAssetHubChain } from "next-common/hooks/useAssetHubChain";
 import { useAssetHubPapi } from "next-common/hooks/chain/useAssetHubApi";
+import useAsyncQuery from "next-common/hooks/useAsyncQuery";
+import {
+  getOwnerRevision,
+  readCollectionItems,
+  subscribeToTransfers,
+} from "next-common/services/nft/collectionItems";
 
-const apiRequests = new WeakMap();
-
-async function fetchCollectionItems(api, collectionId) {
-  const entries = await api.query.Nfts.Item.getEntries(collectionId, {
-    at: "best",
-  });
-  const items = entries
-    .map(({ keyArgs, value }) => ({
-      itemId: Number(keyArgs[1]),
-      owner: value?.owner,
-    }))
-    .sort((a, b) => a.itemId - b.itemId);
-  return {
-    itemIds: items.map(({ itemId }) => itemId),
-    itemOwners: Object.fromEntries(
-      items.map(({ itemId, owner }) => [itemId, owner]),
-    ),
-  };
-}
+const waiting = { itemIds: null, itemOwners: {} };
+const empty = { itemIds: [], itemOwners: {} };
 
 export default function useNftCollectionItems(collectionId, enabled) {
   const api = useAssetHubPapi();
-  const [result, setResult] = useState(null);
+  const chain = useAssetHubChain();
+  const revision = useSyncExternalStore(
+    subscribeToTransfers,
+    () => getOwnerRevision(chain, collectionId),
+    () => 0,
+  );
+  const load = useCallback(
+    () => readCollectionItems(api, collectionId, revision),
+    [api, collectionId, revision],
+  );
+  const result = useAsyncQuery(api && enabled ? load : null);
 
   useEffect(() => {
-    if (!api || !enabled) {
-      return;
+    if (result?.failed) {
+      console.error(
+        `Failed to fetch NFTs for collection ${collectionId}`,
+        result.error,
+      );
     }
+  }, [collectionId, result]);
 
-    if (!apiRequests.has(api)) {
-      apiRequests.set(api, new Map());
-    }
-    const requests = apiRequests.get(api);
-    let cancelled = false;
-    async function loadItems() {
-      try {
-        if (!requests.has(collectionId)) {
-          requests.set(collectionId, fetchCollectionItems(api, collectionId));
-        }
-        const items = await requests.get(collectionId);
-        if (!cancelled) {
-          setResult({ api, collectionId, items });
-        }
-      } catch (error) {
-        requests.delete(collectionId);
-        console.error(
-          `Failed to fetch NFTs for collection ${collectionId}`,
-          error,
-        );
-        if (!cancelled) {
-          setResult({
-            api,
-            collectionId,
-            items: { itemIds: [], itemOwners: {} },
-          });
-        }
-      }
-    }
-    loadItems();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [api, collectionId, enabled]);
-
-  return useMemo(() => {
-    if (result?.api === api && result?.collectionId === collectionId) {
-      return result.items;
-    }
-    return { itemIds: null, itemOwners: {} };
-  }, [api, collectionId, result]);
+  if (!result) return waiting;
+  return result.failed ? empty : result.value;
 }
