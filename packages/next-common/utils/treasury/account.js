@@ -2,6 +2,7 @@ import { u8aConcat } from "@polkadot/util";
 import Chains from "next-common/utils/consts/chains";
 import { encodeAddressToChain } from "next-common/services/address";
 import isEvmChain from "next-common/utils/isEvmChain";
+import { StatemintFellowShipTreasuryAccount } from "./assetHub";
 
 const EMPTY_U8A_32 = new Uint8Array(32);
 
@@ -9,7 +10,7 @@ export const fixedTreasuryAccounts = {
   [Chains.kintsugi]: "a3cgeH7D28bBsHY4hGLzxkMFUcFQmjGgDa2kmxg3D9Z6AyhtL",
   [Chains.interlay]: "wd9yNSwR7YL4Y4PEtY4pUxYR2jeVdsgwyoN8fwVc9196VMAt4",
   // Collectives uses the treasury account on Polkadot Asset Hub.
-  [Chains.collectives]: "16VcQSRcMFy6ZHVjBvosKmo7FKqTb8ZATChDYo8ibutzLnos",
+  [Chains.collectives]: StatemintFellowShipTreasuryAccount,
 };
 
 export function deriveTreasuryAccount(chain, palletId) {
