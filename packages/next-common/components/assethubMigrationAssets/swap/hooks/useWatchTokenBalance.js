@@ -1,44 +1,60 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAssetHubPapi } from "next-common/hooks/chain/useAssetHubApi";
-import { readReserveBalance } from "../../liquidPools/utils";
-
-function watchTokenAccount(papi, token, address) {
-  if (token.type === "native") {
-    return papi.query.System.Account.watchValue(address);
-  }
-  if (token.type === "asset") {
-    return papi.query.Assets.Account.watchValue(token.assetId, address);
-  }
-  return papi.query.ForeignAssets.Account.watchValue(token.location, address);
-}
+import {
+  normalizeTokenBalance,
+  watchTokenAccount,
+} from "../../tokenBalanceAccount";
 
 export default function useWatchTokenBalance({ address, token }) {
   const papi = useAssetHubPapi();
-  const [balance, setBalance] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const request = useMemo(
+    () => (address && papi && token ? { address, papi, token } : null),
+    [address, papi, token],
+  );
+  const [result, setResult] = useState(null);
 
   useEffect(() => {
-    setBalance(null);
-
-    if (!papi || !address || !token) {
-      setLoading(false);
+    if (!request) {
+      setResult(null);
       return;
     }
+    const { address, papi, token } = request;
+    let active = true;
+    let subscription;
+    const fail = (error) => {
+      if (!active) return;
+      console.error(`Failed to watch ${token.symbol} balance`, error);
+      setResult({ request, balance: null, error: true });
+    };
+    const receive = ({ value }) => {
+      if (!active) return;
+      try {
+        const balance = normalizeTokenBalance(value, token.type);
+        setResult({ request, balance, error: false });
+      } catch (error) {
+        fail(error);
+      }
+    };
 
-    setLoading(true);
-    const subscription = watchTokenAccount(papi, token, address).subscribe(
-      ({ value: account }) => {
-        setBalance(BigInt(readReserveBalance(account, token.type).toFixed(0)));
-        setLoading(false);
-      },
-      (error) => {
-        console.error(`Failed to watch ${token.symbol} balance`, error);
-        setLoading(false);
-      },
-    );
+    try {
+      subscription = watchTokenAccount(papi, token, address).subscribe(
+        receive,
+        fail,
+      );
+    } catch (error) {
+      fail(error);
+    }
 
-    return () => subscription?.unsubscribe();
-  }, [address, papi, token]);
+    return () => {
+      active = false;
+      subscription?.unsubscribe();
+    };
+  }, [request]);
 
-  return { balance, loading };
+  const current = result?.request === request ? result : null;
+  return {
+    balance: current?.balance ?? null,
+    error: !!current?.error,
+    loading: !!request && !current,
+  };
 }
