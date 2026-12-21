@@ -227,3 +227,20 @@ it("does not decode late values after unmount", async () => {
   await act(async () => pending.resolve([row]));
   expect(decode).not.toHaveBeenCalled();
 });
+
+it("keeps metadata when the asset storage option is empty", async () => {
+  const unwrap = vi.fn(() => {
+    throw new Error("None");
+  });
+  await show(
+    api(
+      [metadata(1, "ONE"), metadata(2, "TWO")],
+      [[key(1), { isSome: false, isNone: true, unwrap }], detail(2)],
+    ),
+  );
+  expect(unwrap).not.toHaveBeenCalled();
+  expect(rows.at(-1)).toMatchObject([
+    { symbol: "ONE" },
+    { symbol: "TWO", accounts: 42 },
+  ]);
+});
