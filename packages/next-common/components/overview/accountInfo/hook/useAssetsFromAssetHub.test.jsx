@@ -48,6 +48,18 @@ it("only subscribes while the overview has an address and never attributes the o
     expect(renders.at(-1)).toEqual([
       { assetId: 42, balance: "123", transferrable: "123" },
     ]);
+    act(() =>
+      update([{ unwrap: () => ({ balance: 9n, status: { isFrozen: true } }) }]),
+    );
+    expect(renders.at(-1)).toEqual([
+      { assetId: 42, balance: "9", transferrable: 0 },
+    ]);
+    act(() =>
+      update([
+        { unwrap: () => ({ balance: 0n, status: { isFrozen: false } }) },
+      ]),
+    );
+    expect(renders.at(-1)).toEqual([]);
     await show("bob");
     expect(renders[0]).toBeNull();
     await show("");
