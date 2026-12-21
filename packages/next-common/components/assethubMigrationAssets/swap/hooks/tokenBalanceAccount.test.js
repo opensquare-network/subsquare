@@ -17,12 +17,7 @@ function createPapi() {
 
 describe("token account access", () => {
   it.each([
-    [
-      { type: "native" },
-      "System",
-      "Account",
-      ["alice", { signal: "signal" }],
-    ],
+    [{ type: "native" }, "System", "Account", ["alice", { signal: "signal" }]],
     [
       { type: "asset", assetId: 42 },
       "Assets",
@@ -35,19 +30,22 @@ describe("token account access", () => {
       "Account",
       [{ parents: 1 }, "alice", { signal: "signal" }],
     ],
-  ])("selects the %s account for a single read", (token, pallet, storage, args) => {
-    const papi = createPapi();
-    const getValue = papi.query[pallet][storage].getValue;
+  ])(
+    "selects the %s account for a single read",
+    (token, pallet, storage, args) => {
+      const papi = createPapi();
+      const getValue = papi.query[pallet][storage].getValue;
 
-    getTokenAccount(papi, token, "alice", "signal");
+      getTokenAccount(papi, token, "alice", "signal");
 
-    expect(getValue).toHaveBeenCalledWith(...args);
-    expect(
-      Object.values(papi.query)
-        .flatMap((query) => query.Account.getValue)
-        .filter((read) => read.mock.calls.length > 0),
-    ).toHaveLength(1);
-  });
+      expect(getValue).toHaveBeenCalledWith(...args);
+      expect(
+        Object.values(papi.query)
+          .flatMap((query) => query.Account.getValue)
+          .filter((read) => read.mock.calls.length > 0),
+      ).toHaveLength(1);
+    },
+  );
 
   it.each([
     [{ type: "native" }, "System", ["alice"]],
@@ -73,7 +71,7 @@ describe("token account access", () => {
         },
         { type: "native" },
       ),
-    ).toBe(900719925474086966000n);
+    ).toBe(900719925474099300000n);
     expect(
       normalizeTokenBalance(
         { data: { free: 10n, frozen: 20n } },

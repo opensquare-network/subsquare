@@ -62,7 +62,11 @@ function createWatch() {
 
 describe("useTokenBalance", () => {
   it("hides the previous read during account changes and ignores late A-B-A callbacks", async () => {
-    const reads = [Promise.withResolvers(), Promise.withResolvers(), Promise.withResolvers()];
+    const reads = [
+      Promise.withResolvers(),
+      Promise.withResolvers(),
+      Promise.withResolvers(),
+    ];
     const api = {
       query: {
         Assets: {
@@ -80,14 +84,26 @@ describe("useTokenBalance", () => {
     const token = { type: "asset", assetId: 42 };
 
     await render({ address: "alice", token });
-    expect(latest).toMatchObject({ balance: null, error: false, loading: true });
+    expect(latest).toMatchObject({
+      balance: null,
+      error: false,
+      loading: true,
+    });
     await act(async () => reads[0].resolve(createAccount(10n)));
     expect(latest).toMatchObject({ balance: 10n, loading: false });
 
     await render({ address: "bob", token });
-    expect(latest).toMatchObject({ balance: null, error: false, loading: true });
+    expect(latest).toMatchObject({
+      balance: null,
+      error: false,
+      loading: true,
+    });
     await render({ address: "alice", token });
-    expect(latest).toMatchObject({ balance: null, error: false, loading: true });
+    expect(latest).toMatchObject({
+      balance: null,
+      error: false,
+      loading: true,
+    });
 
     await act(async () => reads[0].resolve(createAccount(11n)));
     expect(latest.balance).toBeNull();
@@ -98,6 +114,7 @@ describe("useTokenBalance", () => {
   });
 
   it("clears a successful balance when the current read fails", async () => {
+    const failedRead = Promise.withResolvers();
     const api = {
       query: {
         System: {
@@ -107,7 +124,7 @@ describe("useTokenBalance", () => {
               .mockResolvedValueOnce({
                 data: { free: 10n, frozen: 0n },
               })
-              .mockRejectedValueOnce(new Error("offline")),
+              .mockReturnValueOnce(failedRead.promise),
           },
         },
       },
@@ -116,12 +133,24 @@ describe("useTokenBalance", () => {
     const token = { type: "native" };
 
     await render({ address: "alice", token });
-    expect(latest).toMatchObject({ balance: 10n, error: false, loading: false });
+    expect(latest).toMatchObject({
+      balance: 10n,
+      error: false,
+      loading: false,
+    });
     await render({ address: "bob", token });
-    expect(latest).toMatchObject({ balance: null, error: false, loading: true });
+    expect(latest).toMatchObject({
+      balance: null,
+      error: false,
+      loading: true,
+    });
     expect(latest.error).toBe(false);
-    await act(async () => {});
-    expect(latest).toMatchObject({ balance: null, error: true, loading: false });
+    await act(async () => failedRead.reject(new Error("offline")));
+    expect(latest).toMatchObject({
+      balance: null,
+      error: true,
+      loading: false,
+    });
   });
 });
 
@@ -132,8 +161,12 @@ describe("useWatchTokenBalance", () => {
     const foreign = createWatch();
     const api = {
       query: {
-        System: { Account: { watchValue: vi.fn().mockReturnValue(native.observable) } },
-        Assets: { Account: { watchValue: vi.fn().mockReturnValue(asset.observable) } },
+        System: {
+          Account: { watchValue: vi.fn().mockReturnValue(native.observable) },
+        },
+        Assets: {
+          Account: { watchValue: vi.fn().mockReturnValue(asset.observable) },
+        },
         ForeignAssets: {
           Account: { watchValue: vi.fn().mockReturnValue(foreign.observable) },
         },
@@ -148,7 +181,11 @@ describe("useWatchTokenBalance", () => {
     );
     expect(latest).toMatchObject({ balance: 7n, loading: false });
 
-    await render({ address: "alice", token: { type: "asset", assetId: 42 }, watch: true });
+    await render({
+      address: "alice",
+      token: { type: "asset", assetId: 42 },
+      watch: true,
+    });
     expect(latest).toMatchObject({ balance: null, loading: true });
     await act(async () => asset.observable.emit(createAccount(8n)));
     expect(latest).toMatchObject({ balance: 8n, loading: false });
@@ -166,6 +203,7 @@ describe("useWatchTokenBalance", () => {
   it("unsubscribes old watches and ignores late values and errors", async () => {
     const first = createWatch();
     const second = createWatch();
+    const third = createWatch();
     const api = {
       query: {
         Assets: {
@@ -194,7 +232,27 @@ describe("useWatchTokenBalance", () => {
     expect(latest).toMatchObject({ balance: null, loading: true });
     await act(async () => second.observable.emit(createAccount(20n)));
     expect(latest).toMatchObject({ balance: 20n, loading: false });
-    await act(async () => second.observable.fail(new Error("offline")));
-    expect(latest).toMatchObject({ balance: null, loading: false, error: true });
+
+    const nextApi = {
+      query: {
+        Assets: {
+          Account: { watchValue: vi.fn().mockReturnValue(third.observable) },
+        },
+      },
+    };
+    useAssetHubPapi.mockReturnValue(nextApi);
+    await render({ address: "bob", token, watch: true });
+    expect(second.unsubscribe).toHaveBeenCalledOnce();
+    expect(latest).toMatchObject({ balance: null, loading: true });
+    await act(async () => second.observable.fail(new Error("late")));
+    expect(latest).toMatchObject({ balance: null, loading: true });
+    await act(async () => third.observable.emit(createAccount(30n)));
+    expect(latest).toMatchObject({ balance: 30n, loading: false });
+    await act(async () => third.observable.fail(new Error("offline")));
+    expect(latest).toMatchObject({
+      balance: null,
+      loading: false,
+      error: true,
+    });
   });
 });

@@ -71,10 +71,12 @@ export function readReserveBalance(result, tokenType) {
   }
 
   if (tokenType === "native") {
-    const free = new BigNumber(result.data.free.toString());
-    const frozen = new BigNumber(result.data.frozen.toString());
-    const available = free.minus(frozen);
-    return available.isNegative() ? new BigNumber(0) : available;
+    const free = BigInt(result.data.free.toString());
+    const frozen = BigInt(result.data.frozen.toString());
+    const available = free - frozen;
+    return available < 0n
+      ? new BigNumber(0)
+      : new BigNumber(available.toString());
   }
 
   const isLiquid = result.status?.type === "Liquid";
