@@ -1,7 +1,18 @@
-import { flatten } from "lodash-es";
 import { useContextApi } from "next-common/context/api";
 import useCall from "next-common/utils/hooks/useCall";
 import { useMemo } from "react";
+
+function transformProxyEntries(entries) {
+  return entries.flatMap(([key, [definitions]]) => {
+    const delegator = key.args?.[0]?.toString();
+    return (definitions || []).map(({ delegate, proxyType, delay }) => ({
+      delegator,
+      delegatee: delegate?.toString(),
+      proxyType: proxyType?.toString(),
+      delay: delay?.toNumber(),
+    }));
+  });
+}
 
 export default function useAllOnChainProxies() {
   const api = useContextApi();
@@ -10,18 +21,10 @@ export default function useAllOnChainProxies() {
     [],
   );
 
-  const flattenProxies = useMemo(() => {
-    return flatten(
-      (proxies || []).map(([key, value]) =>
-        (value[0] || []).map((delegatee) => ({
-          delegator: key.args?.[0]?.toString(),
-          delegatee: delegatee.delegate?.toString(),
-          proxyType: delegatee.proxyType?.toString(),
-          delay: delegatee.delay?.toNumber(),
-        })),
-      ),
-    );
-  }, [proxies]);
+  const flattenProxies = useMemo(
+    () => transformProxyEntries(proxies || []),
+    [proxies],
+  );
 
   return { proxies: flattenProxies, loading };
 }
