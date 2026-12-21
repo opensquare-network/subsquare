@@ -180,7 +180,9 @@ describe("useIsPureProxy", () => {
     mockFetch.mockResolvedValueOnce({
       error: { message: "Backend unavailable" },
     });
-    const { latest, rerender } = await renderHook(useIsPureProxy, ["addressA"]);
+    const { latest, renders, rerender } = await renderHook(useIsPureProxy, [
+      "addressA",
+    ]);
     await flush();
     expect(latest().failed).toBe(true);
 
@@ -190,10 +192,10 @@ describe("useIsPureProxy", () => {
         resolveRequest = resolve;
       }),
     );
+    const beforeSwitch = renders.length;
     await rerender(["addressB"]);
-    await flush();
-
-    expect(latest()).toMatchObject({
+    expect(renders[beforeSwitch]).toEqual({
+      isPure: false,
       loading: true,
       failed: false,
       error: null,
@@ -214,6 +216,25 @@ describe("useIsPureProxy", () => {
 });
 
 describe("useMultisigAddress", () => {
+  it("hides the last multisig immediately when the current chain becomes unsupported", async () => {
+    mockFetch.mockResolvedValueOnce({ result: { threshold: 2 } });
+    const { latest, renders, rerender } = await renderHook(useMultisigAddress, [
+      "addressA",
+    ]);
+    expect(latest().result).toEqual({ threshold: 2 });
+    mockUseChain.mockReturnValue("hydradx");
+    const beforeSwitch = renders.length;
+    await rerender(["addressA"]);
+    expect(renders[beforeSwitch].result).toBeNull();
+    expect(latest()).toEqual({
+      result: null,
+      loading: false,
+      failed: false,
+      error: null,
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
   it("ignores a rejected request after the next address has loaded", async () => {
     const first = Promise.withResolvers();
     const result = { threshold: 2, signatories: ["x", "y"] };
@@ -454,6 +475,35 @@ describe("useAllServerProxies", () => {
 });
 
 describe("useQueryMyProxies", () => {
+  it("never presents the previous account's proxies during A → B → A", async () => {
+    const b = Promise.withResolvers();
+    const nextA = Promise.withResolvers();
+    mockFetch
+      .mockResolvedValueOnce({ result: [{ delegator: "old" }] })
+      .mockReturnValueOnce(b.promise)
+      .mockReturnValueOnce(nextA.promise);
+    const { renders, latest, rerender } = await renderHook(useQueryMyProxies, [
+      "addressA",
+    ]);
+    expect(latest().proxies).toEqual([{ delegator: "old" }]);
+
+    const beforeSwitch = renders.length;
+    await rerender(["addressB"]);
+    await rerender(["addressA"]);
+    await act(async () => b.resolve({ result: [{ delegator: "b" }] }));
+    for (const state of renders.slice(beforeSwitch)) {
+      expect(state).toEqual({
+        proxies: [],
+        loading: true,
+        failed: false,
+        error: null,
+      });
+    }
+
+    await act(async () => nextA.resolve({ result: [{ delegator: "new" }] }));
+    expect(latest().proxies).toEqual([{ delegator: "new" }]);
+  });
+
   it("ignores a late proxy list after the new delegatee query fails", async () => {
     const first = Promise.withResolvers();
     const error = new Error("offline");
