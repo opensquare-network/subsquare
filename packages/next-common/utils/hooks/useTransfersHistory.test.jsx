@@ -230,6 +230,57 @@ it("reports request errors", async () => {
   expect(current.error?.message).toBe("gateway down");
 });
 
+it("aborts the first page and ignores its late metadata after returning to it", async () => {
+  mockDeferredRequests();
+  await show({ address: "a" });
+  calls[0].resolve({
+    assetTransfers: { transfers: [{ assetId: 7, assetHeight: 10 }], total: 1 },
+  });
+  await flush();
+  expect(calls[1].options.signal).toBe(calls[0].options.signal);
+  await show({ address: "a", page: 1 });
+  await show({ address: "a" });
+  expect(calls[1].options.signal.aborted).toBe(true);
+  expect(calls[2].options.signal.aborted).toBe(true);
+  expect(current.loading).toBe(true);
+  calls[3].resolve({ assetTransfers: { transfers: [], total: 0 } });
+  await flush();
+  calls[1].resolve({ asset: { metadata: { symbol: "old" } } });
+  calls[2].resolve({
+    assetTransfers: { transfers: [{ assetId: 1, assetHeight: 1 }], total: 9 },
+  });
+  await flush();
+  expect(calls).toHaveLength(4);
+  expect(current).toEqual({ value: [], loading: false, total: 0, error: null });
+});
+
+it("recovers from a metadata error on a new network and cancels on unmount", async () => {
+  mockDeferredRequests();
+  await show({ address: "a" });
+  calls[0].resolve({
+    assetTransfers: { transfers: [{ assetId: 7, assetHeight: 10 }], total: 1 },
+  });
+  await flush();
+  const error = new Error("unavailable");
+  calls[1].reject(error);
+  await flush();
+  expect(current).toEqual({ value: [], loading: false, total: 0, error });
+  useChain.mockReturnValue("westend");
+  await show({ address: "a" });
+  expect(current.error).toBeNull();
+  calls[2].resolve({ assetTransfers: { transfers: [], total: 2 } });
+  await flush();
+  expect(current.total).toBe(2);
+  await show({ address: "a", pageSize: 50 });
+  act(() => root.render(null));
+  expect(calls[3].options.signal.aborted).toBe(true);
+  calls[3].resolve({
+    assetTransfers: { transfers: [{ assetId: 7, assetHeight: 10 }], total: 9 },
+  });
+  await flush();
+  expect(calls).toHaveLength(4);
+});
+
 it("handles unsupported chains and missing addresses without requesting", async () => {
   useChain.mockReturnValue("unknown-chain");
   await show({ address: "addr-a" });
