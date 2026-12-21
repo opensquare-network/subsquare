@@ -92,6 +92,37 @@ it("distinguishes a missing treasury source, a failed read and a confirmed zero"
   expect(read).toHaveBeenCalledTimes(2);
 });
 
+it("hides the previous treasury result when returning to the same source object", async () => {
+  const show = observe(useTreasuryQuery);
+  const a = {};
+  const b = {};
+  const pending = Promise.withResolvers();
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce(10)
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValueOnce(30);
+  expect((await show(a, read)).latest.value).toBe(10);
+  expect((await show(b, read)).latest).toBeNull();
+  const revisit = await show(a, read);
+  expect(revisit.first).toBeNull();
+  expect(revisit.latest.value).toBe(30);
+  await act(async () => pending.reject(new Error("late failure")));
+  expect((await show(a, read)).latest).toBe(revisit.latest);
+  expect(read).toHaveBeenCalledTimes(3);
+});
+
+it("hides the previous treasury result when only the reader changes", async () => {
+  const show = observe(useTreasuryQuery);
+  const source = {};
+  const other = vi.fn().mockResolvedValue(40);
+  expect((await show(source, () => 10)).latest.value).toBe(10);
+  const switched = await show(source, other);
+  expect(switched.first).toBeNull();
+  expect(switched.latest.value).toBe(40);
+  expect(other).toHaveBeenCalledOnce();
+});
+
 it("waits for the API and discards old entries before decoding when the decoder changes", async () => {
   const show = observe(useAssetEntries);
   const pending = Promise.withResolvers();
