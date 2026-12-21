@@ -6,6 +6,25 @@ import {
   calculateVestingInfo,
 } from "next-common/components/data/vesting/hooks/useAllVestingData";
 
+async function readAddressVesting({ api, address, latestHeight }) {
+  const option = await api.query.vesting.vesting(address);
+  if (option.isNone) return null;
+
+  const schedules = option.unwrap();
+  const locks = await api.query.balances.locks(address);
+  const balance = getCurrencyLockedByVesting(locks);
+  const info = calculateVestingInfo(schedules, latestHeight, balance);
+  return {
+    account: address,
+    currentBalanceInLock: balance.toString(),
+    totalVesting: info.totalVesting,
+    totalLockedNow: info.totalLockedNow,
+    unlockable: info.totalUnlockable,
+    schedules: info.schedules,
+    schedulesCount: schedules.length,
+  };
+}
+
 export default function useAddressVestingData(address) {
   const api = useContextApi();
   const { latestHeight, isLoading: isHeightLoading } =
@@ -28,37 +47,7 @@ export default function useAddressVestingData(address) {
           setIsLoading(true);
         }
 
-        const vestingOption = await api.query.vesting.vesting(address);
-
-        if (vestingOption.isNone) {
-          setData(null);
-          if (!silent) {
-            setIsLoading(false);
-          }
-          return;
-        }
-
-        const schedules = vestingOption.unwrap();
-        const locks = await api.query.balances.locks(address);
-        const balancesLockedByVesting = getCurrencyLockedByVesting(locks);
-
-        const vestingInfo = calculateVestingInfo(
-          schedules,
-          latestHeight,
-          balancesLockedByVesting,
-        );
-
-        const result = {
-          account: address,
-          currentBalanceInLock: balancesLockedByVesting.toString(),
-          totalVesting: vestingInfo.totalVesting,
-          totalLockedNow: vestingInfo.totalLockedNow,
-          unlockable: vestingInfo.totalUnlockable,
-          schedules: vestingInfo.schedules,
-          schedulesCount: schedules.length,
-        };
-
-        setData(result);
+        setData(await readAddressVesting({ api, address, latestHeight }));
         if (!silent) {
           setIsLoading(false);
         }
