@@ -69,25 +69,22 @@ describe("token account access", () => {
         {
           data: { free: 900719925474099312345n, frozen: 12345n },
         },
-        { type: "native" },
+        "native",
       ),
     ).toBe(900719925474099300000n);
     expect(
-      normalizeTokenBalance(
-        { data: { free: 10n, frozen: 20n } },
-        { type: "native" },
-      ),
+      normalizeTokenBalance({ data: { free: 10n, frozen: 20n } }, "native"),
     ).toBe(0n);
     expect(
       normalizeTokenBalance(
         { status: { type: "Frozen" }, balance: 99n },
-        { type: "asset", assetId: 42 },
+        "asset",
       ),
     ).toBe(0n);
     expect(
       normalizeTokenBalance(
         { status: { type: "Liquid" }, balance: 900719925474099312345n },
-        { type: "foreign", location: {} },
+        "foreign",
       ),
     ).toBe(900719925474099312345n);
   });

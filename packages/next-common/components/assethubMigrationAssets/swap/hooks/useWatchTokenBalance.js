@@ -3,55 +3,46 @@ import { useAssetHubPapi } from "next-common/hooks/chain/useAssetHubApi";
 import {
   normalizeTokenBalance,
   watchTokenAccount,
-} from "./tokenBalanceAccount";
+} from "../../tokenBalanceAccount";
 
 export default function useWatchTokenBalance({ address, token }) {
   const papi = useAssetHubPapi();
   const request = useMemo(
-    () => ({ address, papi, token }),
+    () => (address && papi && token ? { address, papi, token } : null),
     [address, papi, token],
   );
   const [result, setResult] = useState(null);
-  const canWatch = !!papi && !!address && !!token;
 
   useEffect(() => {
-    const { address, papi, token } = request;
-
-    if (!papi || !address || !token) {
-      setResult({ request, balance: null, loading: false, error: null });
+    if (!request) {
+      setResult(null);
       return;
     }
-
+    const { address, papi, token } = request;
     let active = true;
     let subscription;
-    const update = (next) => {
-      if (active) {
-        setResult({ request, ...next });
+    const fail = (error) => {
+      if (!active) return;
+      console.error(`Failed to watch ${token.symbol} balance`, error);
+      setResult({ request, balance: null, error: true });
+    };
+    const receive = ({ value }) => {
+      if (!active) return;
+      try {
+        const balance = normalizeTokenBalance(value, token.type);
+        setResult({ request, balance, error: false });
+      } catch (error) {
+        fail(error);
       }
     };
 
     try {
       subscription = watchTokenAccount(papi, token, address).subscribe(
-        ({ value: account }) => {
-          try {
-            update({
-              balance: normalizeTokenBalance(account, token),
-              loading: false,
-              error: null,
-            });
-          } catch (error) {
-            console.error(`Failed to watch ${token.symbol} balance`, error);
-            update({ balance: null, loading: false, error });
-          }
-        },
-        (error) => {
-          console.error(`Failed to watch ${token.symbol} balance`, error);
-          update({ balance: null, loading: false, error });
-        },
+        receive,
+        fail,
       );
     } catch (error) {
-      console.error(`Failed to watch ${token.symbol} balance`, error);
-      update({ balance: null, loading: false, error });
+      fail(error);
     }
 
     return () => {
@@ -64,6 +55,6 @@ export default function useWatchTokenBalance({ address, token }) {
   return {
     balance: current?.balance ?? null,
     error: !!current?.error,
-    loading: canWatch && !current ? true : current?.loading ?? false,
+    loading: !!request && !current,
   };
 }

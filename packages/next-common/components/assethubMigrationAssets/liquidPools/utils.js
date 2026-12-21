@@ -5,6 +5,8 @@ import {
   unifyMetadata,
   Blake2256,
 } from "@polkadot-api/substrate-bindings";
+import { normalizeTokenBalance } from "../tokenBalanceAccount";
+export { getTokenAccount as buildBalanceQuery } from "../tokenBalanceAccount";
 
 // BigInt-safe JSON stringify for a PAPI MultiLocation. PAPI location values
 // contain bigint fields (e.g. chain_id, GeneralIndex), which plain
@@ -63,47 +65,9 @@ export function toTokenUnits(plancks, decimals) {
   return new BigNumber(plancks).div(new BigNumber(10).pow(decimals));
 }
 
-// Read a token account's spendable balance. Native accounts carry free/frozen, asset
-// accounts carry a status; a non-liquid account holds nothing that can be moved.
+// Pool and DOT/USD calculations use BigNumber reserves in base units.
 export function readReserveBalance(result, tokenType) {
-  if (!result) {
-    return new BigNumber(0);
-  }
-
-  if (tokenType === "native") {
-    const free = BigInt(result.data.free.toString());
-    const frozen = BigInt(result.data.frozen.toString());
-    const available = free - frozen;
-    return available < 0n
-      ? new BigNumber(0)
-      : new BigNumber(available.toString());
-  }
-
-  const isLiquid = result.status?.type === "Liquid";
-  if (!isLiquid) {
-    return new BigNumber(0);
-  }
-
-  return new BigNumber(result.balance.toString());
-}
-
-export function buildBalanceQuery(papi, token, address, signal) {
-  const options = signal ? [{ signal }] : [];
-  if (token.type === "native") {
-    return papi.query.System.Account.getValue(address, ...options);
-  }
-  if (token.type === "asset") {
-    return papi.query.Assets.Account.getValue(
-      token.assetId,
-      address,
-      ...options,
-    );
-  }
-  return papi.query.ForeignAssets.Account.getValue(
-    token.location,
-    address,
-    ...options,
-  );
+  return new BigNumber(normalizeTokenBalance(result, tokenType).toString());
 }
 
 // Normalized pool helpers -------------------------------------------------
