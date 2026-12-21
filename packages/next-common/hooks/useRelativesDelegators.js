@@ -1,23 +1,15 @@
 import { useMemo } from "react";
-import { useAsync } from "react-use";
+import useRelationshipQuery from "./useRelationshipQuery";
 import {
   fetchDelegated,
   fetchDelegators,
 } from "next-common/services/relationships/delegations";
 
 function useDelegations(address, read) {
-  const { value, loading, error } = useAsync(
-    () => read(address),
-    [read, address],
-  );
+  const { value, loading, failed, error } = useRelationshipQuery(read, address);
   return useMemo(
-    () => ({
-      result: error ? [] : value ?? [],
-      loading,
-      failed: !loading && !!error,
-      error: loading ? null : error ?? null,
-    }),
-    [loading, value, error],
+    () => ({ result: value ?? [], loading, failed, error }),
+    [value, loading, failed, error],
   );
 }
 

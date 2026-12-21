@@ -1,5 +1,5 @@
 import { fetchMultisigAddress } from "next-common/services/relationships/multisig";
-import { useAsync } from "react-use";
+import useRelationshipQuery from "./useRelationshipQuery";
 import useIsRelativesApiAvailable from "./useIsRelativesApiAvailable";
 import { gql } from "@apollo/client";
 import { useMultisigQuery } from "next-common/hooks/apollo";
@@ -38,24 +38,11 @@ export function useMultisigAddressFromGraphql(address) {
 }
 
 export default function useMultisigAddress(address) {
-  const isRelativesApiAvailable = useIsRelativesApiAvailable(address);
-
-  const {
-    value: result,
-    loading,
-    error,
-  } = useAsync(async () => {
-    if (!isRelativesApiAvailable) {
-      return null;
-    }
-
-    return fetchMultisigAddress(address);
-  }, [address, isRelativesApiAvailable]);
-
-  return {
-    result: error ? null : result ?? null,
-    loading,
-    failed: !loading && !!error,
-    error: loading ? null : error ?? null,
-  };
+  const enabled = useIsRelativesApiAvailable(address);
+  const { value: result = null, ...status } = useRelationshipQuery(
+    fetchMultisigAddress,
+    address,
+    enabled,
+  );
+  return { result, ...status };
 }

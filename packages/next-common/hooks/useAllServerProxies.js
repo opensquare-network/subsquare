@@ -1,13 +1,9 @@
 import { fetchAllProxies } from "next-common/services/relationships/proxies";
-import { useAsync } from "react-use";
+import useRelationshipQuery from "./useRelationshipQuery";
+
+const EMPTY_PROXIES = [];
 
 export default function useAllServerProxies() {
-  const { value, loading, error } = useAsync(fetchAllProxies, []);
-
-  return {
-    proxies: error ? [] : value ?? [],
-    loading,
-    failed: !loading && !!error,
-    error: loading ? null : error ?? null,
-  };
+  const { value, ...status } = useRelationshipQuery(fetchAllProxies);
+  return { proxies: value ?? EMPTY_PROXIES, ...status };
 }
