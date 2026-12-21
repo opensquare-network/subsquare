@@ -99,3 +99,40 @@ it("uses the unfiltered explorer operation and preserves its raw rows", async ()
   expect(variables).toEqual({});
   expect(result).toMatchObject({ loading: false, proxies: [proxy] });
 });
+
+it.each([
+  ["network", () => Promise.reject(new Error("offline"))],
+  ["GraphQL", () => Response.json({ errors: [{ message: "unavailable" }] })],
+])(
+  "reports a %s failure and recovers on a successful empty result",
+  async (_, fail) => {
+    fetchMock.mockImplementationOnce(fail).mockResolvedValueOnce(response([]));
+    expect(await show({ delegator: "a" })).toEqual({
+      isLoading: false,
+      failed: true,
+      data: empty,
+    });
+    expect(await show({ delegator: "b" })).toEqual({
+      isLoading: false,
+      failed: false,
+      data: empty,
+    });
+  },
+);
+
+it("distinguishes failed explorer reads from empty lists", async () => {
+  fetchMock.mockRejectedValueOnce(new Error("offline"));
+  expect(await show(undefined, useAllGraphqlProxies)).toMatchObject({
+    loading: false,
+    failed: true,
+  });
+});
+
+it("keeps successful empty explorer reads distinct from failures", async () => {
+  fetchMock.mockResolvedValueOnce(response([]));
+  expect(await show(undefined, useAllGraphqlProxies)).toMatchObject({
+    loading: false,
+    failed: false,
+    proxies: [],
+  });
+});

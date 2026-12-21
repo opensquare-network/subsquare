@@ -20,17 +20,12 @@ function createProxiesClient() {
 async function readProxies(query, variables) {
   const client = createProxiesClient();
 
-  try {
-    const { data } = await client.query({
-      query,
-      fetchPolicy: "no-cache",
-      variables,
-    });
-
-    return data?.proxies;
-  } catch {
-    return null;
-  }
+  const { data } = await client.query({
+    query,
+    fetchPolicy: "no-cache",
+    variables,
+  });
+  return data.proxies ?? [];
 }
 
 export function queryAllProxies() {

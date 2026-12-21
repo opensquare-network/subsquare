@@ -1,11 +1,11 @@
-import { useAsync } from "react-use";
 import { queryAllProxies } from "next-common/services/gql/proxy";
+import useRelationshipQuery from "./useRelationshipQuery";
 
 export default function useAllGraphqlProxies() {
-  const { value: proxies, loading } = useAsync(queryAllProxies, []);
-
-  return {
+  const {
+    value: proxies,
     loading,
-    proxies,
-  };
+    failed,
+  } = useRelationshipQuery(queryAllProxies);
+  return { loading, proxies, failed };
 }
