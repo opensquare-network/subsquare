@@ -40,6 +40,15 @@ function toFetchUrl(text) {
   return null;
 }
 
+// A gateway embedded in the URI may be unreachable, retry the CID on ours.
+function getFallbackUrl(url) {
+  if (url.startsWith(IPFS_GATEWAY)) {
+    return null;
+  }
+  const match = url.match(/\/ipfs\/([^?#]+)/);
+  return match ? `${IPFS_GATEWAY}/${match[1]}` : null;
+}
+
 export function decodeMetadataData(data) {
   if (!data || !data.length) {
     return null;
@@ -130,12 +139,8 @@ async function loadMetadataName(text) {
     return name;
   }
 
-  // A gateway embedded in the URI may be unreachable, retry the CID on ours.
-  const match = url.match(/\/ipfs\/([^?#]+)/);
-  if (match && !url.startsWith(IPFS_GATEWAY)) {
-    return fetchJsonNameWithRetry(`${IPFS_GATEWAY}/${match[1]}`);
-  }
-  return null;
+  const fallbackUrl = getFallbackUrl(url);
+  return fallbackUrl ? fetchJsonNameWithRetry(fallbackUrl) : null;
 }
 
 export function resolveMetadataName(data) {
