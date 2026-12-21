@@ -1,11 +1,16 @@
 import { useContext, useEffect, useState } from "react";
 import { useChain, useChainSettings } from "next-common/context/chain";
-import { currentNodeSelector } from "next-common/store/reducers/nodeSlice";
+import {
+  currentNodeSelector,
+  setCurrentNodeDelay,
+} from "next-common/store/reducers/nodeSlice";
 import { useDispatch, useSelector } from "react-redux";
 import { getOriginApi } from "next-common/services/chain/api";
-import { withRpcTimeout } from "next-common/services/chain/rpcTimeout";
+import {
+  monitorRpc,
+  withRpcTimeout,
+} from "next-common/services/chain/rpcTimeout";
 import { RpcFailoverContext, useRpcFailover } from "./rpcFailover";
-import { monitorNodeDelay } from "next-common/services/chain/measureNodeDelay";
 import { getNodeChain } from "next-common/utils/consts/rpcChain";
 import { ApiContext, RpcChainContext } from "./scope";
 
@@ -39,12 +44,14 @@ export default function ApiProvider({ children }) {
       .then((api) => {
         if (signal.aborted) return;
         setConnection({ chain, currentEndpoint, api, attempt });
-        monitorNodeDelay(
-          currentEndpoint,
+        monitorRpc(
           () => api.rpc.system.chain(),
-          dispatch,
           signal,
           failed,
+          (delay) =>
+            dispatch(
+              setCurrentNodeDelay({ url: currentEndpoint, attempt, delay }),
+            ),
         );
       })
       .catch(failed);

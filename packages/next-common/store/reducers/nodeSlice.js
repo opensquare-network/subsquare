@@ -41,7 +41,17 @@ export function getInitNodeUrl(chain, candidateUrls = getAllRpcUrls(chain)) {
   return getInitialNodeSelection(chain, candidateUrls).currentNode;
 }
 
+function updateDelay(state, url, delay) {
+  for (const node of state.nodes) {
+    if (node.url !== url) continue;
+    if (delay === undefined) delete node.delay;
+    else node.delay = delay;
+  }
+}
+
 function startAttempt(state, url) {
+  updateDelay(state, state.currentNode);
+  updateDelay(state, url);
   state.currentNode = url;
   state.attempt = (state.attempt ?? 0) + 1;
   state.exhausted = false;
@@ -85,6 +95,7 @@ const nodeSlice = createSlice({
     rpcFailed(state, { payload }) {
       // Both clients may report the same failure before React renders the next node.
       if (!isCurrentAttempt(state, payload) || state.exhausted) return;
+      updateDelay(state, payload.url);
       if (state.autoSwitch === false) {
         state.failedNodes = [payload.url];
         state.exhausted = true;
@@ -104,11 +115,14 @@ const nodeSlice = createSlice({
       if (isCurrentAttempt(state, payload) && !state.exhausted)
         state.failedNodes = [];
     },
-    setNodesDelay(state, { payload }) {
-      (payload || []).forEach((item) => {
-        const node = (state.nodes || []).find((node) => item.url === node.url);
-        if (node) node.delay = item.delay;
-      });
+    setCurrentNodeDelay(state, { payload }) {
+      if (!isCurrentAttempt(state, payload) || state.exhausted) return;
+      updateDelay(state, payload.url, payload.delay);
+    },
+    setNodePreviewDelays(state, { payload }) {
+      for (const { url, delay } of payload) {
+        if (url !== state.currentNode) updateDelay(state, url, delay);
+      }
     },
   },
 });
@@ -146,7 +160,12 @@ export function setAutoSwitch(enabled) {
   };
 }
 
-export const { setNodesDelay, rpcFailed, retryRpc, rpcStable } =
-  nodeSlice.actions;
+export const {
+  setNodePreviewDelays,
+  setCurrentNodeDelay,
+  rpcFailed,
+  retryRpc,
+  rpcStable,
+} = nodeSlice.actions;
 
 export default nodeSlice.reducer;
