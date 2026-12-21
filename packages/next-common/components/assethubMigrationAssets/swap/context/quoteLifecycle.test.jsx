@@ -90,7 +90,6 @@ const current = () => renders.at(-1);
 
 it("recalculates locally, retains the rate during refresh and blocks submission until recovery", async () => {
   vi.useFakeTimers();
-  vi.spyOn(console, "error").mockImplementation(() => {});
   const pending = Promise.withResolvers();
   const read = vi
     .fn()
@@ -140,6 +139,17 @@ it("recalculates locally, retains the rate during refresh and blocks submission 
   expect(read).toHaveBeenCalledTimes(3);
   await act(async () => vi.advanceTimersByTime(1000));
   expect(read).toHaveBeenCalledTimes(4);
+});
+
+it("blocks submission even when a failed refresh provides no error object", async () => {
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce([10000n, 20000n])
+    .mockRejectedValueOnce(undefined);
+  await show(connection(read));
+  await act(async () => current().quote.refresh());
+  expect(current().quote).toMatchObject({ quote: 1813n, isStale: true });
+  expect(current().submitDisabledReason).toMatch(/Unable to refresh/);
 });
 
 it("drops the quote when the pool disappears and keeps the fee", async () => {
