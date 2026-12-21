@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 
 const mockFetch = vi.fn();
+const mockUseChain = vi.fn();
 const mockQueryProxies = vi.fn();
 const mockUseProfileAddress = vi.fn(() => "validAddress");
 
@@ -13,7 +14,7 @@ vi.mock("next-common/services/nextApi", () => ({
   default: { fetch: (...args) => mockFetch(...args) },
 }));
 vi.mock("next-common/context/chain", () => ({
-  useChain: () => "polkadot",
+  useChain: () => mockUseChain(),
 }));
 vi.mock("next-common/utils/chain", () => ({
   isPolkadotChain: (chain) => chain === "polkadot",
@@ -86,6 +87,7 @@ async function flush() {
 
 beforeEach(() => {
   mockFetch.mockReset();
+  mockUseChain.mockReturnValue("polkadot");
   mockQueryProxies.mockReset();
   mockUseProfileAddress.mockReturnValue("validAddress");
   container = document.createElement("div");
@@ -98,20 +100,37 @@ afterEach(async () => {
   container.remove();
 });
 
-describe("useIsPureProxy", () => {
-  it("does not request for invalid addresses", async () => {
-    const { latest } = await renderHook(useIsPureProxy, ["invalid"]);
-    await flush();
-
+describe.each([
+  ["pure proxy", useIsPureProxy, { isPure: false }],
+  ["multisig address", useMultisigAddress, { result: null }],
+  ["signatory multisigs", useSignatoryMultisig, { result: null }],
+])("%s availability", (_, hook, empty) => {
+  it.each([
+    ["polkadot", "invalid"],
+    ["kusama", ""],
+    ["hydradx", "validAddress"],
+  ])("skips %s with address '%s'", async (chain, address) => {
+    mockUseChain.mockReturnValue(chain);
+    const { latest } = await renderHook(hook, [address]);
     expect(mockFetch).not.toHaveBeenCalled();
-    expect(latest()).toMatchObject({
-      isPure: false,
+    expect(latest()).toEqual({
+      ...empty,
       loading: false,
       failed: false,
       error: null,
     });
   });
 
+  it("starts reading when the chain changes to Kusama", async () => {
+    mockUseChain.mockReturnValue("hydradx");
+    const { rerender } = await renderHook(hook, ["validAddress"]);
+    mockUseChain.mockReturnValue("kusama");
+    await rerender(["validAddress"]);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useIsPureProxy", () => {
   it("reports loading and resolves the pure proxy result", async () => {
     let resolveRequest;
     mockFetch.mockReturnValueOnce(
@@ -161,7 +180,9 @@ describe("useIsPureProxy", () => {
     mockFetch.mockResolvedValueOnce({
       error: { message: "Backend unavailable" },
     });
-    const { latest, rerender } = await renderHook(useIsPureProxy, ["addressA"]);
+    const { latest, renders, rerender } = await renderHook(useIsPureProxy, [
+      "addressA",
+    ]);
     await flush();
     expect(latest().failed).toBe(true);
 
@@ -171,10 +192,10 @@ describe("useIsPureProxy", () => {
         resolveRequest = resolve;
       }),
     );
+    const beforeSwitch = renders.length;
     await rerender(["addressB"]);
-    await flush();
-
-    expect(latest()).toMatchObject({
+    expect(renders[beforeSwitch]).toEqual({
+      isPure: false,
       loading: true,
       failed: false,
       error: null,
@@ -195,6 +216,67 @@ describe("useIsPureProxy", () => {
 });
 
 describe("useMultisigAddress", () => {
+  it("hides the last multisig immediately when the current chain becomes unsupported", async () => {
+    mockFetch.mockResolvedValueOnce({ result: { threshold: 2 } });
+    const { latest, renders, rerender } = await renderHook(useMultisigAddress, [
+      "addressA",
+    ]);
+    expect(latest().result).toEqual({ threshold: 2 });
+    mockUseChain.mockReturnValue("hydradx");
+    const beforeSwitch = renders.length;
+    await rerender(["addressA"]);
+    expect(renders[beforeSwitch].result).toBeNull();
+    expect(latest()).toEqual({
+      result: null,
+      loading: false,
+      failed: false,
+      error: null,
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a rejected request after the next address has loaded", async () => {
+    const first = Promise.withResolvers();
+    const result = { threshold: 2, signatories: ["x", "y"] };
+    mockFetch
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce({ result });
+    const { latest, rerender } = await renderHook(useMultisigAddress, [
+      "addressA",
+    ]);
+    await rerender(["addressB"]);
+    await act(async () => first.reject(new Error("offline")));
+    expect(latest()).toEqual({
+      result,
+      loading: false,
+      failed: false,
+      error: null,
+    });
+  });
+
+  it("distinguishes an ordinary address from a failed lookup", async () => {
+    mockFetch.mockResolvedValueOnce({ result: null });
+    const { latest, rerender } = await renderHook(useMultisigAddress, [
+      "addressA",
+    ]);
+    expect(latest()).toEqual({
+      result: null,
+      loading: false,
+      failed: false,
+      error: null,
+    });
+
+    const error = new Error("offline");
+    mockFetch.mockRejectedValueOnce(error);
+    await rerender(["addressB"]);
+    expect(latest()).toEqual({
+      result: null,
+      loading: false,
+      failed: true,
+      error,
+    });
+  });
+
   it("loads multisig address data", async () => {
     const result = {
       signatories: ["addressA", "addressB"],
@@ -229,21 +311,20 @@ describe("useMultisigAddress", () => {
     });
     expect(latest().error?.message).toBe("Request failed");
   });
-
-  it("returns null without failure for unsupported chains", async () => {
-    const { latest } = await renderHook(useMultisigAddress, ["invalid"]);
-    await flush();
-
-    expect(mockFetch).not.toHaveBeenCalled();
-    expect(latest()).toMatchObject({
-      result: null,
-      loading: false,
-      failed: false,
-    });
-  });
 });
 
 describe("useSignatoryMultisig", () => {
+  it("keeps an empty successful signatory lookup distinct from a skipped lookup", async () => {
+    mockFetch.mockResolvedValueOnce({ result: null });
+    const { latest } = await renderHook(useSignatoryMultisig, ["validAddress"]);
+    expect(latest()).toEqual({
+      result: { multisigAddresses: [], total: 0 },
+      loading: false,
+      failed: false,
+      error: null,
+    });
+  });
+
   it("wraps signatory addresses with a total", async () => {
     const list = [{ address: "addressA" }, { address: "addressB" }];
     mockFetch.mockResolvedValueOnce({ result: list });
@@ -277,6 +358,32 @@ describe("useSignatoryMultisig", () => {
 });
 
 describe("useRelativesDelegators", () => {
+  it.each([
+    ["outgoing", useDelegated, "Failed to load delegated accounts"],
+    ["incoming", useDelegators, "Failed to load delegator accounts"],
+  ])(
+    "distinguishes empty %s delegations from a backend failure",
+    async (_, hook, message) => {
+      mockFetch
+        .mockResolvedValueOnce({ result: null })
+        .mockResolvedValueOnce({ error: {} });
+      const { latest, rerender } = await renderHook(hook, ["addressA"]);
+      expect(latest()).toEqual({
+        result: [],
+        loading: false,
+        failed: false,
+        error: null,
+      });
+      await rerender(["addressB"]);
+      expect(latest()).toEqual({
+        result: [],
+        loading: false,
+        failed: true,
+        error: new Error(message),
+      });
+    },
+  );
+
   it("groups delegated rows by delegatee and track", async () => {
     mockFetch.mockResolvedValueOnce({
       result: [
@@ -368,6 +475,64 @@ describe("useAllServerProxies", () => {
 });
 
 describe("useQueryMyProxies", () => {
+  it("never presents the previous account's proxies during A → B → A", async () => {
+    const b = Promise.withResolvers();
+    const nextA = Promise.withResolvers();
+    mockFetch
+      .mockResolvedValueOnce({ result: [{ delegator: "old" }] })
+      .mockReturnValueOnce(b.promise)
+      .mockReturnValueOnce(nextA.promise);
+    const { renders, latest, rerender } = await renderHook(useQueryMyProxies, [
+      "addressA",
+    ]);
+    expect(latest().proxies).toEqual([{ delegator: "old" }]);
+
+    const beforeSwitch = renders.length;
+    await rerender(["addressB"]);
+    await rerender(["addressA"]);
+    await act(async () => b.resolve({ result: [{ delegator: "b" }] }));
+    for (const state of renders.slice(beforeSwitch)) {
+      expect(state).toEqual({
+        proxies: [],
+        loading: true,
+        failed: false,
+        error: null,
+      });
+    }
+
+    await act(async () => nextA.resolve({ result: [{ delegator: "new" }] }));
+    expect(latest().proxies).toEqual([{ delegator: "new" }]);
+  });
+
+  it("ignores a late proxy list after the new delegatee query fails", async () => {
+    const first = Promise.withResolvers();
+    const error = new Error("offline");
+    mockFetch.mockReturnValueOnce(first.promise).mockRejectedValueOnce(error);
+    const { latest, rerender } = await renderHook(useQueryMyProxies, [
+      "addressA",
+    ]);
+    await rerender(["addressB"]);
+    await act(async () => first.resolve({ result: [{ delegator: "old" }] }));
+    expect(latest()).toEqual({
+      proxies: [],
+      loading: false,
+      failed: true,
+      error,
+    });
+  });
+
+  it("does not restrict delegatee queries to the pure proxy chains", async () => {
+    mockUseChain.mockReturnValue("hydradx");
+    mockFetch.mockResolvedValueOnce({ error: {} });
+    const { latest } = await renderHook(useQueryMyProxies, ["validAddress"]);
+    expect(latest()).toEqual({
+      proxies: [],
+      loading: false,
+      failed: true,
+      error: new Error("Failed to load proxies"),
+    });
+  });
+
   it("does not query without an address", async () => {
     const { latest } = await renderHook(useQueryMyProxies, [""]);
     await flush();

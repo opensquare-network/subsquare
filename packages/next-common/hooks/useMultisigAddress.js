@@ -1,6 +1,6 @@
-import { backendApi } from "next-common/services/nextApi";
-import { useAsync } from "react-use";
-import { useIsRelativesApiAvailable } from "next-common/hooks/useIsPureProxy";
+import { fetchMultisigAddress } from "next-common/services/relationships/multisig";
+import useRelationshipQuery from "./useRelationshipQuery";
+import useIsRelativesApiAvailable from "./useIsRelativesApiAvailable";
 import { gql } from "@apollo/client";
 import { useMultisigQuery } from "next-common/hooks/apollo";
 import { useEffect, useState } from "react";
@@ -37,39 +37,12 @@ export function useMultisigAddressFromGraphql(address) {
   };
 }
 
-export async function fetchMultisigAddress(address) {
-  try {
-    const { result } = await backendApi.fetch(`/multisig/addresses/${address}`);
-
-    return result ?? null;
-  } catch {
-    return null;
-  }
-}
-
 export default function useMultisigAddress(address) {
-  const isRelativesApiAvailable = useIsRelativesApiAvailable(address);
-
-  const {
-    value: result,
-    loading,
-    error,
-  } = useAsync(async () => {
-    if (!isRelativesApiAvailable) {
-      return null;
-    }
-
-    const resp = await backendApi.fetch(`/multisig/addresses/${address}`);
-    if (resp?.error) {
-      throw new Error(resp.error.message || "Failed to load multisig address");
-    }
-    return resp?.result ?? null;
-  }, [address, isRelativesApiAvailable]);
-
-  return {
-    result: error ? null : result ?? null,
-    loading,
-    failed: !loading && !!error,
-    error: loading ? null : error ?? null,
-  };
+  const enabled = useIsRelativesApiAvailable(address);
+  const { value: result = null, ...status } = useRelationshipQuery(
+    fetchMultisigAddress,
+    address,
+    enabled,
+  );
+  return { result, ...status };
 }

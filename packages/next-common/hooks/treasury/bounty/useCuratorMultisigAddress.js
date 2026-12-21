@@ -4,7 +4,7 @@ import { useContextPapi } from "next-common/context/papi";
 import { isNil, memoize } from "lodash-es";
 import getChainSettings from "next-common/utils/consts/settings";
 import { CHAIN } from "next-common/utils/constants";
-import { fetchMultisigAddress } from "next-common/hooks/useMultisigAddress";
+import { fetchMultisigAddress } from "next-common/services/relationships/multisig";
 import { isKusamaChain, isPolkadotChain } from "next-common/utils/chain";
 import getMultisigApiUrl from "next-common/services/multisig/url";
 
@@ -76,15 +76,14 @@ export async function fetchMultisigData(address, chain = CHAIN) {
     return EMPTY_RESULT;
   }
 
-  try {
-    if (isKusamaChain(chain) || isPolkadotChain(chain)) {
-      const result = await fetchMultisigAddress(address);
-      return transformMultisigAddressData(result);
-    }
-
+  if (!isKusamaChain(chain) && !isPolkadotChain(chain)) {
     return fetchMultisigDataFromGraphql(address, chain);
-  } catch (error) {
-    console.error("Error fetching multisig data from Backend API:", error);
+  }
+
+  try {
+    return transformMultisigAddressData(await fetchMultisigAddress(address));
+  } catch {
+    // A failed direct lookup must still allow the curator's sole proxy to supply the badge.
     return EMPTY_RESULT;
   }
 }
