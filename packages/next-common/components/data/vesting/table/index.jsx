@@ -48,7 +48,7 @@ function VestingExplorerTableContent() {
 
   const dataListWithActions = useMemo(() => {
     const start = (page - 1) * defaultPageSize;
-    const rows = filteredVesting?.slice(start, start + defaultPageSize) ?? [];
+    const rows = filteredVesting.slice(start, start + defaultPageSize);
     return rows.map((item) => ({
       ...item,
       onCheckDetail: () => setSelectedAccount(item.account),
@@ -81,7 +81,7 @@ function VestingExplorerTableContent() {
         </SecondaryCard>
       </div>
 
-      {selectedAccount && (
+      {!isLoading && selectedAccount && (
         <VestingDetailPopup
           account={selectedAccount}
           data={selectedData}
