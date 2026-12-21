@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { MapDataList } from "next-common/components/dataList";
 import { useAssetsTransfersHistoryTokenColumn } from "./columns/token";
 import { useAssetsTransfersHistoryIdColumn } from "./columns/id";
@@ -6,9 +6,8 @@ import { useAssetsTransfersHistoryFromColumn } from "./columns/from";
 import { useAssetsTransfersHistoryToColumn } from "./columns/to";
 import { useAssetsTransfersHistoryTimeAgeColumn } from "./columns/timeAge";
 import { useAssetsTransfersHistoryAmountColumn } from "./columns/amount";
-import usePaginationComponent from "next-common/components/pagination/usePaginationComponent";
-import { defaultPageSize } from "next-common/utils/constants";
-import useQueryTransfersHistory from "./useQueryTransfersHistory";
+import useTransfersHistory from "next-common/utils/hooks/useTransfersHistory";
+import useTransferPage from "./useTransferPage";
 
 function useColumnsDef() {
   const tokenColumn = useAssetsTransfersHistoryTokenColumn();
@@ -28,36 +27,21 @@ function useColumnsDef() {
   ];
 }
 
-export default function AssetsTransfersHistory({ address }) {
+function TransferPage({ address }) {
   const columnsDef = useColumnsDef();
-  const [totalCount, setTotalCount] = useState(0);
-  const { page, component: pageComponent } = usePaginationComponent(
-    totalCount,
-    defaultPageSize,
+  const { listProps, pagination } = useTransferPage(
+    address,
+    useTransfersHistory,
   );
-
-  const {
-    list = [],
-    total,
-    loading,
-    error,
-  } = useQueryTransfersHistory(address, page - 1);
-
-  useEffect(() => {
-    if (!loading && !error) {
-      setTotalCount(total);
-    }
-  }, [total, loading, error]);
 
   return (
     <div>
-      <MapDataList
-        columnsDef={columnsDef}
-        data={list}
-        loading={loading}
-        noDataText={error ? "Failed to load transfers" : "No data"}
-      />
-      {pageComponent}
+      <MapDataList columnsDef={columnsDef} {...listProps} />
+      {pagination}
     </div>
   );
+}
+
+export default function AssetsTransfersHistory({ address }) {
+  return <TransferPage key={address} address={address} />;
 }

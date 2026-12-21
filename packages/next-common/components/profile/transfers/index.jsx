@@ -1,4 +1,5 @@
 import { useChain, useChainSettings } from "next-common/context/chain";
+import { useUser } from "next-common/context/user";
 import useProfileAddress from "next-common/components/profile/useProfileAddress";
 import { useEffect, useState } from "react";
 import TransferList from "./list";
@@ -11,7 +12,7 @@ import AssetsTransfersHistory from "next-common/components/assethubMigrationAsse
 import ForeignAssetsTransfersTable from "next-common/components/assethubMigrationAssets/foreignAssets/transfers";
 import {
   AssetHubTabsProvider,
-  useTotalCounts,
+  useTransferCount,
 } from "next-common/components/assethubMigrationAssets/context/assetHubTabsProvider";
 import Tooltip from "next-common/components/tooltip";
 import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
@@ -114,69 +115,53 @@ function AssetHubTransferContent({ assethubMigration, onTotalChange }) {
   );
 }
 
-function AssetsContentInner({ onTotalChange }) {
-  const address = useProfileAddress();
-  const [totalCounts] = useTotalCounts();
+function ReportTransferTotal({ address, onTotalChange }) {
+  const [total] = useTransferCount(address);
 
   useEffect(() => {
-    onTotalChange?.(totalCounts.transfers ?? null);
-  }, [totalCounts.transfers, onTotalChange]);
+    onTotalChange(total === null ? "-" : total);
+  }, [total, onTotalChange]);
 
-  return (
-    <SecondaryCard>
-      <AssetsTransfersHistory address={address} />
-    </SecondaryCard>
-  );
+  return null;
 }
 
-function AssetsContent({ onTotalChange, address }) {
+function AssetHistory({ onTotalChange, address, children }) {
   return (
-    <AssetHubTabsProvider key={address}>
-      <AssetsContentInner onTotalChange={onTotalChange} />
-    </AssetHubTabsProvider>
-  );
-}
-
-function ForeignAssetsContentInner({ onTotalChange }) {
-  const address = useProfileAddress();
-  const [totalCounts] = useTotalCounts();
-
-  useEffect(() => {
-    onTotalChange?.(totalCounts.transfers ?? null);
-  }, [totalCounts.transfers, onTotalChange]);
-
-  return <ForeignAssetsTransfersTable address={address} />;
-}
-
-function ForeignAssetsContent({ onTotalChange, address }) {
-  return (
-    <AssetHubTabsProvider key={address}>
-      <ForeignAssetsContentInner onTotalChange={onTotalChange} />
+    <AssetHubTabsProvider>
+      <ReportTransferTotal address={address} onTotalChange={onTotalChange} />
+      {children}
     </AssetHubTabsProvider>
   );
 }
 
 export default function ProfileTransfers() {
+  const address = useProfileAddress();
+  const { assethubMigration } = useChainSettings();
+  const [activeTab, setActiveTab] = useState(
+    assethubMigration?.statescanAssethubApiDomain ? "assethub" : "relay",
+  );
+  return (
+    <TransferTabs
+      key={address}
+      address={address}
+      activeTab={activeTab}
+      setActiveTab={setActiveTab}
+    />
+  );
+}
+
+function TransferTabs({ address, activeTab, setActiveTab }) {
+  const user = useUser();
+  const foreignAddress = address || user?.address;
   const { assethubMigration, supportForeignAssets, symbol } =
     useChainSettings();
-  const address = useProfileAddress();
   const hasAssetHub = isAssetHubMigrated();
   const hasStatescanAssethubApiDomain =
     !!assethubMigration?.statescanAssethubApiDomain;
-  const [activeTab, setActiveTab] = useState(
-    hasStatescanAssethubApiDomain ? "assethub" : "relay",
-  );
   const [relayTotal, setRelayTotal] = useState(null);
   const [assethubTotal, setAssethubTotal] = useState(null);
   const [assetsTotal, setAssetsTotal] = useState(null);
   const [foreignAssetsTotal, setForeignAssetsTotal] = useState(null);
-
-  useEffect(() => {
-    setRelayTotal(null);
-    setAssethubTotal(null);
-    setAssetsTotal(null);
-    setForeignAssetsTotal(null);
-  }, [address]);
 
   let labelNativeTransfersOnRelay = symbol;
   let labelNativeTransfersOnAssetHub = symbol;
@@ -242,11 +227,11 @@ export default function ProfileTransfers() {
       );
     },
     content: (
-      <AssetsContent
-        key={address}
-        address={address}
-        onTotalChange={setAssetsTotal}
-      />
+      <AssetHistory address={address} onTotalChange={setAssetsTotal}>
+        <SecondaryCard>
+          <AssetsTransfersHistory address={address} />
+        </SecondaryCard>
+      </AssetHistory>
     ),
   };
 
@@ -264,11 +249,12 @@ export default function ProfileTransfers() {
       );
     },
     content: (
-      <ForeignAssetsContent
-        key={address}
-        address={address}
+      <AssetHistory
+        address={foreignAddress}
         onTotalChange={setForeignAssetsTotal}
-      />
+      >
+        <ForeignAssetsTransfersTable address={foreignAddress} />
+      </AssetHistory>
     ),
   };
 

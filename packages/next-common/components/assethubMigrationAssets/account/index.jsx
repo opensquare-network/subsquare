@@ -17,7 +17,7 @@ export default function AssetsAccount() {
         <AssetsAccountHeader />
       </NeutralPanel>
       <NativeAsset />
-      <AssetHubTabs>
+      <AssetHubTabs address={address}>
         <Assets />
         <Transfers />
       </AssetHubTabs>

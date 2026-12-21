@@ -7,8 +7,10 @@ import { AssetHubTabsProvider } from "../context/assetHubTabsProvider";
 import AssetHubTabs from "../tabs";
 import AssetsTransfersHistory from "./index";
 import ForeignAssetsTransfersTable from "../foreignAssets/transfers";
+import ProfileTransfers from "next-common/components/profile/transfers";
 
 let root, container, result, pager, wallet;
+let profileAddress;
 const ordinary = vi.fn(() => result);
 const foreign = vi.fn(() => result);
 vi.mock("next-common/utils/hooks/useTransfersHistory", () => ({
@@ -20,9 +22,43 @@ vi.mock("next-common/hooks/foreignAssets/useForeignAssetTransfers", () => ({
 vi.mock("next-common/context/user", () => ({
   useUser: () => ({ address: wallet }),
 }));
+vi.mock("next-common/context/chain", () => ({
+  useChain: () => "polkadot",
+  useChainSettings: () => ({ symbol: "DOT", supportForeignAssets: true }),
+}));
+vi.mock("next-common/components/profile/useProfileAddress", () => ({
+  default: () => profileAddress,
+}));
+vi.mock("next-common/components/profile/transfers/list", () => ({
+  default: () => null,
+}));
+vi.mock("next-common/components/profile/transfers/useAccountTransfers", () => ({
+  default: () => ({ loading: true }),
+  DEFAULT_TRANSFERS_PAGE_SIZE: 25,
+}));
+vi.mock("next-common/utils/statescan", () => ({
+  getStatescanApiDomain: () => "dot",
+}));
+vi.mock("next-common/utils/consts/isAssetHubMigrated", () => ({
+  isAssetHubMigrated: () => true,
+}));
+vi.mock("next-common/components/tabs", () => ({
+  default: ({ tabs }) =>
+    tabs.map((tab) => (
+      <section key={tab.value} id={tab.value}>
+        <header>{tab.label({ active: true })}</header>
+        {tab.content}
+      </section>
+    )),
+}));
+vi.mock("next-common/components/loading", () => ({ default: () => "pending" }));
+vi.mock("next-common/components/tooltip", () => ({
+  default: ({ children }) => children,
+}));
+vi.mock("next-common/components/pagination", () => ({ default: () => null }));
 vi.mock("next-common/utils/constants", () => ({ defaultPageSize: 25 }));
 vi.mock("next-common/components/pagination/usePaginationComponent", () => ({
-  default: (total) => {
+  default: function useTestPagination(total) {
     const [page, setPage] = React.useState(1);
     pager = { page, total, setPage };
     return { page, setPage, component: null };
@@ -91,12 +127,14 @@ function show(Table, address) {
 }
 const label = () => container.querySelector("header").textContent;
 
-it.each([
-  [AssetsTransfersHistory, ordinary],
-  [ForeignAssetsTransfersTable, foreign],
-])(
-  "keeps a confirmed count during pagination and errors, then accepts zero for %s",
-  (Table, query) => {
+const tables = [
+  ["ordinary", AssetsTransfersHistory, ordinary],
+  ["foreign", ForeignAssetsTransfersTable, foreign],
+];
+
+it.each(tables)(
+  "keeps the %s count during pagination and errors, then accepts zero",
+  (_, Table, query) => {
     show(Table, "alice");
     expect(label()).toBe("Transfers63");
     result = { value: [], total: 0, loading: true, error: null };
@@ -123,3 +161,48 @@ it("uses the wallet for foreign transfers only when no address is supplied", () 
   show(ForeignAssetsTransfersTable, "profile");
   expect(foreign).toHaveBeenLastCalledWith("profile", 0, 25);
 });
+
+it("isolates profile totals and distinguishes pending, failed and empty histories", () => {
+  const showProfile = (address) => {
+    profileAddress = address;
+    act(() => root.render(<ProfileTransfers />));
+  };
+  const count = (id) => container.querySelector(`#${id} header`).textContent;
+  const empty = { value: [], total: 0, loading: false, error: null };
+  foreign.mockImplementation(() => empty);
+  try {
+    showProfile("alice");
+    expect(count("assets")).toBe("Assets63");
+    expect(count("foreignAssets")).toBe("Foreign Assets0");
+    result = { ...empty, loading: true };
+    showProfile("bob");
+    expect(count("assets")).toBe("Assetspending");
+    result = { ...empty, error: new Error("offline") };
+    showProfile("bob");
+    expect(count("assets")).toBe("Assets-");
+    expect(count("foreignAssets")).toBe("Foreign Assets0");
+  } finally {
+    foreign.mockImplementation(() => result);
+  }
+});
+
+it.each(tables)(
+  "starts a fresh %s pager for a different account",
+  (_, Table, query) => {
+    show(Table, "alice");
+    act(() => pager.setPage(3));
+    result = { value: [], total: 0, loading: true, error: null };
+    query.mockClear();
+    show(Table, "bob");
+    expect(query.mock.calls[0]).toEqual(["bob", 0, 25]);
+    expect(label()).not.toContain("63");
+    expect(pager.total).toBe(0);
+    result = { ...result, loading: false, error: new Error("offline") };
+    show(Table, "bob");
+    expect(label()).toBe("Transfers-");
+    expect(container.textContent).toContain("Failed to load transfers");
+    result = { value: [], total: 0, loading: false, error: null };
+    show(Table, "bob");
+    expect(label()).toBe("Transfers0");
+  },
+);
