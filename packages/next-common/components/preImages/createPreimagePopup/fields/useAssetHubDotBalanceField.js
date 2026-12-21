@@ -1,35 +1,16 @@
 import { useState } from "react";
-import { toPrecision } from "next-common/utils";
-import { useTreasuryAssetBalance } from "next-common/hooks/treasury/useAssetBalance";
 import { useChainSettings } from "next-common/context/chain";
 import CurrencyInput from "next-common/components/currencyInput";
 import PopupLabel from "next-common/components/popup/label";
 import { TreasuryProvider } from "next-common/context/treasury";
-import { TreasuryBalance } from "./useUSDxBalanceField";
+import TreasuryBalance from "./treasuryBalance";
 
 function AssetHubDotBalance({ inputBalance, setInputBalance }) {
   const { symbol } = useChainSettings();
-  const {
-    balance: treasuryBalance,
-    decimals: treasuryBalanceDecimals,
-    loading: isTreasuryBalanceLoading,
-  } = useTreasuryAssetBalance(symbol);
 
   return (
     <div>
-      <PopupLabel
-        text="Request"
-        status={
-          <TreasuryBalance
-            isLoading={isTreasuryBalanceLoading}
-            symbol={symbol}
-            treasuryBalance={toPrecision(
-              treasuryBalance,
-              treasuryBalanceDecimals,
-            )}
-          />
-        }
-      />
+      <PopupLabel text="Request" status={<TreasuryBalance symbol={symbol} />} />
       <CurrencyInput
         value={inputBalance}
         onValueChange={setInputBalance}
