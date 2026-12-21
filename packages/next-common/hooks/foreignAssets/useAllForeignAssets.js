@@ -4,18 +4,19 @@ import useQueryAllForeignAssetDetail from "next-common/hooks/foreignAssets/useQu
 import { mergeForeignAssets } from "next-common/services/foreignAssets/merge";
 
 export default function useAllForeignAssets() {
-  const { data: metadata, loading: metadataLoading } =
-    useQueryAllForeignAssetMetadata();
-  const { data: details, loading: detailsLoading } =
-    useQueryAllForeignAssetDetail();
+  const metadata = useQueryAllForeignAssetMetadata();
+  const details = useQueryAllForeignAssetDetail();
+  const failed = metadata.failed || details.failed;
 
   const assets = useMemo(
-    () => mergeForeignAssets(metadata, details),
-    [metadata, details],
+    () => mergeForeignAssets(metadata.data, details.data),
+    [metadata.data, details.data],
   );
 
   return {
     data: assets,
-    loading: metadataLoading || detailsLoading,
+    loading: !failed && (metadata.loading || details.loading),
+    failed,
+    error: metadata.error ?? details.error,
   };
 }
