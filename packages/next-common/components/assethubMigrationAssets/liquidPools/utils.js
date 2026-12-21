@@ -171,7 +171,7 @@ export function formatAmount(value, maxDecimals = 6) {
   }
 
   const decimals = bn.abs().lt(0.001) ? 10 : maxDecimals;
-  return bn.toFixed(decimals).replace(/\.?0+$/, "");
+  return bn.decimalPlaces(decimals).toFixed();
 }
 
 export function formatPrice(value) {
@@ -184,13 +184,10 @@ export function formatPrice(value) {
     return null;
   }
 
-  if (bn.abs().gte(1e6)) {
-    return bn.toFixed(2).replace(/\.?0+$/, "");
-  }
-  if (bn.abs().lt(1e-6)) {
-    return bn.toFixed(10).replace(/\.?0+$/, "");
-  }
-  return bn.toPrecision(6).replace(/\.?0+$/, "");
+  // Round the number first. toFixed() without a scale keeps whole-number zeros.
+  if (bn.abs().gte(1e6)) return bn.decimalPlaces(2).toFixed();
+  if (bn.abs().lt(1e-6)) return bn.decimalPlaces(10).toFixed();
+  return bn.precision(6).toFixed();
 }
 
 // Permill is parts per million: 1_000_000 = 100%.
@@ -201,8 +198,8 @@ export function formatPermillPercent(value, maxDecimals = 4) {
 
   return `${new BigNumber(value.toString())
     .dividedBy(10_000)
-    .toFixed(maxDecimals)
-    .replace(/\.?0+$/, "")}%`;
+    .decimalPlaces(maxDecimals)
+    .toFixed()}%`;
 }
 
 // PAPI-native foreign-token location hash ---------------------------------
