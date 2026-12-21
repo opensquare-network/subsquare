@@ -12,10 +12,6 @@ vi.mock("next-common/utils/constants", () => ({ CHAIN: "polkadot" }));
 vi.mock("next-common/utils/consts/settings", () => ({
   default: () => ({ multisigApiPrefix: "ahp-gh-api", assethubMigration: true }),
 }));
-vi.mock("next-common/services/nextApi", () => ({ backendApi: {} }));
-vi.mock("next-common/hooks/apollo", () =>
-  import("next-common/hooks/apollo/multisig"),
-);
 vi.mock("@osn/icons/subsquare", () => ({ LinkMimir: () => null }));
 vi.mock("./iconLink", () => ({
   default: ({ href }) => {

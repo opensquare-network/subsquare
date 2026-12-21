@@ -1,6 +1,6 @@
 import { useChain } from "../../context/chain";
 import { usePathname } from "next/navigation";
-import { useMultisigAddressFromGraphql } from "next-common/hooks/useMultisigAddress";
+import useMultisigAddressFromGraphql from "next-common/hooks/multisig/useMultisigAddressFromGraphql";
 import { LinkMimir } from "@osn/icons/subsquare";
 import IconLink from "./iconLink";
 
