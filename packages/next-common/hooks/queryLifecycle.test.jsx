@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import useTreasuryQuery from "next-common/utils/hooks/useTreasuryQuery";
 import useAssetEntries from "./assets/useAssetEntries";
 import useRelationshipQuery from "./useRelationshipQuery";
+import useAsyncQuery from "./useAsyncQuery";
 
 let root;
 
@@ -31,6 +32,30 @@ function observe(useQuery) {
     return { first: renders[0], latest: renders.at(-1) };
   };
 }
+
+it("aborts only the replaced read and ignores work that outlives cleanup", async () => {
+  const show = observe(useAsyncQuery);
+  const first = Promise.withResolvers();
+  const read = vi
+    .fn()
+    .mockReturnValueOnce(first.promise)
+    .mockResolvedValueOnce(2);
+  const decode = vi.fn((value) => value * 2);
+  await show(read, decode);
+  const [oldSignal] = read.mock.calls[0];
+  expect(oldSignal.aborted).toBe(false);
+  await show(null, decode);
+  expect(oldSignal.aborted).toBe(true);
+  const { latest } = await show(read, decode);
+  const [signal] = read.mock.calls[1];
+  expect(signal.aborted).toBe(false);
+  expect(latest.value).toBe(4);
+  await act(async () => first.resolve(1));
+  expect(decode).toHaveBeenCalledOnce();
+  expect((await show(read, decode)).latest).toBe(latest);
+  act(() => root.render(null));
+  expect(signal.aborted).toBe(true);
+});
 
 it("briefly loads a disabled relationship query without reading or keeping the old value", async () => {
   const show = observe(useRelationshipQuery);
