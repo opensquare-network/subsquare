@@ -9,10 +9,10 @@ export default function useAssetsFromAssetHub() {
   const address = useRealAddress();
   const api = useAssetHubApi();
   const allMetadata = useAssetHubMetadata();
-  const multiAccountKey = useMemo(
-    () => allMetadata?.map((item) => [item.assetId, address]),
-    [allMetadata, address],
-  );
+  const multiAccountKey = useMemo(() => {
+    if (!allMetadata || !address) return null;
+    return allMetadata.map((item) => [item.assetId, address]);
+  }, [allMetadata, address]);
   const multiAccounts = useSubscribeMultiAccounts(
     api?.query?.assets?.account,
     multiAccountKey,
