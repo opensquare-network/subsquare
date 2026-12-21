@@ -40,12 +40,33 @@ function useAccountRefresh(chain) {
   return version;
 }
 
-async function safeGetValues(query, keys, signal) {
+async function safeGetValues(query, ...args) {
   try {
-    return await query.getValues(keys, { signal });
+    return await query.getValues(...args);
   } catch {
     return [];
   }
+}
+
+async function loadCollectionNames(api, grouped, signal, onName) {
+  const metadata = await safeGetValues(
+    api.query.Nfts.CollectionMetadataOf,
+    grouped.map(({ collectionId }) => [collectionId]),
+    { signal },
+  );
+  if (signal.aborted) return;
+
+  await Promise.all(
+    grouped.map(async (collection, index) => {
+      const name = await resolveCollectionDisplayName(
+        api,
+        collection,
+        metadata?.[index],
+        signal,
+      );
+      if (!signal.aborted) onName(index, name);
+    }),
+  );
 }
 
 // Collection metadata may be unreachable (unpinned IPFS content); then fall back
@@ -59,7 +80,7 @@ async function resolveCollectionDisplayName(api, collection, metadata, signal) {
   const itemMetadatas = await safeGetValues(
     api.query.Nfts.ItemMetadataOf,
     [[collection.collectionId, collection.itemIds[0]]],
-    signal,
+    { signal },
   );
   if (signal.aborted) return null;
   const itemName = await resolveMetadataName(itemMetadatas?.[0]?.data);
@@ -120,29 +141,14 @@ export default function useAccountNftCollections(address) {
       setResult({ source, collections: grouped });
       if (!grouped.length) return;
 
-      const metadata = await safeGetValues(
-        api.query.Nfts.CollectionMetadataOf,
-        grouped.map(({ collectionId }) => [collectionId]),
-        signal,
-      );
-      if (signal.aborted) return;
-      await Promise.all(
-        grouped.map(async (collection, index) => {
-          const name = await resolveCollectionDisplayName(
-            api,
-            collection,
-            metadata?.[index],
-            signal,
-          );
-          if (signal.aborted) return;
-          setResult((previous) => {
-            if (previous.source !== source) return previous;
-            const collections = previous.collections.slice();
-            collections[index] = { ...collection, name };
-            return { source, collections };
-          });
-        }),
-      );
+      await loadCollectionNames(api, grouped, signal, (index, name) => {
+        setResult((previous) => {
+          if (previous.source !== source) return previous;
+          const collections = previous.collections.slice();
+          collections[index] = { ...grouped[index], name };
+          return { source, collections };
+        });
+      });
     }
     load().catch((error) => {
       if (!signal.aborted)
