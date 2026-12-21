@@ -579,6 +579,75 @@ describe("useQueryMyProxies", () => {
 });
 
 describe("useFetchIdentityInfo", () => {
+  it.each([
+    ["polkadot", ""],
+    ["kusama", "invalid"],
+    ["hydradx", "validAddress"],
+    [undefined, "validAddress"],
+  ])(
+    "skips %s with address '%s' and settles after loading",
+    async (chain, address) => {
+      mockUseChain.mockReturnValue(chain);
+      const { renders, latest } = await renderHook(useFetchIdentityInfo, [
+        address,
+      ]);
+      expect(mockFetch).not.toHaveBeenCalled();
+      expect(renders[0].isLoading).toBe(true);
+      expect(latest()).toEqual({
+        data: { subs: [], info: undefined },
+        isLoading: false,
+        failed: false,
+        error: null,
+      });
+    },
+  );
+
+  it("hides the previous identity on the first render of a new address", async () => {
+    const pending = Promise.withResolvers();
+    mockFetch
+      .mockResolvedValueOnce({ result: { info: { parent: "old" } } })
+      .mockReturnValueOnce(pending.promise);
+    const { latest, renders, rerender } = await renderHook(
+      useFetchIdentityInfo,
+      ["addressA"],
+    );
+    expect(latest().data.info.parent).toBe("old");
+    const before = renders.length;
+    await rerender(["addressB"]);
+    expect(renders[before]).toEqual({
+      data: undefined,
+      isLoading: true,
+      failed: false,
+      error: null,
+    });
+    await act(async () =>
+      pending.resolve({ result: { info: { parent: "new" } } }),
+    );
+    expect(latest().data.info.parent).toBe("new");
+  });
+
+  it("reads the same address again on Kusama and ignores a late Polkadot result", async () => {
+    const pending = Promise.withResolvers();
+    mockFetch
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValueOnce({ result: { info: { parent: "ksm" } } });
+    const { latest, rerender } = await renderHook(useFetchIdentityInfo, [
+      "addressA",
+    ]);
+    mockUseChain.mockReturnValue("kusama");
+    await rerender(["addressA"]);
+    expect(mockFetch).toHaveBeenLastCalledWith(
+      "https://id2.statescan.io/kusama/identity/addressA",
+    );
+    await act(async () => pending.reject(new Error("old request")));
+    expect(latest()).toEqual({
+      data: { info: { parent: "ksm" }, subs: [] },
+      isLoading: false,
+      failed: false,
+      error: null,
+    });
+  });
+
   it("loads identity info and subs", async () => {
     const result = {
       subs: [["addressA", "Sub A"]],

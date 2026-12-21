@@ -1,46 +1,28 @@
-import { useMemo } from "react";
+import { useCallback } from "react";
 import { useChain } from "next-common/context/chain";
-import { backendApi } from "next-common/services/nextApi";
-import { useAsync } from "react-use";
-import { isPolkadotChain, isKusamaChain } from "next-common/utils/chain";
+import { fetchRelationshipIdentity } from "next-common/services/relationships/identity";
+import useIsRelativesApiAvailable from "./useIsRelativesApiAvailable";
+import useRelationshipQuery from "./useRelationshipQuery";
 
-function useIdentityApiUrl(address = "") {
-  const chain = useChain();
-
-  return useMemo(() => {
-    if (
-      !chain &&
-      !address &&
-      !isPolkadotChain(chain) &&
-      !isKusamaChain(chain)
-    ) {
-      return null;
-    }
-
-    return `https://id2.statescan.io/${chain}/identity/${address}`;
-  }, [chain, address]);
-}
+const EMPTY_IDENTITY = { subs: [], info: undefined };
 
 export default function useFetchIdentityInfo(address = "") {
-  const identityApiUrl = useIdentityApiUrl(address);
-
-  const { value, loading, error } = useAsync(async () => {
-    if (!identityApiUrl) {
-      return { subs: [], info: undefined };
-    }
-
-    const resp = await backendApi.fetch(identityApiUrl);
-    if (resp?.error) {
-      throw new Error(resp.error.message || "Failed to load identity info");
-    }
-    const { subs = [], info } = resp?.result || {};
-    return { subs, info };
-  }, [identityApiUrl]);
+  const chain = useChain();
+  const enabled = useIsRelativesApiAvailable(address);
+  const read = useCallback(
+    (account) => fetchRelationshipIdentity(chain, account),
+    [chain],
+  );
+  const { value, loading, failed, error } = useRelationshipQuery(
+    read,
+    address,
+    enabled,
+  );
 
   return {
-    data: error ? null : value,
+    data: !enabled && !loading ? EMPTY_IDENTITY : value,
     isLoading: loading,
-    failed: !loading && !!error,
-    error: loading ? null : error ?? null,
+    failed,
+    error,
   };
 }
