@@ -1,6 +1,8 @@
+import { useCallback } from "react";
 import { useContextApi } from "next-common/context/api";
-import useCall from "next-common/utils/hooks/useCall";
-import { useMemo } from "react";
+import useAsyncQuery from "./useAsyncQuery";
+
+const EMPTY_PROXIES = [];
 
 function transformProxyEntries(entries) {
   return entries.flatMap(([key, [definitions]]) => {
@@ -16,15 +18,15 @@ function transformProxyEntries(entries) {
 
 export default function useAllOnChainProxies() {
   const api = useContextApi();
-  const { value: proxies, loading } = useCall(
-    api?.query.proxy?.proxies.entries,
-    [],
-  );
+  const canLoad = typeof api?.query?.proxy?.proxies?.entries === "function";
+  const load = useCallback(() => api.query.proxy.proxies.entries(), [api]);
+  const result = useAsyncQuery(canLoad ? load : null, transformProxyEntries);
 
-  const flattenProxies = useMemo(
-    () => transformProxyEntries(proxies || []),
-    [proxies],
-  );
-
-  return { proxies: flattenProxies, loading };
+  return {
+    proxies: result?.value ?? EMPTY_PROXIES,
+    loading: canLoad && !result,
+    loaded: result?.failed === false,
+    failed: result?.failed ?? false,
+    error: result?.error ?? null,
+  };
 }

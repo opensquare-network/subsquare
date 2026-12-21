@@ -162,6 +162,28 @@ it("reports a rejected read separately from empty data and clears the error on r
   expect(retry.latest.proxies).toEqual([carol]);
 });
 
+it.each(["read", "decode"])(
+  "captures a synchronous %s error",
+  async (phase) => {
+    const error = new Error(phase);
+    function fail() {
+      throw error;
+    }
+    const entries =
+      phase === "read"
+        ? fail
+        : async () => [entry({ toString: fail }, immediate)];
+    const { latest } = await show(connection(entries));
+    expect(latest).toEqual({
+      proxies: [],
+      loading: false,
+      loaded: false,
+      failed: true,
+      error,
+    });
+  },
+);
+
 it("does not decode a response after unmount", async () => {
   const old = Promise.withResolvers();
   await show(connection(() => old.promise));
