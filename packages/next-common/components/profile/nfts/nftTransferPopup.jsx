@@ -11,6 +11,8 @@ import TxSubmissionButton from "next-common/components/common/tx/txSubmissionBut
 import AdvanceSettings from "next-common/components/summary/newProposalQuickStart/common/advanceSettings";
 import EstimatedGas from "next-common/components/estimatedGas";
 import { useAssetHubApi } from "next-common/hooks/chain/useAssetHubApi";
+import { useAssetHubChain } from "next-common/hooks/useAssetHubChain";
+import { invalidateCollectionItems } from "next-common/services/nft/collectionItems";
 import { newSuccessToast } from "next-common/store/reducers/toastSlice";
 import { isSameAddress } from "next-common/utils";
 import { invalidateNftCollections } from "./useAccountNftCollections";
@@ -18,6 +20,7 @@ import { invalidateNftCollections } from "./useAccountNftCollections";
 function PopupContent() {
   const { collectionId, itemId } = usePopupParams();
   const api = useAssetHubApi();
+  const chain = useAssetHubChain();
   const signerAccount = useSignerAccount();
   const address = signerAccount?.realAddress;
   const dispatch = useDispatch();
@@ -41,14 +44,15 @@ function PopupContent() {
     return api.tx.nfts.transfer(collectionId, itemId, transferToAddress);
   }, [api, transferToAddress, address, collectionId, itemId]);
 
-  const onInBlock = useCallback(() => {
-    invalidateNftCollections();
-    dispatch(newSuccessToast("Transfer successfully"));
-  }, [dispatch]);
+  const refreshOwnership = useCallback(() => {
+    invalidateCollectionItems(chain, collectionId);
+    invalidateNftCollections(chain);
+  }, [chain, collectionId]);
 
-  const onFinalized = useCallback(() => {
-    invalidateNftCollections();
-  }, []);
+  const onInBlock = useCallback(() => {
+    refreshOwnership();
+    dispatch(newSuccessToast("Transfer successfully"));
+  }, [dispatch, refreshOwnership]);
 
   return (
     <>
@@ -69,7 +73,7 @@ function PopupContent() {
         title="Confirm"
         getTxFunc={getTxFunc}
         onInBlock={onInBlock}
-        onFinalized={onFinalized}
+        onFinalized={refreshOwnership}
       />
     </>
   );

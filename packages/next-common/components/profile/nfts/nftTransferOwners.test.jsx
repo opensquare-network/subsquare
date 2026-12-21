@@ -138,3 +138,93 @@ it("keeps owners after a failed transfer and retries a failed item read on reope
   expect(read).toHaveBeenCalledTimes(2);
   expect(items[0].itemOwners[2]).toBe("alice");
 });
+
+it("refreshes only the transferred collection when open and again after finalization while closed", async () => {
+  let owner = "alice";
+  const read = vi.fn(async () => entries(owner));
+  api = connection(read);
+  const details = (
+    <>
+      <Detail id={0} />
+      <Detail id={1} />
+    </>
+  );
+  await render(
+    <>
+      <NftTransferPopup />
+      {details}
+    </>,
+  );
+  const notify = createSendTxEventHandler(tx);
+  await render(details);
+  owner = "bob";
+  await act(async () =>
+    notify({ status: { isInBlock: true, asInBlock: "block" } }),
+  );
+  expect(items[0].itemOwners[2]).toBe("bob");
+  expect(items[1].itemOwners[2]).toBe("alice");
+  expect(read).toHaveBeenCalledTimes(3);
+  await render(null);
+  await act(async () => notify({ status: { isFinalized: true } }));
+  expect(read).toHaveBeenCalledTimes(3);
+  await render(details);
+  expect(read).toHaveBeenCalledTimes(4);
+  expect(refreshAccount).toHaveBeenCalledTimes(2);
+  expect(toast).toHaveBeenCalledOnce();
+});
+
+it.each(["resolve", "reject"])(
+  "ignores an obsolete %s after the next owner read succeeds",
+  async (method) => {
+    const pending = Promise.withResolvers();
+    const read = vi
+      .fn()
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValue(entries("bob"));
+    api = connection(read);
+    await render(
+      <>
+        <NftTransferPopup />
+        <Detail id={0} />
+      </>,
+    );
+    await act(async () => tx.onInBlock());
+    expect(items[0].itemOwners[2]).toBe("bob");
+    await act(async () =>
+      pending[method](
+        method === "resolve" ? entries("alice") : new Error("late"),
+      ),
+    );
+    expect(items[0].itemOwners[2]).toBe("bob");
+    await render(null);
+    await render(<Detail id={0} />);
+    expect(read).toHaveBeenCalledTimes(2);
+  },
+);
+
+it("keeps the transfer network when the user switches networks before confirmation", async () => {
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce(entries("alice"))
+    .mockResolvedValue(entries("bob"));
+  const original = connection(read);
+  api = original;
+  await render(
+    <>
+      <NftTransferPopup />
+      <Detail id={0} />
+    </>,
+  );
+  const confirm = tx.onFinalized;
+  const other = vi.fn().mockResolvedValue(entries("charlie"));
+  api = connection(other);
+  chain = "kusama-assethub";
+  await render(<Detail id={0} />);
+  await act(async () => confirm());
+  expect(other).toHaveBeenCalledOnce();
+  expect(items[0].itemOwners[2]).toBe("charlie");
+  api = original;
+  chain = "polkadot-assethub";
+  await render(<Detail id={0} />);
+  expect(items[0].itemOwners[2]).toBe("bob");
+});
