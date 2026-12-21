@@ -3,12 +3,9 @@ import { useChain, useChainSettings } from "next-common/context/chain";
 import { currentNodeSelector } from "next-common/store/reducers/nodeSlice";
 import { useDispatch, useSelector } from "react-redux";
 import { getOriginApi } from "next-common/services/chain/api";
-import {
-  monitorRpc,
-  withRpcTimeout,
-} from "next-common/services/chain/rpcTimeout";
+import { withRpcTimeout } from "next-common/services/chain/rpcTimeout";
 import { RpcFailoverContext, useRpcFailover } from "./rpcFailover";
-import { measureNodeDelay } from "next-common/services/chain/measureNodeDelay";
+import { monitorNodeDelay } from "next-common/services/chain/measureNodeDelay";
 import { getNodeChain } from "next-common/utils/consts/rpcChain";
 import { ApiContext, RpcChainContext } from "./scope";
 
@@ -42,14 +39,13 @@ export default function ApiProvider({ children }) {
       .then((api) => {
         if (signal.aborted) return;
         setConnection({ chain, currentEndpoint, api, attempt });
-        const ping = () =>
-          measureNodeDelay(
-            currentEndpoint,
-            () => api.rpc.system.chain(),
-            dispatch,
-            signal,
-          );
-        monitorRpc(ping, signal, failed);
+        monitorNodeDelay(
+          currentEndpoint,
+          () => api.rpc.system.chain(),
+          dispatch,
+          signal,
+          failed,
+        );
       })
       .catch(failed);
     return () => controller.abort();
