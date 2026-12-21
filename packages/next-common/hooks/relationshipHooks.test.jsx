@@ -318,6 +318,32 @@ describe("useSignatoryMultisig", () => {
 });
 
 describe("useRelativesDelegators", () => {
+  it.each([
+    ["outgoing", useDelegated, "Failed to load delegated accounts"],
+    ["incoming", useDelegators, "Failed to load delegator accounts"],
+  ])(
+    "distinguishes empty %s delegations from a backend failure",
+    async (_, hook, message) => {
+      mockFetch
+        .mockResolvedValueOnce({ result: null })
+        .mockResolvedValueOnce({ error: {} });
+      const { latest, rerender } = await renderHook(hook, ["addressA"]);
+      expect(latest()).toEqual({
+        result: [],
+        loading: false,
+        failed: false,
+        error: null,
+      });
+      await rerender(["addressB"]);
+      expect(latest()).toEqual({
+        result: [],
+        loading: false,
+        failed: true,
+        error: new Error(message),
+      });
+    },
+  );
+
   it("groups delegated rows by delegatee and track", async () => {
     mockFetch.mockResolvedValueOnce({
       result: [
@@ -409,6 +435,18 @@ describe("useAllServerProxies", () => {
 });
 
 describe("useQueryMyProxies", () => {
+  it("does not restrict delegatee queries to the pure proxy chains", async () => {
+    mockUseChain.mockReturnValue("hydradx");
+    mockFetch.mockResolvedValueOnce({ error: {} });
+    const { latest } = await renderHook(useQueryMyProxies, ["validAddress"]);
+    expect(latest()).toEqual({
+      proxies: [],
+      loading: false,
+      failed: true,
+      error: new Error("Failed to load proxies"),
+    });
+  });
+
   it("does not query without an address", async () => {
     const { latest } = await renderHook(useQueryMyProxies, [""]);
     await flush();

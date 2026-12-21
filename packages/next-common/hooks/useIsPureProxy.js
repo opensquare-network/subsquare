@@ -1,4 +1,4 @@
-import { backendApi } from "next-common/services/nextApi";
+import { fetchIsPureProxy } from "next-common/services/relationships/proxies";
 import { useAsync } from "react-use";
 import useIsRelativesApiAvailable from "./useIsRelativesApiAvailable";
 
@@ -10,11 +10,7 @@ export default function useIsPureProxy(address) {
       return false;
     }
 
-    const resp = await backendApi.fetch(`/proxies/pure/${address}`);
-    if (resp?.error) {
-      throw new Error(resp.error.message || "Failed to load pure proxy");
-    }
-    return !!resp?.result;
+    return fetchIsPureProxy(address);
   }, [address, isRelativesApiAvailable]);
 
   return {

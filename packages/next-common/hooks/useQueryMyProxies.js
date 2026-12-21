@@ -1,4 +1,4 @@
-import { backendApi } from "next-common/services/nextApi";
+import { fetchProxiesByDelegatee } from "next-common/services/relationships/proxies";
 import { useAsync } from "react-use";
 
 export default function useQueryMyProxied(address) {
@@ -7,14 +7,7 @@ export default function useQueryMyProxied(address) {
       return [];
     }
 
-    const resp = await backendApi.fetch("proxies", {
-      delegatee: address,
-      noDelay: true,
-    });
-    if (resp?.error) {
-      throw new Error(resp.error.message || "Failed to load proxies");
-    }
-    return resp?.result || [];
+    return fetchProxiesByDelegatee(address);
   }, [address]);
 
   return {

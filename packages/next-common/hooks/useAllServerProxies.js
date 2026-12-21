@@ -1,14 +1,8 @@
-import { backendApi } from "next-common/services/nextApi";
+import { fetchAllProxies } from "next-common/services/relationships/proxies";
 import { useAsync } from "react-use";
 
 export default function useAllServerProxies() {
-  const { value, loading, error } = useAsync(async () => {
-    const resp = await backendApi.fetch("proxies");
-    if (resp?.error) {
-      throw new Error(resp.error.message || "Failed to load proxies");
-    }
-    return resp?.result || [];
-  }, []);
+  const { value, loading, error } = useAsync(fetchAllProxies, []);
 
   return {
     proxies: error ? [] : value ?? [],
