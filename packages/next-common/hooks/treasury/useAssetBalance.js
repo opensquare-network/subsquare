@@ -1,6 +1,7 @@
 import { useContextApi } from "next-common/context/api";
 import { useEffect, useMemo, useState } from "react";
-import { getAssetBySymbol } from "./useAssetHubTreasuryBalance";
+import { getAssetBySymbol } from "next-common/utils/treasury/assetHub";
+import useTreasuryAccountBalance from "./useTreasuryAccountBalance";
 import { useTreasuryAccount } from "next-common/utils/hooks/useTreasuryFree";
 import { useChainSettings } from "next-common/context/chain";
 import { ASSET_TYPE } from "next-common/utils/treasury/multiAssetBounty/assetKind";
@@ -75,26 +76,12 @@ export function useTreasuryAssetBalance(symbol) {
   const { symbol: nativeSymbol, decimals: nativeDecimals } = useChainSettings();
   const treasuryAccount = useTreasuryAccount(api);
 
-  const assetInfo = useMemo(() => {
-    if (symbol === nativeSymbol) {
-      return {
-        symbol,
-        decimals: nativeDecimals,
-        assetType: ASSET_TYPE.native,
-      };
-    }
-
-    const assetData = getAssetBySymbol(symbol);
-    if (assetData) {
-      return {
-        symbol,
-        decimals: assetData.decimals,
-        assetType: ASSET_TYPE.assets,
-      };
-    }
-
-    return null;
-  }, [symbol, nativeSymbol, nativeDecimals]);
-
-  return useAssetBalance(treasuryAccount, assetInfo);
+  const asset = useMemo(
+    () =>
+      symbol === nativeSymbol
+        ? { type: "native", symbol, decimals: nativeDecimals }
+        : getAssetBySymbol(symbol),
+    [symbol, nativeSymbol, nativeDecimals],
+  );
+  return useTreasuryAccountBalance(api, treasuryAccount, asset);
 }
