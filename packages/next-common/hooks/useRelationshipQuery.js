@@ -1,38 +1,18 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
+import useAsyncQuery from "./useAsyncQuery";
 
 export default function useRelationshipQuery(read, input, enabled = true) {
-  const [response, setResponse] = useState(null);
-  const request = useCallback(async () => {
-    if (enabled) {
-      return read(input);
-    }
+  // Disabled queries still settle asynchronously after one loading render.
+  const load = useCallback(() => {
+    if (enabled) return read(input);
   }, [read, input, enabled]);
+  const result = useAsyncQuery(load);
+  const error = result?.error ?? null;
 
-  useEffect(() => {
-    let cancelled = false;
-    request().then(
-      (value) => {
-        if (!cancelled) setResponse({ request, value });
-      },
-      (error) => {
-        if (!cancelled) setResponse({ request, error });
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [request]);
-
-  // Hide stale data before effects run. Returning to A after B starts a new request.
-  if (response?.request !== request) {
-    return { value: undefined, loading: true, failed: false, error: null };
-  }
-
-  const { value, error } = response;
   return {
-    value: error ? null : value,
-    loading: false,
+    value: error ? null : result?.value,
+    loading: !result,
     failed: !!error,
-    error: error ?? null,
+    error,
   };
 }
