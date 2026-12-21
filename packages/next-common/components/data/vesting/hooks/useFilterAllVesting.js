@@ -26,5 +26,10 @@ export default function useFilterAllVesting(vesting = [], isLoading) {
     );
   }, [isLoading, searchedVesting, isMyRelated, address]);
 
-  return { filteredVesting, total: filteredVesting.length, isLoading };
+  return {
+    filteredVesting,
+    total: filteredVesting.length,
+    isLoading,
+    filterKey: JSON.stringify([search, isMyRelated, isMyRelated && address]),
+  };
 }
