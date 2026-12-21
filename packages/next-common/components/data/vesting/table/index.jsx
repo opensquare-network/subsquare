@@ -28,7 +28,6 @@ function VestingExplorerTableContent() {
     onSort,
   } = useVestingContext();
   const router = useRouter();
-  const [dataList, setDataList] = useState([]);
   const [selectedAccount, setSelectedAccount] = useState(null);
   const { filteredVesting, total, isLoading } = useFilterAllVesting(
     data,
@@ -42,27 +41,19 @@ function VestingExplorerTableContent() {
   } = usePaginationComponent(total, defaultPageSize);
 
   useEffect(() => {
-    if (isLoading) {
-      return;
-    }
-
-    const startIndex = (page - 1) * defaultPageSize;
-    const endIndex = startIndex + defaultPageSize;
-    setDataList(filteredVesting?.slice(startIndex, endIndex));
-  }, [filteredVesting, page, isLoading]);
-
-  useEffect(() => {
     if (router.query) {
       setPage(1);
     }
   }, [router.query, setPage]);
 
   const dataListWithActions = useMemo(() => {
-    return dataList?.map((item) => ({
+    const start = (page - 1) * defaultPageSize;
+    const rows = filteredVesting?.slice(start, start + defaultPageSize) ?? [];
+    return rows.map((item) => ({
       ...item,
       onCheckDetail: () => setSelectedAccount(item.account),
     }));
-  }, [dataList]);
+  }, [filteredVesting, page]);
 
   const selectedData = useMemo(() => {
     if (!selectedAccount) return null;

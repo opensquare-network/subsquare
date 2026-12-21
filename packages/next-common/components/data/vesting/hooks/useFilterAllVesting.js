@@ -18,15 +18,13 @@ export default function useFilterAllVesting(vesting = [], initialLoading) {
       return;
     }
 
-    let filteredVesting = searchedVesting;
-
-    if (isMyRelated && address) {
-      filteredVesting = searchedVesting.filter(({ account }) =>
-        isSameAddress(account, address),
-      );
+    if (!isMyRelated || !address) {
+      return searchedVesting;
     }
 
-    return filteredVesting;
+    return searchedVesting.filter(({ account }) =>
+      isSameAddress(account, address),
+    );
   }, [initialLoading, searchedVesting, isMyRelated, address]);
 
   useEffect(() => {
