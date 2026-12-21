@@ -25,7 +25,20 @@ function ForeignAssetsTitle({ assetsCount, loading }) {
 }
 
 export default function ForeignAssetsList() {
-  const { allForeignAssets, loading } = useAllForeignAssetsContext();
+  const { allForeignAssets, loading, failed } = useAllForeignAssetsContext();
+  if (failed) {
+    return (
+      <SecondaryCard>
+        <div role="alert" className="text14Medium text-textTertiary">
+          Failed to load foreign assets.
+        </div>
+      </SecondaryCard>
+    );
+  }
+  return <AssetList allForeignAssets={allForeignAssets} loading={loading} />;
+}
+
+function AssetList({ allForeignAssets, loading }) {
   const width = useWindowWidthContext();
   const [searchValue, setSearchValue] = useState("");
   const filteredAssets = useSearchAllForeignAssets(
