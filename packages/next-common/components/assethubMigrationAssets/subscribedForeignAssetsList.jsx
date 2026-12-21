@@ -1,12 +1,18 @@
 import BigNumber from "bignumber.js";
 import { useEffect, useMemo } from "react";
 import useSortedForeignAssetMetadata from "./useForeignAssetsWithBalances";
+import useAllForeignAssetMetadata from "./context/foreignAssetMetadata";
 import { useTotalCounts } from "./context/assetHubTabsProvider";
 import DynamicForeignAssetsTable from "./dynamicForeignAssetsTable";
 import useSubscribeMultiForeignAssetAccounts from "./useSubscribeMultiForeignAssetAccounts";
 
 export default function SubscribedForeignAssetsList({ address, columnsDef }) {
-  const sortedMetadata = useSortedForeignAssetMetadata();
+  const {
+    data,
+    failed,
+    loading: metadataLoading,
+  } = useAllForeignAssetMetadata();
+  const sortedMetadata = useSortedForeignAssetMetadata(data);
   const [, setTotalCount] = useTotalCounts();
   const multiAccounts = useSubscribeMultiForeignAssetAccounts(
     sortedMetadata,
@@ -42,7 +48,7 @@ export default function SubscribedForeignAssetsList({ address, columnsDef }) {
   }, [multiAccounts, sortedMetadata]);
 
   const loading =
-    !sortedMetadata || (sortedMetadata.length > 0 && !multiAccounts);
+    metadataLoading || (sortedMetadata?.length > 0 && !multiAccounts);
 
   useEffect(() => {
     if (!loading) {
@@ -55,6 +61,7 @@ export default function SubscribedForeignAssetsList({ address, columnsDef }) {
       assets={assetsWithBalance}
       columnsDef={columnsDef}
       loading={loading}
+      noDataText={failed ? "Failed to load foreign assets" : undefined}
     />
   );
 }

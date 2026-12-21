@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import useAllForeignAssetMetadata from "next-common/components/assethubMigrationAssets/context/foreignAssetMetadata";
 import { foreignAssetInfo } from "next-common/utils/consts/foreignAssets";
 import { useChain } from "next-common/context/chain";
 import Chains from "next-common/utils/consts/chains";
@@ -11,8 +10,7 @@ const knownForeignAssetsMap = Object.freeze({
   [Chains.kusama]: foreignAssetInfo,
 });
 
-export default function useSortedForeignAssetMetadata() {
-  const [allMetadata] = useAllForeignAssetMetadata();
+export default function useSortedForeignAssetMetadata(allMetadata) {
   const chain = useChain();
 
   return useMemo(() => {
