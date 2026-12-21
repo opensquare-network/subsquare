@@ -1,11 +1,8 @@
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import {
   calculateVestingInfo,
   getCurrencyLockedByVesting,
-} from "next-common/components/data/vesting/hooks/useAllVestingData";
-
-vi.mock("next-common/context/papi", () => ({}));
-vi.mock("next-common/hooks/ahm/useAhmLatestHeightSnapshot", () => ({}));
+} from "next-common/utils/vesting";
 
 const schedule = (locked, perBlock = 1n, startingBlock = 0) => ({
   locked,
