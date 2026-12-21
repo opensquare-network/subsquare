@@ -34,6 +34,49 @@ export function getCurrencyLockedByVesting(locks) {
   return BigInt(vestingLock.amount);
 }
 
+function atHeight(schedule, height) {
+  const { startingBlock, perBlock, locked } = getScheduleValues(schedule);
+  const elapsed = positiveOr0(height - startingBlock);
+  const lockedNow = positiveOr0(locked - elapsed * perBlock);
+  return {
+    startingBlock,
+    perBlock,
+    locked,
+    lockedNow,
+    matured: locked - lockedNow,
+  };
+}
+
+function allocateUnlockable(rows, totalMatured, totalUnlockable) {
+  // The chain stores a single account lock. After a partial release we can
+  // only estimate the share of each schedule with a positive matured amount.
+  const estimate =
+    totalUnlockable > 0n &&
+    totalUnlockable < totalMatured &&
+    rows.filter((row) => row.matured > 0n).length > 1;
+  const available =
+    totalUnlockable < totalMatured ? totalUnlockable : totalMatured;
+  let remainder = 0n;
+  return rows.map(({ startingBlock, perBlock, locked, lockedNow, matured }) => {
+    // Carry fractional units forward so the shares add up even for tiny balances.
+    let unlockable = 0n;
+    if (totalMatured > 0n) {
+      const numerator = available * matured + remainder;
+      unlockable = numerator / totalMatured;
+      remainder = numerator % totalMatured;
+    }
+    return {
+      startingBlock: startingBlock.toString(),
+      perBlock: perBlock.toString(),
+      locked: locked.toString(),
+      lockedNow: lockedNow.toString(),
+      unlockableNow: matured.toString(),
+      unlockable: unlockable.toString(),
+      isEstimated: estimate && matured > 0n,
+    };
+  });
+}
+
 export function calculateVestingInfo(
   schedules,
   currentHeight,
@@ -42,53 +85,16 @@ export function calculateVestingInfo(
   const nowHeightBigInt = BigInt(currentHeight);
   const balancesLockedBigInt = BigInt(balancesLockedByVesting || 0);
 
-  let totalLockedNow = 0n;
-  let totalMatureNow = 0n;
-  let totalVesting = 0n;
-
-  const schedulesWithDetails = schedules.map((schedule) => {
-    const { startingBlock, perBlock, locked } = getScheduleValues(schedule);
-
-    const vestedBlockCount = positiveOr0(nowHeightBigInt - startingBlock);
-    const unlockableNow = vestedBlockCount * perBlock;
-    const lockedNow = locked > unlockableNow ? locked - unlockableNow : 0n;
-
-    totalLockedNow += lockedNow;
-    totalMatureNow += unlockableNow;
-    totalVesting += locked;
-
-    return {
-      startingBlock: startingBlock.toString(),
-      perBlock: perBlock.toString(),
-      locked: locked.toString(),
-      lockedNow: lockedNow.toString(),
-      unlockableNow: unlockableNow.toString(),
-    };
-  });
-
-  const totalUnlockable =
-    balancesLockedBigInt > totalLockedNow
-      ? balancesLockedBigInt - totalLockedNow
-      : 0n;
-
-  const schedulesWithUnlockable = schedulesWithDetails.map((schedule) => {
-    const unlockableNow = BigInt(schedule.unlockableNow);
-
-    let unlockable = 0n;
-    if (totalMatureNow > 0n && unlockableNow > 0n) {
-      unlockable = (totalUnlockable * unlockableNow) / totalMatureNow;
-    }
-
-    return {
-      ...schedule,
-      unlockable: unlockable.toString(),
-    };
-  });
+  const rows = schedules.map((schedule) => atHeight(schedule, nowHeightBigInt));
+  const totalVesting = rows.reduce((sum, row) => sum + row.locked, 0n);
+  const totalLockedNow = rows.reduce((sum, row) => sum + row.lockedNow, 0n);
+  const totalMatured = totalVesting - totalLockedNow;
+  const totalUnlockable = positiveOr0(balancesLockedBigInt - totalLockedNow);
 
   return {
     totalLockedNow: totalLockedNow.toString(),
     totalUnlockable: totalUnlockable.toString(),
     totalVesting: totalVesting.toString(),
-    schedules: schedulesWithUnlockable,
+    schedules: allocateUnlockable(rows, totalMatured, totalUnlockable),
   };
 }
