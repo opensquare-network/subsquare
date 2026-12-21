@@ -1,24 +1,19 @@
 import { useChainSettings } from "next-common/context/chain";
-import { useEffect, useMemo, useState } from "react";
-import { isAddress } from "@polkadot/util-crypto";
-import { useDebounce } from "react-use";
+import { useEffect, useState } from "react";
 import fetchBatchIdentities from "../../common/fetchBatchIdentities";
+import useAddressIdentitySearch from "../../common/useAddressIdentitySearch";
+
+const getAccounts = ({ delegator, items }) => [
+  delegator,
+  ...items.map(({ delegatee }) => delegatee),
+];
 
 export default function useSearchByAddressIdentity(
   searchValue = "",
   allProxies = [],
 ) {
   const [identityMapping, setIdentityMapping] = useState({});
-  const [debouncedSearchValue, setDebouncedSearchValue] = useState("");
   const { identity: identityChain } = useChainSettings();
-
-  useDebounce(
-    () => {
-      setDebouncedSearchValue(searchValue);
-    },
-    500,
-    [searchValue],
-  );
 
   useEffect(() => {
     const allAccounts = new Set();
@@ -38,29 +33,10 @@ export default function useSearchByAddressIdentity(
     fetchIdentities();
   }, [allProxies, identityChain]);
 
-  return useMemo(() => {
-    const search = (debouncedSearchValue || "").toLowerCase();
-
-    if (!search) {
-      return allProxies;
-    }
-
-    if (isAddress(debouncedSearchValue)) {
-      return allProxies?.filter(
-        ({ delegator, items }) =>
-          delegator.toLowerCase() === search ||
-          items.some(({ delegatee }) => delegatee.toLowerCase() === search),
-      );
-    }
-
-    return allProxies?.filter(({ delegator, items }) => {
-      const identityMatch =
-        identityMapping[delegator]?.includes(search) ||
-        items.some(({ delegatee }) =>
-          identityMapping[delegatee]?.includes(search),
-        );
-
-      return identityMatch;
-    });
-  }, [debouncedSearchValue, allProxies, identityMapping]);
+  return useAddressIdentitySearch(
+    searchValue,
+    allProxies,
+    getAccounts,
+    identityMapping,
+  );
 }

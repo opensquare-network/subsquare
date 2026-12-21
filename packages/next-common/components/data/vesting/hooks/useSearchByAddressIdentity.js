@@ -1,24 +1,16 @@
 import { useChainSettings } from "next-common/context/chain";
-import { useEffect, useMemo, useState } from "react";
-import { isAddress } from "@polkadot/util-crypto";
-import { useDebounce } from "react-use";
+import { useEffect, useState } from "react";
 import fetchBatchIdentities from "../../common/fetchBatchIdentities";
+import useAddressIdentitySearch from "../../common/useAddressIdentitySearch";
+
+const getAccounts = ({ account }) => [account];
 
 export default function useSearchByAddressIdentity(
   searchValue = "",
   allItems = [],
 ) {
   const [identityMapping, setIdentityMapping] = useState({});
-  const [debouncedSearchValue, setDebouncedSearchValue] = useState("");
   const { identity: identityChain } = useChainSettings();
-
-  useDebounce(
-    () => {
-      setDebouncedSearchValue(searchValue);
-    },
-    500,
-    [searchValue],
-  );
 
   useEffect(() => {
     const allAddresses = allItems?.map((item) => item.account);
@@ -34,26 +26,10 @@ export default function useSearchByAddressIdentity(
     fetchIdentities();
   }, [allItems, identityChain]);
 
-  return useMemo(() => {
-    const search = (debouncedSearchValue || "").toLowerCase();
-
-    if (!search) {
-      return allItems;
-    }
-
-    if (isAddress(debouncedSearchValue)) {
-      return allItems?.filter(
-        ({ account }) =>
-          account.toLowerCase() === debouncedSearchValue.toLowerCase(),
-      );
-    }
-
-    return allItems?.filter(({ account }) => {
-      const identityMatch = identityMapping[account]
-        ?.toLowerCase()
-        .includes(search);
-
-      return identityMatch;
-    });
-  }, [debouncedSearchValue, allItems, identityMapping]);
+  return useAddressIdentitySearch(
+    searchValue,
+    allItems,
+    getAccounts,
+    identityMapping,
+  );
 }
