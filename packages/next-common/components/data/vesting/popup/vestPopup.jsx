@@ -18,7 +18,7 @@ import { useVestPopup } from "../context/vestPopupContext";
 import SignerWithBalance from "next-common/components/signerPopup/signerWithBalance";
 import PopupWithSigner from "next-common/components/popupWithSigner";
 
-export function VestPopupContent() {
+export function VestPopupContent({ update }) {
   const { account, unlockable } = useVestPopup();
   const { onClose } = usePopupParams();
   const dispatch = useDispatch();
@@ -39,7 +39,8 @@ export function VestPopupContent() {
   const onInBlock = useCallback(() => {
     dispatch(newSuccessToast("Vest successfully"));
     onClose();
-  }, [dispatch, onClose]);
+    update?.();
+  }, [dispatch, onClose, update]);
 
   return (
     <div className="space-y-4">

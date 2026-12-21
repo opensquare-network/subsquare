@@ -6,6 +6,8 @@ import {
   useVestPopup,
 } from "next-common/components/data/vesting/context/vestPopupContext";
 import { useProfileVestingContext } from "./context";
+import useProfileAddress from "../useProfileAddress";
+import { isSameAddress } from "next-common/utils";
 import dynamicPopup from "next-common/lib/dynamic/popup";
 
 const VestPopup = dynamicPopup(() =>
@@ -13,13 +15,19 @@ const VestPopup = dynamicPopup(() =>
 );
 
 function VestPopupInContext() {
+  const address = useProfileAddress();
   const { update } = useProfileVestingContext();
-  const { visible, hideVestPopup } = useVestPopup();
+  const { visible, account, hideVestPopup } = useVestPopup();
   if (!visible) {
     return null;
   }
 
-  return <VestPopup onClose={hideVestPopup} update={update} />;
+  return (
+    <VestPopup
+      onClose={hideVestPopup}
+      update={isSameAddress(account, address) ? update : undefined}
+    />
+  );
 }
 
 export default function ProfileVesting() {
