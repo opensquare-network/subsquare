@@ -13,13 +13,7 @@ import { resolveMetadataName } from "next-common/utils/nft/metadata";
  * An item id is a unique token, so the held balance of each item is always 1.
  */
 
-const itemNamesCache = new Map();
-
 const refreshListeners = new Set();
-
-function getItemNamesCacheKey(collection) {
-  return `${collection.collectionId}:${collection.itemIds.join(",")}`;
-}
 
 // Ask mounted lists to refetch, e.g. after an NFT transfer.
 export function invalidateNftCollections() {
@@ -77,36 +71,6 @@ async function resolveCollectionDisplayName(api, collection, metadata) {
   const itemName = await resolveMetadataName(itemMetadatas?.[0]?.data);
   const prefix = itemName?.replace(/\s*#\d+$/, "");
   return prefix && prefix !== itemName ? prefix : null;
-}
-
-// Item ids are already known from the account query; only names need loading.
-// `onName` fires as each name resolves, the returned promise resolves with all of them.
-export function fetchCollectionItemNames(api, collection, onName) {
-  const { collectionId, itemIds } = collection;
-  const cacheKey = getItemNamesCacheKey(collection);
-
-  if (!itemNamesCache.has(cacheKey)) {
-    const promise = (async () => {
-      const metadatas = await safeGetValues(
-        api.query.Nfts.ItemMetadataOf,
-        itemIds.map((itemId) => [collectionId, itemId]),
-      );
-
-      const names = new Map();
-      await Promise.all(
-        itemIds.map(async (itemId, index) => {
-          const name = await resolveMetadataName(metadatas?.[index]?.data);
-          names.set(itemId, name);
-          onName?.(itemId, name);
-        }),
-      );
-      return names;
-    })().catch(() => new Map());
-
-    itemNamesCache.set(cacheKey, promise);
-  }
-
-  return itemNamesCache.get(cacheKey);
 }
 
 export default function useAccountNftCollections(address) {

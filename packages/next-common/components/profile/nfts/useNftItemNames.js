@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAssetHubPapi } from "next-common/hooks/chain/useAssetHubApi";
-import { fetchCollectionItemNames } from "./useAccountNftCollections";
+import { fetchCollectionItemNames } from "./nftNames";
 
 export default function useNftItemNames(collectionId, itemIds) {
   const api = useAssetHubPapi();
