@@ -1,5 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
-import { useRouter } from "next/router";
+import { useState, useMemo } from "react";
 import { MapDataList } from "next-common/components/dataList";
 import usePaginationComponent from "next-common/components/pagination/usePaginationComponent";
 import { SecondaryCard } from "next-common/components/styled/containers/secondaryCard";
@@ -19,6 +18,24 @@ import NewVest from "next-common/components/data/vesting/newVest";
 
 const VestPopup = dynamicPopup(() => import("../popup/vestPopup"));
 
+function useVestingPagination({ total, isLoading, filterKey }) {
+  const pagination = usePaginationComponent(total, defaultPageSize);
+  const { page, setPage } = pagination;
+  const [previousFilter, setPreviousFilter] = useState(filterKey);
+  const lastPage = Math.max(1, Math.ceil(total / defaultPageSize));
+  const validPage = Math.min(lastPage, Math.max(1, page || 1));
+
+  // Correct the shared pager before React renders its children or the rows.
+  if (previousFilter !== filterKey) {
+    setPreviousFilter(filterKey);
+    setPage(1);
+  } else if (!isLoading && page !== validPage) {
+    setPage(validPage);
+  }
+
+  return pagination;
+}
+
 function VestingExplorerTableContent() {
   const {
     data,
@@ -27,42 +44,19 @@ function VestingExplorerTableContent() {
     sortDirection,
     onSort,
   } = useVestingContext();
-  const router = useRouter();
-  const [dataList, setDataList] = useState([]);
   const [selectedAccount, setSelectedAccount] = useState(null);
-  const { filteredVesting, total, isLoading } = useFilterAllVesting(
-    data,
-    loading,
-  );
-
-  const {
-    page,
-    component: pageComponent,
-    setPage,
-  } = usePaginationComponent(total, defaultPageSize);
-
-  useEffect(() => {
-    if (isLoading) {
-      return;
-    }
-
-    const startIndex = (page - 1) * defaultPageSize;
-    const endIndex = startIndex + defaultPageSize;
-    setDataList(filteredVesting?.slice(startIndex, endIndex));
-  }, [filteredVesting, page, isLoading]);
-
-  useEffect(() => {
-    if (router.query) {
-      setPage(1);
-    }
-  }, [router.query, setPage]);
+  const list = useFilterAllVesting(data, loading);
+  const { filteredVesting, total, isLoading } = list;
+  const { page, component: pageComponent } = useVestingPagination(list);
 
   const dataListWithActions = useMemo(() => {
-    return dataList?.map((item) => ({
+    const start = (page - 1) * defaultPageSize;
+    const rows = filteredVesting.slice(start, start + defaultPageSize);
+    return rows.map((item) => ({
       ...item,
       onCheckDetail: () => setSelectedAccount(item.account),
     }));
-  }, [dataList]);
+  }, [filteredVesting, page]);
 
   const selectedData = useMemo(() => {
     if (!selectedAccount) return null;
@@ -90,7 +84,7 @@ function VestingExplorerTableContent() {
         </SecondaryCard>
       </div>
 
-      {selectedAccount && (
+      {!isLoading && selectedAccount && (
         <VestingDetailPopup
           account={selectedAccount}
           data={selectedData}
