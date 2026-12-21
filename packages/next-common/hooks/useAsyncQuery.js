@@ -13,21 +13,21 @@ export default function useAsyncQuery(load, normalize) {
       return;
     }
 
-    let disposed = false;
+    // Readers can forward the signal to fetch. RPC calls may ignore it.
+    const controller = new AbortController();
+    const { signal } = controller;
     async function run() {
       try {
-        const raw = await load();
-        if (disposed) return;
+        const raw = await load(signal);
+        if (signal.aborted) return;
         const value = normalize ? normalize(raw) : raw;
         setResult({ request, value, failed: false, error: null });
       } catch (error) {
-        if (!disposed) setResult({ request, failed: true, error });
+        if (!signal.aborted) setResult({ request, failed: true, error });
       }
     }
     run();
-    return () => {
-      disposed = true;
-    };
+    return () => controller.abort();
   }, [request]);
 
   // Hide the last response during render, before effect cleanup runs.

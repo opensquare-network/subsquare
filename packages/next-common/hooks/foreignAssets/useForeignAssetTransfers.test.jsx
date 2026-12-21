@@ -25,14 +25,17 @@ const CHAIN_SETTINGS = {
 
 let root;
 let current;
+let renders;
 let calls;
 
 function Probe({ address, page = 0, pageSize = 25 }) {
   current = useForeignAssetTransfers(address, page, pageSize);
+  renders.push(current);
   return null;
 }
 
 async function show(props) {
+  renders = [];
   await act(async () => root.render(<Probe {...props} />));
 }
 
@@ -236,4 +239,43 @@ it("does not request when foreign assets are disabled or the address is missing"
   expect(request).not.toHaveBeenCalled();
   expect(current.loading).toBe(false);
   expect(current.value).toEqual([]);
+});
+
+it("hides results on the first render when support changes without a URL change", async () => {
+  request.mockResolvedValue({
+    foreignAssetTransfers: { transfers: [], total: 8 },
+  });
+  await show({ address: "a" });
+  expect(current.total).toBe(8);
+  useChainSettings.mockReturnValue({
+    ...CHAIN_SETTINGS,
+    supportForeignAssets: false,
+  });
+  await show({ address: "a" });
+  expect(renders[0].total).toBe(0);
+  expect(current).toEqual({ value: [], total: 0, error: null, loading: false });
+  expect(request).toHaveBeenCalledOnce();
+  useChainSettings.mockReturnValue(CHAIN_SETTINGS);
+  await show({ address: "a" });
+  expect(renders[0].loading).toBe(true);
+  expect(current.total).toBe(8);
+  expect(request).toHaveBeenCalledTimes(2);
+});
+
+it("aborts in-flight metadata on migration and ignores its late failure", async () => {
+  mockDeferredRequests();
+  await show({ address: "a" });
+  calls[0].resolve({
+    foreignAssetTransfers: { transfers: [{ assetId: "a" }], total: 1 },
+  });
+  await flush();
+  expect(calls[1].options.signal).toBe(calls[0].options.signal);
+  isAssetHubMigrated.mockReturnValue(true);
+  await show({ address: "a" });
+  expect(calls[1].options.signal.aborted).toBe(true);
+  calls[2].resolve({ foreignAssetTransfers: { transfers: [], total: 3 } });
+  await flush();
+  calls[1].reject(new Error("old metadata"));
+  await flush();
+  expect(current).toEqual({ value: [], total: 3, loading: false, error: null });
 });
