@@ -10,7 +10,6 @@ import useOnChainProxyInfo from "./useOnChainProxy";
 
 vi.mock("next-common/context/api", () => ({ useContextApi: vi.fn() }));
 vi.mock("next-common/utils/hooks/useRealAddress", () => ({ default: vi.fn() }));
-vi.mock("next-common/utils", () => import("next-common/utils/isSameAddress"));
 
 let root, proxies, renders;
 const any = { delegate: "Bob", proxyType: "Any" };
@@ -19,7 +18,7 @@ const governance = { delegate: "Bob", proxyType: "Governance" };
 function Probe({ address }) {
   const proxy = useOnChainProxyInfo(address);
   renders.push(proxy);
-  return proxy?.proxyType?.toString() ?? null;
+  return null;
 }
 
 async function show(address) {
