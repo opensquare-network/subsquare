@@ -198,3 +198,35 @@ it("keeps local pools when optional foreign metadata fails", async () => {
   const { data } = await render();
   expect(data.map((pool) => pool.poolAssetId)).toEqual([0]);
 });
+
+it("computes TVL once per pool and preserves the order of ties and missing values", async () => {
+  const computeTvl = vi.spyOn(utils, "computePoolTvl");
+  api.query.AssetConversion.Pools = entries(
+    entry([other, foreign], 2),
+    entry([native, other], 1),
+    entry([other, usdc], 0),
+    entry([foreign, usdc], 3),
+  );
+  api.query.PoolAssets.Asset = entries(
+    ...[0, 1, 2, 3].map((id) => entry(id, { owner: `pool-${id}` })),
+  );
+  const { data } = await render();
+  expect(data.map(({ poolAssetId }) => poolAssetId)).toEqual([0, 3, 2, 1]);
+  expect(data.map(({ tvl }) => tvl)).toEqual(["16", "16", null, null]);
+  expect(computeTvl).toHaveBeenCalledTimes(4);
+});
+
+it("keeps a late foreign icon when another location fails to encode", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  api.query.ForeignAssets.Metadata = entries(
+    metadata({ parents: 3 }, "C", 6),
+    metadata(foreign, "B", 3),
+  );
+  const pending = Promise.withResolvers();
+  utils.getLocationHash
+    .mockRejectedValueOnce(new Error("invalid location"))
+    .mockReturnValueOnce(pending.promise);
+  await render();
+  await act(async () => pending.resolve("0x42"));
+  expect(renders.at(-1).data[1].token1.assetId).toBe("0x42");
+});
