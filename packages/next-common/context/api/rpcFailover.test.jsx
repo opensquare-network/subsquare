@@ -256,6 +256,39 @@ it("clears the signal offline and refreshes it once on reconnect", async () => {
   expect(getOriginApi).toHaveBeenCalledOnce();
 });
 
+it("ignores a pre-offline health check without postponing the next check", async () => {
+  await mount();
+  const ping = legacy.rpc.system.chain;
+  const old = Promise.withResolvers();
+  ping.mockReturnValueOnce(old.promise);
+  await advance(30000);
+  await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+  expect(ping).toHaveBeenCalledTimes(2);
+  act(() => window.dispatchEvent(new Event("offline")));
+  await act(async () => window.dispatchEvent(new Event("online")));
+  expect(ping).toHaveBeenCalledTimes(3);
+  await advance(900);
+  await act(async () => old.resolve("old"));
+  expect(store.getState().node.nodes[0].delay).toBe(0);
+  await advance(29100);
+  expect(ping).toHaveBeenCalledTimes(4);
+});
+
+it("drops an expired signal when refreshing fails without triggering failover", async () => {
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  await mount();
+  hidden.mockReturnValue(true);
+  await advance(31000);
+  const ping = legacy.rpc.system.chain;
+  ping.mockRejectedValueOnce(new Error("unavailable"));
+  hidden.mockReturnValue(false);
+  await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+  expect(store.getState().node.nodes[0].delay).toBeUndefined();
+  expect(legacy.url).toBe("a");
+  await advance(29000);
+  expect(ping).toHaveBeenCalledTimes(3);
+});
+
 it("defaults to automatic failover even for an existing node preference", () => {
   localStorage.setItem("nodeUrl-polkadot", "b");
   expect(getInitialNodeSelection("polkadot", ["a", "b"])).toEqual({

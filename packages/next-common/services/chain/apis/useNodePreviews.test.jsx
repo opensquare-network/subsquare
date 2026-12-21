@@ -64,7 +64,7 @@ it("measures each distinct candidate once and leaves the selected session alone"
 
 it("rejects a late preview after selecting its endpoint", async () => {
   const pending = Promise.withResolvers();
-  send.mockReturnValue(pending.promise);
+  send.mockReturnValueOnce(pending.promise);
   await show();
   const signal = getApiProvider.mock.calls.find(([url]) => url === "b")[1];
   await act(async () =>
