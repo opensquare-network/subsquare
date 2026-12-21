@@ -65,6 +65,72 @@ async function advance(ms) {
   await act(async () => vi.advanceTimersByTimeAsync(ms));
 }
 
+function nextConnection(ping) {
+  getOriginApi.mockImplementationOnce(async (_, url) => ({
+    url,
+    rpc: { system: { chain: ping } },
+  }));
+}
+
+it("publishes the first latency without waiting for a health check or blocking the API", async () => {
+  const response = Promise.withResolvers();
+  const ping = vi
+    .fn()
+    .mockReturnValueOnce(response.promise)
+    .mockResolvedValue("chain");
+  nextConnection(ping);
+  await mount();
+  expect(legacy.url).toBe("a");
+  expect(papi.api.url).toBe("a");
+  expect(ping).toHaveBeenCalledOnce();
+  expect(store.getState().node.nodes[0].delay).toBeUndefined();
+  await advance(84);
+  await act(async () => response.resolve("chain"));
+  expect(store.getState().node.nodes[0].delay).toBe(84);
+  expect(papi.client._request).not.toHaveBeenCalled();
+  await advance(30000);
+  expect(ping).toHaveBeenCalledTimes(2);
+  expect(papi.client._request).toHaveBeenCalledOnce();
+  expect(store.getState().node.nodes[0].delay).toBe(0);
+});
+
+it.each(["reject", "throw", "timeout"])(
+  "a first latency probe can %s without switching nodes",
+  async (failure) => {
+    const response = Promise.withResolvers();
+    const ping = vi
+      .fn()
+      .mockImplementationOnce(() => {
+        if (failure === "throw") throw new Error("unavailable");
+        if (failure === "reject")
+          return Promise.reject(new Error("unavailable"));
+        return response.promise;
+      })
+      .mockResolvedValue("chain");
+    nextConnection(ping);
+    await mount();
+    expect(ping).toHaveBeenCalledOnce();
+    await advance(10001);
+    await act(async () => response.resolve("late"));
+    expect(store.getState().node.nodes[0].delay).toBeUndefined();
+    expect(legacy.url).toBe("a");
+    await advance(30000);
+    expect(store.getState().node.nodes[0].delay).toBe(0);
+    expect(getOriginApi).toHaveBeenCalledOnce();
+  },
+);
+
+it("ignores an initial sample after returning to the same endpoint", async () => {
+  const old = Promise.withResolvers();
+  nextConnection(() => old.promise);
+  await mount();
+  await act(async () => store.dispatch(setCurrentNode({ url: "b" })));
+  await act(async () => store.dispatch(setCurrentNode({ url: "a" })));
+  await advance(73);
+  await act(async () => old.resolve("old"));
+  expect(store.getState().node.nodes[0].delay).toBe(0);
+});
+
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const storage = new Map();
@@ -289,6 +355,7 @@ it.each(["papi", "legacy"])(
     await mount();
     const ping =
       kind === "papi" ? papi.client._request : legacy.rpc.system.chain;
+    ping.mockClear();
     ping.mockReturnValueOnce(new Promise(() => {}));
     await advance(30000);
     expect(ping).toHaveBeenCalledOnce();
