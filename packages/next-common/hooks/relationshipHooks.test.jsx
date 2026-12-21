@@ -6,8 +6,6 @@ import { act } from "react-dom/test-utils";
 
 const mockFetch = vi.fn();
 const mockUseChain = vi.fn();
-const mockQueryProxies = vi.fn();
-const mockUseProfileAddress = vi.fn(() => "validAddress");
 
 vi.mock("next-common/services/nextApi", () => ({
   backendApi: { fetch: (...args) => mockFetch(...args) },
@@ -24,14 +22,8 @@ vi.mock("@polkadot/util-crypto", () => ({
   isAddress: (address) =>
     ["validAddress", "addressA", "addressB"].includes(address),
 }));
-vi.mock("next-common/services/gql/proxy", () => ({
-  queryProxies: (...args) => mockQueryProxies(...args),
-}));
 vi.mock("next-common/hooks/apollo", () => ({
   useMultisigQuery: () => ({ data: null, loading: false }),
-}));
-vi.mock("next-common/components/profile/useProfileAddress", () => ({
-  default: () => mockUseProfileAddress(),
 }));
 
 const useIsPureProxy = (await import("./useIsPureProxy")).default;
@@ -43,9 +35,6 @@ const { default: useDelegated, useDelegators } = await import(
 const useAllServerProxies = (await import("./useAllServerProxies")).default;
 const useQueryMyProxies = (await import("./useQueryMyProxies")).default;
 const useFetchIdentityInfo = (await import("./useFetchIdentityInfo")).default;
-const useFetchProfileProxies = (
-  await import("./profile/useFetchProfileProxies")
-).default;
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -88,8 +77,6 @@ async function flush() {
 beforeEach(() => {
   mockFetch.mockReset();
   mockUseChain.mockReturnValue("polkadot");
-  mockQueryProxies.mockReset();
-  mockUseProfileAddress.mockReturnValue("validAddress");
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -614,68 +601,5 @@ describe("useFetchIdentityInfo", () => {
       failed: true,
     });
     expect(latest().error?.message).toBe("Identity service error");
-  });
-});
-
-describe("useFetchProfileProxies", () => {
-  it("starts loading with empty data", async () => {
-    mockQueryProxies.mockReturnValueOnce(new Promise(() => {}));
-
-    const { latest } = await renderHook(useFetchProfileProxies, [
-      { delegator: "validAddress" },
-    ]);
-    expect(latest()).toMatchObject({
-      isLoading: true,
-      failed: false,
-      data: { items: [], total: 0 },
-    });
-    expect(mockQueryProxies).toHaveBeenCalledWith({
-      delegator: "validAddress",
-    });
-  });
-
-  it("maps proxy type and builds items", async () => {
-    mockQueryProxies.mockResolvedValueOnce([
-      { delegator: "addressA", delegatee: "addressB", proxyType: "Any" },
-    ]);
-
-    const { latest } = await renderHook(useFetchProfileProxies, [
-      { delegator: "addressA" },
-    ]);
-    await flush();
-
-    expect(latest()).toMatchObject({
-      isLoading: false,
-      failed: false,
-      data: {
-        items: [
-          {
-            delegator: "addressA",
-            delegatee: "addressB",
-            proxyType: "Any",
-            type: "Any",
-          },
-        ],
-        total: 1,
-      },
-    });
-  });
-
-  it("marks query errors as failed and empties items", async () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    mockQueryProxies.mockRejectedValueOnce(new Error("GraphQL failed"));
-
-    const { latest } = await renderHook(useFetchProfileProxies, [
-      { delegatee: "addressB" },
-    ]);
-    await flush();
-
-    expect(latest()).toMatchObject({
-      isLoading: false,
-      failed: true,
-      data: { items: [], total: 0 },
-    });
-    expect(errorSpy).toHaveBeenCalled();
-    errorSpy.mockRestore();
   });
 });

@@ -8,7 +8,7 @@ import useMergedProxies from "next-common/components/data/proxies/hooks/useMerge
 
 const AllProxiesContext = createContext(null);
 
-function InnerProvider({ children, proxies, initialLoading }) {
+function InnerProvider({ children, proxies, initialLoading, failed = false }) {
   const { result: data, loading: isTransformProxiesLoading } =
     useTransformProxiesData(proxies, initialLoading);
   const total = data?.length || 0;
@@ -19,6 +19,7 @@ function InnerProvider({ children, proxies, initialLoading }) {
         data,
         total,
         loading: initialLoading || isTransformProxiesLoading,
+        failed,
       }}
     >
       {children}
@@ -27,10 +28,10 @@ function InnerProvider({ children, proxies, initialLoading }) {
 }
 
 function GraphQLProxiesProvider({ children }) {
-  const { proxies, loading } = useAllGraphqlProxies();
+  const { proxies, loading, failed } = useAllGraphqlProxies();
 
   return (
-    <InnerProvider proxies={proxies} initialLoading={loading}>
+    <InnerProvider proxies={proxies} initialLoading={loading} failed={failed}>
       {children}
     </InnerProvider>
   );

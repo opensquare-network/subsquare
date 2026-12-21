@@ -12,10 +12,24 @@ import { SecondaryCard } from "next-common/components/styled/containers/secondar
 import TableHeader from "next-common/components/data/common/tableHeader";
 
 export default function ProxyExplorerTable() {
+  const { data, loading, failed } = useAllProxiesContext();
+  if (failed) {
+    return (
+      <SecondaryCard>
+        <div role="alert" className="text14Medium text-textTertiary">
+          Failed to load proxies.
+        </div>
+      </SecondaryCard>
+    );
+  }
+
+  return <ProxyList data={data} loading={loading} />;
+}
+
+function ProxyList({ data, loading }) {
   const router = useRouter();
   const [dataList, setDataList] = useState([]);
   const [navCollapsed] = useNavCollapsed();
-  const { data, loading } = useAllProxiesContext();
   const { filteredProxies, total, isLoading } = useFilterAllProxies(
     data,
     loading,
