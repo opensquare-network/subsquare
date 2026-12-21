@@ -140,7 +140,17 @@ async function loadMetadataName(text) {
   }
 
   const fallbackUrl = getFallbackUrl(url);
-  return fallbackUrl ? fetchJsonNameWithRetry(fallbackUrl) : null;
+  return fallbackUrl ? fetchJsonNameWithRetry(fallbackUrl) : name;
+}
+
+async function loadNameForCache(text) {
+  const name = await loadMetadataName(text).catch(() => undefined);
+  // Keep nameless documents (null), but let the next caller retry failures.
+  if (name === undefined) {
+    nameCache.delete(text);
+    return null;
+  }
+  return name;
 }
 
 export function resolveMetadataName(data) {
@@ -150,7 +160,7 @@ export function resolveMetadataName(data) {
   }
 
   if (!nameCache.has(text)) {
-    nameCache.set(text, loadMetadataName(text));
+    nameCache.set(text, loadNameForCache(text));
   }
   return nameCache.get(text);
 }

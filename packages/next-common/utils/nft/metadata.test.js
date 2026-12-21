@@ -121,3 +121,55 @@ it.each([
     ]);
   },
 );
+
+it("allows a fresh lookup after both attempts fail", async () => {
+  fetchMock
+    .mockResolvedValueOnce(new Response("invalid JSON"))
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(Response.json({ name: "Moon" }));
+  const data = bytes(url);
+  const first = resolveMetadataName(data);
+  await vi.advanceTimersByTimeAsync(500);
+  const concurrent = resolveMetadataName(data);
+  await vi.advanceTimersByTimeAsync(500);
+  expect(await first).toBeNull();
+  expect(await concurrent).toBeNull();
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(await resolveMetadataName(data)).toBe("Moon");
+  expect(await resolveMetadataName(data)).toBe("Moon");
+  expect(fetchMock).toHaveBeenCalledTimes(3);
+});
+
+it("returns null when the fallback also fails and can recover through it later", async () => {
+  fetchMock.mockRejectedValue(new Error("offline"));
+  const data = bytes(embedded);
+  const first = resolveMetadataName(data);
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(await first).toBeNull();
+  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    embedded,
+    embedded,
+    fallback,
+    fallback,
+  ]);
+
+  fetchMock.mockImplementation(async (url) =>
+    url === fallback
+      ? Response.json({ name: "Moon" })
+      : new Response(null, { status: 503 }),
+  );
+  const next = resolveMetadataName(data);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(await next).toBe("Moon");
+});
+
+it("returns null and drops a rejected lookup if request setup fails", async () => {
+  const controller = globalThis.AbortController;
+  vi.stubGlobal("AbortController", undefined);
+  const data = bytes(url);
+  expect(await resolveMetadataName(data)).toBeNull();
+
+  vi.stubGlobal("AbortController", controller);
+  fetchMock.mockResolvedValueOnce(Response.json({ name: "Moon" }));
+  expect(await resolveMetadataName(data)).toBe("Moon");
+});
