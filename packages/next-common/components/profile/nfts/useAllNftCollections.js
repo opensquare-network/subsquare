@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAssetHubPapi } from "next-common/hooks/chain/useAssetHubApi";
+import { readAllCollections } from "next-common/services/nft/collections";
 
 export default function useAllNftCollections() {
   const api = useAssetHubPapi();
@@ -13,16 +14,7 @@ export default function useAllNftCollections() {
     let cancelled = false;
 
     (async () => {
-      const collectionEntries = await api.query.Nfts.Collection.getEntries({
-        at: "best",
-      });
-      const collectionData = collectionEntries
-        .sort((a, b) => Number(a.keyArgs[0]) - Number(b.keyArgs[0]))
-        .map(({ keyArgs, value }) => ({
-          collectionId: Number(keyArgs[0]),
-          owner: value?.owner?.toString(),
-          itemCount: Number(value?.items ?? 0),
-        }));
+      const collectionData = await readAllCollections(api);
 
       if (!cancelled) {
         setCollections(collectionData);

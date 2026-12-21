@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAssetHubPapi } from "next-common/hooks/chain/useAssetHubApi";
 import { resolveMetadataName } from "next-common/utils/nft/metadata";
+import { readAccountCollections } from "next-common/services/nft/collections";
 
 /**
  * Storage shapes verified against Polkadot Asset Hub chain data (2026-09):
@@ -26,41 +27,12 @@ export function invalidateNftCollections() {
   refreshListeners.forEach((listener) => listener());
 }
 
-async function safeGetEntries(query, ...args) {
-  try {
-    return await query.getEntries(...args);
-  } catch {
-    return [];
-  }
-}
-
 async function safeGetValues(query, keys) {
   try {
     return await query.getValues(keys);
   } catch {
     return [];
   }
-}
-
-function groupCollections(entries) {
-  const map = new Map();
-
-  entries.forEach(({ keyArgs }) => {
-    const collectionId = Number(keyArgs[1]);
-    const itemId = Number(keyArgs[2]);
-    if (!map.has(collectionId)) {
-      map.set(collectionId, { collectionId, itemIds: [] });
-    }
-    map.get(collectionId).itemIds.push(itemId);
-  });
-
-  // Item ids are little-endian in storage keys, so storage order is not numeric.
-  return [...map.values()]
-    .sort((a, b) => a.collectionId - b.collectionId)
-    .map((collection) => ({
-      ...collection,
-      itemIds: collection.itemIds.sort((a, b) => a - b),
-    }));
 }
 
 // Collection metadata may be unreachable (unpinned IPFS content); then fall back
@@ -135,10 +107,7 @@ export default function useAccountNftCollections(address) {
     }
 
     (async () => {
-      const entries = await safeGetEntries(api.query.Nfts.Account, address, {
-        at: "best",
-      });
-      const grouped = groupCollections(entries);
+      const grouped = await readAccountCollections(api, address);
       if (!cancelled) {
         setCollections(grouped);
       }
