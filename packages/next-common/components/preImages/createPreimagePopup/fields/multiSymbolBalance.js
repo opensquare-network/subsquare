@@ -1,7 +1,5 @@
 import MultiSymbolBalanceField from "next-common/components/popup/fields/multiSymbolBalanceField";
-import { useTreasuryAssetBalance } from "next-common/hooks/treasury/useAssetBalance";
-import { toPrecision } from "next-common/utils";
-import { TreasuryBalance } from "./useUSDxBalanceField";
+import TreasuryBalance from "./treasuryBalance";
 
 export function MultiSymbolBalance({
   inputBalance,
@@ -9,12 +7,6 @@ export function MultiSymbolBalance({
   symbol,
   setSymbol,
 }) {
-  const {
-    balance: treasuryBalance,
-    decimals: treasuryBalanceDecimals,
-    loading: isTreasuryBalanceLoading,
-  } = useTreasuryAssetBalance(symbol);
-
   return (
     <MultiSymbolBalanceField
       title="Request"
@@ -22,16 +14,7 @@ export function MultiSymbolBalance({
       setInputBalance={setInputBalance}
       symbol={symbol}
       setSymbol={setSymbol}
-      status={
-        <TreasuryBalance
-          isLoading={isTreasuryBalanceLoading}
-          symbol={symbol}
-          treasuryBalance={toPrecision(
-            treasuryBalance,
-            treasuryBalanceDecimals,
-          )}
-        />
-      }
+      status={<TreasuryBalance symbol={symbol} />}
     />
   );
 }
