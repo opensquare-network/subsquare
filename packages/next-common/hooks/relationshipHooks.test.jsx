@@ -214,6 +214,29 @@ describe("useIsPureProxy", () => {
 });
 
 describe("useMultisigAddress", () => {
+  it("distinguishes an ordinary address from a failed lookup", async () => {
+    mockFetch.mockResolvedValueOnce({ result: null });
+    const { latest, rerender } = await renderHook(useMultisigAddress, [
+      "addressA",
+    ]);
+    expect(latest()).toEqual({
+      result: null,
+      loading: false,
+      failed: false,
+      error: null,
+    });
+
+    const error = new Error("offline");
+    mockFetch.mockRejectedValueOnce(error);
+    await rerender(["addressB"]);
+    expect(latest()).toEqual({
+      result: null,
+      loading: false,
+      failed: true,
+      error,
+    });
+  });
+
   it("loads multisig address data", async () => {
     const result = {
       signatories: ["addressA", "addressB"],
@@ -251,6 +274,17 @@ describe("useMultisigAddress", () => {
 });
 
 describe("useSignatoryMultisig", () => {
+  it("keeps an empty successful signatory lookup distinct from a skipped lookup", async () => {
+    mockFetch.mockResolvedValueOnce({ result: null });
+    const { latest } = await renderHook(useSignatoryMultisig, ["validAddress"]);
+    expect(latest()).toEqual({
+      result: { multisigAddresses: [], total: 0 },
+      loading: false,
+      failed: false,
+      error: null,
+    });
+  });
+
   it("wraps signatory addresses with a total", async () => {
     const list = [{ address: "addressA" }, { address: "addressB" }];
     mockFetch.mockResolvedValueOnce({ result: list });

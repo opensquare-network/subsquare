@@ -5,7 +5,6 @@ import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CuratorProvider } from "next-common/context/treasury/bounties";
 import useBountyCurator from "next-common/hooks/treasury/bounty/useBountyCurator";
-import { fetchMultisigAddress } from "next-common/hooks/useMultisigAddress";
 import { backendApi } from "next-common/services/nextApi";
 import BountySidebarCurator from "./index";
 
@@ -33,9 +32,6 @@ vi.mock("next-common/utils/consts/settings", () => ({
 }));
 vi.mock("next-common/services/multisig/url", () => ({
   default: (name) => name,
-}));
-vi.mock("next-common/hooks/useMultisigAddress", () => ({
-  fetchMultisigAddress: vi.fn(),
 }));
 vi.mock("next-common/services/nextApi", () => ({
   backendApi: { fetch: vi.fn() },
@@ -84,7 +80,6 @@ beforeEach(() => {
   chain = "polkadot";
   papi = { api: { query: { Proxy: { Proxies: { getValue } } } } };
   getValue.mockResolvedValue([[]]);
-  fetchMultisigAddress.mockResolvedValue(null);
   backendApi.fetch.mockResolvedValue({});
 });
 
@@ -94,15 +89,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const multisigPrefix = "/multisig/addresses/";
+
+function mockMultisig(address) {
+  backendApi.fetch.mockImplementation(async (url) => ({
+    result: url === multisigPrefix + address ? multisig : null,
+  }));
+}
+
 function expectReads(addresses) {
-  const calls = (fn) => fn.mock.calls.map(([address]) => address).sort();
-  expect({
-    proxies: calls(getValue),
-    multisig: calls(fetchMultisigAddress),
-  }).toEqual({
-    proxies: addresses,
-    multisig: addresses,
-  });
+  const multisigUrls = backendApi.fetch.mock.calls
+    .map(([url]) => url)
+    .filter((url) => url.startsWith(multisigPrefix));
+  expect(multisigUrls.sort()).toEqual(
+    addresses.map((address) => multisigPrefix + address),
+  );
+  expect(getValue.mock.calls.map(([address]) => address).sort()).toEqual(
+    addresses,
+  );
 }
 
 it("reads an ordinary curator once even if the sidebar mounts late", async () => {
@@ -134,9 +138,7 @@ it("reads a returning curator again after an earlier proxy failure", async () =>
 });
 
 it("keeps a direct multisig ahead of its proxy while the sidebar shows both", async () => {
-  fetchMultisigAddress.mockImplementation(async (address) =>
-    address === "a" ? multisig : null,
-  );
+  mockMultisig("a");
   getValue.mockImplementation(async (address) => [
     address === "a" ? [{ delegate: "b" }] : [],
   ]);
@@ -152,33 +154,40 @@ it("keeps a direct multisig ahead of its proxy while the sidebar shows both", as
   expectReads(["a", "b", "x", "y", "z"]);
 });
 
-it("uses the sole delegate badge in metadata but only on the delegate in the tree", async () => {
-  backendApi.fetch.mockImplementation(async (url) => ({
-    result: url === "/proxies/pure/a",
-  }));
-  fetchMultisigAddress.mockImplementation(async (address) =>
-    address === "b" ? multisig : null,
-  );
-  getValue.mockImplementation(async (address) => [
-    address === "a" ? [{ delegate: "b" }] : [],
-  ]);
-  await render("a");
-  expect(params).toMatchObject({
-    badge: "2/3",
-    signatories: multisig.signatories,
-    delegateAddress: "b",
-  });
-  expect(container.textContent).toBe("aPureb2/3Proxyxyz");
-  expectReads(["a", "b", "x", "y", "z"]);
-});
+it.each([
+  ["empty result", () => ({ result: null })],
+  ["backend error", () => ({ error: { message: "unavailable" } })],
+  ["network error", () => Promise.reject(new Error("offline"))],
+])(
+  "uses the sole delegate's multisig after a curator %s",
+  async (_, response) => {
+    backendApi.fetch.mockImplementation(async (url) => {
+      if (url === "/multisig/addresses/a") return response();
+      if (url === "/multisig/addresses/b") return { result: multisig };
+      if (url === "/proxies/pure/a") return { result: true };
+      return { result: null };
+    });
+    getValue.mockImplementation(async (address) => [
+      address === "a" ? [{ delegate: "b" }] : [],
+    ]);
+    await render("a");
+    expect(params).toMatchObject({
+      badge: "2/3",
+      signatories: multisig.signatories,
+      delegateAddress: "b",
+      error: null,
+      loading: false,
+    });
+    expect(container.textContent).toBe("aPureb2/3Proxyxyz");
+    expectReads(["a", "b", "x", "y", "z"]);
+  },
+);
 
 it("does not choose a delegate among multiple proxies", async () => {
   getValue.mockImplementation(async (address) => [
     address === "a" ? [{ delegate: "b" }, { delegate: "c" }] : [],
   ]);
-  fetchMultisigAddress.mockImplementation(async (address) =>
-    address === "b" ? multisig : null,
-  );
+  mockMultisig("b");
   await render("a");
   expect(params).toMatchObject({
     badge: "",
@@ -193,9 +202,7 @@ it("clears badges, delegates and errors when the curator disappears", async () =
   getValue.mockImplementation(async (address) => [
     address === "a" ? [{ delegate: "b" }] : [],
   ]);
-  fetchMultisigAddress.mockImplementation(async (address) =>
-    address === "b" ? multisig : null,
-  );
+  mockMultisig("b");
   await render("a");
   await render(null);
   expect(container.textContent).toBe("");
@@ -211,12 +218,12 @@ it("clears badges, delegates and errors when the curator disappears", async () =
 
 it("ignores late results from a previous address", async () => {
   const slow = Promise.withResolvers();
-  fetchMultisigAddress.mockImplementation(async (address) =>
-    address === "a" ? slow.promise : null,
+  backendApi.fetch.mockImplementation(async (url) =>
+    url === "/multisig/addresses/a" ? slow.promise : {},
   );
   await render("a");
   await render("b");
-  await act(async () => slow.resolve(multisig));
+  await act(async () => slow.resolve({ result: multisig }));
   expect(params).toMatchObject({
     badge: "",
     delegateAddress: "",
@@ -228,20 +235,16 @@ it("ignores late results from a previous address", async () => {
 
 it("clears the old tree and pure tag while a new address is pending", async () => {
   const slow = Promise.withResolvers();
-  backendApi.fetch.mockImplementation(async (url) =>
-    url.endsWith("/c") ? slow.promise : { result: true },
-  );
+  backendApi.fetch.mockImplementation(async (url) => {
+    if (url.endsWith("/c")) return slow.promise;
+    if (url.startsWith("/proxies/pure/")) return { result: true };
+    return { result: url === "/multisig/addresses/b" ? multisig : null };
+  });
   getValue.mockImplementation(async (address) =>
     address === "c"
       ? slow.promise
       : [address === "a" ? [{ delegate: "b" }] : []],
   );
-  fetchMultisigAddress.mockImplementation(async (address) =>
-    address === "c" ? slow.promise : multisigFor(address),
-  );
-  function multisigFor(address) {
-    return address === "b" ? multisig : null;
-  }
   await render("a");
   await render("c");
   expect(params).toMatchObject({
@@ -293,12 +296,14 @@ it("ignores late proxy results from the old API", async () => {
   await act(async () => slow.resolve([[{ delegate: "b" }]]));
   expect(params.delegateAddress).toBe("");
   expect(container.textContent).toBe("a");
-  expect(fetchMultisigAddress).not.toHaveBeenCalledWith("b");
+  expect(backendApi.fetch).not.toHaveBeenCalledWith("/multisig/addresses/b");
 });
 
 it("reports a proxy failure, keeps independent pure info, and recovers on another page", async () => {
   const error = new Error("offline");
-  backendApi.fetch.mockResolvedValue({ result: true });
+  backendApi.fetch.mockImplementation(async (url) => ({
+    result: url.startsWith("/proxies/pure/") ? true : null,
+  }));
   getValue.mockRejectedValue(error);
   await render("a");
   expect(params).toMatchObject({ loading: false, error, badge: null });
@@ -326,7 +331,6 @@ it("skips unsupported off-chain services but still reads proxies", async () => {
   vi.stubGlobal("fetch", vi.fn());
   await render("a");
   expect(fetch).not.toHaveBeenCalled();
-  expect(fetchMultisigAddress).not.toHaveBeenCalled();
   expect(backendApi.fetch).not.toHaveBeenCalled();
   expect(getValue).toHaveBeenCalledTimes(1);
   expect(params).toMatchObject({ badge: "", loading: false });

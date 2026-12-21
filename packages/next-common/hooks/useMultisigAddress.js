@@ -1,4 +1,4 @@
-import { backendApi } from "next-common/services/nextApi";
+import { fetchMultisigAddress } from "next-common/services/relationships/multisig";
 import { useAsync } from "react-use";
 import useIsRelativesApiAvailable from "./useIsRelativesApiAvailable";
 import { gql } from "@apollo/client";
@@ -37,16 +37,6 @@ export function useMultisigAddressFromGraphql(address) {
   };
 }
 
-export async function fetchMultisigAddress(address) {
-  try {
-    const { result } = await backendApi.fetch(`/multisig/addresses/${address}`);
-
-    return result ?? null;
-  } catch {
-    return null;
-  }
-}
-
 export default function useMultisigAddress(address) {
   const isRelativesApiAvailable = useIsRelativesApiAvailable(address);
 
@@ -59,11 +49,7 @@ export default function useMultisigAddress(address) {
       return null;
     }
 
-    const resp = await backendApi.fetch(`/multisig/addresses/${address}`);
-    if (resp?.error) {
-      throw new Error(resp.error.message || "Failed to load multisig address");
-    }
-    return resp?.result ?? null;
+    return fetchMultisigAddress(address);
   }, [address, isRelativesApiAvailable]);
 
   return {

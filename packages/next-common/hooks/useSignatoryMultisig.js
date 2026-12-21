@@ -1,4 +1,4 @@
-import { backendApi } from "next-common/services/nextApi";
+import { fetchSignatoryMultisigs } from "next-common/services/relationships/multisig";
 import { useAsync } from "react-use";
 import useIsRelativesApiAvailable from "./useIsRelativesApiAvailable";
 
@@ -14,19 +14,7 @@ export default function useSignatoryMultisig(address) {
       return null;
     }
 
-    const resp = await backendApi.fetch(
-      `/multisig/signatories/${address}/addresses`,
-    );
-    if (resp?.error) {
-      throw new Error(
-        resp.error.message || "Failed to load signatory multisig",
-      );
-    }
-    const list = resp?.result ?? [];
-    return {
-      multisigAddresses: list,
-      total: list.length,
-    };
+    return fetchSignatoryMultisigs(address);
   }, [address, isRelativesApiAvailable]);
 
   return {
