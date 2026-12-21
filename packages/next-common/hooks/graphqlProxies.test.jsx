@@ -136,3 +136,67 @@ it("keeps successful empty explorer reads distinct from failures", async () => {
     proxies: [],
   });
 });
+
+it("maps frozen Apollo rows without changing the response", async () => {
+  const row = Object.freeze({ ...proxy });
+  vi.spyOn(ApolloClient.prototype, "query").mockResolvedValue({
+    data: { proxies: [row] },
+  });
+  const { data, failed } = await show({ delegator: "a" });
+  expect(failed).toBe(false);
+  expect(data.items).toEqual([{ ...row, type: "Any" }]);
+  expect(row).not.toHaveProperty("type");
+});
+
+it("never runs an unfiltered profile query when the address disappears", async () => {
+  fetchMock.mockImplementation(() => response([proxy]));
+  await show({ delegator: "a" });
+  const before = renders.length;
+  await show({ delegator: "" });
+  await show({ delegatee: undefined });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  for (const state of renders.slice(before)) expect(state.data).toEqual(empty);
+  expect(renders.at(-1)).toEqual({
+    isLoading: false,
+    failed: false,
+    data: empty,
+  });
+});
+
+it("hides the previous rows immediately when switching proxy direction", async () => {
+  const pending = Promise.withResolvers();
+  vi.spyOn(ApolloClient.prototype, "query")
+    .mockResolvedValueOnce({ data: { proxies: [proxy] } })
+    .mockReturnValueOnce(pending.promise);
+  await show({ delegator: "a" });
+  const before = renders.length;
+  await show({ delegatee: "a" });
+  expect(renders[before]).toEqual({
+    isLoading: true,
+    failed: false,
+    data: empty,
+  });
+  await act(async () => pending.resolve({ data: { proxies: [] } }));
+  expect(renders.at(-1)).toEqual({
+    isLoading: false,
+    failed: false,
+    data: empty,
+  });
+});
+
+it("ignores late successes and failures across A → B → A", async () => {
+  const first = Promise.withResolvers();
+  const second = Promise.withResolvers();
+  vi.spyOn(ApolloClient.prototype, "query")
+    .mockReturnValueOnce(first.promise)
+    .mockReturnValueOnce(second.promise)
+    .mockResolvedValueOnce({ data: { proxies: [proxy] } });
+  await show({ delegator: "a" });
+  await show({ delegator: "b" });
+  const current = await show({ delegator: "a" });
+  expect(current.data.total).toBe(1);
+  await act(async () => first.resolve({ data: { proxies: [] } }));
+  expect(renders.at(-1)).toEqual(current);
+  await act(async () => second.reject(new Error("stale")));
+  expect(renders.at(-1)).toEqual(current);
+});

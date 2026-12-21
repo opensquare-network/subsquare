@@ -167,11 +167,9 @@ function createSubRelationship(rootNode, subs = []) {
 export default function useCommonRelationshipNode(sourceAddress = "") {
   const proxies = useFetchProfileProxies({
     delegator: sourceAddress,
-    pageSize: 100,
   });
   const receivedProxies = useFetchProfileProxies({
     delegatee: sourceAddress,
-    pageSize: 100,
   });
 
   const multisigAddress = useMaybeContextMultisigAddress(sourceAddress);

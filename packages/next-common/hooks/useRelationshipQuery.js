@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 
-export default function useRelationshipQuery(read, address, enabled = true) {
+export default function useRelationshipQuery(read, input, enabled = true) {
   const [response, setResponse] = useState(null);
   const request = useCallback(async () => {
     if (enabled) {
-      return read(address);
+      return read(input);
     }
-  }, [read, address, enabled]);
+  }, [read, input, enabled]);
 
   useEffect(() => {
     let cancelled = false;
