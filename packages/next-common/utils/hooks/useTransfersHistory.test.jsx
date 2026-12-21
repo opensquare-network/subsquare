@@ -147,6 +147,43 @@ it("drops late transfers and metadata from the previous page", async () => {
   expect(current.total).toBe(8);
 });
 
+it("loads each historical asset version once and preserves transfer order", async () => {
+  useChain.mockReturnValue("kusama");
+  const transfers = [42, 9, 42].map((assetHeight, index) =>
+    Object.freeze({ assetId: 0, assetHeight, balance: String(index) }),
+  );
+  request.mockImplementation(async ({ variables }) => {
+    if (variables.address) return { assetTransfers: { transfers, total: 32 } };
+    return { asset: { metadata: { symbol: `at-${variables.height}` } } };
+  });
+  await show({ address: "a", page: 2, pageSize: 10 });
+  expect(request.mock.calls.map(([options]) => options.variables)).toEqual([
+    { address: "a", limit: 10, offset: 20 },
+    { id: 0, height: 42 },
+    { id: 0, height: 9 },
+  ]);
+  for (const [options] of request.mock.calls) {
+    expect(options.url).toBe("https://statemine-gh-api.statescan.io/graphql");
+  }
+  expect(current.value).toEqual(
+    transfers.map((row) => ({
+      ...row,
+      metadata: { symbol: `at-${row.assetHeight}` },
+    })),
+  );
+  expect(current.total).toBe(32);
+});
+
+it("preserves transfers without a matching historical asset", async () => {
+  const row = { assetId: 5, assetHeight: 9 };
+  request
+    .mockResolvedValueOnce({ assetTransfers: { transfers: [row], total: 1 } })
+    .mockResolvedValueOnce({ asset: null });
+  await show({ address: "a" });
+  expect(current.value).toStrictEqual([{ ...row, metadata: undefined }]);
+  expect(current.error).toBeNull();
+});
+
 it("drops a late response from the previous address", async () => {
   mockDeferredRequests();
 
