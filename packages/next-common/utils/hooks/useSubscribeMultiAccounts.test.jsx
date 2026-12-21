@@ -91,6 +91,28 @@ it("releases an unsubscribe handle that arrives after unmount", async () => {
   expect(unsubscribe).toHaveBeenCalledOnce();
 });
 
+it("keeps the replacement subscription alive during Strict Mode effect replay", async () => {
+  renders = [];
+  await act(async () =>
+    root.render(
+      <React.StrictMode>
+        <Accounts source={query} keys={alice} />
+      </React.StrictMode>,
+    ),
+  );
+  const [old, current] = subscriptions;
+  expect(old.unsubscribe).toHaveBeenCalledOnce();
+  expect(current.unsubscribe).not.toHaveBeenCalled();
+  act(() => {
+    current.update([1, 2]);
+    old.update([3, 4]);
+  });
+  expect(renders.at(-1)).toEqual([1, 2]);
+  act(() => root.render(null));
+  expect(old.unsubscribe).toHaveBeenCalledOnce();
+  expect(current.unsubscribe).toHaveBeenCalledOnce();
+});
+
 it("ignores an obsolete subscription rejection", async () => {
   const pending = Promise.withResolvers();
   query.multi.mockReturnValueOnce(pending.promise);
@@ -101,4 +123,58 @@ it("ignores an obsolete subscription rejection", async () => {
     pending.reject(new Error("old node"));
   });
   expect(renders.at(-1)).toEqual([4, 5]);
+});
+
+it.each([
+  ["address", bob],
+  ["key order", [...alice].reverse()],
+  ["disconnected keys", null],
+])(
+  "hides previous balances on the first render after changing %s",
+  async (_, keys) => {
+    await show(alice);
+    act(() => subscriptions[0].update([11, 22]));
+    await show(keys);
+    expect(renders[0]).toBeUndefined();
+  },
+);
+
+it("returns an empty result immediately when the last key disappears", async () => {
+  await show(alice);
+  act(() => subscriptions[0].update([11, 22]));
+  await show([]);
+  expect(renders[0]).toEqual([]);
+  expect(query.multi).toHaveBeenCalledOnce();
+});
+
+it("scopes balances to the current query even when keys are unchanged", async () => {
+  await show(alice);
+  act(() => subscriptions[0].update([11, 22]));
+  await show(alice, createQuery());
+  expect(renders[0]).toBeUndefined();
+  act(() => subscriptions[1].update([null, 3]));
+  expect(renders.at(-1)).toEqual([undefined, 3]);
+  await show(alice, null);
+  expect(renders[0]).toBeUndefined();
+});
+
+it("starts with no previous slots when returning to A before B emits", async () => {
+  await show(alice);
+  act(() => subscriptions[0].update([11, 22]));
+  await show(bob);
+  await show(alice);
+  expect(renders[0]).toBeUndefined();
+  act(() => subscriptions[2].update([44]));
+  expect(renders.at(-1)).toEqual([44, undefined]);
+});
+
+it("settles a synchronous subscription failure and recovers with another query", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  query.multi.mockImplementationOnce(() => {
+    throw new Error("unavailable");
+  });
+  expect(await show(alice)).toEqual([]);
+  await show(alice, createQuery());
+  act(() => subscriptions[0].update([1, 2]));
+  expect(renders.at(-1)).toEqual([1, 2]);
 });
