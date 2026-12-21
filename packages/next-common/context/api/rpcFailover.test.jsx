@@ -120,6 +120,18 @@ it.each(["reject", "throw", "timeout"])(
   },
 );
 
+it("defers an initial sample in a background tab until visible", async () => {
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  await mount();
+  const ping = legacy.rpc.system.chain;
+  expect(ping).not.toHaveBeenCalled();
+  await advance(1000);
+  hidden.mockReturnValue(false);
+  await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+  expect(ping).toHaveBeenCalledOnce();
+  expect(store.getState().node.nodes[0].delay).toBe(0);
+});
+
 it("ignores an initial sample after returning to the same endpoint", async () => {
   const old = Promise.withResolvers();
   nextConnection(() => old.promise);
@@ -170,6 +182,78 @@ it("ignores removed preferences and keeps a valid manual preference", () => {
   expect(getInitNodeUrl("polkadot", ["hub"])).toBe("hub");
   localStorage.setItem("nodeUrl-polkadot", "hub");
   expect(getInitNodeUrl("polkadot", ["other", "hub"])).toBe("hub");
+});
+
+it("checks an overdue sample once on resume and leaves a fresh one alone", async () => {
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  await mount();
+  const ping = legacy.rpc.system.chain;
+  const visible = async () => {
+    hidden.mockReturnValue(false);
+    await act(async () =>
+      document.dispatchEvent(new Event("visibilitychange")),
+    );
+  };
+  hidden.mockReturnValue(true);
+  await advance(5000);
+  await visible();
+  expect(ping).toHaveBeenCalledOnce();
+  hidden.mockReturnValue(true);
+  await advance(30000);
+  expect(ping).toHaveBeenCalledOnce();
+  const response = Promise.withResolvers();
+  ping.mockReturnValueOnce(response.promise);
+  await visible();
+  await visible();
+  expect(ping).toHaveBeenCalledTimes(2);
+  await advance(127);
+  await act(async () => response.resolve("chain"));
+  expect(store.getState().node.nodes[0].delay).toBe(127);
+  await advance(29999);
+  expect(ping).toHaveBeenCalledTimes(2);
+  await advance(1);
+  expect(ping).toHaveBeenCalledTimes(3);
+  act(() => root.render(null));
+  await advance(60000);
+  await visible();
+  expect(ping).toHaveBeenCalledTimes(3);
+});
+
+it("clears the old reading on switch, exhaustion and retry", async () => {
+  await mount();
+  const nodes = () => store.getState().node.nodes;
+  expect(nodes()[0].delay).toBe(0);
+  const pending = Promise.withResolvers();
+  nextConnection(() => pending.promise);
+  await act(async () => store.dispatch(setCurrentNode({ url: "b" })));
+  expect(nodes()[0].delay).toBeUndefined();
+  expect(nodes()[1].delay).toBeUndefined();
+  await advance(33);
+  await act(async () => pending.resolve("chain"));
+  expect(nodes()[1].delay).toBe(33);
+  await act(async () => store.dispatch(setAutoSwitch(false)));
+  papi.client._request.mockRejectedValueOnce(new Error("offline"));
+  await advance(30000);
+  expect(store.getState().node.exhausted).toBe(true);
+  expect(nodes()[1].delay).toBeUndefined();
+  nextConnection(() => new Promise(() => {}));
+  await act(async () => papi.retryConnection());
+  expect(nodes()[1].delay).toBeUndefined();
+});
+
+it("clears the signal offline and refreshes it once on reconnect", async () => {
+  const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+  await mount();
+  const ping = legacy.rpc.system.chain;
+  online.mockReturnValue(false);
+  act(() => window.dispatchEvent(new Event("offline")));
+  expect(store.getState().node.nodes[0].delay).toBeUndefined();
+  await advance(2000);
+  online.mockReturnValue(true);
+  await act(async () => window.dispatchEvent(new Event("online")));
+  expect(ping).toHaveBeenCalledTimes(2);
+  expect(store.getState().node.nodes[0].delay).toBe(0);
+  expect(getOriginApi).toHaveBeenCalledOnce();
 });
 
 it("defaults to automatic failover even for an existing node preference", () => {
