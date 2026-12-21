@@ -1,4 +1,4 @@
-import BigNumber from "bignumber.js";
+import { getAssetsWithBalances } from "next-common/services/assets/balances";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import { useMemo } from "react";
 import { useAssetHubMetadata } from "../context/assetHubMetadataContext";
@@ -23,18 +23,8 @@ export default function useAssetsFromAssetHub() {
       return null;
     }
 
-    const assets = (allMetadata || []).reduce((result, item, index) => {
-      const account = multiAccounts[index];
-      if (!account || account.isNone) {
-        return result;
-      }
-
-      const unwrapped = account.unwrap();
-      const balance = unwrapped.balance.toString();
-      const transferrable = unwrapped.status.isFrozen ? 0 : balance;
-      return [...result, { ...item, balance, transferrable }];
-    }, []);
-
-    return assets.filter((item) => !new BigNumber(item.balance || 0).isZero());
+    return getAssetsWithBalances(allMetadata, multiAccounts, {
+      frozenBalance: 0,
+    });
   }, [allMetadata, multiAccounts, address]);
 }
