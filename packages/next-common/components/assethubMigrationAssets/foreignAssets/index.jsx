@@ -4,15 +4,20 @@ import AssetHubTabs from "next-common/components/assethubMigrationAssets/tabs";
 import { AssetHubTabsProvider } from "next-common/components/assethubMigrationAssets/context/assetHubTabsProvider";
 import { TABS } from "next-common/components/assethubMigrationAssets/context/assetHubTabsProvider";
 import { useChainSettings } from "next-common/context/chain";
+import { useUser } from "next-common/context/user";
 import { TitleContainer } from "next-common/components/styled/containers/titleContainer";
 import { useTotalCounts } from "next-common/components/assethubMigrationAssets/context/assetHubTabsProvider";
 import { ForeignAssetMetadataProvider } from "next-common/components/assethubMigrationAssets/context/foreignAssetMetadata";
 
 function ForeignAssetsWithTransfers() {
+  const user = useUser();
   return (
     <AssetHubTabsProvider>
       <ForeignAssetMetadataProvider>
-        <AssetHubTabs customLabels={{ [TABS.assets]: "Foreign Assets" }}>
+        <AssetHubTabs
+          address={user?.address}
+          customLabels={{ [TABS.assets]: "Foreign Assets" }}
+        >
           <ForeignAssetsTable />
           <ForeignAssetsTransfers />
         </AssetHubTabs>

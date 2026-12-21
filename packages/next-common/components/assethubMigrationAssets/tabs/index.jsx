@@ -3,6 +3,7 @@ import TabsList from "next-common/components/tabs/list";
 import {
   useActiveTab,
   useTotalCounts,
+  useTransferCount,
   TABS,
 } from "next-common/components/assethubMigrationAssets/context/assetHubTabsProvider";
 
@@ -19,9 +20,10 @@ export const TabLabel = ({ label, count, isActive }) => (
   </span>
 );
 
-export default function AssetHubTabs({ children, customLabels }) {
+export default function AssetHubTabs({ children, customLabels, address }) {
   const [activeTabId, setActiveTabId] = useActiveTab();
   const [totalCounts] = useTotalCounts();
+  const [transfers] = useTransferCount(address);
 
   const defaultLabels = {
     [TABS.assets]: "Assets",
@@ -46,7 +48,7 @@ export default function AssetHubTabs({ children, customLabels }) {
       label: (
         <TabLabel
           label={labels[TABS.transfers]}
-          count={totalCounts.transfers}
+          count={transfers ?? "-"}
           isActive={activeTabId === TABS.transfers}
         />
       ),

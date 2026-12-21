@@ -3,14 +3,21 @@ import { AssetHubTabsProvider } from "next-common/components/assethubMigrationAs
 import { TABS } from "next-common/components/assethubMigrationAssets/context/assetHubTabsProvider";
 import { TitleContainer } from "next-common/components/styled/containers/titleContainer";
 import { useChainSettings } from "next-common/context/chain";
+import { usePageProps } from "next-common/context/page";
+import { useUser } from "next-common/context/user";
 import ProfileForeignAssetsTransfers from "./transfers";
 import ProfileForeignAssetsTable from "./foreignAssetsList";
 import { useTotalCounts } from "next-common/components/assethubMigrationAssets/context/assetHubTabsProvider";
 import { ForeignAssetMetadataProvider } from "next-common/components/assethubMigrationAssets/context/foreignAssetMetadata";
 
 function ForeignAssetsWithTransfers() {
+  const { id } = usePageProps();
+  const user = useUser();
   return (
-    <AssetHubTabs customLabels={{ [TABS.assets]: "Foreign Assets" }}>
+    <AssetHubTabs
+      address={id || user?.address}
+      customLabels={{ [TABS.assets]: "Foreign Assets" }}
+    >
       <ProfileForeignAssetsTable />
       <ProfileForeignAssetsTransfers />
     </AssetHubTabs>

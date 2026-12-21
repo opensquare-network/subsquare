@@ -55,11 +55,12 @@ function ProfileTransfers() {
 }
 
 export default function ProfileAssets() {
+  const { id } = usePageProps();
   return (
     <AssetHubTabsProvider>
       <AssetMetadataProvider>
         <div className="flex flex-col gap-[16px]">
-          <AssetHubTabs>
+          <AssetHubTabs address={id}>
             <ProfileAssetsInContext />
             <ProfileTransfers />
           </AssetHubTabs>

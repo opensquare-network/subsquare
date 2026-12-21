@@ -12,7 +12,7 @@ const [useActiveTabContext, ActiveTabProvider] = createStateContext(
 
 const [useTotalCountsContext, TotalCountsProvider] = createStateContext({
   assets: 0,
-  transfers: 0,
+  transfers: null,
 });
 
 const [useAssetsContext, AssetsProvider] = createStateContext();
@@ -39,6 +39,27 @@ export const useTotalCounts = () => {
 
   return [totalCounts, setTotalCount];
 };
+
+// Undefined means pending, null means unavailable. Zero is a confirmed count.
+export function useTransferCount(address) {
+  const [{ transfers }, setTotals] = useTotalCountsContext();
+  const current = transfers?.address === address ? transfers : null;
+  const setCount = useCallback(
+    (total) => {
+      setTotals((prev) => {
+        // Preserve a confirmed total only while paging the same account.
+        const previous = prev.transfers;
+        if (previous && previous.address === address) {
+          if (previous.total === total) return prev;
+          if (previous.total != null && total == null) return prev;
+        }
+        return { ...prev, transfers: { address, total } };
+      });
+    },
+    [address, setTotals],
+  );
+  return [current?.total, setCount];
+}
 
 export function AssetHubTabsProvider({ children }) {
   return (
