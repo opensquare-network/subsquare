@@ -1,6 +1,6 @@
 import { useContextApi } from "next-common/context/api";
 import { useMemo } from "react";
-import useSortedAssetMetadata from "./useAssetsWithBalances";
+import useSortedAssetMetadata from "./useSortedAssetMetadata";
 import useAllAssetMetadata from "./context/assetMetadata";
 import useAssetTableRows from "./useAssetTableRows";
 import DynamicAssetsTable from "./dynamicAssetsTable";

@@ -1,4 +1,4 @@
-import useSortedForeignAssetMetadata from "./useForeignAssetsWithBalances";
+import useSortedForeignAssetMetadata from "./useSortedForeignAssetMetadata";
 import useAllForeignAssetMetadata from "./context/foreignAssetMetadata";
 import useAssetTableRows from "./useAssetTableRows";
 import DynamicForeignAssetsTable from "./dynamicForeignAssetsTable";
