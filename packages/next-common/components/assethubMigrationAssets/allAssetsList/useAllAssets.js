@@ -4,11 +4,11 @@ import { useKnownAssetHubAssets } from "../known";
 import useAllAssetMetadata from "next-common/components/assethubMigrationAssets/context/assetMetadata";
 
 export default function useAllAssets() {
-  const [metadata] = useAllAssetMetadata();
-  const details = useQueryAllAssetDetail();
+  const { data: metadata, failed: metadataFailed } = useAllAssetMetadata();
+  const { data: details, failed: detailsFailed } = useQueryAllAssetDetail();
   const knownAssetDefs = useKnownAssetHubAssets();
 
-  return useMemo(() => {
+  const data = useMemo(() => {
     if (!metadata || !details) {
       return;
     }
@@ -39,4 +39,6 @@ export default function useAllAssets() {
 
     return assets;
   }, [metadata, details, knownAssetDefs]);
+
+  return { data, failed: metadataFailed || detailsFailed };
 }

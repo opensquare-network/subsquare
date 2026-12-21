@@ -154,3 +154,76 @@ it("keeps metadata-only assets, known order then numeric ID, and excludes detail
   expect(rows.at(-1).map((asset) => asset.assetId)).toEqual([8, 4, 2, 10]);
   expect(rows.at(-1)[1].accounts).toBeUndefined();
 });
+
+it("hides old data immediately and never pairs new metadata with old details", async () => {
+  const details = Promise.withResolvers();
+  const hub = Promise.withResolvers();
+  await show(api([metadata(1, "OLD")], [detail(1)]), api([metadata(2, "OLD")]));
+  await show(api([metadata(1, "NEW")], details.promise), api(hub.promise));
+  expect(rows.every((value) => value === undefined)).toBe(true);
+  expect(overview[0]).toBeUndefined();
+  await act(async () => details.resolve([]));
+  expect(rows.at(-1)[0].symbol).toBe("NEW");
+  expect(rows.at(-1)[0].accounts).toBeUndefined();
+  await act(async () => hub.resolve([metadata(3, "HUB")]));
+  expect(overview.at(-1)[0].symbol).toBe("HUB");
+  await show(null, null);
+  expect(rows[0]).toBeUndefined();
+  expect(overview[0]).toBeUndefined();
+});
+
+it("ignores late responses including failures when returning to the first API", async () => {
+  const a = api([metadata(1, "A")], [detail(1)]);
+  const oldMetadata = Promise.withResolvers();
+  const oldDetails = Promise.withResolvers();
+  await show(a);
+  await show(api(oldMetadata.promise, oldDetails.promise));
+  await show(a);
+  expect(rows[0]).toBeUndefined();
+  expect(a.query.assets.metadata.entries).toHaveBeenCalledTimes(2);
+  await act(async () => {
+    oldMetadata.resolve([metadata(1, "B")]);
+    oldDetails.reject(new Error("old node"));
+  });
+  expect(rows.at(-1)[0].symbol).toBe("A");
+  expect(container.querySelector("[role=alert]")).toBeNull();
+});
+
+it.each(["asset", "metadata"])(
+  "reports a failed %s read and recovers to a valid empty list",
+  async (storage) => {
+    const node = api();
+    node.query.assets[storage].entries.mockRejectedValueOnce(
+      new Error("offline"),
+    );
+    await show(node);
+    expect(container.querySelector("[role=alert]")?.textContent).toBe(
+      "Failed to load assets.",
+    );
+    await show(api());
+    expect(container.textContent).toContain("empty");
+    expect(container.querySelector("[role=alert]")).toBeNull();
+  },
+);
+
+it("handles decoding errors and keeps an unavailable overview silent", async () => {
+  const broken = metadata(1, "bad");
+  broken[1].name.toHuman = () => {
+    throw new Error("cannot decode");
+  };
+  await show(api([broken]), api([broken]));
+  expect(container.querySelector("[role=alert]")?.textContent).toBe(
+    "Failed to load assets.",
+  );
+  expect(overview.at(-1)).toBeUndefined();
+});
+
+it("does not decode late values after unmount", async () => {
+  const pending = Promise.withResolvers();
+  await show(api(pending.promise));
+  act(() => root.render(null));
+  const row = metadata(1, "OLD");
+  const decode = vi.spyOn(row[1].symbol, "toUtf8");
+  await act(async () => pending.resolve([row]));
+  expect(decode).not.toHaveBeenCalled();
+});

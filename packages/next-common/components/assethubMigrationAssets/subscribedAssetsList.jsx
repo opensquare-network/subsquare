@@ -2,13 +2,15 @@ import BigNumber from "bignumber.js";
 import { useContextApi } from "next-common/context/api";
 import { useEffect, useMemo } from "react";
 import useSortedAssetMetadata from "./useAssetsWithBalances";
+import useAllAssetMetadata from "./context/assetMetadata";
 import { useTotalCounts } from "./context/assetHubTabsProvider";
 import DynamicAssetsTable from "./dynamicAssetsTable";
 import useSubscribeMultiAccounts from "next-common/utils/hooks/useSubscribeMultiAccounts";
 
 export default function SubscribedAssetsList({ address, columnsDef }) {
   const api = useContextApi();
-  const sortedMetadata = useSortedAssetMetadata();
+  const { data, failed, loading: metadataLoading } = useAllAssetMetadata();
+  const sortedMetadata = useSortedAssetMetadata(data);
   const [, setTotalCount] = useTotalCounts();
   const multiAccountKey = useMemo(() => {
     if (!sortedMetadata || !address) {
@@ -51,7 +53,7 @@ export default function SubscribedAssetsList({ address, columnsDef }) {
   }, [multiAccounts, sortedMetadata]);
 
   const loading =
-    !sortedMetadata || (sortedMetadata.length > 0 && !multiAccounts);
+    metadataLoading || (sortedMetadata?.length > 0 && !multiAccounts);
 
   useEffect(() => {
     if (!loading) {
@@ -64,6 +66,7 @@ export default function SubscribedAssetsList({ address, columnsDef }) {
       assets={assetsWithBalance}
       columnsDef={columnsDef}
       loading={loading}
+      noDataText={failed ? "Failed to load assets" : undefined}
     />
   );
 }

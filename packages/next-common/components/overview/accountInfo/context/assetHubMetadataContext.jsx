@@ -1,32 +1,19 @@
+import { createContext, useContext } from "react";
 import { useAssetHubApi } from "next-common/hooks/chain/useAssetHubApi";
 import useQueryAllAssetMetadata from "next-common/hooks/assets/useQueryAllAssetMetadata";
-import { createStateContext } from "react-use";
-import { useEffect } from "react";
 
-const [useAssetHubMetadataState, AssetHubMetadataStateProvider] =
-  createStateContext();
-
-function DataUpdater({ children }) {
-  const api = useAssetHubApi();
-  const allMetadata = useQueryAllAssetMetadata(api);
-  const [, setAllAssetMetadata] = useAssetHubMetadataState();
-
-  useEffect(() => {
-    setAllAssetMetadata(allMetadata);
-  }, [allMetadata, setAllAssetMetadata]);
-
-  return children;
-}
+const AssetHubMetadataContext = createContext();
 
 export function AssetHubMetadataProvider({ children }) {
+  const api = useAssetHubApi();
+  const { data } = useQueryAllAssetMetadata(api);
   return (
-    <AssetHubMetadataStateProvider>
-      <DataUpdater>{children}</DataUpdater>
-    </AssetHubMetadataStateProvider>
+    <AssetHubMetadataContext.Provider value={data}>
+      {children}
+    </AssetHubMetadataContext.Provider>
   );
 }
 
 export function useAssetHubMetadata() {
-  const [metadata] = useAssetHubMetadataState();
-  return metadata;
+  return useContext(AssetHubMetadataContext);
 }

@@ -1,28 +1,19 @@
-import useQueryAllAssetMetadata from "next-common/hooks/assets/useQueryAllAssetMetadata";
+import { createContext, useContext } from "react";
 import { useContextApi } from "next-common/context/api";
-import { createStateContext } from "react-use";
-import { useEffect } from "react";
+import useQueryAllAssetMetadata from "next-common/hooks/assets/useQueryAllAssetMetadata";
 
-const [useAllAssetMetadata, InnerProvider] = createStateContext();
-
-function DataUpdater({ children }) {
-  const api = useContextApi();
-  const allMetadata = useQueryAllAssetMetadata(api);
-  const [, setAssetMetadata] = useAllAssetMetadata();
-
-  useEffect(() => {
-    setAssetMetadata(allMetadata);
-  }, [allMetadata, setAssetMetadata]);
-
-  return children;
-}
+const AssetMetadataContext = createContext(null);
 
 export function AssetMetadataProvider({ children }) {
+  const api = useContextApi();
+  const metadata = useQueryAllAssetMetadata(api);
   return (
-    <InnerProvider>
-      <DataUpdater>{children}</DataUpdater>
-    </InnerProvider>
+    <AssetMetadataContext.Provider value={metadata}>
+      {children}
+    </AssetMetadataContext.Provider>
   );
 }
 
-export default useAllAssetMetadata;
+export default function useAllAssetMetadata() {
+  return useContext(AssetMetadataContext);
+}
