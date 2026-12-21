@@ -10,7 +10,6 @@ import useAllOnChainProxies from "./useAllOnChainProxies";
 
 vi.mock("./useAllServerProxies", () => ({ default: vi.fn() }));
 vi.mock("./useAllOnChainProxies", () => ({ default: vi.fn() }));
-vi.mock("next-common/utils", () => import("next-common/utils/isSameAddress"));
 
 const key = new Uint8Array(32).fill(7);
 const bob = encodeAddress(key, 0);
