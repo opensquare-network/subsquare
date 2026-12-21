@@ -1,32 +1,16 @@
-import { useState, useEffect } from "react";
 import { useChain } from "../../context/chain";
 import { usePathname } from "next/navigation";
 import { useMultisigAddressFromGraphql } from "next-common/hooks/useMultisigAddress";
 import { LinkMimir } from "@osn/icons/subsquare";
 import IconLink from "./iconLink";
 
-function useIsMultiSigAccount(address) {
-  const [isMultiSigAccount, setIsMultiSigAccount] = useState(false);
-  const { result, loading } = useMultisigAddressFromGraphql(address);
-
-  useEffect(() => {
-    if (loading) {
-      return;
-    }
-
-    setIsMultiSigAccount(!!result);
-  }, [loading, result]);
-
-  return { isMultiSigAccount, loading };
-}
-
 export default function ConditionalMimirIcon({ address }) {
   const chain = useChain();
   const pathname = usePathname();
-  const isProfilePage = pathname.startsWith("/user");
-  const { isMultiSigAccount, loading } = useIsMultiSigAccount(address);
+  const profileAddress = pathname?.startsWith("/user/") ? address : null;
+  const { result } = useMultisigAddressFromGraphql(profileAddress);
 
-  if (!isProfilePage || !address || loading || !isMultiSigAccount) {
+  if (!result) {
     return null;
   }
 

@@ -3,7 +3,6 @@ import useRelationshipQuery from "./useRelationshipQuery";
 import useIsRelativesApiAvailable from "./useIsRelativesApiAvailable";
 import { gql } from "@apollo/client";
 import { useMultisigQuery } from "next-common/hooks/apollo";
-import { useEffect, useState } from "react";
 
 const GET_MULTISIG_ADDRESS = gql`
   query GetMultisigAddress($account: String!) {
@@ -15,24 +14,13 @@ const GET_MULTISIG_ADDRESS = gql`
 `;
 
 export function useMultisigAddressFromGraphql(address) {
-  const [result, setResult] = useState(null);
-  const { data, loading } = useMultisigQuery(GET_MULTISIG_ADDRESS, {
-    variables: {
-      account: address,
-    },
+  const { data, loading, error } = useMultisigQuery(GET_MULTISIG_ADDRESS, {
+    variables: { account: address },
+    skip: !address,
   });
 
-  useEffect(() => {
-    if (loading || !address) {
-      return;
-    }
-
-    const { multisigAddress } = data || {};
-    setResult(multisigAddress);
-  }, [address, data, loading]);
-
   return {
-    result,
+    result: !address || loading || error ? null : data?.multisigAddress ?? null,
     loading,
   };
 }
