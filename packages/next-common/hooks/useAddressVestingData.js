@@ -4,7 +4,7 @@ import useAhmLatestHeightSnapshot from "next-common/hooks/ahm/useAhmLatestHeight
 import {
   getCurrencyLockedByVesting,
   calculateVestingInfo,
-} from "next-common/components/data/vesting/hooks/useAllVestingData";
+} from "next-common/utils/vesting";
 
 async function readAddressVesting({ api, address, latestHeight }, signal) {
   const option = await api.query.vesting.vesting(address);

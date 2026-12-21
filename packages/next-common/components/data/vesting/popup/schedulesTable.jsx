@@ -39,7 +39,17 @@ const columns = [
   {
     name: "Unlockable",
     style: { textAlign: "right", minWidth: "120px" },
-    render: (item) => <Balance value={item.unlockable} />,
+    render: (item) =>
+      item.isEstimated ? (
+        <span className="inline-flex items-center gap-1">
+          <Tooltip content="Estimated from this schedule’s share of the total vested amount">
+            <span>Est.</span>
+          </Tooltip>
+          <Balance value={item.unlockable} />
+        </span>
+      ) : (
+        <Balance value={item.unlockable} />
+      ),
   },
   {
     name: "In Lock",
