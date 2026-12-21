@@ -5,22 +5,28 @@ import { SecondaryCard } from "next-common/components/styled/containers/secondar
 import { TitleContainer } from "next-common/components/styled/containers/titleContainer";
 
 export default function LiquidPools() {
-  const { data, loading, count } = useLiquidPools();
+  const { data, loading, count, failed } = useLiquidPools();
 
   return (
     <div className="flex flex-col gap-4">
       <TitleContainer className="justify-start gap-x-1">
         Liquidity Pools
-        {loading ? null : (
+        {!loading && !failed && (
           <span className="text16Medium text-textTertiary">{count}</span>
         )}
       </TitleContainer>
       <SecondaryCard>
-        <LiquidPoolsTable
-          pools={data}
-          loading={loading}
-          columnsDef={liquidPoolsColumnsDef}
-        />
+        {failed ? (
+          <div role="alert" className="text14Medium text-textTertiary">
+            Failed to load liquidity pools.
+          </div>
+        ) : (
+          <LiquidPoolsTable
+            pools={data}
+            loading={loading}
+            columnsDef={liquidPoolsColumnsDef}
+          />
+        )}
       </SecondaryCard>
     </div>
   );
