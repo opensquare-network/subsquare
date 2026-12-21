@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAssetHubApi } from "next-common/hooks/chain/useAssetHubApi";
+import { normalizeForeignAssetMetadataEntries } from "next-common/services/foreignAssets/entries";
 
 export default function useQueryAllForeignAssetMetadata() {
   const api = useAssetHubApi();
@@ -7,37 +8,11 @@ export default function useQueryAllForeignAssetMetadata() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!api || !api.query?.foreignAssets?.metadata) {
-      return;
-    }
-
+    if (!api?.query?.foreignAssets?.metadata) return;
     setLoading(true);
-    api.query.foreignAssets.metadata.entries().then(async (entries) => {
+    api.query.foreignAssets.metadata.entries().then((entries) => {
       try {
-        const metadataPromises = entries.map(async ([key, metadata]) => {
-          const assetLocation = key.args[0];
-          const assetId = assetLocation?.hash?.toString();
-
-          if (!assetId) {
-            return null;
-          }
-
-          return {
-            assetId,
-            location: assetLocation.toJSON(),
-            storageLocation: assetLocation,
-            symbol: metadata.symbol.toHuman(),
-            name: metadata.name.toHuman(),
-            decimals: metadata.decimals.toNumber(),
-            isFrozen: metadata.isFrozen.toJSON(),
-          };
-        });
-
-        const normalizedMetadataArr = (
-          await Promise.all(metadataPromises)
-        ).filter(Boolean);
-
-        setAllMetadata(normalizedMetadataArr);
+        setAllMetadata(normalizeForeignAssetMetadataEntries(entries));
       } finally {
         setLoading(false);
       }
