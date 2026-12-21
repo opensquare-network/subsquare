@@ -166,3 +166,84 @@ it("reports a directory failure and retains the existing empty result", async ()
   });
   expect(report).toHaveBeenCalledOnce();
 });
+
+const waiting = { collections: null, totalItems: 0, isLoading: true };
+
+it("hides holdings on the first render of an account or node change, disconnect and return", async () => {
+  api.query.Nfts.Account.getEntries.mockResolvedValue([held(1, 1)]);
+  await show(<Holdings address="alice" />);
+  expect(current().totalItems).toBe(1);
+  expect(await show(<Holdings address="bob" />)).toEqual(waiting);
+  expect(await show(<Holdings address="alice" />)).toEqual(waiting);
+  const first = api;
+  api = setup();
+  expect(await show(<Holdings address="alice" />)).toEqual(waiting);
+  expect(current().totalItems).toBe(0);
+  api = first;
+  expect(await show(<Holdings address="alice" />)).toEqual(waiting);
+  expect(await show(<Holdings address={null} />)).toEqual(waiting);
+  expect(current()).toEqual(waiting);
+  await show(<Holdings address="bob" />);
+  api = null;
+  expect(await show(<Holdings address="bob" />)).toEqual(waiting);
+});
+
+it("ignores the original visit's account read before starting metadata work on A → B → A", async () => {
+  const old = Promise.withResolvers();
+  const { Account, CollectionMetadataOf } = api.query.Nfts;
+  Account.getEntries
+    .mockReturnValueOnce(old.promise)
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([held(2, 3)]);
+  await show(<Holdings address="alice" />);
+  await show(<Holdings address="bob" />);
+  await show(<Holdings address="alice" />);
+  await act(async () => old.resolve([held(7, 7)]));
+  expect(current().collections[0].collectionId).toBe(2);
+  expect(CollectionMetadataOf.getValues).toHaveBeenCalledOnce();
+  expect(Account.getEntries.mock.calls[0][1].signal.aborted).toBe(true);
+});
+
+it("cancels late metadata and does not start a fallback after unmount", async () => {
+  const pending = Promise.withResolvers();
+  const { Account, CollectionMetadataOf, ItemMetadataOf } = api.query.Nfts;
+  Account.getEntries.mockResolvedValue([held(1, 1)]);
+  CollectionMetadataOf.getValues.mockReturnValue(pending.promise);
+  await show(<Holdings address="alice" />);
+  await show(null);
+  await act(async () => pending.resolve([]));
+  expect(ItemMetadataOf.getValues).not.toHaveBeenCalled();
+  expect(CollectionMetadataOf.getValues.mock.calls[0][1].signal.aborted).toBe(
+    true,
+  );
+});
+
+it("ignores refresh notifications for another Asset Hub", async () => {
+  await show(<Holdings address="alice" />);
+  await act(async () => invalidateNftCollections("kusama-assethub"));
+  expect(api.query.Nfts.Account.getEntries).toHaveBeenCalledOnce();
+  await act(async () => invalidateNftCollections("polkadot-assethub"));
+  expect(api.query.Nfts.Account.getEntries).toHaveBeenCalledTimes(2);
+});
+
+it("clears the directory before the next effect and ignores errors from another API", async () => {
+  const report = vi.spyOn(console, "error").mockImplementation(() => {});
+  const pending = Promise.withResolvers();
+  const read = api.query.Nfts.Collection.getEntries;
+  read.mockResolvedValueOnce([{ keyArgs: [0], value: { items: 9 } }]);
+  await show(<Directory />);
+  api = setup();
+  api.query.Nfts.Collection.getEntries.mockReturnValue(pending.promise);
+  expect(await show(<Directory />)).toEqual({
+    ...waiting,
+    totalCollections: 0,
+  });
+  api = null;
+  expect(await show(<Directory />)).toEqual({
+    ...waiting,
+    totalCollections: 0,
+  });
+  await act(async () => pending.reject(new Error("old")));
+  expect(report).not.toHaveBeenCalled();
+  expect(read.mock.calls[0][0].signal.aborted).toBe(true);
+});
