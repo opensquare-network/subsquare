@@ -231,15 +231,42 @@ it("keeps a late foreign icon when another location fails to encode", async () =
   expect(renders.at(-1).data[1].token1.assetId).toBe("0x42");
 });
 
-it("flags a failed reserve read while keeping an empty array for Swap", async () => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
-  api.query.System.Account.getValue.mockRejectedValueOnce(new Error("offline"));
-  expect(await render()).toEqual({
-    data: [],
-    count: 0,
-    loading: false,
-    failed: true,
-  });
+it("keeps the same data across renders with unchanged read inputs", async () => {
+  const first = await render();
+  settings = { ...settings };
+  expect((await render()).data).toBe(first.data);
+  expect(api.query.AssetConversion.Pools.getEntries).toHaveBeenCalledOnce();
+});
+
+it("reports each failed read once and keeps a stable empty array for Swap", async () => {
+  const report = vi.spyOn(console, "error").mockImplementation(() => {});
+  const failure = new Error("offline");
+  api.query.System.Account.getValue.mockRejectedValue(failure);
+  const first = await render();
+  expect(first).toEqual({ data: [], count: 0, loading: false, failed: true });
+  expect((await render()).data).toBe(first.data);
+  expect(report).toHaveBeenCalledOnce();
+  expect(report).toHaveBeenCalledWith(
+    "Failed to fetch liquidity pools",
+    failure,
+  );
+
+  client = {};
+  await render();
+  expect(report).toHaveBeenCalledTimes(2);
+});
+
+it("suppresses a reserve error after unmount", async () => {
+  const report = vi.spyOn(console, "error").mockImplementation(() => {});
+  const pending = Promise.withResolvers();
+  const read = api.query.System.Account.getValue;
+  read.mockReturnValueOnce(pending.promise);
+  await render();
+  const [, { signal }] = read.mock.calls[0];
+  act(() => root.render(null));
+  expect(signal.aborted).toBe(true);
+  await act(async () => pending.reject(new Error("disconnected")));
+  expect(report).not.toHaveBeenCalled();
 });
 
 it("does not begin reserve reads after unmount during icon lookup", async () => {

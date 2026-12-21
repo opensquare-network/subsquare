@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useAssetHubPapiConnection } from "next-common/hooks/chain/useAssetHubApi";
 import { useAssetHubChain } from "next-common/hooks/useAssetHubChain";
+import useAsyncQuery from "next-common/hooks/useAsyncQuery";
 import { useChainSettings } from "next-common/context/chain";
 import { fetchLiquidPools } from "./fetchLiquidPools";
 
@@ -10,38 +11,28 @@ export default function useLiquidPools() {
   const { api, client } = useAssetHubPapiConnection();
   const chain = useAssetHubChain();
   const { symbol, decimals } = useChainSettings();
-  const request = useMemo(
-    () => ({ api, client, chain, native: { symbol, decimals } }),
+  const load = useCallback(
+    (signal) =>
+      fetchLiquidPools(
+        { api, client, chain, native: { symbol, decimals } },
+        signal,
+      ),
     [api, client, chain, symbol, decimals],
   );
-  const [result, setResult] = useState(null);
+  const result = useAsyncQuery(api ? load : null);
 
   useEffect(() => {
-    setResult(null);
-    if (!request.api) return;
+    if (result?.failed) {
+      console.error("Failed to fetch liquidity pools", result.error);
+    }
+  }, [result]);
 
-    const controller = new AbortController();
-    const { signal } = controller;
-    fetchLiquidPools(request, signal)
-      .then((data) => {
-        if (signal.aborted) return;
-        setResult({
-          request,
-          value: { data, loading: false, count: data.length },
-        });
-      })
-      .catch((error) => {
-        if (signal.aborted) return;
-        console.error("Failed to fetch liquidity pools", error);
-        setResult({
-          request,
-          value: { data: [], loading: false, count: 0, failed: true },
-        });
-      });
-
-    return () => controller.abort();
-  }, [request]);
-
-  // Effects run after render, so a new request must hide the previous result now.
-  return result?.request === request ? result.value : loading;
+  return useMemo(() => {
+    if (!result) return loading;
+    if (result.failed) {
+      return { data: [], loading: false, count: 0, failed: true };
+    }
+    const data = result.value;
+    return { data, loading: false, count: data.length };
+  }, [result]);
 }
