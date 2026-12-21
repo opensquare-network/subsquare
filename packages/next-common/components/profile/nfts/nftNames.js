@@ -1,45 +1,77 @@
 import { resolveMetadataName } from "next-common/utils/nft/metadata";
 
-const itemNamesCache = new Map();
+const apiCaches = new WeakMap();
 
-function getItemNamesCacheKey(collection) {
-  return `${collection.collectionId}:${collection.itemIds.join(",")}`;
+function getCache(api, scope) {
+  if (!apiCaches.has(api)) {
+    apiCaches.set(api, new Map());
+  }
+  const caches = apiCaches.get(api);
+  if (!caches.has(scope)) {
+    caches.set(scope, { bytes: new Map(), pending: new Map() });
+  }
+  return caches.get(scope);
 }
 
-async function safeGetValues(query, keys) {
+// Keep only chain bytes between visits. A null name can be a transient gateway
+// failure, so share name promises only while they are in flight.
+async function loadName(cache, id, batch, index) {
   try {
-    return await query.getValues(keys);
+    if (batch) {
+      const data = (await batch)?.[index]?.data;
+      if (!data?.length) {
+        return null;
+      }
+      cache.bytes.set(id, data);
+    }
+    return (await resolveMetadataName(cache.bytes.get(id))) ?? null;
   } catch {
-    return [];
+    return null;
   }
 }
 
-// Item ids are already known from the account query; only names need loading.
-// `onName` fires as each name resolves, the returned promise resolves with all of them.
-export function fetchCollectionItemNames(api, collection, onName) {
-  const { collectionId, itemIds } = collection;
-  const cacheKey = getItemNamesCacheKey(collection);
+function requestNames(cache, ids, readMetadata) {
+  const { bytes, pending } = cache;
+  const uniqueIds = [...new Set(ids)];
+  const missing = [];
 
-  if (!itemNamesCache.has(cacheKey)) {
-    const promise = (async () => {
-      const metadatas = await safeGetValues(
-        api.query.Nfts.ItemMetadataOf,
-        itemIds.map((itemId) => [collectionId, itemId]),
-      );
-
-      const names = new Map();
-      await Promise.all(
-        itemIds.map(async (itemId, index) => {
-          const name = await resolveMetadataName(metadatas?.[index]?.data);
-          names.set(itemId, name);
-          onName?.(itemId, name);
-        }),
-      );
-      return names;
-    })().catch(() => new Map());
-
-    itemNamesCache.set(cacheKey, promise);
+  function start(id, batch, index) {
+    const request = loadName(cache, id, batch, index).finally(() =>
+      pending.delete(id),
+    );
+    pending.set(id, request);
   }
 
-  return itemNamesCache.get(cacheKey);
+  for (const id of uniqueIds) {
+    if (pending.has(id)) {
+      continue;
+    }
+    if (bytes.has(id)) {
+      start(id);
+    } else {
+      missing.push(id);
+    }
+  }
+  if (missing.length) {
+    const batch = Promise.resolve().then(() => readMetadata(missing));
+    missing.forEach((id, index) => start(id, batch, index));
+  }
+  return new Map(uniqueIds.map((id) => [id, pending.get(id)]));
+}
+
+export function requestCollectionNames(api, ids) {
+  return requestNames(getCache(api, "collections:best"), ids, (missing) =>
+    api.query.Nfts.CollectionMetadataOf.getValues(
+      missing.map((id) => [id]),
+      { at: "best" },
+    ),
+  );
+}
+
+export function requestItemNames(api, ids, collectionId) {
+  return requestNames(getCache(api, collectionId), ids, (missing) =>
+    api.query.Nfts.ItemMetadataOf.getValues(
+      missing.map((id) => [collectionId, id]),
+    ),
+  );
 }
