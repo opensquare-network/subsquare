@@ -1,9 +1,7 @@
 import { useMemo } from "react";
-import useAllAssetMetadata from "next-common/components/assethubMigrationAssets/context/assetMetadata";
 import { useKnownAssetHubAssets } from "next-common/components/assethubMigrationAssets/known";
 
-export default function useSortedAssetMetadata() {
-  const [allMetadata] = useAllAssetMetadata();
+export default function useSortedAssetMetadata(allMetadata) {
   const knownAssetDefs = useKnownAssetHubAssets();
 
   return useMemo(() => {

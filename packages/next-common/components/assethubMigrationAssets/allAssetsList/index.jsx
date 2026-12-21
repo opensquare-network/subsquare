@@ -20,7 +20,7 @@ function Title({ assetsCount }) {
 }
 
 export default function AllAssetsList() {
-  const allAssets = useAllAssets();
+  const { data: allAssets, failed } = useAllAssets();
   const [searchValue, setSearchValue] = useState("");
   const filteredAssets = useSearchAllAssets(allAssets, searchValue);
 
@@ -40,10 +40,20 @@ export default function AllAssetsList() {
     [filteredAssets, page, pageSize],
   );
 
+  if (failed) {
+    return (
+      <SecondaryCard>
+        <div role="alert" className="text14Medium text-textTertiary">
+          Failed to load assets.
+        </div>
+      </SecondaryCard>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-[16px]">
       <div className="inline-flex w-full justify-between items-center pr-6">
-        <Title assetsCount={filteredAssets?.length || 0} />
+        <Title assetsCount={filteredAssets?.length} />
         <SearchInput
           value={searchValue}
           onChange={(e) => setSearchValue(e.target.value)}

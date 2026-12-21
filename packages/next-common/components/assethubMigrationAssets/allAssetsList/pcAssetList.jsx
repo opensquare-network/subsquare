@@ -17,7 +17,7 @@ export const colAccounts = {
   style: { textAlign: "right", width: "120px", minWidth: "120px" },
   render: (item) => (
     <span key="accounts" className="text14Medium text-textPrimary">
-      {item.accounts.toLocaleString()}
+      {item.accounts?.toLocaleString() ?? "-"}
     </span>
   ),
 };
@@ -45,7 +45,11 @@ export const colSupply = {
   style: { textAlign: "right", width: "140px", minWidth: "140px" },
   render: (item) => (
     <span key="total" className="text14Medium text-textPrimary">
-      <ValueDisplay value={toPrecision(item.supply || 0, item.decimals)} />
+      {item.supply == null ? (
+        "-"
+      ) : (
+        <ValueDisplay value={toPrecision(item.supply, item.decimals)} />
+      )}
     </span>
   ),
 };
@@ -74,20 +78,23 @@ function useInfoCol() {
       </div>
     ),
     style: { textAlign: "left", width: "240px", minWidth: "240px" },
-    render: (item) => (
-      <div key="info" className="flex flex-col">
-        {showAllAdmin ? (
-          <>
-            <InfoAddressItem name="Admin" address={item.admin} />
-            <InfoAddressItem name="Owner" address={item.owner} />
-            <InfoAddressItem name="Issuer" address={item.issuer} />
-            <InfoAddressItem name="Freezer" address={item.freezer} />
-          </>
-        ) : (
-          <AddressUser add={item.admin} maxWidth={160} link="/assets" />
-        )}
-      </div>
-    ),
+    render: (item) => {
+      if (!item.admin) return "-";
+      return (
+        <div key="info" className="flex flex-col">
+          {showAllAdmin ? (
+            <>
+              <InfoAddressItem name="Admin" address={item.admin} />
+              <InfoAddressItem name="Owner" address={item.owner} />
+              <InfoAddressItem name="Issuer" address={item.issuer} />
+              <InfoAddressItem name="Freezer" address={item.freezer} />
+            </>
+          ) : (
+            <AddressUser add={item.admin} maxWidth={160} link="/assets" />
+          )}
+        </div>
+      );
+    },
   };
 }
 

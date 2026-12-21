@@ -5,33 +5,23 @@ import { colId, colName, colToken } from "../assetsList";
 import { colAccounts, colStatus, colSupply } from "./pcAssetList";
 import AddressUser from "next-common/components/user/addressUser";
 
-export const colAdmin = {
-  name: "Admin",
-  style: { textAlign: "left", minWidth: "160px" },
-  render: (item) => <AddressUser key="admin" add={item.admin} link="/assets" />,
-};
+function addressColumn(name, field) {
+  return {
+    name,
+    style: { textAlign: "left", minWidth: "160px" },
+    render: (item) =>
+      item[field] ? (
+        <AddressUser key={field} add={item[field]} link="/assets" />
+      ) : (
+        "-"
+      ),
+  };
+}
 
-export const colIssuer = {
-  name: "Issuer",
-  style: { textAlign: "left", minWidth: "160px" },
-  render: (item) => (
-    <AddressUser key="issuer" add={item.issuer} link="/assets" />
-  ),
-};
-
-export const colOwner = {
-  name: "Owner",
-  style: { textAlign: "left", minWidth: "160px" },
-  render: (item) => <AddressUser key="owner" add={item.owner} link="/assets" />,
-};
-
-export const colFreezer = {
-  name: "Freezer",
-  style: { textAlign: "left", minWidth: "160px" },
-  render: (item) => (
-    <AddressUser key="owner" add={item.freezer} link="/assets" />
-  ),
-};
+export const colAdmin = addressColumn("Admin", "admin");
+export const colIssuer = addressColumn("Issuer", "issuer");
+export const colOwner = addressColumn("Owner", "owner");
+export const colFreezer = addressColumn("Freezer", "freezer");
 
 const columnsDef = [
   colToken,
