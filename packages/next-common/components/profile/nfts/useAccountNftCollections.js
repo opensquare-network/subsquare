@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useState } from "react";
 import { useAssetHubPapi } from "next-common/hooks/chain/useAssetHubApi";
+import { useAssetHubChain } from "next-common/hooks/useAssetHubChain";
 import { resolveMetadataName } from "next-common/utils/nft/metadata";
+import { readAccountCollections } from "next-common/services/nft/collections";
 
 /**
  * Storage shapes verified against Polkadot Asset Hub chain data (2026-09):
@@ -16,58 +18,65 @@ import { resolveMetadataName } from "next-common/utils/nft/metadata";
 const refreshListeners = new Set();
 
 // Ask mounted lists to refetch, e.g. after an NFT transfer.
-export function invalidateNftCollections() {
-  refreshListeners.forEach((listener) => listener());
+export function invalidateNftCollections(chain) {
+  refreshListeners.forEach((listener) => listener(chain));
 }
 
-async function safeGetEntries(query, ...args) {
-  try {
-    return await query.getEntries(...args);
-  } catch {
-    return [];
-  }
-}
-
-async function safeGetValues(query, keys) {
-  try {
-    return await query.getValues(keys);
-  } catch {
-    return [];
-  }
-}
-
-function groupCollections(entries) {
-  const map = new Map();
-
-  entries.forEach(({ keyArgs }) => {
-    const collectionId = Number(keyArgs[1]);
-    const itemId = Number(keyArgs[2]);
-    if (!map.has(collectionId)) {
-      map.set(collectionId, { collectionId, itemIds: [] });
+function useAccountRefresh(chain) {
+  const [version, refresh] = useReducer((n) => n + 1, 0);
+  useEffect(() => {
+    function listener(target) {
+      if (!target || target === chain) refresh();
     }
-    map.get(collectionId).itemIds.push(itemId);
-  });
+    refreshListeners.add(listener);
+    return () => refreshListeners.delete(listener);
+  }, [chain]);
+  return version;
+}
 
-  // Item ids are little-endian in storage keys, so storage order is not numeric.
-  return [...map.values()]
-    .sort((a, b) => a.collectionId - b.collectionId)
-    .map((collection) => ({
-      ...collection,
-      itemIds: collection.itemIds.sort((a, b) => a - b),
-    }));
+async function safeGetValues(query, ...args) {
+  try {
+    return await query.getValues(...args);
+  } catch {
+    return [];
+  }
+}
+
+async function loadCollectionNames(api, grouped, signal, onName) {
+  const metadata = await safeGetValues(
+    api.query.Nfts.CollectionMetadataOf,
+    grouped.map(({ collectionId }) => [collectionId]),
+    { signal },
+  );
+  if (signal.aborted) return;
+
+  await Promise.all(
+    grouped.map(async (collection, index) => {
+      const name = await resolveCollectionDisplayName(
+        api,
+        collection,
+        metadata?.[index],
+        signal,
+      );
+      if (!signal.aborted) onName(index, name);
+    }),
+  );
 }
 
 // Collection metadata may be unreachable (unpinned IPFS content); then fall back
 // to the first item name when it looks like "<collection name> #<id>".
-async function resolveCollectionDisplayName(api, collection, metadata) {
+async function resolveCollectionDisplayName(api, collection, metadata, signal) {
   const name = await resolveMetadataName(metadata?.data);
-  if (name || !collection.itemIds.length) {
+  if (signal.aborted || name || !collection.itemIds.length) {
     return name;
   }
 
-  const itemMetadatas = await safeGetValues(api.query.Nfts.ItemMetadataOf, [
-    [collection.collectionId, collection.itemIds[0]],
-  ]);
+  const itemMetadatas = await safeGetValues(
+    api.query.Nfts.ItemMetadataOf,
+    [[collection.collectionId, collection.itemIds[0]]],
+    { signal },
+  );
+  if (signal.aborted) return null;
   const itemName = await resolveMetadataName(itemMetadatas?.[0]?.data);
   const prefix = itemName?.replace(/\s*#\d+$/, "");
   return prefix && prefix !== itemName ? prefix : null;
@@ -75,75 +84,45 @@ async function resolveCollectionDisplayName(api, collection, metadata) {
 
 export default function useAccountNftCollections(address) {
   const api = useAssetHubPapi();
-  const [collections, setCollections] = useState(null);
-  const [refreshKey, setRefreshKey] = useState(0);
-  const loadedAddressRef = useRef(null);
+  const chain = useAssetHubChain();
+  const refreshKey = useAccountRefresh(chain);
+  // A transfer refresh keeps the current list visible. A new visit starts empty.
+  const source = useMemo(
+    () => ({ api, address, chain }),
+    [api, address, chain],
+  );
+  const [result, setResult] = useState(null);
 
   useEffect(() => {
-    const listener = () => setRefreshKey((key) => key + 1);
-    refreshListeners.add(listener);
-    return () => {
-      refreshListeners.delete(listener);
-    };
-  }, []);
+    const { api, address } = source;
+    if (!api || !address) return;
+    const controller = new AbortController();
+    const { signal } = controller;
 
-  useEffect(() => {
-    if (!api || !address) {
-      return;
-    }
+    async function load() {
+      const grouped = await readAccountCollections(api, address, signal);
+      if (signal.aborted) return;
+      setResult({ source, collections: grouped });
+      if (!grouped.length) return;
 
-    let cancelled = false;
-    if (loadedAddressRef.current !== address) {
-      setCollections(null);
-      loadedAddressRef.current = address;
-    }
-
-    (async () => {
-      const entries = await safeGetEntries(api.query.Nfts.Account, address, {
-        at: "best",
+      await loadCollectionNames(api, grouped, signal, (index, name) => {
+        setResult((previous) => {
+          if (previous.source !== source) return previous;
+          const collections = previous.collections.slice();
+          collections[index] = { ...grouped[index], name };
+          return { source, collections };
+        });
       });
-      const grouped = groupCollections(entries);
-      if (!cancelled) {
-        setCollections(grouped);
-      }
-      if (!grouped.length) {
-        return;
-      }
-
-      const metadatas = await safeGetValues(
-        api.query.Nfts.CollectionMetadataOf,
-        grouped.map(({ collectionId }) => [collectionId]),
-      );
-
-      await Promise.all(
-        grouped.map(async (collection, index) => {
-          const name = await resolveCollectionDisplayName(
-            api,
-            collection,
-            metadatas?.[index],
-          );
-          if (cancelled) {
-            return;
-          }
-          setCollections((prev) =>
-            prev?.map((item) =>
-              item.collectionId === collection.collectionId
-                ? { ...item, name }
-                : item,
-            ),
-          );
-        }),
-      );
-    })().catch((e) => {
-      console.error("Failed to fetch account NFT collections", e);
+    }
+    load().catch((error) => {
+      if (!signal.aborted)
+        console.error("Failed to fetch account NFT collections", error);
     });
+    return () => controller.abort();
+  }, [source, refreshKey]);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [api, address, refreshKey]);
-
-  const isLoading = api ? collections === null : true;
+  const collections = result?.source === source ? result.collections : null;
+  const isLoading = collections === null;
   const totalItems =
     collections?.reduce((result, item) => result + item.itemIds.length, 0) ?? 0;
 

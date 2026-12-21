@@ -1,53 +1,25 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 import { useAssetHubPapi } from "next-common/hooks/chain/useAssetHubApi";
+import useAsyncQuery from "next-common/hooks/useAsyncQuery";
+import { readAllCollections } from "next-common/services/nft/collections";
+
+const empty = [];
 
 export default function useAllNftCollections() {
   const api = useAssetHubPapi();
-  const [collections, setCollections] = useState(null);
+  const load = useCallback((signal) => readAllCollections(api, signal), [api]);
+  const result = useAsyncQuery(api ? load : null);
 
   useEffect(() => {
-    if (!api) {
-      return;
-    }
+    if (result?.failed)
+      console.error("Failed to fetch all NFT collections", result.error);
+  }, [result]);
 
-    let cancelled = false;
-
-    (async () => {
-      const collectionEntries = await api.query.Nfts.Collection.getEntries({
-        at: "best",
-      });
-      const collectionData = collectionEntries
-        .sort((a, b) => Number(a.keyArgs[0]) - Number(b.keyArgs[0]))
-        .map(({ keyArgs, value }) => ({
-          collectionId: Number(keyArgs[0]),
-          owner: value?.owner?.toString(),
-          itemCount: Number(value?.items ?? 0),
-        }));
-
-      if (!cancelled) {
-        setCollections(collectionData);
-      }
-    })().catch((error) => {
-      console.error("Failed to fetch all NFT collections", error);
-      if (!cancelled) {
-        setCollections([]);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [api]);
-
-  const totalItems =
-    collections?.reduce((result, collection) => {
-      return result + (collection.itemCount ?? 0);
-    }, 0) ?? 0;
-
+  const collections = result?.failed ? empty : result?.value ?? null;
   return {
     collections,
-    isLoading: api ? collections === null : true,
+    isLoading: !result,
     totalCollections: collections?.length ?? 0,
-    totalItems,
+    totalItems: collections?.reduce((sum, row) => sum + row.itemCount, 0) ?? 0,
   };
 }
