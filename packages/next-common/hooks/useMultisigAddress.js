@@ -1,6 +1,6 @@
 import { backendApi } from "next-common/services/nextApi";
 import { useAsync } from "react-use";
-import { useIsRelativesApiAvailable } from "next-common/hooks/useIsPureProxy";
+import useIsRelativesApiAvailable from "./useIsRelativesApiAvailable";
 import { gql } from "@apollo/client";
 import { useMultisigQuery } from "next-common/hooks/apollo";
 import { useEffect, useState } from "react";

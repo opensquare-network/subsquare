@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 
 const mockFetch = vi.fn();
+const mockUseChain = vi.fn();
 const mockQueryProxies = vi.fn();
 const mockUseProfileAddress = vi.fn(() => "validAddress");
 
@@ -13,7 +14,7 @@ vi.mock("next-common/services/nextApi", () => ({
   default: { fetch: (...args) => mockFetch(...args) },
 }));
 vi.mock("next-common/context/chain", () => ({
-  useChain: () => "polkadot",
+  useChain: () => mockUseChain(),
 }));
 vi.mock("next-common/utils/chain", () => ({
   isPolkadotChain: (chain) => chain === "polkadot",
@@ -86,6 +87,7 @@ async function flush() {
 
 beforeEach(() => {
   mockFetch.mockReset();
+  mockUseChain.mockReturnValue("polkadot");
   mockQueryProxies.mockReset();
   mockUseProfileAddress.mockReturnValue("validAddress");
   container = document.createElement("div");
@@ -98,20 +100,37 @@ afterEach(async () => {
   container.remove();
 });
 
-describe("useIsPureProxy", () => {
-  it("does not request for invalid addresses", async () => {
-    const { latest } = await renderHook(useIsPureProxy, ["invalid"]);
-    await flush();
-
+describe.each([
+  ["pure proxy", useIsPureProxy, { isPure: false }],
+  ["multisig address", useMultisigAddress, { result: null }],
+  ["signatory multisigs", useSignatoryMultisig, { result: null }],
+])("%s availability", (_, hook, empty) => {
+  it.each([
+    ["polkadot", "invalid"],
+    ["kusama", ""],
+    ["hydradx", "validAddress"],
+  ])("skips %s with address '%s'", async (chain, address) => {
+    mockUseChain.mockReturnValue(chain);
+    const { latest } = await renderHook(hook, [address]);
     expect(mockFetch).not.toHaveBeenCalled();
-    expect(latest()).toMatchObject({
-      isPure: false,
+    expect(latest()).toEqual({
+      ...empty,
       loading: false,
       failed: false,
       error: null,
     });
   });
 
+  it("starts reading when the chain changes to Kusama", async () => {
+    mockUseChain.mockReturnValue("hydradx");
+    const { rerender } = await renderHook(hook, ["validAddress"]);
+    mockUseChain.mockReturnValue("kusama");
+    await rerender(["validAddress"]);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useIsPureProxy", () => {
   it("reports loading and resolves the pure proxy result", async () => {
     let resolveRequest;
     mockFetch.mockReturnValueOnce(
@@ -228,18 +247,6 @@ describe("useMultisigAddress", () => {
       failed: true,
     });
     expect(latest().error?.message).toBe("Request failed");
-  });
-
-  it("returns null without failure for unsupported chains", async () => {
-    const { latest } = await renderHook(useMultisigAddress, ["invalid"]);
-    await flush();
-
-    expect(mockFetch).not.toHaveBeenCalled();
-    expect(latest()).toMatchObject({
-      result: null,
-      loading: false,
-      failed: false,
-    });
   });
 });
 

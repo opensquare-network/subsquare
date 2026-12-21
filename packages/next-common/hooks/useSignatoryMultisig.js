@@ -1,6 +1,6 @@
 import { backendApi } from "next-common/services/nextApi";
 import { useAsync } from "react-use";
-import { useIsRelativesApiAvailable } from "next-common/hooks/useIsPureProxy";
+import useIsRelativesApiAvailable from "./useIsRelativesApiAvailable";
 
 export default function useSignatoryMultisig(address) {
   const isRelativesApiAvailable = useIsRelativesApiAvailable(address);
