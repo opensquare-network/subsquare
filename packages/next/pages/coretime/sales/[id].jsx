@@ -55,7 +55,7 @@ export default function CoretimeSaleDetailPage({ coretimeSale }) {
       <Provider store={store}>
         <ChainProvider chain={chain}>
           <ApiProvider>
-            <CoretimeDetailSaleProvider>
+            <CoretimeDetailSaleProvider key={coretimeSale.id}>
               <CoretimeCommonProvider>
                 <CoretimeSalesDetailPageImpl />
               </CoretimeCommonProvider>

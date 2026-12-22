@@ -50,6 +50,9 @@ export default async function queryCoretimeDetailSale(
   const { data } = await coretimeClient.query({
     query: GET_CORETIME_SALE,
     variables: { id: Number(id) },
+    // A return visit must not join a pending poll from the previous visit.
+    context:
+      typeof window === "undefined" ? undefined : { queryDeduplication: false },
     errorPolicy,
   });
   return data.coretimeSale ?? null;
