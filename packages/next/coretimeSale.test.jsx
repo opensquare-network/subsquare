@@ -78,9 +78,15 @@ vi.mock("next-common/components/notFoundDetail", () => ({
 vi.mock("next-common/components/detail/coretime/sales", () => ({
   default: () => "sale detail",
 }));
-vi.mock("next-common/components/coretime/salePanel", () => ({
-  default: () => "sale panel",
-}));
+vi.mock("next-common/components/coretime/salePanel", async () => {
+  const { usePageProps } = await import("next-common/context/page");
+  return {
+    default: function Panel() {
+      const { coretimeSale } = usePageProps();
+      return `sale panel ${coretimeSale.id}`;
+    },
+  };
+});
 vi.mock("next-common/components/coretime/salesHistorySection", () => ({
   default: () => "sale history",
 }));
@@ -238,7 +244,25 @@ it("shows a new active sale when the subscription updates an empty overview", ()
       <Overview />
     </PageProvider>,
   );
-  expect(html).toContain("sale panel");
+  expect(html).toContain("sale panel 30");
+});
+
+it("drops incomplete chart and timeline data returned alongside GraphQL errors", async () => {
+  const query = coretimeClient.query.getMockImplementation();
+  coretimeClient.query.mockImplementation(async (options) => {
+    const result = await query(options);
+    const name = Object.keys(result.data)[0];
+    if (!/Renewals|Purchases|Timeline/.test(name)) return result;
+    const error = new Error("partial result");
+    if (options.errorPolicy === "none") throw error;
+    return { ...result, errors: [error] };
+  });
+  expect(await load(overview)).toMatchObject({
+    coretimeSale: sale,
+    coretimeSaleRenewalsChart: null,
+    coretimeSalePurchasesChart: null,
+    coretimeSaleTimeline: [],
+  });
 });
 
 it("preserves the shared Apollo policy for subscribers", async () => {
