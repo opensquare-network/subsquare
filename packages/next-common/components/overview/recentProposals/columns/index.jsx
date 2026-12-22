@@ -17,6 +17,7 @@ import { formatTimeAgo } from "next-common/utils/viewfuncs/formatTimeAgo";
 import { useChainSettings } from "next-common/context/chain";
 import PostListTreasuryAllSpends from "next-common/components/postList/treasuryAllSpends";
 import { SYMBOL_DECIMALS } from "next-common/utils/consts/asset";
+import getProposalAmount from "next-common/utils/post/getProposalAmount";
 
 export function getReferendumPostTitleColumn() {
   return {
@@ -127,28 +128,20 @@ export function getRequestColumn() {
     className: "w-40 text-left",
     cellRender(data) {
       const { decimals, symbol } = getChainSettings(CHAIN);
-      const postValue = data.onchainData?.isTreasury
-        ? data.onchainData?.treasuryInfo?.amount
-        : data.value;
+      const { amount, spends } = getProposalAmount(data);
 
-      if (!isNil(postValue)) {
+      if (amount != null) {
         return (
           <ValueDisplay
             className="text14Medium text-textPrimary"
-            value={toPrecision(postValue, decimals)}
+            value={toPrecision(amount, decimals)}
             symbol={symbol}
           />
         );
       }
 
-      if (data.onchainData?.allSpends?.length) {
-        const { allSpends } = data.onchainData;
-        return <PostListTreasuryAllSpends allSpends={allSpends} />;
-      }
-
-      if (data.onchainData?.allFundBounties?.length) {
-        const { allFundBounties } = data.onchainData;
-        return <PostListTreasuryAllSpends allSpends={allFundBounties} />;
+      if (spends) {
+        return <PostListTreasuryAllSpends allSpends={spends} />;
       }
 
       return "--";
