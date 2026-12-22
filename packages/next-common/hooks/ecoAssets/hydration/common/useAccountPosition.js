@@ -1,19 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useHydrationApiState } from "next-common/hooks/chain/useHydrationApi";
 import {
   parseDepositData,
+  parseMappedIds,
   parseNfts,
   parseLiquidityPositions,
 } from "../utils/parsers";
-
-async function readOrEmpty(read) {
-  try {
-    return await read();
-  } catch (error) {
-    console.error("Error reading Hydration positions:", error);
-    return [];
-  }
-}
 
 async function fetchDeposits(api, nfts, isXyk) {
   if (!nfts.length) return [];
@@ -32,41 +24,37 @@ async function fetchPositions(api, address, isCancelled) {
     api.consts.xykLiquidityMining,
   ];
   const [lp, omni, xyk] = await Promise.all(
-    collections.map((collection) =>
-      readOrEmpty(async () => {
-        const entries = await api.query.uniques.account.entries(
-          address,
-          collection.nftCollectionId.toString(),
-        );
-        return parseNfts(entries);
-      }),
-    ),
+    collections.map(async (collection) => {
+      const entries = await api.query.uniques.account.entries(
+        address,
+        collection.nftCollectionId.toString(),
+      );
+      return parseNfts(entries);
+    }),
   );
   if (isCancelled()) return;
 
   const [mappedIds, omnipoolDeposits, xykDeposits] = await Promise.all([
     omni.length
-      ? readOrEmpty(() =>
-          api.query.omnipoolLiquidityMining.omniPositionId.multi(
-            omni.map((nft) => nft.instanceId),
-          ),
+      ? api.query.omnipoolLiquidityMining.omniPositionId.multi(
+          omni.map((nft) => nft.instanceId),
         )
       : [],
-    readOrEmpty(() => fetchDeposits(api, omni, false)),
-    readOrEmpty(() => fetchDeposits(api, xyk, true)),
+    // Only the mapped LP positions contribute to Omnipool farm value.
+    fetchDeposits(api, omni, false).catch((error) => {
+      console.error("Error reading Hydration Omnipool deposits:", error);
+      return [];
+    }),
+    fetchDeposits(api, xyk, true),
   ]);
   if (isCancelled()) return;
 
   // A farm and an LP NFT can refer to the same Omnipool position.
   const ids = new Set(lp.map((nft) => nft.instanceId));
-  for (const option of mappedIds) {
-    if (option == null || option.isNone) continue;
-    const id = option.isSome ? option.unwrap() : option;
-    ids.add(id.toString());
-  }
+  for (const id of parseMappedIds(mappedIds, omni.length)) ids.add(id);
   const positionIds = [...ids];
   const positions = positionIds.length
-    ? await readOrEmpty(() => api.query.omnipool.positions.multi(positionIds))
+    ? await api.query.omnipool.positions.multi(positionIds)
     : [];
   return {
     liquidityPositions: parseLiquidityPositions(positions, positionIds),
@@ -77,8 +65,13 @@ async function fetchPositions(api, address, isCancelled) {
 
 export default function useAccountPositions(address) {
   // This API has the custom OmnipoolLMDeposit and XykLMDeposit types registered.
-  const { api, error, retry } = useHydrationApiState();
-  const request = useMemo(() => ({ api, address }), [api, address]);
+  const { api, error, retry: reconnect } = useHydrationApiState();
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((value) => value + 1), []);
+  const request = useMemo(
+    () => ({ api, address, attempt }),
+    [api, address, attempt],
+  );
   const [result, setResult] = useState(null);
 
   useEffect(() => {
@@ -92,7 +85,7 @@ export default function useAccountPositions(address) {
       .catch((error) => {
         if (!cancelled) {
           console.error("Error fetching Hydration account positions:", error);
-          setResult({ request, data: null });
+          setResult({ request, data: null, error: true });
         }
       });
     return () => {
@@ -100,10 +93,13 @@ export default function useAccountPositions(address) {
     };
   }, [request]);
 
-  if (address && error) return { data: null, isLoading: false, error, retry };
+  if (address && error)
+    return { data: null, isLoading: false, error, retry: reconnect };
   const current = result?.request === request;
   return {
     data: current ? result.data : null,
     isLoading: Boolean(address && !current),
+    error: current && result.error,
+    retry,
   };
 }
