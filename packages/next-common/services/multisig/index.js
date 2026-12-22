@@ -122,7 +122,7 @@ export async function fetchMultisigsCount(chain, address, signal) {
 }
 
 async function requestAddresses(apiUrl, query, signal) {
-  signal?.throwIfAborted();
+  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
   const { result, error } = await backendApi.fetch(
     apiUrl,
     {},
@@ -133,7 +133,7 @@ async function requestAddresses(apiUrl, query, signal) {
       body: JSON.stringify({ extensions: {}, operationName: "MyQuery", query }),
     },
   );
-  signal?.throwIfAborted();
+  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
   const failure = error || result?.errors?.[0];
   if (failure) throw new Error(failure.message || "Failed to load multisigs");
   const data = result?.data?.multisigAddresses;
@@ -220,16 +220,21 @@ async function fetchSourceAddresses(url, address, signal) {
 export async function fetchMergedMultisigAddresses(chain, address, signal) {
   const urls = getAddressSources(chain, address);
   const controller = new AbortController();
-  const requestSignal = signal
-    ? AbortSignal.any([signal, controller.signal])
-    : controller.signal;
-  const sources = await Promise.all(
-    urls.map((url) => fetchSourceAddresses(url, address, requestSignal)),
-  ).catch((error) => {
+  const abort = () => controller.abort();
+  if (signal?.aborted) abort();
+  signal?.addEventListener("abort", abort);
+  let sources;
+  try {
+    sources = await Promise.all(
+      urls.map((url) => fetchSourceAddresses(url, address, controller.signal)),
+    );
+  } catch (error) {
     // A partial list cannot be used. Stop paging the other source too.
     controller.abort();
     throw error;
-  });
+  } finally {
+    signal?.removeEventListener("abort", abort);
+  }
   // Asset Hub comes first, regardless of which source finished first.
   const records = new Map();
   for (const source of sources) {
