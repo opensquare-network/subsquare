@@ -1,4 +1,5 @@
 import { MapDataList } from "next-common/components/dataList";
+import ProxyLoadError from "next-common/components/data/proxies/proxyLoadError";
 import { defaultPageSize } from "next-common/utils/constants";
 import { useEffect, useState } from "react";
 import {
@@ -12,6 +13,12 @@ import usePaginationComponent from "next-common/components/pagination/usePaginat
 import HeaderPrompt from "next-common/components/profile/proxy/common/headerPrompt";
 
 export default function ReceivedProxies() {
+  const { failed } = useReceivedProxiesContext();
+  if (failed) return <ProxyLoadError />;
+  return <ReceivedList />;
+}
+
+function ReceivedList() {
   const { data, total, loading } = useReceivedProxiesContext();
   const [dataList, setDataList] = useState([]);
 

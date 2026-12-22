@@ -10,18 +10,11 @@ import useFilterAllProxies from "next-common/components/data/proxies/hooks/useFi
 import { useRouter } from "next/router";
 import { SecondaryCard } from "next-common/components/styled/containers/secondaryCard";
 import TableHeader from "next-common/components/data/common/tableHeader";
+import ProxyLoadError from "../proxyLoadError";
 
 export default function ProxyExplorerTable() {
   const { data, loading, failed } = useAllProxiesContext();
-  if (failed) {
-    return (
-      <SecondaryCard>
-        <div role="alert" className="text14Medium text-textTertiary">
-          Failed to load proxies.
-        </div>
-      </SecondaryCard>
-    );
-  }
+  if (failed) return <ProxyLoadError />;
 
   return <ProxyList data={data} loading={loading} />;
 }

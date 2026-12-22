@@ -2,9 +2,7 @@ import { createContext, useContext } from "react";
 import useTransformProxiesData from "next-common/components/data/proxies/hooks/useTransformProxiesData";
 import { hasProxiesGraphQL } from "next-common/utils/env/proxy";
 import useAllGraphqlProxies from "next-common/hooks/useAllGraphqlProxies";
-import useAllServerProxies from "next-common/hooks/useAllServerProxies";
-import useAllOnChainProxies from "next-common/hooks/useAllOnChainProxies";
-import useMergedProxies from "next-common/components/data/proxies/hooks/useMergedProxies";
+import useMergedProxies from "next-common/hooks/useMergedProxies";
 
 const AllProxiesContext = createContext(null);
 
@@ -38,19 +36,10 @@ function GraphQLProxiesProvider({ children }) {
 }
 
 function BackendApiProxiesProvider({ children }) {
-  const { proxies: serverProxies, loading: serverLoading } =
-    useAllServerProxies();
-  const { proxies: onChainProxies, loading: onChainLoading } =
-    useAllOnChainProxies();
-  const { proxies, loading } = useMergedProxies({
-    serverProxies,
-    onChainProxies,
-    serverLoading,
-    onChainLoading,
-  });
+  const { proxies, loading, failed } = useMergedProxies();
 
   return (
-    <InnerProvider proxies={proxies} initialLoading={loading}>
+    <InnerProvider proxies={proxies} initialLoading={loading} failed={failed}>
       {children}
     </InnerProvider>
   );
