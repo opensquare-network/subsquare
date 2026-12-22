@@ -7,17 +7,14 @@ import { useMemo } from "react";
 import { isNil } from "lodash-es";
 
 export default function useHydrationTotalAssetsBalance(address) {
+  const hydrationBorrows = useBorrowsTotal(address);
   const { balance: assetsTotal, isLoading: assetsIsLoading } =
     useAssetsTotal(address);
   const { balance: positionsTotal, isLoading: positionsIsLoading } =
     usePositionsTotal(address);
   const { balance: xykTotal, isLoading: xykIsLoading } = useXykTotal(address);
-  const {
-    balance: borrowsTotal,
-    isLoading: borrowsIsLoading,
-    error,
-    retry,
-  } = useBorrowsTotal(address);
+  const { balance: borrowsTotal, isLoading: borrowsIsLoading } =
+    hydrationBorrows;
 
   const isLoading =
     assetsIsLoading || positionsIsLoading || xykIsLoading || borrowsIsLoading;
@@ -39,7 +36,7 @@ export default function useHydrationTotalAssetsBalance(address) {
       .toString();
   }, [isLoading, assetsTotal, positionsTotal, xykTotal, borrowsTotal]);
 
-  if (error) return { balance: null, isLoading: false, error, retry };
+  if (hydrationBorrows.error) return hydrationBorrows;
   return {
     balance: balanceTotal,
     isLoading,
