@@ -148,6 +148,20 @@ it("reports a GraphQL failure on one side, even with partial data, and can retry
   });
 });
 
+it("stops the other source on failure without requiring AbortSignal.any", async () => {
+  vi.stubGlobal("AbortSignal", class {});
+  settings.relayChainMultisigApiPrefix = "relay";
+  const late = Promise.withResolvers();
+  backendApi.fetch
+    .mockReturnValueOnce(late.promise)
+    .mockResolvedValueOnce({ error: { message: "offline" } });
+  await show();
+  expect(current().error?.message).toBe("offline");
+  expect(backendApi.fetch.mock.calls[0][2].signal.aborted).toBe(true);
+  await act(async () => late.resolve(response(rows.slice(0, 100), 205)));
+  expect(backendApi.fetch).toHaveBeenCalledTimes(2);
+});
+
 it.each([
   ["HTTP failure", { error: { message: "offline" } }],
   ["missing data", { result: { data: null } }],
