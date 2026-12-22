@@ -11,15 +11,12 @@ import { CHAIN } from "next-common/utils/constants";
 import getChainSettings from "next-common/utils/consts/settings";
 import queryCoretimeCurrentSale from "next-common/services/gql/coretime/currentSale";
 import { CoretimeActiveSaleProvider } from "next-common/context/coretime/sale";
-import getCoretimeCommonProps from "next-common/services/serverSide/getCoretimeCommonProps";
+import getCoretimeSaleProps from "next-common/services/serverSide/getCoretimeSaleProps";
 import CoretimeCommonProvider from "next-common/context/coretime/common";
 import RelayInfoProvider from "next-common/context/relayInfo";
-import {
-  queryCoretimeSalePurchasesChart,
-  queryCoretimeSaleRenewalsChart,
-} from "next-common/services/gql/coretime/chart";
+import useCoretimeSale from "next-common/context/coretime/sale/provider";
+import PageProvider, { usePageProperties } from "next-common/context/page";
 import generateLayoutRawTitle from "next-common/utils/generateLayoutRawTitle";
-import queryCoretimeSaleTimeline from "next-common/services/gql/coretime/timeline";
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
 import { PapiProvider } from "next-common/context/papi";
 
@@ -55,9 +52,7 @@ export default function CoretimePage() {
         <ChainProvider chain={chain}>
           <ApiProvider>
             <CoretimeActiveSaleProvider>
-              <CoretimeCommonProvider>
-                <CoretimeOverviewPageImpl />
-              </CoretimeCommonProvider>
+              <CoretimeOverview />
             </CoretimeActiveSaleProvider>
           </ApiProvider>
         </ChainProvider>
@@ -66,7 +61,25 @@ export default function CoretimePage() {
   );
 }
 
-function CoretimeOverviewPageImpl() {
+function CoretimeOverview() {
+  const page = usePageProperties();
+  const coretimeSale = useCoretimeSale();
+  const overview = (
+    <CoretimeCommonProvider>
+      <CoretimeOverviewPageImpl coretimeSale={coretimeSale} />
+    </CoretimeCommonProvider>
+  );
+  if (page.props?.coretimeSale || !coretimeSale) return overview;
+
+  // A sale can start after an empty SSR response. The summary, charts and
+  // history still read their initial sale from the page context.
+  const props = { ...page.props, coretimeSale };
+  return (
+    <PageProvider pageProperties={{ ...page, props }}>{overview}</PageProvider>
+  );
+}
+
+function CoretimeOverviewPageImpl({ coretimeSale }) {
   const { description } = useChainSettings();
 
   return (
@@ -80,8 +93,16 @@ function CoretimeOverviewPageImpl() {
           <AccountInfo />
           <CoretimeMyCoretimePanel />
         </PapiProvider>
-        <CoretimeSalePanel />
-        <CoretimeSalesHistorySection />
+        {coretimeSale ? (
+          <>
+            <CoretimeSalePanel />
+            <CoretimeSalesHistorySection />
+          </>
+        ) : (
+          <div className="py-6 text-center text-textTertiary">
+            No active sale
+          </div>
+        )}
       </div>
     </ListLayout>
   );
@@ -94,30 +115,7 @@ export const getServerSideProps = async (ctx) => {
     };
   }
 
-  return withCommonProps(async () => {
-    const sale = await queryCoretimeCurrentSale();
-    const id = sale?.id;
-    const commonProps = await getCoretimeCommonProps();
-    const coretimeSaleRenewalsChart = await queryCoretimeSaleRenewalsChart(id, {
-      limit: sale?.renewalCount,
-    });
-    const coretimeSalePurchasesChart = await queryCoretimeSalePurchasesChart(
-      id,
-      {
-        limit: sale?.purchaseCount,
-      },
-    );
-    const coretimeSaleTimeline = id ? await queryCoretimeSaleTimeline(id) : [];
-
-    return {
-      ...(commonProps || {}),
-      props: {
-        ...(commonProps?.props || {}),
-        coretimeSale: sale,
-        coretimeSaleRenewalsChart,
-        coretimeSalePurchasesChart,
-        coretimeSaleTimeline,
-      },
-    };
-  })(ctx);
+  return withCommonProps(() =>
+    getCoretimeSaleProps(queryCoretimeCurrentSale({ errorPolicy: "none" })),
+  )(ctx);
 };

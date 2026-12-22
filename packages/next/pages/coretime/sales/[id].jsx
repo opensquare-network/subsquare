@@ -15,15 +15,10 @@ import BaseLayout from "next-common/components/layout/baseLayout";
 import { cn } from "next-common/utils";
 import Breadcrumbs from "next-common/components/layout/DetailLayout/breadcrumbs";
 import queryCoretimeDetailSale from "next-common/services/gql/coretime/detailSale";
-import {
-  queryCoretimeSaleRenewalsChart,
-  queryCoretimeSalePurchasesChart,
-} from "next-common/services/gql/coretime/chart";
 import NotFoundDetail from "next-common/components/notFoundDetail";
 import { usePageProps } from "next-common/context/page";
 import generateLayoutRawTitle from "next-common/utils/generateLayoutRawTitle";
-import getCoretimeCommonProps from "next-common/services/serverSide/getCoretimeCommonProps";
-import queryCoretimeSaleTimeline from "next-common/services/gql/coretime/timeline";
+import getCoretimeSaleProps from "next-common/services/serverSide/getCoretimeSaleProps";
 
 const isCoretimeSupported = !!getChainSettings(CHAIN).modules?.coretime;
 
@@ -108,36 +103,11 @@ export const getServerSideProps = async (ctx) => {
   }
 
   return withCommonProps(
-    async () => {
-      const commonProps = await getCoretimeCommonProps();
-      const coretimeSale = await queryCoretimeDetailSale(saleId);
-      const coretimeSaleRenewalsChart = await queryCoretimeSaleRenewalsChart(
+    () =>
+      getCoretimeSaleProps(
+        queryCoretimeDetailSale(saleId, { errorPolicy: "none" }),
         saleId,
-        {
-          limit: coretimeSale?.renewalCount,
-        },
-      );
-      const coretimeSalePurchasesChart = await queryCoretimeSalePurchasesChart(
-        saleId,
-        {
-          limit: coretimeSale?.purchaseCount,
-        },
-      );
-      const coretimeSaleTimeline = coretimeSale
-        ? await queryCoretimeSaleTimeline(saleId)
-        : [];
-
-      return {
-        ...(commonProps || {}),
-        props: {
-          ...(commonProps?.props || {}),
-          coretimeSale,
-          coretimeSaleRenewalsChart,
-          coretimeSalePurchasesChart,
-          coretimeSaleTimeline,
-        },
-      };
-    },
+      ),
     { validateParams: { id: isNumericId } },
   )(ctx);
 };

@@ -123,6 +123,9 @@ vi.mock("next-common/context/relayInfo", () => ({ default: Wrapper }));
 vi.mock("next-common/context/coretime/sale", () => ({
   CoretimeActiveSaleProvider: Wrapper,
 }));
+vi.mock("next-common/context/coretime/sale/provider", () => ({
+  default: () => ({ id: 30 }),
+}));
 vi.mock("next-common/context/coretime/common", () => ({ default: Wrapper }));
 vi.mock("next-common/services/serverSide/getCoretimeCommonProps", () => ({}));
 vi.mock("next-common/services/gql/coretime/currentSale", () => ({}));

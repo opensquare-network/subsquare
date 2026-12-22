@@ -43,14 +43,14 @@ const GET_CORETIME_SALE = gql`
   }
 `;
 
-export default async function queryCoretimeDetailSale(id) {
-  const {
-    data: { coretimeSale = null },
-  } =
-    (await coretimeClient?.query?.({
-      query: GET_CORETIME_SALE,
-      variables: { id: Number(id) },
-    })) || {};
-
-  return coretimeSale;
+export default async function queryCoretimeDetailSale(
+  id,
+  { errorPolicy = "all" } = {},
+) {
+  const { data } = await coretimeClient.query({
+    query: GET_CORETIME_SALE,
+    variables: { id: Number(id) },
+    errorPolicy,
+  });
+  return data.coretimeSale ?? null;
 }
