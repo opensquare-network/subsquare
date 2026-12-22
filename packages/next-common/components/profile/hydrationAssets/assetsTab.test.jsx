@@ -186,7 +186,7 @@ it("retains raw balances if registry synchronization fails", async () => {
   expect(summary()).toBe("0");
 });
 
-it("keeps unpriced rows sorted by symbol and isolates failed reads and quotes", async () => {
+it("keeps priced and unpriced rows visible while retrying a missing balance", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   state.sdk = makeSdk([
     asset("0", "Token", 0),
@@ -195,9 +195,12 @@ it("keeps unpriced rows sorted by symbol and isolates failed reads and quotes", 
     asset("4", "Erc20"),
     asset("2"),
   ]);
-  state.sdk.client.balanceV2.getErc20Balance.mockRejectedValue(
-    new Error("read"),
-  );
+  const pending = Promise.withResolvers();
+  const { getErc20Balance, getTokenBalance, getSystemBalance } =
+    state.sdk.client.balanceV2;
+  getErc20Balance
+    .mockRejectedValueOnce(new Error("read"))
+    .mockReturnValueOnce(pending.promise);
   state.sdk.api.router.getBestSpotPrice.mockImplementation(async (id) => {
     if (id === "5") throw new Error("quote");
     if (id === "3") return null;
@@ -216,7 +219,53 @@ it("keeps unpriced rows sorted by symbol and isolates failed reads and quotes", 
     ["3", null, null],
     ["5", null, null],
   ]);
-  expect(summary()).toBe("303");
+  expect(state.summary).not.toHaveBeenCalled();
+  expect(container.querySelector("[role=alert]")?.textContent).toMatch(
+    /balance/i,
+  );
+  await act(async () => container.querySelector("button").click());
+  expect(table().loading).toBe(false);
+  expect(table().assets.map(({ assetId }) => assetId)).toEqual([
+    "0",
+    "2",
+    "3",
+    "5",
+  ]);
+  expect(state.summary).not.toHaveBeenCalled();
+  await act(async () => pending.resolve(balance));
+  expect(summary()).toBe("306");
+  expect(container.querySelector("[role=alert]")).toBeNull();
+  expect(getErc20Balance).toHaveBeenCalledTimes(2);
+  expect(getTokenBalance).toHaveBeenCalledTimes(3);
+  expect(getSystemBalance).toHaveBeenCalledTimes(1);
+});
+
+it("does not show an empty table or zero when all balance reads fail", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  state.sdk = usdtSdk("0");
+  state.sdk.client.balanceV2.getTokenBalance.mockRejectedValueOnce(
+    new Error("offline"),
+  );
+  await render();
+  expect(state.summary).not.toHaveBeenCalled();
+  expect(state.table.mock.calls.every(([props]) => props.loading)).toBe(true);
+  expect(container.querySelector("[role=alert]")?.textContent).toMatch(
+    /balance/i,
+  );
+  await act(async () => container.querySelector("button").click());
+  expect(summary()).toBe("0");
+  expect(table()).toMatchObject({ loading: false, assets: [] });
+});
+
+it("excludes failed bonds from the Token and ERC20 tab", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  state.sdk = makeSdk([asset("0"), asset("4", "Bond")]);
+  state.sdk.client.balanceV2.getTokenBalance.mockRejectedValue(
+    new Error("bond"),
+  );
+  await render();
+  expect(summary()).toBe("3");
+  expect(container.querySelector("[role=alert]")).toBeNull();
 });
 
 it("totals all rows before showing the top ten without rounding base units", async () => {
