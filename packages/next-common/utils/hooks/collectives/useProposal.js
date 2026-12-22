@@ -1,51 +1,24 @@
-import { useEffect, useRef, useState } from "react";
-import { useMountedState } from "react-use";
+import { useCallback } from "react";
 import { useContextApi } from "next-common/context/api";
+import useAsyncQuery from "next-common/hooks/useAsyncQuery";
+
+function unwrapProposal(option) {
+  return option?.isSome ? option.unwrap() : null;
+}
 
 export default function useCollectiveProposal(moduleName = "council", hash) {
   const api = useContextApi();
-  const cache = useRef({});
-  const isMounted = useMountedState();
-  const [proposal, setProposal] = useState(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!api || !api.query?.[moduleName]?.proposalOf) {
-      return;
-    }
-
-    if (!cache.current[moduleName]) {
-      cache.current[moduleName] = {};
-    }
-
-    if (
-      cache.current[moduleName] &&
-      cache.current[moduleName][hash] &&
-      isMounted()
-    ) {
-      setProposal(cache.current[moduleName][hash]);
-      return;
-    }
-
-    setLoading(true);
-    api.query[moduleName]
-      .proposalOf(hash)
-      .then((wrappedProposal) => {
-        if (wrappedProposal?.isSome && isMounted()) {
-          const proposal = wrappedProposal.unwrap();
-          setProposal(proposal);
-          cache.current[moduleName][hash] = proposal;
-        }
-      })
-      .finally(() => {
-        if (isMounted()) {
-          setLoading(false);
-        }
-      });
-  }, [api, isMounted, hash, moduleName]);
-
+  const load = useCallback(
+    () => api.query[moduleName].proposalOf(hash),
+    [api, moduleName, hash],
+  );
+  const result = useAsyncQuery(
+    api?.query?.[moduleName]?.proposalOf && hash ? load : null,
+    unwrapProposal,
+  );
   return {
-    proposal,
-    loading,
+    proposal: result?.value,
+    loading: !result,
+    failed: !!result?.failed,
   };
 }

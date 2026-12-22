@@ -58,7 +58,7 @@ export function SignSubmitInnerPopup({ onClose, multisig = {} }) {
   }, [isWeightLoading, callHex, isLoadingRawCall]);
 
   const getTxFunc = useCallback(() => {
-    if (!api || !address || !call || !isValid) {
+    if (!api || !address || !call || !isValid || maxWeight == null) {
       return;
     }
 
@@ -96,7 +96,7 @@ export function SignSubmitInnerPopup({ onClose, multisig = {} }) {
         <EstimatedGas getTxFunc={getTxFunc} />
       </AdvanceSettings>
       <TxSubmissionButton
-        disabled={isLoading || !isValid}
+        disabled={isLoading || !isValid || maxWeight == null}
         getTxFunc={getTxFunc}
         onFinalized={fetchMultisigListFunc}
       />
