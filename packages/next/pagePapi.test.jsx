@@ -129,8 +129,10 @@ vi.mock("next-common/context/coretime/sale/provider", () => ({
 vi.mock("next-common/context/coretime/common", () => ({ default: Wrapper }));
 vi.mock("next-common/services/serverSide/getCoretimeCommonProps", () => ({}));
 vi.mock("next-common/services/gql/coretime/currentSale", () => ({}));
-vi.mock("next-common/services/gql/coretime/chart", () => ({}));
-vi.mock("next-common/services/gql/coretime/timeline", () => ({}));
+vi.mock("next-common/services/gql/coretime/saleSeries", () => ({
+  default: async () => ({}),
+  emptySaleSeries: {},
+}));
 vi.mock("next-common/components/coretime/salePanel", () => ({
   default: () => null,
 }));

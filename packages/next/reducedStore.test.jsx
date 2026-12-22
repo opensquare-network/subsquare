@@ -100,8 +100,10 @@ vi.mock("next-common/context/coretime/common", () => ({ default: Wrapper }));
 vi.mock("next-common/services/serverSide/getCoretimeCommonProps", () => ({}));
 vi.mock("next-common/services/gql/coretime/currentSale", () => ({}));
 vi.mock("next-common/services/gql/coretime/detailSale", () => ({}));
-vi.mock("next-common/services/gql/coretime/chart", () => ({}));
-vi.mock("next-common/services/gql/coretime/timeline", () => ({}));
+vi.mock("next-common/services/gql/coretime/saleSeries", () => ({
+  default: async () => ({}),
+  emptySaleSeries: {},
+}));
 vi.mock("next-common/components/people/common/getServerSideProps", () => ({}));
 vi.mock("next-common/components/coretime/salePanel", empty);
 vi.mock("next-common/components/coretime/salesHistorySection", empty);

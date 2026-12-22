@@ -19,6 +19,10 @@ import PageProvider, { usePageProperties } from "next-common/context/page";
 import generateLayoutRawTitle from "next-common/utils/generateLayoutRawTitle";
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
 import { PapiProvider } from "next-common/context/papi";
+import { useEffect, useRef, useState } from "react";
+import querySaleSeries, {
+  emptySaleSeries,
+} from "next-common/services/gql/coretime/saleSeries";
 
 const AccountInfo = dynamicClientOnly(() =>
   import("next-common/components/overview/accountInfo"),
@@ -61,21 +65,46 @@ export default function CoretimePage() {
   );
 }
 
+function useSaleSeries(sale) {
+  const { id, renewalCount, purchaseCount } = sale || {};
+  const request = useRef(null);
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    if (id == null) return;
+    // Counts may change with each poll. Take one snapshot per new sale.
+    if (request.current?.id !== id) {
+      request.current = {
+        id,
+        promise: querySaleSeries(id, { renewalCount, purchaseCount }),
+      };
+    }
+    let disposed = false;
+    request.current.promise.then((series) => {
+      if (!disposed) setResult({ id, series });
+    });
+    return () => {
+      disposed = true;
+    };
+  }, [id, renewalCount, purchaseCount]);
+
+  if (id == null) return null;
+  return result?.id === id ? result.series : emptySaleSeries;
+}
+
 function CoretimeOverview() {
   const page = usePageProperties();
   const coretimeSale = useCoretimeSale();
-  const overview = (
-    <CoretimeCommonProvider>
-      <CoretimeOverviewPageImpl coretimeSale={coretimeSale} />
-    </CoretimeCommonProvider>
-  );
-  if (page.props?.coretimeSale || !coretimeSale) return overview;
+  const hasServerSale = page.props?.coretimeSale?.id === coretimeSale?.id;
+  const series = useSaleSeries(hasServerSale ? null : coretimeSale);
+  const props = { ...page.props, ...series, coretimeSale };
 
-  // A sale can start after an empty SSR response. The summary, charts and
-  // history still read their initial sale from the page context.
-  const props = { ...page.props, coretimeSale };
   return (
-    <PageProvider pageProperties={{ ...page, props }}>{overview}</PageProvider>
+    <PageProvider pageProperties={{ ...page, props }}>
+      <CoretimeCommonProvider>
+        <CoretimeOverviewPageImpl coretimeSale={coretimeSale} />
+      </CoretimeCommonProvider>
+    </PageProvider>
   );
 }
 
@@ -96,7 +125,7 @@ function CoretimeOverviewPageImpl({ coretimeSale }) {
         {coretimeSale ? (
           <>
             <CoretimeSalePanel />
-            <CoretimeSalesHistorySection />
+            <CoretimeSalesHistorySection key={coretimeSale.id} />
           </>
         ) : (
           <div className="py-6 text-center text-textTertiary">

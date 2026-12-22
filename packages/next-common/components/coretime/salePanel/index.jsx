@@ -26,7 +26,7 @@ export default function CoretimeSalePanel() {
       {showChart && (
         <>
           <hr className="border-dashed border-neutral300 mt-4" />
-          <CoretimeSalePanelChart className="mt-2" />
+          <CoretimeSalePanelChart key={coretimeSale.id} className="mt-2" />
         </>
       )}
     </NeutralPanel>

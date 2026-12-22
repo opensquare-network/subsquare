@@ -3,7 +3,8 @@ import { usePageProps } from "next-common/context/page";
 import useSubStorage from "next-common/hooks/common/useSubStorage";
 import { useEffect } from "react";
 
-const [useSharedCoretimeConfiguration, Provider] = createStateContext({});
+const [useSharedCoretimeConfiguration, Provider] = createStateContext(null);
+const emptyConfiguration = {};
 
 function DataUpdater({ children }) {
   const [, setConfiguration] = useSharedCoretimeConfiguration();
@@ -19,10 +20,8 @@ function DataUpdater({ children }) {
 }
 
 export function CoretimeConfigurationProvider({ children }) {
-  const { coretimeSale } = usePageProps();
-
   return (
-    <Provider initialValue={coretimeSale?.configuration}>
+    <Provider>
       <DataUpdater>{children}</DataUpdater>
     </Provider>
   );
@@ -30,5 +29,7 @@ export function CoretimeConfigurationProvider({ children }) {
 
 export default function useCoretimeConfiguration() {
   const [configuration] = useSharedCoretimeConfiguration();
-  return configuration;
+  // Until the broker responds, follow the current sale across rollovers.
+  const { coretimeSale } = usePageProps();
+  return configuration ?? coretimeSale?.configuration ?? emptyConfiguration;
 }
