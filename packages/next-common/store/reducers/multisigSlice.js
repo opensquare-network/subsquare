@@ -68,16 +68,16 @@ export function myMultisigsSelector(state, chain, address) {
 export const myMultisigsCountSelector = (state, chain, address) =>
   selectMultisig(state, chain, address).myMultisigsCount;
 
-function fetchCurrent({ chain, address, request, page, pageSize }) {
+function fetchCurrent({ chain, address, request, page, pageSize, signal }) {
   return async (dispatch, getState) => {
-    if (!chain || !address) return;
+    if (!chain || !address || signal?.aborted) return;
     const id = nanoid();
     dispatch(started({ chain, address, request, id, page, pageSize }));
     const isList = request === "listRequest";
     try {
       const { result, error } = isList
-        ? await fetchMultisigs(chain, address, page, pageSize)
-        : await fetchMultisigsCount(chain, address);
+        ? await fetchMultisigs(chain, address, page, pageSize, signal)
+        : await fetchMultisigsCount(chain, address, signal);
       if (getState().multisig[request] !== id) return;
       const failure = error || result?.errors?.[0];
       const data = result?.data?.multisigs;
@@ -104,7 +104,20 @@ function fetchCurrent({ chain, address, request, page, pageSize }) {
   };
 }
 
-export const fetchMyMultisigs = (chain, address, page = 1, pageSize = 15) =>
-  fetchCurrent({ chain, address, page, pageSize, request: "listRequest" });
-export const fetchMyMultisigsCount = (chain, address) =>
-  fetchCurrent({ chain, address, request: "countRequest" });
+export const fetchMyMultisigs = (
+  chain,
+  address,
+  page = 1,
+  pageSize = 15,
+  signal,
+) =>
+  fetchCurrent({
+    chain,
+    address,
+    page,
+    pageSize,
+    request: "listRequest",
+    signal,
+  });
+export const fetchMyMultisigsCount = (chain, address, signal) =>
+  fetchCurrent({ chain, address, request: "countRequest", signal });

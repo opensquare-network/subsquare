@@ -158,10 +158,33 @@ it("does not overlap slow reads and resumes after a failed round", async () => {
   await invoke(afterSign);
   await tick(3000);
   expect(fetchList).toHaveBeenCalledOnce();
+  expect(fetchCount).toHaveBeenCalledTimes(4);
   await act(async () => pending.reject(Error("offline")));
   await tick(1000);
   expect(fetchList).toHaveBeenCalledTimes(2);
   expect(store.getState().multisig.listFailed).toBe(false);
+});
+it("extends the refresh window for a later transaction without starting a parallel loop", async () => {
+  await invoke(afterSubmit);
+  await tick(5000);
+  expect(fetchCount).toHaveBeenCalledTimes(6);
+  await invoke(afterSign);
+  expect(fetchCount).toHaveBeenCalledTimes(6);
+  await tick(15000);
+  expect(fetchList).toHaveBeenCalledTimes(15);
+  expect(fetchCount).toHaveBeenCalledTimes(15);
+});
+it("extends a final round that still has a pending response", async () => {
+  await invoke(afterSign);
+  await tick(8000);
+  const pending = Promise.withResolvers();
+  fetchList.mockReturnValueOnce(pending.promise);
+  await tick(1000);
+  await invoke(afterSign);
+  await act(async () => pending.resolve(response));
+  await tick(10000);
+  expect(fetchList).toHaveBeenCalledTimes(19);
+  expect(fetchCount).toHaveBeenCalledTimes(19);
 });
 it("maintains independent refreshes for different stores", async () => {
   const first = store;

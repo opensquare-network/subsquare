@@ -2,7 +2,7 @@ import { useSignerAccount } from "next-common/components/popupWithSigner/context
 import { newSuccessToast } from "next-common/store/reducers/toastSlice";
 import { useCallback } from "react";
 import { useDispatch } from "react-redux";
-import useRefreshMyMultisig from "./useRefreshMyMultisig";
+import useMultisigRefresh from "next-common/components/multisigs/useMultisigRefresh";
 
 export function useMaybeMultisigCallback({ onInBlock, onFinalized }) {
   const signerAccount = useSignerAccount();
@@ -35,7 +35,7 @@ function useMultisigOnInBlock(originalCallback) {
 
 function useMultisigOnFinalized(originalCallback) {
   const dispatch = useDispatch();
-  const { refreshMyMultisig } = useRefreshMyMultisig();
+  const refreshMyMultisig = useMultisigRefresh();
 
   return useCallback(() => {
     dispatch(newSuccessToast("Multisig status will be updated in seconds."));
