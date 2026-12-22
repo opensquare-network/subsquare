@@ -1,153 +1,108 @@
-import useUniqueIds from "./useUniqueIds";
+import { useEffect, useMemo, useState } from "react";
 import { useHydrationApi } from "next-common/hooks/chain/useHydrationApi";
-import { useEffect, useState, useCallback } from "react";
-import { parseNfts, parceLiquidityPositions, parseDepositData } from "../utils";
+import {
+  parseDepositData,
+  parseNfts,
+  parseLiquidityPositions,
+} from "../utils/parsers";
+
+async function readOrEmpty(read) {
+  try {
+    return await read();
+  } catch (error) {
+    console.error("Error reading Hydration positions:", error);
+    return [];
+  }
+}
+
+async function fetchDeposits(api, nfts, isXyk) {
+  if (!nfts.length) return [];
+  const warehouse = isXyk
+    ? api.query.xykWarehouseLM
+    : api.query.omnipoolWarehouseLM;
+  const keys = nfts.map(({ instanceId }) => warehouse.deposit.key(instanceId));
+  const values = await api.rpc.state.queryStorageAt(keys);
+  return parseDepositData(api, nfts, values, isXyk);
+}
+
+async function fetchPositions(api, address, isCancelled) {
+  const collections = [
+    api.consts.omnipool,
+    api.consts.omnipoolLiquidityMining,
+    api.consts.xykLiquidityMining,
+  ];
+  const [lp, omni, xyk] = await Promise.all(
+    collections.map((collection) =>
+      readOrEmpty(async () => {
+        const entries = await api.query.uniques.account.entries(
+          address,
+          collection.nftCollectionId.toString(),
+        );
+        return parseNfts(entries);
+      }),
+    ),
+  );
+  if (isCancelled()) return;
+
+  const [mappedIds, omnipoolDeposits, xykDeposits] = await Promise.all([
+    omni.length
+      ? readOrEmpty(() =>
+          api.query.omnipoolLiquidityMining.omniPositionId.multi(
+            omni.map((nft) => nft.instanceId),
+          ),
+        )
+      : [],
+    readOrEmpty(() => fetchDeposits(api, omni, false)),
+    readOrEmpty(() => fetchDeposits(api, xyk, true)),
+  ]);
+  if (isCancelled()) return;
+
+  // A farm and an LP NFT can refer to the same Omnipool position.
+  const ids = new Set(lp.map((nft) => nft.instanceId));
+  for (const option of mappedIds) {
+    if (option == null || option.isNone) continue;
+    const id = option.isSome ? option.unwrap() : option;
+    ids.add(id.toString());
+  }
+  const positionIds = [...ids];
+  const positions = positionIds.length
+    ? await readOrEmpty(() => api.query.omnipool.positions.multi(positionIds))
+    : [];
+  return {
+    liquidityPositions: parseLiquidityPositions(positions, positionIds),
+    omnipoolDeposits,
+    xykDeposits,
+  };
+}
 
 export default function useAccountPositions(address) {
+  // This API has the custom OmnipoolLMDeposit and XykLMDeposit types registered.
   const api = useHydrationApi();
-  const { data: uniqueIds } = useUniqueIds();
-  const [data, setData] = useState({
-    omnipoolDeposits: [],
-    xykDeposits: [],
-    liquidityPositions: [],
-    accountAssetsMap: new Map([]),
-    accountAddress: address,
-    isAnyPositions: false,
-  });
-  const [isLoading, setIsLoading] = useState(false);
-
-  const fetchAccountPositions = useCallback(async () => {
-    if (!address || !uniqueIds || !api) {
-      return;
-    }
-
-    setIsLoading(true);
-    const { omnipoolNftId, miningNftId, xykMiningNftId } = uniqueIds;
-    const [omnipoolNftsRaw, miningNftsRaw, xykMiningNftsRaw] =
-      await Promise.all([
-        api.query.uniques.account.entries(address, omnipoolNftId),
-        api.query.uniques.account.entries(address, miningNftId),
-        api.query.uniques.account.entries(address, xykMiningNftId),
-      ]);
-
-    const omnipoolNfts = parseNfts(omnipoolNftsRaw);
-    const miningNfts = parseNfts(miningNftsRaw);
-    const xykMiningNfts = parseNfts(xykMiningNftsRaw);
-
-    const liquidityPositionIds = omnipoolNfts.map((nft) => nft.instanceId);
-    const omnipoolKeys = miningNfts.map((nft) =>
-      api.query.omnipoolWarehouseLM.deposit.key(nft.instanceId),
-    );
-    const xykKeys = xykMiningNfts.map((nft) =>
-      api.query.xykWarehouseLM.deposit.key(nft.instanceId),
-    );
-
-    const [liquidityPos, omniPositionIdsRaw, omnipoolData = [], xykData = []] =
-      await Promise.all([
-        api.query.omnipool.positions.multi(liquidityPositionIds),
-        api.query.omnipoolLiquidityMining.omniPositionId.multi(
-          miningNfts.map((nft) => nft.instanceId),
-        ),
-        omnipoolKeys.length ? api.rpc.state.queryStorageAt(omnipoolKeys) : [],
-        xykKeys.length ? api.rpc.state.queryStorageAt(xykKeys) : undefined,
-      ]);
-
-    const omniPositionIds = omniPositionIdsRaw.map((id) => id.toString());
-
-    const depositLiquidityPositions = parceLiquidityPositions(
-      await api.query.omnipool.positions.multi(omniPositionIds),
-      omniPositionIds,
-      miningNfts.map((nft) => ({ depositId: nft.instanceId })),
-    );
-
-    const liquidityPositions = parceLiquidityPositions(
-      liquidityPos,
-      liquidityPositionIds,
-    );
-
-    const omnipoolDeposits = parseDepositData(
-      api,
-      miningNfts,
-      omnipoolData,
-      false,
-    );
-
-    const xykDeposits = parseDepositData(api, xykMiningNfts, xykData, true);
-
-    const accountAssetsMap = new Map([]);
-
-    xykDeposits.forEach((deposit) => {
-      const id = deposit.data.ammPoolId;
-      const balance = accountAssetsMap.get(id);
-
-      accountAssetsMap.set(id, {
-        ...(balance ?? {}),
-        xykDeposits: [...(balance?.xykDeposits ?? []), deposit],
-        isPoolPositions: true,
-      });
-    });
-
-    omnipoolDeposits.forEach((omnipoolDeposit) => {
-      const id = omnipoolDeposit.data.ammPoolId;
-
-      const balance = accountAssetsMap.get(id);
-
-      accountAssetsMap.set(id, {
-        ...(balance ?? {}),
-
-        omnipoolDeposits: [
-          ...(balance?.omnipoolDeposits ?? []),
-          omnipoolDeposit,
-        ],
-        isPoolPositions: true,
-      });
-    });
-
-    liquidityPositions.forEach((liquidityPosition) => {
-      const id = liquidityPosition.assetId;
-
-      const balance = accountAssetsMap.get(id);
-
-      accountAssetsMap.set(id, {
-        ...(balance ?? {}),
-
-        liquidityPositions: [
-          ...(balance?.liquidityPositions ?? []),
-          liquidityPosition,
-        ],
-        isPoolPositions: true,
-      });
-    });
-
-    depositLiquidityPositions.forEach((depositLiquidityPosition) => {
-      const id = depositLiquidityPosition.assetId;
-
-      const balance = accountAssetsMap.get(id);
-
-      accountAssetsMap.set(id, {
-        ...(balance ?? {}),
-
-        depositLiquidityPositions: [
-          ...(balance?.depositLiquidityPositions ?? []),
-          depositLiquidityPosition,
-        ],
-        isPoolPositions: true,
-      });
-    });
-
-    setData({
-      omnipoolDeposits,
-      xykDeposits,
-      liquidityPositions,
-      depositLiquidityPositions,
-    });
-
-    setIsLoading(false);
-  }, [address, api, uniqueIds]);
+  const request = useMemo(() => ({ api, address }), [api, address]);
+  const [result, setResult] = useState(null);
 
   useEffect(() => {
-    fetchAccountPositions();
-  }, [fetchAccountPositions]);
+    const { api, address } = request;
+    if (!api || !address) return;
+    let cancelled = false;
+    fetchPositions(api, address, () => cancelled)
+      .then((data) => {
+        if (!cancelled) setResult({ request, data });
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          console.error("Error fetching Hydration account positions:", error);
+          setResult({ request, data: null });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [request]);
 
-  return { data, isLoading };
+  const current = result?.request === request;
+  return {
+    data: current ? result.data : null,
+    isLoading: Boolean(address && !current),
+  };
 }

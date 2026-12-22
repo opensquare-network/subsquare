@@ -5,7 +5,10 @@ import { createRoot } from "react-dom/client";
 import { beforeEach, afterEach, it, expect, vi } from "vitest";
 import BigNumber from "bignumber.js";
 import useHydrationTotalAssetsBalance from "./index";
-import { calculate_liquidity_out } from "@galacticcouncil/math-omnipool";
+import {
+  calculate_liquidity_out,
+  calculate_liquidity_lrna_out,
+} from "@galacticcouncil/math-omnipool";
 
 const state = vi.hoisted(() => ({}));
 vi.mock("next-common/hooks/chain/useHydrationApi", () => ({
@@ -210,6 +213,52 @@ it("counts an Omnipool position identified by both paths only once", async () =>
   expect(latest()).toEqual({ balance: "30", isLoading: false });
 });
 
+it("uses Omnipool withdrawal math with the scaled entry price and full position shares", async () => {
+  const math = await vi.importActual("@galacticcouncil/math-omnipool");
+  calculate_liquidity_out.mockImplementationOnce(math.calculate_liquidity_out);
+  calculate_liquidity_lrna_out.mockImplementationOnce(
+    math.calculate_liquidity_lrna_out,
+  );
+  state.api = makeApi({ omni: [], xyk: [] });
+  state.api.query.omnipool.positions.multi.mockResolvedValue([
+    some({
+      assetId: "2",
+      amount: "100000000000",
+      shares: "4000000000",
+      price: ["1", "4"],
+    }),
+  ]);
+  state.sdk.client.asset.getOnChainAssets.mockResolvedValue([
+    asset("1"),
+    { ...asset("2"), decimals: 12 },
+  ]);
+  state.sdk.api.router.getPools.mockResolvedValue([
+    {
+      type: "Omnipool",
+      tokens: [
+        {
+          id: "2",
+          balance: "2000000000000",
+          hubReserves: "500000000000",
+          shares: "100000000000",
+        },
+      ],
+    },
+  ]);
+  await render();
+  expect(calculate_liquidity_out).toHaveBeenCalledWith(
+    "2000000000000",
+    "500000000000",
+    "100000000000",
+    "100000000000",
+    "4000000000",
+    "250000000000000000",
+    "4000000000",
+    "0",
+  );
+  expect(latest()).toEqual({ balance: "10.16", isLoading: false });
+});
+
 it("waits for share metadata, then revalues the same deposit ID after shares change", async () => {
   const late = Promise.withResolvers();
   state.sdk.client.asset.getOnChainAssets.mockReturnValue(late.promise);
@@ -248,6 +297,80 @@ it("settles failed quotes and keeps valid XYK deposits", async () => {
   });
   await render();
   expect(latest()).toEqual({ balance: "52", isLoading: false });
+});
+
+it("isolates a failed NFT collection and an undecodable deposit", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  state.api.query.uniques.account.entries.mockRejectedValueOnce(
+    new Error("lp"),
+  );
+  state.api.registry.createType.mockImplementation((type, value) => {
+    if (type === "XykLMDeposit" && value.shares === "bad")
+      throw new Error("decode");
+    return value;
+  });
+  state.api.rpc.state.queryStorageAt.mockImplementation(async (keys) =>
+    keys.map((k) =>
+      some({
+        ammPoolId: "pool",
+        shares: k === "xyk-31" ? "bad" : "3",
+        yieldFarmEntries: [],
+      }),
+    ),
+  );
+  await render();
+  expect(latest()).toEqual({ balance: "42", isLoading: false });
+});
+
+it("settles a failed pool read and still prices the share token", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  state.sdk.api.router.getPools.mockRejectedValue(new Error("pools"));
+  await render();
+  expect(latest()).toEqual({ balance: "52", isLoading: false });
+  expect(state.sdk.api.router.getBestSpotPrice.mock.calls).toEqual([
+    ["7", "10"],
+  ]);
+});
+
+it("skips missing mappings, invalid prices and empty shares without quotes", async () => {
+  state.api = makeApi({ shares: "0" });
+  state.api.query.omnipoolLiquidityMining.omniPositionId.multi.mockResolvedValue(
+    [{ isNone: true }],
+  );
+  state.api.query.omnipool.positions.multi.mockResolvedValue([
+    some({ assetId: "2", amount: "1", shares: "1", price: ["1", "0"] }),
+  ]);
+  await render();
+  expect(state.api.query.omnipool.positions.multi.mock.calls).toEqual([
+    [["11"]],
+  ]);
+  expect(latest()).toEqual({ balance: "10", isLoading: false });
+  expect(state.sdk.api.router.getBestSpotPrice).not.toHaveBeenCalled();
+});
+
+it("drops previous values during an address change and ignores late pool data", async () => {
+  await render();
+  const late = Promise.withResolvers();
+  state.sdk.api.router.getPools.mockReturnValueOnce(late.promise);
+  await render("Bob");
+  expect(latest()).toEqual({ balance: "0", isLoading: true });
+  state.api.query.uniques.account.entries.mockResolvedValue([]);
+  await render("Carol");
+  await act(async () => late.resolve([]));
+  expect(latest()).toEqual({ balance: "10", isLoading: false });
+  expect(state.sdk.api.router.getBestSpotPrice).toHaveBeenCalledTimes(3);
+});
+
+it("does not value a replacement SDK with metadata from a failed catalog refresh", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  await render();
+  state.sdk = makeSdk();
+  state.sdk.client.asset.getOnChainAssets.mockRejectedValue(
+    new Error("catalog"),
+  );
+  await render();
+  expect(latest()).toEqual({ balance: "10", isLoading: false });
+  expect(state.sdk.api.router.getBestSpotPrice).not.toHaveBeenCalled();
 });
 
 it("ignores late NFT reads after switching both account and chain API", async () => {
