@@ -1,83 +1,43 @@
-import BigNumber from "bignumber.js";
-import { BN_0 } from "./constants";
+export function parseNfts(entries) {
+  const ids = new Set();
+  for (const [key] of entries) {
+    const id = key?.args?.[2]?.toString();
+    if (id) ids.add(id);
+  }
+  return [...ids].map((instanceId) => ({ instanceId }));
+}
 
-export const parseNfts = (nfts) =>
-  nfts.map(([storageKey]) => {
-    const [owner, classId, instanceId] = storageKey.args;
+function parseOptions(values, parse) {
+  const items = [];
+  values.forEach((option, index) => {
+    if (!option || option.isNone) return;
+    try {
+      items.push(parse(option.unwrap(), index));
+    } catch (error) {
+      console.error("Error decoding Hydration position:", error);
+    }
+  });
+  return items;
+}
 
+export function parseLiquidityPositions(positions, ids) {
+  return parseOptions(positions, (position, index) => ({
+    id: ids[index],
+    amount: position.amount.toString(),
+    shares: position.shares.toString(),
+    price: position.price.map((value) => value.toString()),
+    assetId: position.assetId.toString(),
+  }));
+}
+
+export function parseDepositData(api, nfts, values, isXyk) {
+  const type = isXyk ? "XykLMDeposit" : "OmnipoolLMDeposit";
+  return parseOptions(values, (raw, index) => {
+    const deposit = api.registry.createType(type, raw);
     return {
-      owner: owner.toString(),
-      classId: classId.toString(),
-      instanceId: instanceId.toString(),
+      id: nfts[index].instanceId,
+      ammPoolId: deposit.ammPoolId.toString(),
+      shares: deposit.shares.toString(),
     };
   });
-
-export const parceLiquidityPositions = (positions, ids, metadata) => {
-  return positions.reduce((acc, pos, i) => {
-    if (!pos.isNone) {
-      const data = pos.unwrap();
-
-      acc.push({
-        id: ids[i],
-        amount: data.amount.toString(),
-        shares: data.shares.toString(),
-        price: data.price.map((e) => e.toString()),
-        assetId: data.assetId.toString(),
-        ...(metadata ? metadata[i] : {}),
-      });
-    }
-
-    return acc;
-  }, []);
-};
-
-export const parseDepositData = (api, nfts, values, isXyk) => {
-  return nfts
-    .reduce((acc, nft, index) => {
-      const dataRaw = values[index];
-
-      if (!dataRaw.isNone) {
-        const dataUnwraped = api.registry.createType(
-          isXyk ? "XykLMDeposit" : "OmnipoolLMDeposit",
-          dataRaw.unwrap(),
-        );
-        const data = {
-          ammPoolId: dataUnwraped.ammPoolId.toString(),
-          shares: dataUnwraped.shares.toString(),
-          yieldFarmEntries: dataUnwraped.yieldFarmEntries.map((farmEntry) => ({
-            globalFarmId: farmEntry.globalFarmId.toString(),
-            yieldFarmId: farmEntry.yieldFarmId.toString(),
-            enteredAt: farmEntry.enteredAt.toString(),
-            updatedAt: farmEntry.updatedAt.toString(),
-            valuedShares: farmEntry.valuedShares.toString(),
-            accumulatedRpvs: farmEntry.accumulatedRpvs.toString(),
-            accumulatedClaimedRewards:
-              farmEntry.accumulatedClaimedRewards.toString(),
-            stoppedAtCreation: farmEntry.stoppedAtCreation.toString(),
-          })),
-        };
-        acc.push({
-          id: nft.instanceId,
-          data,
-          isXyk,
-        });
-      }
-
-      return acc;
-    }, [])
-    .sort((a, b) => {
-      const firstFarmLastBlock = a.data.yieldFarmEntries.reduce(
-        (acc, curr) =>
-          acc.lt(curr.enteredAt) ? BigNumber(curr.enteredAt) : acc,
-        BN_0,
-      );
-
-      const secondFarmLastBlock = b.data.yieldFarmEntries.reduce(
-        (acc, curr) =>
-          acc.lt(curr.enteredAt) ? BigNumber(curr.enteredAt) : acc,
-        BN_0,
-      );
-
-      return secondFarmLastBlock.minus(firstFarmLastBlock).toNumber();
-    });
-};
+}
