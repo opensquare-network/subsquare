@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { hexToU8a } from "@polkadot/util";
+import { useMemo } from "react";
+import { hexToU8a, isHex } from "@polkadot/util";
 import { useContextApi } from "next-common/context/api";
 
 export function useCallFromHexIndexer(blockHeight) {
@@ -12,30 +12,21 @@ export function useCallFromHexIndexer(blockHeight) {
   };
 }
 
+function decodeCall(api, input) {
+  if (!api || !input) return null;
+  const hex = input.startsWith("0x") ? input : `0x${input}`;
+  if (hex === "0x" || !isHex(hex)) return null;
+  try {
+    const call = api.registry.createType("Call", hexToU8a(hex));
+    // Some codecs accept trailing bytes. Only preview and submit the exact input.
+    return call.toHex() === hex.toLowerCase() ? call : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function useCallFromHex(callHex) {
-  const blockApi = useContextApi();
-  const [isLoading, setIsLoading] = useState(true);
-  const [call, setCall] = useState();
-
-  useEffect(() => {
-    if (!blockApi || !callHex) {
-      return;
-    }
-
-    setIsLoading(true);
-
-    try {
-      const bytes = hexToU8a(callHex);
-      setCall(blockApi.registry.createType("Call", bytes));
-    } catch {
-      setCall(null);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [blockApi, callHex]);
-
-  return {
-    call,
-    isLoading,
-  };
+  const api = useContextApi();
+  const call = useMemo(() => decodeCall(api, callHex), [api, callHex]);
+  return { call, isLoading: !!callHex && !api };
 }
