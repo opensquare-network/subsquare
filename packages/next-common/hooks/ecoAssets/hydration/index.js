@@ -1,44 +1,42 @@
-import useAssetsTotal from "./useAssetsTotal";
-import usePositionsTotal from "./usePositionsTotal";
-import useXykTotal from "./useXykTotal";
+import useWallet from "./common/useWallet";
+import { useWalletAssetsTotal } from "./useAssetsTotal";
+import { usePositionsWithCatalog } from "./usePositionsTotal";
+import { useWalletXykTotal } from "./useXykTotal";
 import useBorrowsTotal from "./useBorrowsTotal";
 import BigNumber from "bignumber.js";
-import { useMemo } from "react";
 import { isNil } from "lodash-es";
 
 export default function useHydrationTotalAssetsBalance(address) {
   const hydrationBorrows = useBorrowsTotal(address);
   const { balance: assetsTotal, isLoading: assetsIsLoading } =
-    useAssetsTotal(address);
-  const { balance: positionsTotal, isLoading: positionsIsLoading } =
-    usePositionsTotal(address);
-  const { balance: xykTotal, isLoading: xykIsLoading } = useXykTotal(address);
+    useHoldingsTotal(address);
   const { balance: borrowsTotal, isLoading: borrowsIsLoading } =
     hydrationBorrows;
 
-  const isLoading =
-    assetsIsLoading || positionsIsLoading || xykIsLoading || borrowsIsLoading;
-
-  const balanceTotal = useMemo(() => {
-    if (isLoading) {
-      return "0";
-    }
-
-    const values = [assetsTotal, positionsTotal, xykTotal, borrowsTotal];
-    if (values.some((v) => isNil(v))) {
-      return "0";
-    }
-
-    return BigNumber(assetsTotal || 0)
-      .plus(positionsTotal || 0)
-      .plus(xykTotal || 0)
-      .minus(borrowsTotal || 0)
-      .toString();
-  }, [isLoading, assetsTotal, positionsTotal, xykTotal, borrowsTotal]);
+  const isLoading = assetsIsLoading || borrowsIsLoading;
+  const balanceTotal =
+    isLoading || isNil(assetsTotal) || isNil(borrowsTotal)
+      ? "0"
+      : assetsTotal.minus(borrowsTotal || 0).toString();
 
   if (hydrationBorrows.error) return hydrationBorrows;
   return {
     balance: balanceTotal,
     isLoading,
   };
+}
+
+function useHoldingsTotal(address) {
+  const wallet = useWallet(address);
+  const assets = useWalletAssetsTotal(wallet);
+  const positions = usePositionsWithCatalog(address, wallet.catalog);
+  const xyk = useWalletXykTotal(wallet);
+  const isLoading = assets.isLoading || positions.isLoading || xyk.isLoading;
+  const values = [assets.balance, positions.balance, xyk.balance];
+  if (isLoading || values.some(isNil)) return { balance: null, isLoading };
+
+  const balance = BigNumber(assets.balance || 0)
+    .plus(positions.balance || 0)
+    .plus(xyk.balance || 0);
+  return { balance, isLoading };
 }

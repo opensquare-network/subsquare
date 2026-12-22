@@ -5,9 +5,12 @@ import { useHydrationSDK } from "./context/hydrationSDKContext";
 import { fetchOmnipoolTokens, valuePositions } from "./positionValuation";
 
 export default function usePositionsTotal(address) {
+  return usePositionsWithCatalog(address, useAllAssets());
+}
+
+export function usePositionsWithCatalog(address, { allAssets, loading }) {
   const sdk = useHydrationSDK();
   const { data, isLoading } = useAccountPositions(address);
-  const { allAssets, loading } = useAllAssets();
   const [result, setResult] = useState(null);
   const empty = !data?.liquidityPositions.length && !data?.xykDeposits.length;
   const request = useMemo(() => {

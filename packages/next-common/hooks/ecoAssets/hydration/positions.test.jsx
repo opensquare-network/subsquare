@@ -24,12 +24,16 @@ vi.mock("@galacticcouncil/math-omnipool", () => ({
   calculate_liquidity_lrna_out: vi.fn(() => "1"),
 }));
 // Keep the other three terms of the profile net balance fixed at 20 + 3 - 13.
+vi.mock("./common/useAccountBalance", () => ({
+  default: () => ({ balances: [], isLoading: false }),
+  useAccountAssetsMap: () => new Map(),
+}));
 vi.mock("./useAssetsTotal", async () => ({
-  default: () => ({ balance: "20", isLoading: false }),
+  useWalletAssetsTotal: () => ({ balance: "20", isLoading: false }),
   ...(await import("./queryAssetPrice")),
 }));
 vi.mock("./useXykTotal", () => ({
-  default: () => ({ balance: "3", isLoading: false }),
+  useWalletXykTotal: () => ({ balance: "3", isLoading: false }),
 }));
 vi.mock("./useBorrowsTotal", () => ({
   default: () => ({ balance: "13", isLoading: false }),

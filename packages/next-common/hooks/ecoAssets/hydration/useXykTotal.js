@@ -1,62 +1,30 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import BigNumber from "bignumber.js";
-import useAccountBalance, {
-  useAccountAssetsMap,
-} from "./common/useAccountBalance";
-import useAllAssets from "./common/useAllAssets";
+import useWallet from "./common/useWallet";
 import { useHydrationSDK } from "./context/hydrationSDKContext";
 import { queryAssetPrice } from "./useAssetsTotal";
 
 export default function useXykTotal(address) {
-  const { allAssets, loading: allAssetsLoading } = useAllAssets();
-  const { balances, isLoading: isAccountAssetsLoading } = useAccountBalance(
-    address,
-    allAssets,
-    allAssetsLoading,
-  );
-  const sdk = useHydrationSDK();
-  const [xykTotal, setXykTotal] = useState("0");
-  const [isCalculating, setIsCalculating] = useState(false);
+  return useWalletXykTotal(useWallet(address));
+}
 
-  const accountAssetsMap = useAccountAssetsMap(
-    balances,
-    isAccountAssetsLoading,
+export function useWalletXykTotal({ account, isLoading, catalog }) {
+  const sdk = useHydrationSDK();
+  const [result, setResult] = useState(null);
+  const shares = useMemo(
+    () => [...account.values()].filter(({ asset }) => asset.isShareToken),
+    [account],
   );
 
   useEffect(() => {
+    if (!sdk || !shares.length) return;
     let cancelled = false;
 
     const calculateTotal = async () => {
-      if (!accountAssetsMap || isAccountAssetsLoading || !sdk) {
-        if (!cancelled) {
-          setXykTotal("0");
-          setIsCalculating(false);
-        }
-        return;
-      }
-
-      const shareTokenBalances = [
-        ...(accountAssetsMap
-          .values()
-          .filter(({ asset }) => asset.isShareToken) ?? []),
-      ];
-
-      if (!shareTokenBalances.length) {
-        if (!cancelled) {
-          setXykTotal("0");
-          setIsCalculating(false);
-        }
-        return;
-      }
-
-      if (!cancelled) {
-        setIsCalculating(true);
-      }
-
       try {
         let totalSum = new BigNumber(0);
 
-        for (const { asset, balance } of shareTokenBalances) {
+        for (const { asset, balance } of shares) {
           if (cancelled) break;
 
           const transferable = BigNumber(balance.transferable);
@@ -81,16 +49,12 @@ export default function useXykTotal(address) {
         }
 
         if (!cancelled) {
-          setXykTotal(totalSum.toString());
+          setResult({ shares, balance: totalSum.toString() });
         }
       } catch (error) {
         if (!cancelled) {
           console.error("Error calculating XYK total:", error);
-          setXykTotal("0");
-        }
-      } finally {
-        if (!cancelled) {
-          setIsCalculating(false);
+          setResult({ shares, balance: "0" });
         }
       }
     };
@@ -100,12 +64,10 @@ export default function useXykTotal(address) {
     return () => {
       cancelled = true;
     };
-  }, [accountAssetsMap, isAccountAssetsLoading, sdk]);
+  }, [shares, sdk]);
 
-  const isLoading = isAccountAssetsLoading || allAssetsLoading || isCalculating;
-
-  return {
-    balance: xykTotal,
-    isLoading,
-  };
+  if (!shares.length)
+    return { balance: "0", isLoading: isLoading || catalog.loading };
+  if (result?.shares !== shares) return { balance: "0", isLoading: true };
+  return { balance: result.balance, isLoading: false };
 }

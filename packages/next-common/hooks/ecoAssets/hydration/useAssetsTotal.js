@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import BigNumber from "bignumber.js";
-import useAllAssets from "./common/useAllAssets";
-import useAccountBalance, {
-  useAccountAssetsMap,
-} from "./common/useAccountBalance";
+import useWallet from "./common/useWallet";
 import { useHydrationSDK } from "./context/hydrationSDKContext";
 import { external } from "./utils/assetUtils";
 import {
@@ -42,15 +39,15 @@ function valueAssets(items, prices) {
 }
 
 // The wallet component of net worth includes other asset types too.
-export default function useAssetsTotal(address, { tokensOnly = false } = {}) {
+export default function useAssetsTotal(address, options) {
+  return useWalletAssetsTotal(useWallet(address), options);
+}
+
+export function useWalletAssetsTotal(
+  { account, isLoading },
+  { tokensOnly = false } = {},
+) {
   const sdk = useHydrationSDK();
-  const { allAssets, loading } = useAllAssets();
-  const { balances, isLoading } = useAccountBalance(
-    address,
-    allAssets,
-    loading,
-  );
-  const account = useAccountAssetsMap(balances, isLoading);
   const items = useMemo(
     () =>
       [...account.values()].filter(
