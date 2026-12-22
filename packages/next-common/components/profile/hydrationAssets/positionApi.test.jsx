@@ -199,6 +199,20 @@ it("aborts a timed-out transport and ignores its late API after retry", async ()
   expect(container.textContent).toContain("$37");
 });
 
+it("keeps a separate debt retry when both reads fail", async () => {
+  state.connect.mockRejectedValueOnce(new Error("offline"));
+  const debt = state.sdk.api.aave.getSummary;
+  debt.mockRejectedValueOnce(new Error("debt"));
+  await render();
+  expect(container.textContent).toMatch(/position/i);
+  await retry();
+  expect(container.textContent).toMatch(/debt/i);
+  expect(debt).toHaveBeenCalledTimes(1);
+  await retry();
+  expect(state.connect).toHaveBeenCalledTimes(2);
+  expect(container.textContent).toContain("$37");
+});
+
 it("cancels pending work only on last unmount and handles late cleanup failure", async () => {
   const pending = Promise.withResolvers();
   state.connect.mockReturnValueOnce(pending.promise);

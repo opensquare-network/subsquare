@@ -12,7 +12,7 @@ import {
 
 const state = vi.hoisted(() => ({}));
 vi.mock("next-common/hooks/chain/useHydrationApi", () => ({
-  useHydrationApi: () => state.api,
+  useHydrationApiState: () => ({ api: state.api }),
 }));
 vi.mock("./context/hydrationSDKContext", () => ({
   useHydrationSDK: () => state.sdk,

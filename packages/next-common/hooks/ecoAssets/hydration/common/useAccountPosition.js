@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useHydrationApi } from "next-common/hooks/chain/useHydrationApi";
+import { useHydrationApiState } from "next-common/hooks/chain/useHydrationApi";
 import {
   parseDepositData,
   parseNfts,
@@ -77,7 +77,7 @@ async function fetchPositions(api, address, isCancelled) {
 
 export default function useAccountPositions(address) {
   // This API has the custom OmnipoolLMDeposit and XykLMDeposit types registered.
-  const api = useHydrationApi();
+  const { api, error, retry } = useHydrationApiState();
   const request = useMemo(() => ({ api, address }), [api, address]);
   const [result, setResult] = useState(null);
 
@@ -100,6 +100,7 @@ export default function useAccountPositions(address) {
     };
   }, [request]);
 
+  if (address && error) return { data: null, isLoading: false, error, retry };
   const current = result?.request === request;
   return {
     data: current ? result.data : null,
