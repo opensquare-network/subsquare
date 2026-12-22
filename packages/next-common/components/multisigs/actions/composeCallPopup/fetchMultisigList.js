@@ -6,7 +6,7 @@ import {
   fetchMultisigsCount10Times,
 } from "../../common";
 import { useChain } from "next-common/context/chain";
-import { myMultisigsSelector } from "next-common/store/reducers/multisigSlice";
+import { selectMultisig } from "next-common/store/reducers/multisigSlice";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import { useSelector } from "react-redux";
 
@@ -14,8 +14,9 @@ export function useMultisigListFetchFunc() {
   const dispatch = useDispatch();
   const chain = useChain();
   const address = useRealAddress();
-  const myMultisigs = useSelector(myMultisigsSelector);
-  const { page = 1 } = myMultisigs || {};
+  const page = useSelector(
+    (state) => selectMultisig(state, chain, address).page,
+  );
 
   return useCallback(() => {
     dispatch(newSuccessToast("Multisig status will be updated in seconds"));

@@ -28,6 +28,16 @@ const list = (address = "Alice", page = 1, chain = "polkadot", size = 15) =>
 const count = (address = "Alice", chain = "polkadot") =>
   store.dispatch(fetchMyMultisigsCount(chain, address));
 const state = () => store.getState().multisig;
+it("hides previous rows while another page is loading but keeps pagination totals", async () => {
+  await list();
+  const next = list("Alice", 2);
+  expect(myMultisigsSelector(store.getState(), "polkadot", "Alice")).toBeNull();
+  expect(state().myMultisigs.total).toBe(35);
+  await next;
+  expect(myMultisigsSelector(store.getState(), "polkadot", "Alice").page).toBe(
+    2,
+  );
+});
 beforeEach(() => {
   vi.resetAllMocks();
   store = configureStore({ reducer: { multisig } });

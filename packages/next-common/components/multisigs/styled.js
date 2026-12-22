@@ -93,7 +93,9 @@ export function MultisigsCount() {
   const dispatch = useDispatch();
   const chain = useChain();
   const realAddress = useRealAddress();
-  const myMultisigsCount = useSelector(myMultisigsCountSelector);
+  const myMultisigsCount = useSelector((state) =>
+    myMultisigsCountSelector(state, chain, realAddress),
+  );
 
   useEffect(() => {
     dispatch(fetchMyMultisigsCount(chain, realAddress));

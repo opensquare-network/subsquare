@@ -7,6 +7,7 @@ import { useEffect, useCallback } from "react";
 import {
   fetchMyMultisigs,
   myMultisigsSelector,
+  selectMultisig,
 } from "next-common/store/reducers/multisigSlice";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import usePaginationComponent from "next-common/components/pagination/usePaginationComponent";
@@ -20,13 +21,19 @@ export default function MultisigsList() {
   const dispatch = useDispatch();
   const chain = useChain();
   const realAddress = useRealAddress();
-  const myMultisigs = useSelector(myMultisigsSelector);
-  const { items: multisigs = [], pageSize = 15, total = 0 } = myMultisigs || {};
-  const isLoading = myMultisigs === null;
-  const { page, component: pageComponent } = usePaginationComponent(
-    total,
-    pageSize,
+  const history = useSelector((state) =>
+    selectMultisig(state, chain, realAddress),
   );
+  const { page: selectedPage, component: pageComponent } =
+    usePaginationComponent(history.myMultisigs?.total ?? 0, history.pageSize);
+  const page =
+    Number.isInteger(selectedPage) && selectedPage > 0 ? selectedPage : 1;
+  const data = useSelector((state) =>
+    myMultisigsSelector(state, chain, realAddress),
+  );
+  const multisigs = data?.page === page ? data.items : null;
+  const isLoading = !!realAddress && !multisigs;
+  const List = width > 1024 ? DesktopList : MobileList;
 
   const fetchMyMultisigsData = useCallback(() => {
     if (realAddress) {
@@ -40,10 +47,19 @@ export default function MultisigsList() {
 
   return (
     <>
-      {width > 1024 ? (
-        <DesktopList multisigs={multisigs} isLoading={isLoading} />
+      {!multisigs && history.page === page && history.listFailed ? (
+        <div role="alert">
+          Failed to load multisigs.{" "}
+          <button
+            type="button"
+            className="underline"
+            onClick={fetchMyMultisigsData}
+          >
+            Retry
+          </button>
+        </div>
       ) : (
-        <MobileList multisigs={multisigs} isLoading={isLoading} />
+        <List multisigs={multisigs ?? []} isLoading={isLoading} />
       )}
       {pageComponent}
       <CallPopupInContext />

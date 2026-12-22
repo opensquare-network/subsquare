@@ -1,72 +1,110 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { createSlice, nanoid } from "@reduxjs/toolkit";
 import { newErrorToast } from "./toastSlice";
 import fetchMultisigs, {
   fetchMultisigsCount,
 } from "next-common/services/multisig";
 
+const initialState = {
+  owner: null,
+  page: 1,
+  pageSize: 15,
+  myMultisigs: null,
+  myMultisigsCount: null,
+  listRequest: null,
+  countRequest: null,
+  listFailed: false,
+};
+
+function matches(owner, chain, address) {
+  return !!owner && owner.chain === chain && owner.address === address;
+}
+
 const multisigSlice = createSlice({
   name: "multisig",
-  initialState: {
-    myMultisigs: null,
-    myMultisigsCount: null,
-  },
+  initialState,
   reducers: {
-    setMyMultisigs(state, { payload }) {
-      state.myMultisigs = payload;
+    clearMyMultisigsData: () => initialState,
+    started(state, { payload }) {
+      const { chain, address, request, id, page, pageSize } = payload;
+      if (!matches(state.owner, chain, address)) {
+        Object.assign(state, initialState, { owner: { chain, address } });
+      }
+      state[request] = id;
+      if (request === "listRequest") {
+        state.page = page;
+        state.pageSize = pageSize;
+        state.listFailed = false;
+      }
     },
-    setMyMultisigsCount(state, { payload }) {
-      state.myMultisigsCount = payload;
+    finished(state, { payload: { request, data } }) {
+      state[request] = null;
+      if (request === "listRequest") {
+        state.listFailed = !data;
+        if (data) state.myMultisigs = data;
+      } else if (data != null) {
+        state.myMultisigsCount = data;
+      }
     },
   },
 });
 
-export const myMultisigsSelector = (state) => state?.multisig?.myMultisigs;
-export const myMultisigsCountSelector = (state) =>
-  state?.multisig?.myMultisigsCount;
-
-export const { setMyMultisigs, setMyMultisigsCount } = multisigSlice.actions;
-
 export default multisigSlice.reducer;
+export const { clearMyMultisigsData } = multisigSlice.actions;
+const { started, finished } = multisigSlice.actions;
 
-export const fetchMyMultisigs =
-  (chain, address, page = 1, pageSize = 15) =>
-  async (dispatch) => {
-    const { result, error } = await fetchMultisigs(
-      chain,
-      address,
-      page,
-      pageSize,
-    );
+// Hide a previous account immediately, before the next effect starts a read.
+export function selectMultisig(state, chain, address) {
+  return matches(state.multisig.owner, chain, address)
+    ? state.multisig
+    : initialState;
+}
 
-    if (error) {
-      dispatch(newErrorToast(error.message));
-      return;
+export function myMultisigsSelector(state, chain, address) {
+  const { myMultisigs, page, pageSize } = selectMultisig(state, chain, address);
+  return myMultisigs?.page === page && myMultisigs.pageSize === pageSize
+    ? myMultisigs
+    : null;
+}
+export const myMultisigsCountSelector = (state, chain, address) =>
+  selectMultisig(state, chain, address).myMultisigsCount;
+
+function fetchCurrent({ chain, address, request, page, pageSize }) {
+  return async (dispatch, getState) => {
+    if (!chain || !address) return;
+    const id = nanoid();
+    dispatch(started({ chain, address, request, id, page, pageSize }));
+    const isList = request === "listRequest";
+    try {
+      const { result, error } = isList
+        ? await fetchMultisigs(chain, address, page, pageSize)
+        : await fetchMultisigsCount(chain, address);
+      if (getState().multisig[request] !== id) return;
+      const failure = error || result?.errors?.[0];
+      const data = result?.data?.multisigs;
+      if (
+        failure ||
+        !Number.isInteger(data?.total) ||
+        (isList && !Array.isArray(data.multisigs))
+      ) {
+        throw new Error(failure?.message || "Failed to load multisigs");
+      }
+      dispatch(
+        finished({
+          request,
+          data: isList
+            ? { page, pageSize, total: data.total, items: data.multisigs }
+            : data.total,
+        }),
+      );
+    } catch (error) {
+      if (getState().multisig[request] !== id) return;
+      dispatch(finished({ request }));
+      dispatch(newErrorToast(error?.message || "Failed to load multisigs"));
     }
-
-    const { multisigs } = result.data || {};
-    const data = {
-      page,
-      pageSize,
-      total: multisigs?.total || 0,
-      items: multisigs?.multisigs || [],
-    };
-
-    dispatch(setMyMultisigs(data));
   };
+}
 
-export const fetchMyMultisigsCount = (chain, address) => async (dispatch) => {
-  const { result, error } = await fetchMultisigsCount(chain, address);
-  if (error) {
-    dispatch(newErrorToast(error.message));
-    return;
-  }
-
-  const { multisigs } = result.data || {};
-  const count = multisigs?.total || 0;
-  dispatch(setMyMultisigsCount(count));
-};
-
-export const clearMyMultisigsData = () => async (dispatch) => {
-  dispatch(setMyMultisigs(null));
-  dispatch(setMyMultisigsCount(null));
-};
+export const fetchMyMultisigs = (chain, address, page = 1, pageSize = 15) =>
+  fetchCurrent({ chain, address, page, pageSize, request: "listRequest" });
+export const fetchMyMultisigsCount = (chain, address) =>
+  fetchCurrent({ chain, address, request: "countRequest" });

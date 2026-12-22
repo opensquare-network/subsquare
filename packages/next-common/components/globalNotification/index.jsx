@@ -2,12 +2,14 @@ import Notification from "./notification";
 import { CACHE_KEY } from "next-common/utils/constants";
 import { useMemo } from "react";
 import Link from "next-common/components/link";
-import { myMultisigsCountSelector } from "next-common/store/reducers/multisigSlice";
+import {
+  myMultisigsCountSelector,
+  myMultisigsSelector,
+} from "next-common/store/reducers/multisigSlice";
 import { useSelector } from "react-redux";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
-import { useChainSettings } from "next-common/context/chain";
+import { useChain, useChainSettings } from "next-common/context/chain";
 import { usePathname } from "next/navigation";
-import { myMultisigsSelector } from "next-common/store/reducers/multisigSlice";
 import useSubscribeMyActiveMultisigs from "next-common/components/overview/accountInfo/hook/useSubscribeMyActiveMultisigs";
 
 const getNeedApprovalCount = (multisigs, address) => {
@@ -33,8 +35,14 @@ function ManageLink({ manageContent }) {
 
 export default function MultisigManageNotification() {
   const realAddress = useRealAddress();
-  const myMultisigsCount = useSelector(myMultisigsCountSelector) || 0;
-  const myMultisigs = useSelector(myMultisigsSelector);
+  const chain = useChain();
+  const myMultisigsCount =
+    useSelector((state) =>
+      myMultisigsCountSelector(state, chain, realAddress),
+    ) || 0;
+  const myMultisigs = useSelector((state) =>
+    myMultisigsSelector(state, chain, realAddress),
+  );
   const chainSettings = useChainSettings();
   const { items: multisigs = [], total = 0 } = myMultisigs || {};
   const pathname = usePathname();
@@ -51,7 +59,11 @@ export default function MultisigManageNotification() {
   }, [multisigs, realAddress, total]);
 
   const promptContent = useMemo(() => {
-    if (!chainSettings?.multisigApiPrefix || myMultisigsCount === 0) {
+    if (
+      !chainSettings?.multisigApiPrefix ||
+      !myMultisigs ||
+      myMultisigsCount === 0
+    ) {
       return null;
     }
 
@@ -68,6 +80,7 @@ export default function MultisigManageNotification() {
     );
   }, [
     myMultisigsCount,
+    myMultisigs,
     needApprovalCount,
     chainSettings,
     isAccountMultisigPage,

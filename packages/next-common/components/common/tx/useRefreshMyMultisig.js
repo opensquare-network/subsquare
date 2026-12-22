@@ -4,7 +4,7 @@ import {
 } from "next-common/components/multisigs/common";
 import { useSignerAccount } from "next-common/components/popupWithSigner/context";
 import { useChain } from "next-common/context/chain";
-import { myMultisigsSelector } from "next-common/store/reducers/multisigSlice";
+import { selectMultisig } from "next-common/store/reducers/multisigSlice";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import { useCallback } from "react";
 
@@ -15,8 +15,9 @@ export default function useRefreshMyMultisig() {
   const signerAccount = useSignerAccount();
   const dispatch = useDispatch();
   const address = useRealAddress();
-  const myMultisigs = useSelector(myMultisigsSelector);
-  const { page = 1 } = myMultisigs || {};
+  const page = useSelector(
+    (state) => selectMultisig(state, chain, address).page,
+  );
 
   const refreshMyMultisig = useCallback(() => {
     if (signerAccount?.multisig) {
