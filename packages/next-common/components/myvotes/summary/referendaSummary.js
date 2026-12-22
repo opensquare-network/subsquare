@@ -9,6 +9,7 @@ import myReferendaDelegatedSelector from "next-common/store/reducers/myOnChainDa
 import {
   incMyReferendaVotesTrigger,
   isLoadingReferendaSummarySelector,
+  referendaSummaryFailedSelector,
 } from "next-common/store/reducers/myOnChainData/referenda/myReferendaVoting";
 import dynamicPopup from "next-common/lib/dynamic/popup";
 
@@ -26,8 +27,21 @@ export default function ReferendaSummary() {
   const votesCount = useSelector(referendaVotesLengthSelector);
   const delegated = useSelector(myReferendaDelegatedSelector);
   const loadingSummary = useSelector(isLoadingReferendaSummarySelector);
+  const failed = useSelector(referendaSummaryFailedSelector);
   const { unlockBalance, lockedBalance: locked } = useVoteBalance();
   const unLockable = unlockBalance.toString();
+
+  if (failed) {
+    return (
+      <button
+        type="button"
+        className="text-theme500 text14Medium"
+        onClick={() => dispatch(incMyReferendaVotesTrigger())}
+      >
+        Failed to load votes or locks. Retry
+      </button>
+    );
+  }
 
   let actionComponent = null;
   if (loadingSummary) {

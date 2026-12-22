@@ -2,7 +2,12 @@ import { getOpenGovReferendaPosts } from "next-common/utils/posts";
 import normalizePrior from "../../utils/normalizePrior";
 import queryReferendumInfo from "../queryReferendumInfo";
 
-export default async function getDelegatedVoting(api, trackId, voting) {
+export default async function getDelegatedVoting(
+  api,
+  trackId,
+  voting,
+  isCurrent,
+) {
   const delegating = voting.asDelegating;
   const balance = delegating.balance.toString();
   const conviction = delegating.conviction.toNumber();
@@ -13,6 +18,7 @@ export default async function getDelegatedVoting(api, trackId, voting) {
     target,
     trackId,
   );
+  if (!isCurrent()) return;
   if (!targetVoting.isCasting) {
     return {
       isDelegating: true,
@@ -51,6 +57,7 @@ export default async function getDelegatedVoting(api, trackId, voting) {
     promises.push(queryReferendumInfo(api, vote.referendumIndex));
   }
   const infoArr = await Promise.all(promises);
+  if (!isCurrent()) return;
 
   const indexes = votes.map((v) => v.referendumIndex);
   const posts = await getOpenGovReferendaPosts(indexes);

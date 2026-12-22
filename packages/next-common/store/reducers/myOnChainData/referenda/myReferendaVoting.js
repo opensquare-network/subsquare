@@ -8,29 +8,21 @@ const myReferendaVotingSlice = createSlice({
     voting: [],
     priors: [],
     delegations: [],
-    isLoadingVoting: false,
+    votingStatus: "idle",
     classLocks: [],
-    isLoadingClassLocks: false,
+    locksStatus: "idle",
     trigger: 0,
   },
   reducers: {
-    setVoting(state, { payload }) {
-      state.voting = payload;
+    setVotingState(state, { payload }) {
+      state.votingStatus = payload.status;
+      state.voting = payload.voting ?? [];
+      state.priors = payload.priors ?? [];
+      state.delegations = payload.delegations ?? [];
     },
-    setPriors(state, { payload }) {
-      state.priors = payload;
-    },
-    setDelegations(state, { payload }) {
-      state.delegations = payload;
-    },
-    setIsLoadingVoting(state, { payload }) {
-      state.isLoadingVoting = payload;
-    },
-    setClassLocks(state, { payload }) {
-      state.classLocks = payload;
-    },
-    setIsLoadingClassLocks(state, { payload }) {
-      state.isLoadingClassLocks = payload;
+    setClassLocksState(state, { payload }) {
+      state.locksStatus = payload.status;
+      state.classLocks = payload.classLocks ?? [];
     },
     incTrigger(state) {
       state.trigger += 1;
@@ -39,21 +31,21 @@ const myReferendaVotingSlice = createSlice({
 });
 
 export const {
-  setVoting: setMyReferendaVoting,
-  setPriors: setMyReferendaPriors,
-  setDelegations: setMyReferendaDelegations,
-  setClassLocks: setMyReferendaClassLocks,
-  setIsLoadingVoting: setIsLoadingReferendaVoting,
-  setIsLoadingClassLocks,
+  setVotingState,
+  setClassLocksState,
   incTrigger: incMyReferendaVotesTrigger,
 } = myReferendaVotingSlice.actions;
 
 export const myReferendaVotingSelector = (state) => state[name].voting;
 export const myReferendaTrackLocksSelector = (state) => state[name].classLocks;
+export const votingStatusSelector = (state) => state[name].votingStatus;
 export const isLoadingReferendaVotingSelector = (state) =>
-  state[name].isLoadingVoting;
+  votingStatusSelector(state) === "loading";
 export const isLoadingClassLocksSelector = (state) =>
-  state[name].isLoadingClassLocks;
+  state[name].locksStatus === "loading";
+export const referendaSummaryFailedSelector = (state) =>
+  votingStatusSelector(state) === "error" ||
+  state[name].locksStatus === "error";
 export const myReferendaVotesTriggerSelector = (state) => state[name].trigger;
 export const myReferendaPriorLocksSelector = (state) => state[name].priors;
 export const myReferendaDelegationsSelector = (state) =>

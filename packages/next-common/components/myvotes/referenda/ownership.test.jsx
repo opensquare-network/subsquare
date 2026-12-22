@@ -9,6 +9,7 @@ import { useContextApi } from "next-common/context/api";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import myReferendaVoting, {
   incMyReferendaVotesTrigger,
+  referendaSummaryFailedSelector,
   isLoadingClassLocksSelector,
   isLoadingReferendaVotingSelector,
 } from "next-common/store/reducers/myOnChainData/referenda/myReferendaVoting";
@@ -305,9 +306,66 @@ it("handles rejected RPCs, ignores failed callbacks and retries on refresh", asy
   await show("Bob");
   subscribe.mock.calls[1][1](locks(3));
   expect(snapshot()).toEqual(idle);
+  expect(referendaSummaryFailedSelector(store.getState())).toBe(true);
   await act(async () => {
     store.dispatch(incMyReferendaVotesTrigger());
   });
   expect(snapshot().voting).toHaveLength(1);
   expect(snapshot().classLocks).toHaveLength(1);
+  expect(referendaSummaryFailedSelector(store.getState())).toBe(false);
+});
+
+it("ignores a late failure and stops an obsolete handle across two refreshes", async () => {
+  await show("Alice", 2);
+  const read = Promise.withResolvers();
+  const handle = Promise.withResolvers();
+  entries.mockReturnValueOnce(read.promise);
+  subscribe.mockReturnValueOnce(handle.promise);
+  const refresh = () =>
+    act(async () => {
+      store.dispatch(incMyReferendaVotesTrigger());
+    });
+  await refresh();
+  await refresh();
+  expect(entries).toHaveBeenCalledTimes(3);
+  const current = snapshot();
+  const lateStop = vi.fn();
+  await act(async () => {
+    read.reject(new Error("late"));
+    handle.resolve(lateStop);
+    subscribe.mock.calls[1][1](locks(7));
+  });
+  expect(lateStop).toHaveBeenCalledOnce();
+  expect(snapshot()).toEqual(current);
+  expect(referendaSummaryFailedSelector(store.getState())).toBe(false);
+});
+
+it("clears only the locks when a voting reader remains mounted", async () => {
+  await show("Alice");
+  const { voting } = snapshot();
+  await act(async () =>
+    root.render(
+      <Provider store={store}>
+        <React.Fragment key={0}>
+          <Votes />
+        </React.Fragment>
+      </Provider>,
+    ),
+  );
+  expect(stop).toHaveBeenCalledOnce();
+  expect(snapshot().classLocks).toEqual([]);
+  expect(snapshot().voting).toBe(voting);
+  expect(entries).toHaveBeenCalledOnce();
+});
+
+it("releases a failed subscription once and ignores further callbacks", async () => {
+  await show("Alice");
+  const emit = subscribe.mock.calls[0][1];
+  emit([[]]);
+  emit(locks(9));
+  expect(snapshot().classLocks).toEqual([]);
+  expect(snapshot().loadingLocks).toBe(false);
+  expect(referendaSummaryFailedSelector(store.getState())).toBe(true);
+  await show(null);
+  expect(stop).toHaveBeenCalledOnce();
 });
