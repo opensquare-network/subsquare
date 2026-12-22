@@ -103,7 +103,8 @@ export function useWalletAssetsTotal(wallet, { tokensOnly = false } = {}) {
   const loading = isLoading || (items.length > 0 && priced?.items !== items);
   return {
     balance: loading ? null : balance,
-    assets,
+    // Wait for the first ranking, but keep existing rows during a balance retry.
+    assets: priced || isLoading ? assets : [],
     isLoading: loading,
   };
 }
