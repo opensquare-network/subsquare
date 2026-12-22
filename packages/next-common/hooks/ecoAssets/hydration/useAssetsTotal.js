@@ -44,7 +44,7 @@ export default function useAssetsTotal(address, options) {
 }
 
 export function useWalletAssetsTotal(
-  { account, isLoading },
+  { account, isLoading, catalog },
   { tokensOnly = false } = {},
 ) {
   const sdk = useHydrationSDK();
@@ -80,6 +80,15 @@ export function useWalletAssetsTotal(
     };
   }, [items, sdk]);
 
+  if (catalog.error) {
+    return {
+      balance: null,
+      assets: [],
+      isLoading: false,
+      error: catalog.error,
+      retry: catalog.retry,
+    };
+  }
   if (result?.items !== items) {
     return {
       balance: "0",

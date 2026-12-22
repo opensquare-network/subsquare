@@ -8,8 +8,9 @@ import { isNil } from "lodash-es";
 
 export default function useHydrationTotalAssetsBalance(address) {
   const hydrationBorrows = useBorrowsTotal(address);
-  const { balance: assetsTotal, isLoading: assetsIsLoading } =
-    useHoldingsTotal(address);
+  const holdings = useHoldingsTotal(address);
+  if (holdings.error) return holdings;
+  const { balance: assetsTotal, isLoading: assetsIsLoading } = holdings;
   const { balance: borrowsTotal, isLoading: borrowsIsLoading } =
     hydrationBorrows;
 
@@ -19,7 +20,13 @@ export default function useHydrationTotalAssetsBalance(address) {
       ? "0"
       : assetsTotal.minus(borrowsTotal || 0).toString();
 
-  if (hydrationBorrows.error) return hydrationBorrows;
+  if (hydrationBorrows.error) {
+    return {
+      ...hydrationBorrows,
+      error:
+        "Unable to calculate your balance because Hydration debt is unavailable.",
+    };
+  }
   return {
     balance: balanceTotal,
     isLoading,
@@ -31,6 +38,10 @@ function useHoldingsTotal(address) {
   const assets = useWalletAssetsTotal(wallet);
   const positions = usePositionsWithCatalog(address, wallet.catalog);
   const xyk = useWalletXykTotal(wallet);
+  if (wallet.catalog.error) {
+    const { error, retry } = wallet.catalog;
+    return { balance: null, isLoading: false, error, retry };
+  }
   const isLoading = assets.isLoading || positions.isLoading || xyk.isLoading;
   const values = [assets.balance, positions.balance, xyk.balance];
   if (isLoading || values.some(isNil)) return { balance: null, isLoading };

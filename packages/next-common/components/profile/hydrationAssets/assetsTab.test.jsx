@@ -268,3 +268,67 @@ it("does not read the old catalog with a replacement SDK or publish late prices"
   expect(table().assets.map((a) => a.assetId)).toEqual(["0", "9"]);
   expect(summary()).toBe("6");
 });
+
+function usdtSdk(total = "37000000") {
+  const sdk = makeSdk([{ ...asset("10", "Token", 6), symbol: "USDT" }]);
+  sdk.client.balanceV2.getTokenBalance.mockResolvedValue({ total });
+  return sdk;
+}
+
+it.each(["catalog", "shareToken", "poolAssets"])(
+  "retries a failed %s read without presenting an empty table or a zero summary",
+  async (source) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    state.sdk = usdtSdk();
+    const catalog = state.sdk.client.asset.getOnChainAssets;
+    const read =
+      source === "catalog" ? catalog : state.api.query.xyk[source].entries;
+    read.mockRejectedValueOnce(new Error("offline"));
+    await render();
+    expect.soft(state.summary).not.toHaveBeenCalled();
+    expect
+      .soft(state.table.mock.calls.every(([props]) => props.loading))
+      .toBe(true);
+    expect(container.querySelector("[role=alert]")?.textContent).toMatch(
+      source === "catalog" ? /asset catalog/i : /XYK/i,
+    );
+    expect(state.sdk.client.balanceV2.getTokenBalance).not.toHaveBeenCalled();
+    await act(async () => container.querySelector("button").click());
+    expect(summary()).toBe("37");
+    expect(table().assets).toMatchObject([{ symbol: "USDT", fiatValue: "37" }]);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(catalog).toHaveBeenCalledTimes(source === "catalog" ? 2 : 1);
+  },
+);
+
+it("shows a genuine zero balance after successful metadata reads", async () => {
+  state.sdk = usdtSdk("0");
+  await render();
+  expect(summary()).toBe("0");
+  expect(table()).toMatchObject({ loading: false, assets: [] });
+  expect(container.querySelector("button")).toBeNull();
+});
+
+it("ignores a late catalog failure and a superseded XYK retry after switching sources", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const oldCatalog = Promise.withResolvers();
+  state.sdk.client.asset.getOnChainAssets.mockReturnValue(oldCatalog.promise);
+  await render();
+  state.sdk = usdtSdk();
+  const late = Promise.withResolvers();
+  state.api.query.xyk.shareToken.entries
+    .mockRejectedValueOnce(new Error("XYK"))
+    .mockReturnValueOnce(late.promise);
+  await render();
+  await act(async () => oldCatalog.reject(new Error("old catalog")));
+  expect(container.textContent).toMatch(/XYK/);
+  await act(async () => container.querySelector("button").click());
+  expect(table().loading).toBe(true);
+  expect(state.summary).not.toHaveBeenCalled();
+  state.api = { ...state.api };
+  await render();
+  expect(summary()).toBe("37");
+  await act(async () => late.reject(new Error("stale XYK")));
+  expect(container.querySelector("[role=alert]")).toBeNull();
+  expect(summary()).toBe("37");
+});

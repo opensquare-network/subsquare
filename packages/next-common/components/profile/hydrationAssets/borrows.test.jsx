@@ -193,3 +193,36 @@ it("isolates retries of the same address and SDK", async () => {
   await act(async () => late.resolve(summary(0)));
   expect(current).toMatchObject({ balance: "3", isLoading: false });
 });
+
+it.each(["catalog", "XYK"])(
+  "keeps a 37 USDT wallet unavailable until %s recovers, without retrying debt",
+  async (source) => {
+    getSummary.mockResolvedValue(summary(0));
+    const { asset, balanceV2 } = state.sdk.client;
+    balanceV2.getTokenBalance = async () => ({ total: "37000000" });
+    asset.getOnChainAssets = vi.fn(async () => [
+      { id: "10", symbol: "USDT", type: "Token", decimals: 6 },
+    ]);
+    const shares = state.api.query.xyk.shareToken;
+    shares.entries = vi.fn(async () => []);
+    const read = source === "catalog" ? asset.getOnChainAssets : shares.entries;
+    read.mockRejectedValueOnce(new Error("offline"));
+    await render("A", <ProfileHydrationAssets />);
+    expect.soft(container.textContent).not.toMatch(/\$|Empty|Loading|debt/i);
+    expect(container.querySelector("[role=alert]")?.textContent).toMatch(
+      source === "catalog" ? /asset catalog/i : /XYK/,
+    );
+    await act(async () => container.querySelector("button").click());
+    expect(container.textContent).toContain("$37");
+    expect(getSummary).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledTimes(2);
+  },
+);
+
+it("shows the empty card for a genuine zero wallet", async () => {
+  state.sdk.client.balanceV2.getTokenBalance = async () => ({ total: "0" });
+  getSummary.mockResolvedValue(summary(0));
+  await render("A", <ProfileHydrationAssets />);
+  expect(container.textContent).toContain("Empty");
+  expect(container.querySelector("button")).toBeNull();
+});
