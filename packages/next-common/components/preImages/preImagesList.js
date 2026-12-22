@@ -110,8 +110,15 @@ export function LegacyPreImagesList() {
 }
 
 export function PapiPreImagesList() {
-  const { hashes: data, loading } = useCombinedPreimageHashesPapi();
-  return <PreImagesListContent data={data} loading={loading} />;
+  const { hashes, loading, error, retry } = useCombinedPreimageHashesPapi();
+  return (
+    <PreImagesListContent
+      data={hashes}
+      loading={loading}
+      error={error}
+      retry={retry}
+    />
+  );
 }
 
 export default function PreImagesList() {
