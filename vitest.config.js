@@ -4,11 +4,14 @@ import { transformWithOxc } from "vite";
 export default defineConfig({
   plugins: [
     {
-      name: "coretime-context-jsx",
+      name: "next-common-jsx",
       enforce: "pre",
       transform(code, id) {
-        // These providers use JSX in .js files, which Next handles by default.
-        if (/\/next-common\/context\/coretime\/.*\.js$/.test(id)) {
+        // Next also handles JSX in these .js files.
+        if (
+          /\/next-common\/context\/coretime\/.*\.js$/.test(id) ||
+          id.endsWith("/next-common/components/preImages/preImagesList.js")
+        ) {
           return transformWithOxc(code, id, { lang: "jsx" });
         }
       },
