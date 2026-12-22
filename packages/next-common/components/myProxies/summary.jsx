@@ -21,7 +21,7 @@ export default function MyProxiesSummary() {
         </SummaryItem>
         <SummaryItem title="Received">
           <LoadableContent isLoading={isReceivedProxiesLoading}>
-            {receivedProxiesCount}
+            {receivedProxiesCount ?? "-"}
           </LoadableContent>
         </SummaryItem>
       </SummaryLayout>

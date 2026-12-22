@@ -6,15 +6,15 @@ const ReceivedProxiesContext = createContext(null);
 
 export function ReceivedProxiesProvider({ children }) {
   const address = useProfileAddress();
-  const { proxies = [], loading } = useReceivedProxies(address);
-  const total = proxies?.length || 0;
+  const { proxies, loading, failed } = useReceivedProxies(address);
 
   return (
     <ReceivedProxiesContext.Provider
       value={{
         data: proxies,
-        total,
+        total: failed ? null : proxies.length,
         loading,
+        failed,
       }}
     >
       {children}
