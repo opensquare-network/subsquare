@@ -5,6 +5,7 @@ import BigNumber from "bignumber.js";
 import useHydrationTotalAssetsBalance from "next-common/hooks/ecoAssets/hydration";
 import useProfileAddress from "next-common/components/profile/useProfileAddress";
 import { HydrationSDKProvider } from "next-common/hooks/ecoAssets/hydration/context/hydrationSDKContext";
+import HydrationStatus from "../hydrationStatus";
 
 const HydrationBalanceContext = createContext(null);
 
@@ -43,7 +44,7 @@ function HydrationTotalBalanceProviderImpl({ children }) {
 
 export function HydrationBalanceProvider({ children }) {
   return (
-    <HydrationSDKProvider>
+    <HydrationSDKProvider fallback={HydrationStatus}>
       <HydrationTotalBalanceProviderImpl>
         {children}
       </HydrationTotalBalanceProviderImpl>

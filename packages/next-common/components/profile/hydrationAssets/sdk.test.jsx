@@ -118,7 +118,7 @@ it.each([ProfileHydrationAssets, ProfileHydrationAssetsTab])(
     state.create.mockRejectedValueOnce(new Error("offline"));
     await render(<Profile />);
     expect(container.textContent).not.toMatch(/Loading|Empty|\$/);
-    expect(container.querySelector('[role="alert"]').textContent).toMatch(
+    expect(container.querySelector("[role=alert]").textContent).toMatch(
       /Hydration/,
     );
     expect(state.read).not.toHaveBeenCalled();

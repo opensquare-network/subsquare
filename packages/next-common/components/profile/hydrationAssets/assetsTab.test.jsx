@@ -26,6 +26,7 @@ vi.mock("next-common/components/icons/assetIcon", () => ({
   default: () => null,
 }));
 vi.mock("next-common/components/link", () => ({ default: "a" }));
+vi.mock("next-common/components/loading", () => ({ default: () => null }));
 vi.mock("next-common/components/common/loadableContent", () => ({
   default: ({ children, isLoading }) => (isLoading ? null : children),
 }));
