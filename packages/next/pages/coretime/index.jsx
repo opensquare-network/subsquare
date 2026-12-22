@@ -15,6 +15,7 @@ import getCoretimeSaleProps from "next-common/services/serverSide/getCoretimeSal
 import CoretimeCommonProvider from "next-common/context/coretime/common";
 import RelayInfoProvider from "next-common/context/relayInfo";
 import useCoretimeSale from "next-common/context/coretime/sale/provider";
+import PageProvider, { usePageProperties } from "next-common/context/page";
 import generateLayoutRawTitle from "next-common/utils/generateLayoutRawTitle";
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
 import { PapiProvider } from "next-common/context/papi";
@@ -51,9 +52,7 @@ export default function CoretimePage() {
         <ChainProvider chain={chain}>
           <ApiProvider>
             <CoretimeActiveSaleProvider>
-              <CoretimeCommonProvider>
-                <CoretimeOverviewPageImpl />
-              </CoretimeCommonProvider>
+              <CoretimeOverview />
             </CoretimeActiveSaleProvider>
           </ApiProvider>
         </ChainProvider>
@@ -62,9 +61,26 @@ export default function CoretimePage() {
   );
 }
 
-function CoretimeOverviewPageImpl() {
-  const { description } = useChainSettings();
+function CoretimeOverview() {
+  const page = usePageProperties();
   const coretimeSale = useCoretimeSale();
+  const overview = (
+    <CoretimeCommonProvider>
+      <CoretimeOverviewPageImpl coretimeSale={coretimeSale} />
+    </CoretimeCommonProvider>
+  );
+  if (page.props?.coretimeSale || !coretimeSale) return overview;
+
+  // A sale can start after an empty SSR response. The summary, charts and
+  // history still read their initial sale from the page context.
+  const props = { ...page.props, coretimeSale };
+  return (
+    <PageProvider pageProperties={{ ...page, props }}>{overview}</PageProvider>
+  );
+}
+
+function CoretimeOverviewPageImpl({ coretimeSale }) {
+  const { description } = useChainSettings();
 
   return (
     <ListLayout

@@ -41,6 +41,7 @@ export async function queryCoretimeSaleRenewalsChart(id, { limit = 0 } = {}) {
   } =
     (await coretimeClient?.query?.({
       query: GET_CORETIME_SALE_RENEWALS_CHART,
+      errorPolicy: "none",
       variables: { saleId: Number(id), offset: 0, limit },
     })) || {};
 
@@ -53,6 +54,7 @@ export async function queryCoretimeSalePurchasesChart(id, { limit = 0 } = {}) {
   } =
     (await coretimeClient?.query?.({
       query: GET_CORETIME_SALE_PURCHASES_CHART,
+      errorPolicy: "none",
       variables: { saleId: Number(id), offset: 0, limit },
     })) || {};
 

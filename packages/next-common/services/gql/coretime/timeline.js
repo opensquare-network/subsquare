@@ -24,6 +24,7 @@ export default async function queryCoretimeSaleTimeline(saleId) {
   } =
     (await coretimeClient?.query?.({
       query: GET_CORETIME_SALE_TIMELINE,
+      errorPolicy: "none",
       variables: { saleId: Number(saleId) },
     })) || {};
 
