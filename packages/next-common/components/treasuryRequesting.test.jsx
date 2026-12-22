@@ -120,6 +120,29 @@ it("settles empty arrays as zero without waiting for the quote", async () => {
   expect(await render(<TotalRequestingAssets />)).toBe("");
 });
 
+it("keeps the count without reading treasury data on disabled chains", async () => {
+  enabled = false;
+  quote = { loading: true };
+  expect(await render(<RequestingPrompt confirmingCount={1} />)).toContain(
+    "There is 1 referendum confirming.",
+  );
+  expect(await render(<TotalRequestingAssets />)).toBe("");
+  expect(backendApi.fetch).not.toHaveBeenCalled();
+});
+
+it("keeps confirmed zero while the native request awaits its quote", async () => {
+  quote = { loading: true };
+  backendApi.fetch.mockResolvedValueOnce(response([dot]));
+  expect(await render(<TotalRequestingAssets />)).toContain(
+    "Confirming$0·RequestingLoading...",
+  );
+  quote = { price: 4, loading: false };
+  expect(await render(<TotalRequestingAssets />)).toContain(
+    "Confirming$0·Requesting$4",
+  );
+  expect(backendApi.fetch).toHaveBeenCalledOnce();
+});
+
 it("keeps the count and link while pending and on failure", async () => {
   const pending = Promise.withResolvers();
   backendApi.fetch.mockReturnValueOnce(pending.promise);
@@ -179,7 +202,7 @@ it("distinguishes unavailable amounts from zero and partial totals", async () =>
 });
 
 it("distinguishes a failed treasury read from an empty response", async () => {
-  backendApi.fetch.mockResolvedValueOnce({ error: { message: "offline" } });
+  backendApi.fetch.mockRejectedValueOnce(new Error("offline"));
   expect(await render(<TotalRequestingAssets />)).toContain(
     "Treasury Requesting:Unavailable",
   );

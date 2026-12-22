@@ -3,31 +3,12 @@ import { colorStyle, PromptTypes } from "./scrollPrompt";
 import { GreyPanel } from "./styled/containers/greyPanel";
 import { CACHE_KEY } from "next-common/utils/constants";
 import { useChainSettings } from "next-common/context/chain";
-import ValueDisplay from "./valueDisplay";
+import TreasuryRequestingValue from "./treasuryRequestingValue";
 import usePromptVisibility from "next-common/hooks/usePromptVisibility";
 import useTreasuryRequesting from "next-common/hooks/useTreasuryRequesting";
 import Link from "next-common/components/link";
 import { useRouter } from "next/router";
 import { useMemo } from "react";
-
-function DisplayTotalRequestingAssets({ styleType, onClose }) {
-  const { requestingValue, confirmingValue } = useTreasuryRequesting();
-
-  if (!confirmingValue || !requestingValue) return null;
-
-  if (confirmingValue?.isZero() && requestingValue?.isZero()) {
-    return null;
-  }
-
-  return (
-    <TotalRequestingAssetsContent
-      confirmingValue={confirmingValue}
-      requestingValue={requestingValue}
-      styleType={styleType}
-      onClose={onClose}
-    />
-  );
-}
 
 export default function TotalRequestingAssets({ styleType }) {
   const { modules } = useChainSettings();
@@ -43,12 +24,19 @@ export default function TotalRequestingAssets({ styleType }) {
   );
 }
 
-function TotalRequestingAssetsContent({
-  confirmingValue,
-  requestingValue,
+function DisplayTotalRequestingAssets({
   onClose,
   styleType = PromptTypes.INFO,
 }) {
+  const treasury = useTreasuryRequesting();
+  if (treasury.loading) return null;
+  if (
+    treasury.confirmingValue?.isZero() &&
+    treasury.requestingValue?.isZero()
+  ) {
+    return null;
+  }
+
   return (
     <GreyPanel
       className="text14Medium py-2.5 px-4 justify-between"
@@ -56,14 +44,7 @@ function TotalRequestingAssetsContent({
     >
       <div className="flex flex-wrap items-center gap-x-2">
         <span>Treasury Requesting:</span>
-        <span>Confirming</span>
-        <ValueDisplay
-          className="font-bold"
-          value={confirmingValue}
-          symbol={""}
-          prefix={"$"}
-        />
-        <RequestingContent requestingValue={requestingValue} />
+        <RequestingAmounts treasury={treasury} />
         <RelatedReferenda />
       </div>
       <SystemClose
@@ -75,21 +56,27 @@ function TotalRequestingAssetsContent({
   );
 }
 
-function RequestingContent({ requestingValue }) {
-  if (!requestingValue || requestingValue?.isZero()) {
-    return null;
-  }
+function RequestingAmounts({ treasury }) {
+  if (treasury.failed) return <span>Unavailable</span>;
 
+  const { confirmingValuation, requestingValuation, priceLoading } = treasury;
   return (
     <>
-      <span>·</span>
-      <span>Requesting</span>
-      <ValueDisplay
-        className="font-bold"
-        value={requestingValue}
-        symbol={""}
-        prefix={"$"}
+      <span>Confirming</span>
+      <TreasuryRequestingValue
+        valuation={confirmingValuation}
+        priceLoading={priceLoading}
       />
+      {!requestingValuation.total?.isZero() && (
+        <>
+          <span>·</span>
+          <span>Requesting</span>
+          <TreasuryRequestingValue
+            valuation={requestingValuation}
+            priceLoading={priceLoading}
+          />
+        </>
+      )}
     </>
   );
 }
