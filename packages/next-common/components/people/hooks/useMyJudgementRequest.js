@@ -1,41 +1,28 @@
+import { useQuery } from "@tanstack/react-query";
 import { backendApi } from "next-common/services/nextApi";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
-import { useCallback, useEffect, useState } from "react";
 
-export default function useMyJudgementRequest() {
+export default function useMyJudgementRequest(enabled = true) {
   const realAddress = useRealAddress();
-  const [value, setValue] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  const fetch = useCallback(async () => {
-    if (!realAddress) {
-      setValue(null);
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    try {
+  const address = enabled ? realAddress : null;
+  // Navigation and the three scrolling prompt copies read the same endpoint.
+  const { data, isFetching, refetch } = useQuery({
+    queryKey: ["people", "active-request", address],
+    enabled: !!address,
+    queryFn: async ({ signal }) => {
+      if (!address) return null;
       const { result } = await backendApi.fetch(
-        `people/identities/${realAddress}/active-request`,
+        `people/identities/${address}/active-request`,
+        {},
+        { signal },
       );
-      if (result) {
-        setValue(result);
-        return;
-      }
-      setValue(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [realAddress]);
+      return result ?? null;
+    },
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
 
-  useEffect(() => {
-    fetch();
-  }, [fetch]);
-
-  return {
-    value,
-    loading,
-    fetch,
-  };
+  return { value: data ?? null, loading: isFetching, fetch: refetch };
 }

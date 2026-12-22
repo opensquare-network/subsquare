@@ -5,7 +5,7 @@ import {
   PromptTypes,
   ScrollPromptItemWrapper,
 } from "next-common/components/scrollPrompt";
-import { useUser } from "next-common/context/user";
+import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import { CACHE_KEY } from "next-common/utils/constants";
 import { useCookieValue } from "next-common/utils/hooks/useCookieValue";
 import { isSameAddress } from "next-common/utils";
@@ -13,24 +13,39 @@ import useRegions from "./useRegions";
 import { RegionStatus } from "./utils";
 
 export default function CoretimeRegionsAccountPrompt() {
-  const user = useUser();
-  const { regions, loading } = useRegions();
+  const address = useRealAddress();
+  return address ? <AccountPrompt key={address} address={address} /> : null;
+}
+
+function AccountPrompt({ address }) {
   const [visible, setVisible] = useCookieValue(
     CACHE_KEY.coretimeRegionsPromptVisible,
     true,
   );
 
+  if (!visible) return null;
+
+  return (
+    <RegionCount
+      address={address}
+      onClose={() => setVisible(false, { expires: 15 })}
+    />
+  );
+}
+
+function RegionCount({ address, onClose }) {
+  const { regions, loading } = useRegions();
   const ownedRegionCount = useMemo(
     () =>
       regions.filter(
         (region) =>
           region.status !== RegionStatus.Expired &&
-          isSameAddress(region.owner, user?.address),
+          isSameAddress(region.owner, address),
       ).length,
-    [regions, user?.address],
+    [regions, address],
   );
 
-  if (loading || !visible || ownedRegionCount === 0) {
+  if (loading || ownedRegionCount === 0) {
     return null;
   }
 
@@ -48,7 +63,7 @@ export default function CoretimeRegionsAccountPrompt() {
           </div>
         ),
         type: PromptTypes.INFO,
-        close: () => setVisible(false, { expires: 15 }),
+        close: onClose,
       }}
     />
   );
