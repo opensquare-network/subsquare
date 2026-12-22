@@ -4,6 +4,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import PageProvider from "next-common/context/page";
 import { coretimeClient } from "next-common/hooks/apollo";
 import { fetchCoretimeChainHeight } from "next-common/services/fetchScanHeight";
+import getCoretimeCommonProps from "next-common/services/serverSide/getCoretimeCommonProps";
+import {
+  useCoretimeStatisticsRenewalsDataset,
+  useCoretimeStatisticsSalesDataset,
+} from "next-common/components/coretime/salePanel/chart/statistics/hooks";
 import Overview, { getServerSideProps as overview } from "./pages/coretime";
 import Detail, {
   getServerSideProps as detail,
@@ -28,12 +33,16 @@ vi.mock("next-common/utils/consts/settings", () => ({
 vi.mock("next-common/utils/generateLayoutRawTitle", () => ({
   default: String,
 }));
-vi.mock("next-common/utils", () => ({ cn: () => "" }));
+vi.mock("next-common/utils", () => ({ cn: () => "", toPrecision: Number }));
+vi.mock("next-common/hooks/coretime/useCoretimeCustomizedSaleInfo", () => ({
+  default: vi.fn(),
+}));
 vi.mock("next-common/store", () => ({ createStore: vi.fn() }));
 vi.mock("next-common/store/reducers", () => ({ commonReducers: {} }));
 vi.mock("react-redux", () => ({ Provider: Wrapper }));
 vi.mock("next-common/context/chain", () => ({
   default: Wrapper,
+  useChain: () => "polkadot-coretime",
   useChainSettings: () => ({}),
 }));
 vi.mock("next-common/context/api", () => ({ default: Wrapper }));
@@ -116,7 +125,9 @@ beforeEach(() => {
     coretimeCurrentSale: sale,
     coretimeSale: sale,
     coretimeSaleRenewals: { items: [{ price: "1" }] },
-    coretimeSalePurchases: { items: [{ price: "2" }] },
+    coretimeSalePurchases: {
+      items: [{ price: "2", relayIndexer: { blockHeight: 402 } }],
+    },
     coretimeSaleTimeline: [{ name: "Started" }],
   };
   fetchCoretimeChainHeight.mockImplementation(() => read("height"));
@@ -146,7 +157,6 @@ it.each([
   "starts %s alongside common reads and fans out as soon as the sale arrives",
   async (name, page, Page, id) => {
     const props = await load(page, id);
-    console.info(name, Date.now(), "ms", calls.length, "reads", calls);
     expect(props).toMatchObject({
       coretimeScanHeight: 0,
       configuration: responses.coretimeConfiguration,
@@ -166,6 +176,9 @@ it.each([
     expect(calls).toEqual(
       expect.arrayContaining([
         { name, start: 0, variables: id ? { id: 30 } : undefined },
+        { name: "height", start: 0, variables: undefined },
+        { name: "coretimeConfiguration", start: 0, variables: undefined },
+        { name: "coretimeStatus", start: 0, variables: undefined },
         {
           name: "coretimeSaleRenewals",
           start: 10,
@@ -191,15 +204,7 @@ it.each([
   async (name, page, Page, id) => {
     responses[name] = null;
     const props = await load(page, id);
-    console.info(
-      name,
-      "missing",
-      Date.now(),
-      "ms",
-      calls.length,
-      "reads",
-      calls,
-    );
+    expect(Date.now()).toBe(60);
     const html = renderToString(
       <PageProvider pageProperties={{ props }}>
         <Page {...props} />
@@ -243,7 +248,8 @@ it("keeps a successful sale, purchase chart and status if other reads fail", asy
   responses.coretimeConfiguration = new Error("configuration");
   responses.coretimeSaleRenewals = new Error("renewals");
   responses.coretimeSaleTimeline = new Error("timeline");
-  expect(await load(overview)).toMatchObject({
+  const props = await load(overview);
+  expect(props).toMatchObject({
     coretimeSale: sale,
     configuration: null,
     coretimeScanHeight: 0,
@@ -252,6 +258,19 @@ it("keeps a successful sale, purchase chart and status if other reads fail", asy
     coretimeSalePurchasesChart: responses.coretimeSalePurchases,
     coretimeSaleTimeline: [],
   });
+  function Chart() {
+    const options = { initBlockHeightIndex: 1 };
+    const renewals = useCoretimeStatisticsRenewalsDataset(options);
+    const purchases = useCoretimeStatisticsSalesDataset(options);
+    expect(renewals).toEqual([]);
+    expect(purchases).toMatchObject([{ x: 1, y: 2 }]);
+    return null;
+  }
+  renderToString(
+    <PageProvider pageProperties={{ props }}>
+      <Chart />
+    </PageProvider>,
+  );
 });
 
 it("keeps the validated detail ID, zero limits and other results when purchases fail", async () => {
@@ -284,4 +303,13 @@ it("normalizes a null timeline and missing common values", async () => {
     coretimeScanHeight: null,
     status: null,
   });
+});
+
+it("keeps common query failures visible to other Coretime pages", async () => {
+  responses.coretimeStatus = new Error("status");
+  const result = expect(getCoretimeCommonProps()).rejects.toBe(
+    responses.coretimeStatus,
+  );
+  await vi.runAllTimersAsync();
+  await result;
 });

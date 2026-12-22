@@ -11,15 +11,11 @@ import { CHAIN } from "next-common/utils/constants";
 import getChainSettings from "next-common/utils/consts/settings";
 import queryCoretimeCurrentSale from "next-common/services/gql/coretime/currentSale";
 import { CoretimeActiveSaleProvider } from "next-common/context/coretime/sale";
-import getCoretimeCommonProps from "next-common/services/serverSide/getCoretimeCommonProps";
+import getCoretimeSaleProps from "next-common/services/serverSide/getCoretimeSaleProps";
 import CoretimeCommonProvider from "next-common/context/coretime/common";
 import RelayInfoProvider from "next-common/context/relayInfo";
-import {
-  queryCoretimeSalePurchasesChart,
-  queryCoretimeSaleRenewalsChart,
-} from "next-common/services/gql/coretime/chart";
+import { usePageProps } from "next-common/context/page";
 import generateLayoutRawTitle from "next-common/utils/generateLayoutRawTitle";
-import queryCoretimeSaleTimeline from "next-common/services/gql/coretime/timeline";
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
 import { PapiProvider } from "next-common/context/papi";
 
@@ -68,6 +64,7 @@ export default function CoretimePage() {
 
 function CoretimeOverviewPageImpl() {
   const { description } = useChainSettings();
+  const { coretimeSale } = usePageProps();
 
   return (
     <ListLayout
@@ -80,8 +77,16 @@ function CoretimeOverviewPageImpl() {
           <AccountInfo />
           <CoretimeMyCoretimePanel />
         </PapiProvider>
-        <CoretimeSalePanel />
-        <CoretimeSalesHistorySection />
+        {coretimeSale ? (
+          <>
+            <CoretimeSalePanel />
+            <CoretimeSalesHistorySection />
+          </>
+        ) : (
+          <div className="py-6 text-center text-textTertiary">
+            No active sale
+          </div>
+        )}
       </div>
     </ListLayout>
   );
@@ -94,30 +99,7 @@ export const getServerSideProps = async (ctx) => {
     };
   }
 
-  return withCommonProps(async () => {
-    const sale = await queryCoretimeCurrentSale();
-    const id = sale?.id;
-    const commonProps = await getCoretimeCommonProps();
-    const coretimeSaleRenewalsChart = await queryCoretimeSaleRenewalsChart(id, {
-      limit: sale?.renewalCount,
-    });
-    const coretimeSalePurchasesChart = await queryCoretimeSalePurchasesChart(
-      id,
-      {
-        limit: sale?.purchaseCount,
-      },
-    );
-    const coretimeSaleTimeline = id ? await queryCoretimeSaleTimeline(id) : [];
-
-    return {
-      ...(commonProps || {}),
-      props: {
-        ...(commonProps?.props || {}),
-        coretimeSale: sale,
-        coretimeSaleRenewalsChart,
-        coretimeSalePurchasesChart,
-        coretimeSaleTimeline,
-      },
-    };
-  })(ctx);
+  return withCommonProps(() =>
+    getCoretimeSaleProps(queryCoretimeCurrentSale()),
+  )(ctx);
 };
