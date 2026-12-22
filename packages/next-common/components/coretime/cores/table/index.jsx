@@ -3,7 +3,7 @@ import { MapDataList } from "next-common/components/dataList";
 import useAllCoreBrokers, { CoreTimeTypes } from "../hooks/useAllCoreBrokers";
 import { SecondaryCard } from "next-common/components/styled/containers/secondaryCard";
 import { isNil } from "lodash-es";
-import { usePageProps } from "next-common/context/page";
+import useCoretimeSale from "next-common/context/coretime/sale/provider";
 import { useContextApi } from "next-common/context/api";
 import { useColumnsDef } from "../hooks/useColumnsDef";
 import useCoretimeRenewalInfo from "../hooks/useCoretimeRenewalInfo";
@@ -11,7 +11,11 @@ import { SwitchTimeProvider } from "../context/switchTimeContext";
 
 export default function CoretimeCoresTable() {
   const contextApi = useContextApi();
-  const { coretimeSale } = usePageProps();
+  const sale = useCoretimeSale();
+  const coretimeSale =
+    isNil(sale?.info?.regionBegin) || isNil(sale?.configuration?.regionLength)
+      ? null
+      : sale;
   const { cores = [], loading } = useAllCoreBrokers();
   const { autoRenewByCore, renewalByCore } = useCoretimeRenewalInfo();
 

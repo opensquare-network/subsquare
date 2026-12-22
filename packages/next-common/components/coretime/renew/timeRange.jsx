@@ -1,19 +1,22 @@
 import Labeled from "next-common/components/Labeled";
 import { useContextApi } from "next-common/context/api";
-import { usePageProps } from "next-common/context/page";
+import useCoretimeSale from "next-common/context/coretime/sale/provider";
 import { RegionTimeProvider } from "../regions/context";
 import RegionTimeColumn from "../regions/timeColumn";
 
 export default function RenewalTimeRange() {
   const api = useContextApi();
-  const { coretimeSale } = usePageProps();
-  const sale = coretimeSale?.info;
+  const sale = useCoretimeSale()?.info;
   const timeslicePeriod = api?.consts.broker?.timeslicePeriod?.toNumber();
 
   const startHeight =
-    timeslicePeriod && sale ? sale.regionBegin * timeslicePeriod : null;
+    timeslicePeriod && sale?.regionBegin != null
+      ? sale.regionBegin * timeslicePeriod
+      : null;
   const endHeight =
-    timeslicePeriod && sale ? sale.regionEnd * timeslicePeriod : null;
+    timeslicePeriod && sale?.regionEnd != null
+      ? sale.regionEnd * timeslicePeriod
+      : null;
 
   return (
     <RegionTimeProvider>

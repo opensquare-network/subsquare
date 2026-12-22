@@ -1,35 +1,50 @@
 import { isNil } from "lodash-es";
 import { useEffect, useState } from "react";
 import { useContextPapiApi } from "next-common/context/papi";
-import { usePageProps } from "next-common/context/page";
+import useCoretimeSale from "next-common/context/coretime/sale/provider";
 
 export default function useRenewState(core) {
   const papi = useContextPapiApi();
-  const { coretimeSale } = usePageProps();
-  const renewalWhen = coretimeSale?.info?.regionBegin;
-  const [renewal, setRenewal] = useState(null);
+  const when = useCoretimeSale()?.info?.regionBegin;
+  const [quote, setQuote] = useState(null);
 
   useEffect(() => {
-    setRenewal(null);
-    if (!papi || isNil(renewalWhen)) {
+    setQuote(null);
+    if (!papi || isNil(core) || isNil(when)) {
       return;
     }
 
+    let disposed = false;
     const subscription = papi.query.Broker.PotentialRenewals.watchValue(
-      { core, when: renewalWhen },
+      { core, when },
       { at: "best" },
     ).subscribe({
       next: ({ value }) => {
-        setRenewal(value?.completion?.type === "Complete" ? value : null);
+        if (disposed) return;
+        setQuote(
+          value?.completion?.type === "Complete"
+            ? { papi, core, when, value }
+            : null,
+        );
       },
       error: (error) => {
+        if (disposed) return;
         console.error("Failed to watch Coretime renewal:", error);
-        setRenewal(null);
+        setQuote(null);
       },
     });
 
-    return () => subscription.unsubscribe();
-  }, [papi, core, renewalWhen]);
+    return () => {
+      disposed = true;
+      subscription.unsubscribe();
+    };
+  }, [papi, core, when]);
 
-  return renewal;
+  // A new sale renders before the previous subscription is cleaned up.
+  return quote &&
+    quote.papi === papi &&
+    quote.core === core &&
+    quote.when === when
+    ? quote.value
+    : null;
 }

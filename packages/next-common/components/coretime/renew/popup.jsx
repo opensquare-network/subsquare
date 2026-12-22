@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import PopupWithSigner from "next-common/components/popupWithSigner";
 import { useSignerAccount } from "next-common/components/popupWithSigner/context";
 import Signer from "next-common/components/popup/fields/signerField";
@@ -30,7 +30,19 @@ function PopupContent({ core, renewal }) {
     disabledReason = "Loading balance...";
   }
 
+  // Invalidate callbacks retained after a quote changes or the popup closes.
+  const currentRenewal = useRef(null);
+  useLayoutEffect(() => {
+    currentRenewal.current = renewal;
+    return () => {
+      currentRenewal.current = null;
+    };
+  }, [renewal]);
+
   const getTxFunc = useCallback(() => {
+    if (currentRenewal.current !== renewal) {
+      throw new Error("Renewal unavailable");
+    }
     if (disabledReason) {
       throw new Error(disabledReason);
     }
@@ -42,7 +54,7 @@ function PopupContent({ core, renewal }) {
     });
 
     return api.tx.broker.renew(core);
-  }, [api, core, disabledReason, price, transferrable]);
+  }, [api, core, disabledReason, price, renewal, transferrable]);
 
   return (
     <>

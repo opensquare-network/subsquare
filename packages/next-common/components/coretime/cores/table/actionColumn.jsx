@@ -17,13 +17,23 @@ const RenewPopup = dynamicPopup(() => import("../../renew/popup"));
 export default function ActionColumn({ item }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeAction, setActiveAction] = useState(null);
-  const [selectedRenewal, setSelectedRenewal] = useState(null);
   const hasWorkplans = !isNil(item.workplans) && item.workplans.length > 0;
+  const canRenew =
+    item.isTask && item.occupancyType === CoreTimeTypes.BulkCoretime;
+  const renewal = useRenewState(
+    canRenew && (isMenuOpen || activeAction === "renew")
+      ? item.coreIndex
+      : null,
+  );
 
-  const handleSelectAction = (action, renewal) => {
+  // Close before a new subscription can supply a different quote.
+  if (activeAction === "renew" && !renewal) {
+    setActiveAction(null);
+  }
+
+  const handleSelectAction = (action) => {
     setIsMenuOpen(false);
     setActiveAction(action);
-    setSelectedRenewal(renewal);
   };
 
   return (
@@ -55,10 +65,16 @@ export default function ActionColumn({ item }) {
               >
                 Plans
               </OptionItem>
-              <RenewOption
-                item={item}
-                onSelect={(renewal) => handleSelectAction("renew", renewal)}
-              />
+              {renewal && (
+                <OptionItem
+                  as="button"
+                  type="button"
+                  className="w-full"
+                  onClick={() => handleSelectAction("renew")}
+                >
+                  Renew
+                </OptionItem>
+              )}
             </OptionWrapper>
           </Popover.Content>
         </Popover.Portal>
@@ -66,40 +82,13 @@ export default function ActionColumn({ item }) {
       {activeAction === "plans" && (
         <CoreDetailPopup core={item} onClose={() => setActiveAction(null)} />
       )}
-      {activeAction === "renew" && (
+      {activeAction === "renew" && renewal && (
         <RenewPopup
           core={item.coreIndex}
-          renewal={selectedRenewal}
+          renewal={renewal}
           onClose={() => setActiveAction(null)}
         />
       )}
     </>
-  );
-}
-
-function RenewOption({ item, onSelect }) {
-  if (!item.isTask || item.occupancyType !== CoreTimeTypes.BulkCoretime) {
-    return null;
-  }
-
-  return <RenewOptionContent core={item.coreIndex} onSelect={onSelect} />;
-}
-
-function RenewOptionContent({ core, onSelect }) {
-  const renewal = useRenewState(core);
-
-  if (!renewal) {
-    return null;
-  }
-
-  return (
-    <OptionItem
-      as="button"
-      type="button"
-      className="w-full"
-      onClick={() => onSelect(renewal)}
-    >
-      Renew
-    </OptionItem>
   );
 }
