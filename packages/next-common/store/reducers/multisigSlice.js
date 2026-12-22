@@ -54,7 +54,8 @@ const { started, finished } = multisigSlice.actions;
 
 // Hide a previous account immediately, before the next effect starts a read.
 export function selectMultisig(state, chain, address) {
-  return matches(state.multisig.owner, chain, address)
+  // Coretime and People render the shared layout with only common reducers.
+  return matches(state.multisig?.owner, chain, address)
     ? state.multisig
     : initialState;
 }
@@ -70,7 +71,7 @@ export const myMultisigsCountSelector = (state, chain, address) =>
 
 function fetchCurrent({ chain, address, request, page, pageSize, signal }) {
   return async (dispatch, getState) => {
-    if (!chain || !address || signal?.aborted) return;
+    if (!chain || !address || signal?.aborted || !getState().multisig) return;
     const id = nanoid();
     dispatch(started({ chain, address, request, id, page, pageSize }));
     const isList = request === "listRequest";
