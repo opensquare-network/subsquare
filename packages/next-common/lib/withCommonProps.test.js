@@ -100,6 +100,7 @@ it("starts all public and viewer reads alongside the page and keeps route and pa
     navSubmenuVisible: "{}",
     pageProperties: {
       ...route,
+      referenceTime: expect.any(Number),
       userAgent: "browser",
       scanHeight: 0,
       relayScanHeight: 42,

@@ -30,6 +30,7 @@ export function buildPageProps(context, props, pageContext, common) {
     ...route,
     pageProperties: {
       ...route,
+      referenceTime: Date.now(),
       userAgent: context.req?.headers?.["user-agent"] ?? "",
       scanHeight,
       relayScanHeight,

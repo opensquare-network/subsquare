@@ -57,6 +57,7 @@ it("serializes page data once and preserves route metadata and ID fallback", asy
     listPageType: "referenda",
     isDetail: true,
     type: "referenda",
+    referenceTime: expect.any(Number),
     userAgent: "test",
     scanHeight: 123,
     relayScanHeight: 123,

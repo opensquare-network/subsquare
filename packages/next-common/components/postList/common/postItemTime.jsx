@@ -1,14 +1,25 @@
-import React from "react";
+import React, { useSyncExternalStore } from "react";
+import { usePageProperties } from "next-common/context/page";
 import { Info } from "../styled";
 import Flex from "next-common/components/styled/flex";
 import Tooltip from "next-common/components/tooltip";
 import { SystemActivity } from "@osn/icons/subsquare";
 import { formatTimeAgo } from "next-common/utils/viewfuncs/formatTimeAgo";
 import formatTime from "next-common/utils/viewfuncs/formatDate";
-import { isNil } from "lodash-es";
+import { isNil, noop } from "lodash-es";
+
+const subscribe = () => noop;
+
+function useReferenceTime() {
+  const { referenceTime } = usePageProperties();
+  // Only SSR and hydration use the request clock. Undefined lets dayjs read
+  // the browser clock on every client render, including first navigation.
+  return useSyncExternalStore(subscribe, noop, () => referenceTime);
+}
 
 export default function PostItemTime({ data, elapseIcon }) {
-  const activeAgo = formatTimeAgo(data?.time);
+  const referenceTime = useReferenceTime();
+  const activeAgo = formatTimeAgo(data?.time, { referenceTime });
   const activeTime = formatTime(data?.time);
   const createTime = formatTime(data?.createdAt);
 
@@ -38,12 +49,13 @@ export default function PostItemTime({ data, elapseIcon }) {
 }
 
 export function SimpleTime({ timestamp }) {
+  const referenceTime = useReferenceTime();
   if (isNil(timestamp)) {
     return null;
   }
 
   const concreteTime = formatTime(timestamp);
-  const activeAgo = formatTimeAgo(timestamp);
+  const activeAgo = formatTimeAgo(timestamp, { referenceTime });
 
   return (
     <Info>
