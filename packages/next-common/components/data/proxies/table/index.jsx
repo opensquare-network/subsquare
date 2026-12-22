@@ -1,13 +1,10 @@
 import TreeMapDataList from "next-common/components/dataList/treeList";
 import { desktopColumns, mobileColumns } from "./columns";
 import { useAllProxiesContext } from "next-common/components/data/context/allProxies";
-import usePaginationComponent from "next-common/components/pagination/usePaginationComponent";
-import { defaultPageSize } from "next-common/utils/constants";
-import { useEffect, useState } from "react";
+import useProxyPage from "../hooks/useProxyPage";
 import { useNavCollapsed } from "next-common/context/nav";
 import { cn } from "next-common/utils";
 import useFilterAllProxies from "next-common/components/data/proxies/hooks/useFilterAllProxies";
-import { useRouter } from "next/router";
 import { SecondaryCard } from "next-common/components/styled/containers/secondaryCard";
 import TableHeader from "next-common/components/data/common/tableHeader";
 import ProxyLoadError from "../proxyLoadError";
@@ -20,35 +17,12 @@ export default function ProxyExplorerTable() {
 }
 
 function ProxyList({ data, loading }) {
-  const router = useRouter();
-  const [dataList, setDataList] = useState([]);
   const [navCollapsed] = useNavCollapsed();
-  const { filteredProxies, total, isLoading } = useFilterAllProxies(
+  const { filteredProxies, total, isLoading, filterKey } = useFilterAllProxies(
     data,
     loading,
   );
-
-  const {
-    page,
-    component: pageComponent,
-    setPage,
-  } = usePaginationComponent(total, defaultPageSize);
-
-  useEffect(() => {
-    if (isLoading) {
-      return;
-    }
-
-    const startIndex = (page - 1) * defaultPageSize;
-    const endIndex = startIndex + defaultPageSize;
-    setDataList(filteredProxies?.slice(startIndex, endIndex));
-  }, [filteredProxies, page, isLoading]);
-
-  useEffect(() => {
-    if (router.query) {
-      setPage(1);
-    }
-  }, [router.query, setPage]);
+  const { rows, pager } = useProxyPage(filteredProxies, isLoading, filterKey);
 
   return (
     <div className="flex flex-col gap-y-4">
@@ -57,7 +31,7 @@ function ProxyList({ data, loading }) {
         <TreeMapDataList
           className={cn(navCollapsed ? "max-sm:hidden" : "max-md:hidden")}
           columnsDef={desktopColumns}
-          data={dataList}
+          data={rows}
           loading={isLoading}
           treeKey="items"
         />
@@ -68,11 +42,11 @@ function ProxyList({ data, loading }) {
             navCollapsed ? "max-sm:block" : "max-md:block",
           )}
           columnsDef={mobileColumns}
-          data={dataList}
+          data={rows}
           loading={isLoading}
           treeKey="items"
         />
-        {total > 0 && pageComponent}
+        {pager}
       </SecondaryCard>
     </div>
   );
