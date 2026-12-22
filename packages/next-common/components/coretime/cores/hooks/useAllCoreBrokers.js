@@ -1,6 +1,8 @@
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useMemo, useReducer } from "react";
 import { useContextApi } from "next-common/context/api";
+import useCoretimeSale from "next-common/context/coretime/sale/provider";
 import useSubStorage from "next-common/hooks/common/useSubStorage";
+import useAsyncQuery from "next-common/hooks/useAsyncQuery";
 
 export const CoreTimeTypes = {
   BulkCoretime: "Bulk Coretime",
@@ -9,7 +11,19 @@ export const CoreTimeTypes = {
   Lease: "Lease",
 };
 
-export default function useBrokerStatus() {
+const emptyEntries = { workplans: [], workloads: [] };
+
+function formatBrokerEntries([workplans, workloads]) {
+  if (!Array.isArray(workplans) || !Array.isArray(workloads)) {
+    throw new Error("Invalid broker entries");
+  }
+  return {
+    workplans: formatWorkplan(workplans),
+    workloads: formatWorkload(workloads),
+  };
+}
+
+export default function useAllCoreBrokers() {
   const { result: leases, loading: isLeasesLoading } = useSubStorage(
     "broker",
     "leases",
@@ -18,27 +32,24 @@ export default function useBrokerStatus() {
     useSubStorage("broker", "reservations");
 
   const contextApi = useContextApi();
-  const [workloads, setWorkloads] = useState([]);
-  const [workplans, setWorkplans] = useState([]);
-  const [workloadLoading, setWorkloadLoading] = useState(false);
-
-  useEffect(() => {
-    if (contextApi) {
-      setWorkloadLoading(true);
-      Promise.all([
-        contextApi?.query?.broker?.workplan?.entries?.(),
-        contextApi?.query?.broker?.workload?.entries?.(),
-      ])
-        .then(([workplanEntries, workloadEntries]) => {
-          const workplans = formatWorkplan(workplanEntries);
-          const workloads = formatWorkload(workloadEntries);
-          setWorkloads(workloads);
-          setWorkplans(workplans);
-        })
-        .catch(console.error)
-        .finally(() => setWorkloadLoading(false));
-    }
-  }, [contextApi]);
+  const regionBegin = useCoretimeSale()?.info?.regionBegin;
+  const [attempt, retry] = useReducer((n) => n + 1, 0);
+  // Rollover and retry each need a fresh read of the same storage keys.
+  const request = useMemo(
+    () => ({ api: contextApi, regionBegin, attempt }),
+    [contextApi, regionBegin, attempt],
+  );
+  const load = useCallback(
+    () =>
+      Promise.all(
+        ["workplan", "workload"].map(async (name) =>
+          request.api.query.broker[name].entries(),
+        ),
+      ),
+    [request],
+  );
+  const result = useAsyncQuery(contextApi ? load : null, formatBrokerEntries);
+  const { workloads, workplans } = result?.value ?? emptyEntries;
 
   const cores = useMemo(() => {
     const reservationMap = buildTaskMap(reservations);
@@ -58,15 +69,14 @@ export default function useBrokerStatus() {
     }));
   }, [workloads, leases, reservations, workplans]);
 
-  const loading = useMemo(
-    () => isLeasesLoading || isReservationsLoading || workloadLoading,
-    [isLeasesLoading, isReservationsLoading, workloadLoading],
-  );
-
   return {
     cores,
     workloads,
-    loading,
+    loading:
+      !result || (!result.failed && (isLeasesLoading || isReservationsLoading)),
+    failed: result?.failed ?? false,
+    error: result?.error ?? null,
+    retry,
   };
 }
 

@@ -16,7 +16,7 @@ export default function CoretimeCoresTable() {
     isNil(sale?.info?.regionBegin) || isNil(sale?.configuration?.regionLength)
       ? null
       : sale;
-  const { cores = [], loading } = useAllCoreBrokers();
+  const { cores = [], loading, failed, retry } = useAllCoreBrokers();
   const { autoRenewByCore, renewalByCore } = useCoretimeRenewalInfo();
 
   const blocksPerTimesliceRelayChain = useMemo(() => {
@@ -54,7 +54,22 @@ export default function CoretimeCoresTable() {
           data={formattedCores}
           contentClassName="[&_.pb-4]:!pl-[54px]"
           loading={loading}
-          noDataText="No cores"
+          noDataText={
+            failed ? (
+              <span role="alert">
+                Failed to load cores.
+                <button
+                  type="button"
+                  className="ml-2 text-textLink"
+                  onClick={retry}
+                >
+                  Retry
+                </button>
+              </span>
+            ) : (
+              "No cores"
+            )
+          }
         />
       </SecondaryCard>
     </SwitchTimeProvider>
