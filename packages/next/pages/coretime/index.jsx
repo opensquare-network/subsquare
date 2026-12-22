@@ -14,7 +14,7 @@ import { CoretimeActiveSaleProvider } from "next-common/context/coretime/sale";
 import getCoretimeSaleProps from "next-common/services/serverSide/getCoretimeSaleProps";
 import CoretimeCommonProvider from "next-common/context/coretime/common";
 import RelayInfoProvider from "next-common/context/relayInfo";
-import { usePageProps } from "next-common/context/page";
+import useCoretimeSale from "next-common/context/coretime/sale/provider";
 import generateLayoutRawTitle from "next-common/utils/generateLayoutRawTitle";
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
 import { PapiProvider } from "next-common/context/papi";
@@ -64,7 +64,7 @@ export default function CoretimePage() {
 
 function CoretimeOverviewPageImpl() {
   const { description } = useChainSettings();
-  const { coretimeSale } = usePageProps();
+  const coretimeSale = useCoretimeSale();
 
   return (
     <ListLayout
@@ -100,6 +100,6 @@ export const getServerSideProps = async (ctx) => {
   }
 
   return withCommonProps(() =>
-    getCoretimeSaleProps(queryCoretimeCurrentSale()),
+    getCoretimeSaleProps(queryCoretimeCurrentSale({ errorPolicy: "none" })),
   )(ctx);
 };

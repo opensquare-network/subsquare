@@ -103,7 +103,11 @@ export const getServerSideProps = async (ctx) => {
   }
 
   return withCommonProps(
-    () => getCoretimeSaleProps(queryCoretimeDetailSale(saleId), saleId),
+    () =>
+      getCoretimeSaleProps(
+        queryCoretimeDetailSale(saleId, { errorPolicy: "none" }),
+        saleId,
+      ),
     { validateParams: { id: isNumericId } },
   )(ctx);
 };

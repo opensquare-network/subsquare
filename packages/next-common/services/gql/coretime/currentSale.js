@@ -35,13 +35,12 @@ const GET_CORETIME_CURRENT_SALE = gql`
   }
 `;
 
-export default async function queryCoretimeCurrentSale() {
-  const {
-    data: { coretimeCurrentSale = null },
-  } =
-    (await coretimeClient?.query?.({
-      query: GET_CORETIME_CURRENT_SALE,
-    })) || {};
-
-  return coretimeCurrentSale;
+export default async function queryCoretimeCurrentSale({
+  errorPolicy = "all",
+} = {}) {
+  const { data } = await coretimeClient.query({
+    query: GET_CORETIME_CURRENT_SALE,
+    errorPolicy,
+  });
+  return data.coretimeCurrentSale ?? null;
 }
