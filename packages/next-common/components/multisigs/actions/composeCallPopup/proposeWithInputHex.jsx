@@ -6,7 +6,7 @@ import TxSubmissionButton from "next-common/components/common/tx/txSubmissionBut
 import { useContextApi } from "next-common/context/api";
 import { useTimepoint } from "./useTimepoint";
 import { chainApiHash } from "next-common/utils/chain";
-import ErrorMessage from "next-common/components/styled/errorMessage";
+import ProposalCheckMessage from "./proposalCheckMessage";
 import AdvanceSettings from "next-common/components/summary/newProposalQuickStart/common/advanceSettings";
 import EstimatedGas from "next-common/components/estimatedGas";
 
@@ -22,14 +22,15 @@ export default function ProposeWithInputHex() {
     return chainApiHash(encodedProposal);
   }, [call]);
 
-  const { timepoint, isTimepointLoading } = useTimepoint(callHash);
+  const check = useTimepoint(callHash);
+  const { canPropose } = check;
 
   const getTxFunc = useCallback(() => {
-    if (!call) {
+    if (!canPropose || !call) {
       return;
     }
     return api.tx(call);
-  }, [api, call]);
+  }, [api, call, canPropose]);
 
   return (
     <div className="flex flex-col gap-[16px]">
@@ -41,18 +42,14 @@ export default function ProposeWithInputHex() {
           onChange={(e) => setInputHex(e.target.value)}
         />
         {inputHex && <CallTree call={call} isLoading={isLoading} />}
-        {timepoint && (
-          <ErrorMessage>
-            There is a same multisig on chain. Please confirm it.
-          </ErrorMessage>
-        )}
+        <ProposalCheckMessage {...check} />
       </div>
       <AdvanceSettings>
         <EstimatedGas getTxFunc={getTxFunc} />
       </AdvanceSettings>
       <div className="flex justify-end">
         <TxSubmissionButton
-          disabled={!call || isTimepointLoading || timepoint}
+          disabled={!canPropose}
           title="Propose"
           getTxFunc={getTxFunc}
         />

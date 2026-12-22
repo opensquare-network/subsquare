@@ -18,9 +18,7 @@ vi.mock("next-common/utils/chain", () => ({
   chainApiHash: (hex) => `hash:${hex}`,
 }));
 vi.mock("next-common/utils/hooks/useCallFromHex", () => ({
-  default: (hex) => ({
-    call: React.useMemo(() => (hex ? { toHex: () => hex } : null), [hex]),
-  }),
+  default: (hex) => ({ call: hex ? { toHex: () => hex } : null }),
 }));
 vi.mock("next-common/components/proposal/callTree", () => ({
   default: () => null,
