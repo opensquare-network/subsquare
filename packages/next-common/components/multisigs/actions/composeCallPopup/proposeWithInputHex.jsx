@@ -36,7 +36,7 @@ export default function ProposeWithInputHex() {
       <div className="flex flex-col space-y-2">
         <div className="text-textPrimary text14Bold">Call Hex</div>
         <Input
-          placeholder="0x prefixed hex, e.g. 0x1234 or ascii data"
+          placeholder="Enter call hex, e.g. 0x1234"
           value={inputHex}
           onChange={(e) => setInputHex(e.target.value)}
         />
