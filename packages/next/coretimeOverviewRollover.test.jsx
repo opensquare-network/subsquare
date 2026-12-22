@@ -59,8 +59,16 @@ vi.mock("next-common/hooks/apollo", () => ({
   useCoretimeQuery: vi.fn(() => ({})),
 }));
 vi.mock("next-common/components/layout/ListLayout", () => ({ default: Outer }));
-vi.mock("next-common/components/coretime/salePanel", () => ({
-  default: Panel,
+vi.mock("next-common/utils/chain", () => ({ isKusamaChain: () => false }));
+vi.mock("next-common/components/styled/layout/divider", () => ({
+  default: "hr",
+}));
+vi.mock("next-common/components/coretime/purchase", () => ({ default: Outer }));
+vi.mock("next-common/components/coretime/salePanel/summary", () => ({
+  default: Summary,
+}));
+vi.mock("next-common/components/coretime/salePanel/chart", () => ({
+  default: Chart,
 }));
 vi.mock("next-common/components/styled/containers/neutralPanel", () => ({
   NeutralPanel: "section",
@@ -95,23 +103,26 @@ function Outer({ children }) {
   return children;
 }
 
-function Panel() {
+function Summary() {
   const sale = useCoretimeSale();
   const { coretimeSale } = usePageProps();
   const { indexer } = useCoretimeSaleEnd();
+  return (
+    <output>
+      {sale.id}/{coretimeSale.id}/{coretimeSale.relayIndexer.blockHeight}/
+      {indexer.blockHeight}
+    </output>
+  );
+}
+
+function Chart() {
   const options = { initBlockHeightIndex: 0 };
   const [renewal] = useCoretimeStatisticsRenewalsDataset(options);
   const [purchase] = useCoretimeStatisticsSalesDataset(options);
   return (
-    <>
-      <output>
-        {sale.id}/{coretimeSale.id}/{coretimeSale.relayIndexer.blockHeight}/
-        {indexer.blockHeight}
-      </output>
-      <aside>
-        {renewal?.y}/{purchase?.y}
-      </aside>
-    </>
+    <aside>
+      {renewal?.y}/{purchase?.y}
+    </aside>
   );
 }
 
@@ -182,8 +193,8 @@ function mount(id) {
   );
 }
 
-async function poll(id) {
-  current = sale(id);
+async function poll(id, changes) {
+  current = { ...sale(id), ...changes };
   broker = { toJSON: () => current.info };
   await act(() => vi.advanceTimersByTimeAsync(6000));
 }
@@ -206,20 +217,24 @@ function checkHistory(id, offset) {
 it("switches history, period, charts and timeline once per new ID without remounting providers", async () => {
   mount(30);
   const mounts = mounted.mock.calls.length;
+  const chart = container.querySelector("aside");
   expect(text("aside")).toBe("301/302");
   expect(text("time")).toBe("300");
   act(() =>
     container.querySelectorAll("button").forEach((button) => button.click()),
   );
   await poll(30);
+  expect(container.querySelector("aside")).toBe(chart);
   checkHistory(30, 10);
   expect(reads).toEqual([]);
   await poll(31);
   checkHistory(31, 0);
+  expect(text("h3")).toBe("Coretime Sale #31");
+  expect(container.querySelector("aside")).not.toBe(chart);
   expect(text("output")).toBe("31/31/6231/3298");
   expect(text("aside")).toBe("311/312");
   expect(text("time")).toBe("310");
-  await poll(31);
+  await poll(31, { purchaseCount: 4 });
   expect(reads).toEqual([
     { name: "coretimeSaleRenewals", saleId: 31, offset: 0, limit: 2 },
     { name: "coretimeSalePurchases", saleId: 31, offset: 0, limit: 3 },
