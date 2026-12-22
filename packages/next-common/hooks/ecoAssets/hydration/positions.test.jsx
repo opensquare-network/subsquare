@@ -1,0 +1,278 @@
+// @vitest-environment jsdom
+import React from "react";
+import { act } from "react-dom/test-utils";
+import { createRoot } from "react-dom/client";
+import { beforeEach, afterEach, it, expect, vi } from "vitest";
+import BigNumber from "bignumber.js";
+import useHydrationTotalAssetsBalance from "./index";
+import { calculate_liquidity_out } from "@galacticcouncil/math-omnipool";
+
+const state = vi.hoisted(() => ({}));
+vi.mock("next-common/hooks/chain/useHydrationApi", () => ({
+  useHydrationApi: () => state.api,
+}));
+vi.mock("./context/hydrationSDKContext", () => ({
+  useHydrationSDK: () => state.sdk,
+  useHydrationApi: () => state.catalogApi,
+}));
+vi.mock("@galacticcouncil/sdk", () => ({ findNestedKey: vi.fn() }));
+vi.mock("@galacticcouncil/math-omnipool", () => ({
+  calculate_liquidity_out: vi.fn((...args) => args[6]),
+  calculate_liquidity_lrna_out: vi.fn(() => "1"),
+}));
+// Keep the other three terms of the profile net balance fixed at 20 + 3 - 13.
+vi.mock("./useAssetsTotal", async () => ({
+  default: () => ({ balance: "20", isLoading: false }),
+  ...(await import("./queryAssetPrice")),
+}));
+vi.mock("./useXykTotal", () => ({
+  default: () => ({ balance: "3", isLoading: false }),
+}));
+vi.mock("./useBorrowsTotal", () => ({
+  default: () => ({ balance: "13", isLoading: false }),
+}));
+
+const some = (value) => ({
+  isSome: true,
+  isNone: false,
+  unwrap: () => value,
+  toString: () => String(value),
+});
+const asset = (id) => ({
+  id,
+  symbol: id,
+  name: id,
+  decimals: 0,
+  type: "Token",
+});
+const key = { args: ["pool"] };
+function makeSdk() {
+  return {
+    client: {
+      asset: {
+        getOnChainAssets: vi.fn(async () => [
+          asset("1"),
+          asset("2"),
+          asset("7"),
+        ]),
+      },
+    },
+    api: {
+      router: {
+        getBestSpotPrice: vi.fn(async (id) => ({
+          amount: BigNumber(id),
+          decimals: 0,
+        })),
+        getPools: vi.fn(async () => [
+          {
+            type: "Omnipool",
+            tokens: ["2", "4", "5"].map((id) => ({
+              id,
+              balance: "200",
+              shares: "100",
+              hubReserves: "50",
+            })),
+          },
+        ]),
+      },
+    },
+  };
+}
+function makeApi({
+  lp = ["11"],
+  omni = ["21"],
+  xyk = ["31", "32"],
+  shares = "3",
+} = {}) {
+  const ids = { lp, omni, xyk };
+  const entries = vi.fn(async (address, collection) =>
+    ids[collection].map((id) => [{ args: [address, collection, id] }]),
+  );
+  const positions = vi.fn(async (keys) =>
+    keys.map((id) =>
+      some({
+        amount: "100",
+        shares: id === "11" ? "4" : "5",
+        price: ["2", "1"],
+        assetId: "2",
+      }),
+    ),
+  );
+  return {
+    consts: {
+      omnipool: { nftCollectionId: "lp" },
+      omnipoolLiquidityMining: { nftCollectionId: "omni" },
+      xykLiquidityMining: { nftCollectionId: "xyk" },
+    },
+    query: {
+      uniques: { account: { entries } },
+      omnipool: { positions: { multi: positions } },
+      omnipoolLiquidityMining: {
+        omniPositionId: {
+          multi: vi.fn(async (keys) => keys.map(() => some("12"))),
+        },
+      },
+      omnipoolWarehouseLM: { deposit: { key: (id) => `omni-${id}` } },
+      xykWarehouseLM: { deposit: { key: (id) => `xyk-${id}` } },
+    },
+    rpc: {
+      state: {
+        queryStorageAt: vi.fn(async (keys) =>
+          keys.map((k) =>
+            some({
+              ammPoolId: k.startsWith("xyk") ? "pool" : "2",
+              shares,
+              yieldFarmEntries: [],
+            }),
+          ),
+        ),
+      },
+    },
+    registry: { createType: vi.fn((_, value) => value) },
+  };
+}
+
+let root;
+let renders;
+function Probe({ address }) {
+  renders.push(useHydrationTotalAssetsBalance(address));
+  return null;
+}
+const render = (address = "Alice") =>
+  act(async () => root.render(<Probe address={address} />));
+const latest = () => renders.at(-1);
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.clearAllMocks();
+  state.api = makeApi();
+  state.sdk = makeSdk();
+  state.catalogApi = {
+    query: {
+      xyk: {
+        shareToken: { entries: vi.fn(async () => [[key, "7"]]) },
+        poolAssets: { entries: vi.fn(async () => [[key, some(["1", "2"])]]) },
+      },
+    },
+  };
+  root = createRoot(document.createElement("div"));
+  renders = [];
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+it("reads each NFT collection once and shares quotes across LP and farms", async () => {
+  await render();
+  await render();
+  const { query, rpc, registry } = state.api;
+  const { client, api } = state.sdk;
+  const counts = {
+    entries: query.uniques.account.entries.mock.calls
+      .map(([, id]) => id)
+      .sort(),
+    positions: query.omnipool.positions.multi.mock.calls.length,
+    mapping:
+      query.omnipoolLiquidityMining.omniPositionId.multi.mock.calls.length,
+    deposits: rpc.state.queryStorageAt.mock.calls.length,
+    catalog: client.asset.getOnChainAssets.mock.calls.length,
+    pools: api.router.getPools.mock.calls.length,
+    quotes: api.router.getBestSpotPrice.mock.calls.map(([id]) => id).sort(),
+  };
+  console.info("Hydration position reads", JSON.stringify(counts));
+  expect(counts).toEqual({
+    entries: ["lp", "omni", "xyk"],
+    positions: 1,
+    mapping: 1,
+    deposits: 2,
+    catalog: 1,
+    pools: 1,
+    quotes: ["1", "2", "7"],
+  });
+  expect(registry.createType.mock.calls.map(([type]) => type).sort()).toEqual([
+    "OmnipoolLMDeposit",
+    "XykLMDeposit",
+    "XykLMDeposit",
+  ]);
+  // LP = 4*2+1, Omnipool farm = 5*2+1, XYK farms = (3+3)*7.
+  expect(latest()).toEqual({ balance: "72", isLoading: false });
+  expect(
+    renders
+      .slice(0, -1)
+      .every((item) => item.isLoading || item.balance === "72"),
+  ).toBe(true);
+});
+
+it("counts an Omnipool position identified by both paths only once", async () => {
+  state.api = makeApi({ lp: ["11", "12"], xyk: [] });
+  await render();
+  expect(latest()).toEqual({ balance: "30", isLoading: false });
+});
+
+it("waits for share metadata, then revalues the same deposit ID after shares change", async () => {
+  const late = Promise.withResolvers();
+  state.sdk.client.asset.getOnChainAssets.mockReturnValue(late.promise);
+  state.api = makeApi({ lp: [], omni: [], xyk: ["31"] });
+  await render();
+  expect(latest()).toEqual({ balance: "0", isLoading: true });
+  await act(async () => late.resolve([asset("7")]));
+  expect(latest()).toEqual({ balance: "31", isLoading: false });
+  state.api = makeApi({ lp: [], omni: [], xyk: ["31"], shares: "8" });
+  await render();
+  expect(latest()).toEqual({ balance: "66", isLoading: false });
+  expect(state.sdk.api.router.getPools).not.toHaveBeenCalled();
+});
+
+it("settles empty accounts without position, market or quote requests", async () => {
+  state.api = makeApi({ lp: [], omni: [], xyk: [] });
+  await render();
+  expect(latest()).toEqual({ balance: "10", isLoading: false });
+  expect(state.api.query.omnipool.positions.multi).not.toHaveBeenCalled();
+  expect(state.sdk.api.router.getPools).not.toHaveBeenCalled();
+  expect(state.sdk.api.router.getBestSpotPrice).not.toHaveBeenCalled();
+});
+
+it("ignores invalid shares and failed liquidity math without poisoning valid positions", async () => {
+  state.api = makeApi({ shares: "Infinity" });
+  calculate_liquidity_out.mockReturnValueOnce("-1");
+  await render();
+  expect(latest()).toEqual({ balance: "21", isLoading: false });
+});
+
+it("settles failed quotes and keeps valid XYK deposits", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  state.sdk.api.router.getBestSpotPrice.mockImplementation(async (id) => {
+    if (id === "2") throw new Error("unavailable");
+    return { amount: BigNumber(id), decimals: 0 };
+  });
+  await render();
+  expect(latest()).toEqual({ balance: "52", isLoading: false });
+});
+
+it("ignores late NFT reads after switching both account and chain API", async () => {
+  const late = Promise.withResolvers();
+  const previous = state.api;
+  previous.query.uniques.account.entries.mockReturnValue(late.promise);
+  await render();
+  expect(latest().isLoading).toBe(true);
+  state.api = makeApi({ lp: [], omni: [], xyk: [] });
+  await render("Bob");
+  await act(async () => late.resolve([[{ args: ["Alice", "lp", "11"] }]]));
+  expect(latest()).toEqual({ balance: "10", isLoading: false });
+  expect(state.api.query.uniques.account.entries).toHaveBeenCalledTimes(3);
+  expect(previous.query.omnipool.positions.multi).not.toHaveBeenCalled();
+});
+
+it("never displays previous prices during an SDK switch or after a late quote", async () => {
+  await render();
+  const late = Promise.withResolvers();
+  state.sdk = makeSdk();
+  state.sdk.api.router.getBestSpotPrice.mockReturnValue(late.promise);
+  await render();
+  expect(latest()).toEqual({ balance: "0", isLoading: true });
+  state.sdk = makeSdk();
+  await render();
+  await act(async () => late.resolve({ amount: BigNumber(99), decimals: 0 }));
+  expect(latest()).toEqual({ balance: "72", isLoading: false });
+});
