@@ -4,15 +4,28 @@
 
 import dayjs from "dayjs";
 import isBetween from "dayjs/plugin/isBetween";
-import { find } from "lodash-es";
+import { find, noop } from "lodash-es";
+import { useSyncExternalStore } from "react";
 import { useChainSettings } from "next-common/context/chain";
 import solarlunar from "solarlunar";
 import { STATICS_CDN_URL } from "next-common/utils/consts/statics";
 
 dayjs.extend(isBetween);
 
+const subscribe = () => noop;
+
 export function useNavLogoEventBackgroundSrc() {
   const { navPreferDark } = useChainSettings();
+  // SSR and hydration omit the background until the browser's date is known.
+  const isClient = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
+  if (!isClient) {
+    return null;
+  }
+
   const nowDay = dayjs();
   const events = getEvents(nowDay);
 
@@ -46,7 +59,7 @@ function lunarDateToSolarDate(y, m, d) {
   return dayjs(new Date(cYear, cMonth - 1, cDay));
 }
 
-function getEvents(nowDay = dayjs()) {
+function getEvents(nowDay) {
   /**
    * new year
    */
