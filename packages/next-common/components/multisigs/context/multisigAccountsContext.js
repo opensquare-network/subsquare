@@ -6,17 +6,15 @@ export const MultisigAccountsContext = createContext({
   multisigs: [],
   refresh: noop,
   isLoading: false,
+  failed: false,
   total: 0,
 });
 
 export function MultisigAccountsProvider({ userAddress, children }) {
-  const { multisigs, isLoading, total, refresh } =
-    useMultisigAccount(userAddress);
+  const accounts = useMultisigAccount(userAddress);
 
   return (
-    <MultisigAccountsContext.Provider
-      value={{ multisigs, refresh, isLoading, total }}
-    >
+    <MultisigAccountsContext.Provider value={accounts}>
       {children}
     </MultisigAccountsContext.Provider>
   );

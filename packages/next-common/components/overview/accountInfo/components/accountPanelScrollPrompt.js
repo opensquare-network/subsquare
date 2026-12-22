@@ -1,7 +1,8 @@
 import { DelegationPrompt } from "./useDelegationPrompt";
 import { AvatarPrompt } from "./useSetAvatarPrompt";
 import { IdentityPrompt } from "./useSetIdentityPrompt";
-import { MultisigPrompt } from "./useMultisigPrompt";
+import { MultisigPrompt, MultisigPromptProvider } from "./useMultisigPrompt";
+import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import AssetsManagePrompt from "./useAssetsManagePrompt";
 import ScrollPromptContainer from "./ScrollPromptContainer";
 import AccountUnlockBalancePrompt from "./accountUnlockBalancePrompt";
@@ -26,5 +27,10 @@ const promptComponents = [
 ];
 
 export default function AccountPanelScrollPrompt() {
-  return <ScrollPromptContainer components={promptComponents} />;
+  const address = useRealAddress();
+  return (
+    <MultisigPromptProvider key={address}>
+      <ScrollPromptContainer components={promptComponents} />
+    </MultisigPromptProvider>
+  );
 }

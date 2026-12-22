@@ -29,11 +29,12 @@ export default function useMultisigAccount(realAddress) {
   );
   const response = useAsyncQuery(realAddress ? load : null);
   const data = response?.value;
-  const multisigs =
-    !data?.error && Array.isArray(data?.result) ? data.result : EMPTY_MULTISIGS;
+  const valid = !data?.error && Array.isArray(data?.result);
+  const multisigs = valid ? data.result : EMPTY_MULTISIGS;
 
   return {
     refresh,
+    failed: !!response && !valid,
     isLoading: !!realAddress && !response,
     total: multisigs.length,
     multisigs,
