@@ -373,7 +373,12 @@ it("does not value a replacement SDK with metadata from a failed catalog refresh
     new Error("catalog"),
   );
   await render();
-  expect(latest()).toEqual({ balance: "10", isLoading: false });
+  expect(latest()).toMatchObject({
+    balance: null,
+    isLoading: false,
+    error: expect.anything(),
+    retry: expect.any(Function),
+  });
   expect(state.sdk.api.router.getBestSpotPrice).not.toHaveBeenCalled();
 });
 
