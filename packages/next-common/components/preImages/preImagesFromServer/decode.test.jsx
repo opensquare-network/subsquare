@@ -129,8 +129,15 @@ async function loadAccount(sample, storage) {
   await act(async () =>
     root.render(<AccountProbe hash={sample.hash} storage={storage} />),
   );
-  expect(status).toHaveBeenCalledOnce();
-  expect(preimage).toHaveBeenCalledOnce();
+  expect(status).toHaveBeenCalledExactlyOnceWith(sample.hash, {
+    signal: expect.any(AbortSignal),
+  });
+  const { signal } = status.mock.calls[0][1];
+  expect(signal.aborted).toBe(false);
+  expect(preimage).toHaveBeenCalledExactlyOnceWith([sample.hash, bytes.length], {
+    signal,
+  });
+  expect(preimage.mock.calls[0][1].signal).toBe(signal);
   expect(account.slice(1)).toEqual([true, true, null]);
   return account[0];
 }
@@ -224,4 +231,15 @@ it("limits a failed relay lookup to one attempt per list", async () => {
   expect(result[0].proposal).toBeFalsy();
   expect(result[1].proposal).toBeFalsy();
   expect(result[2].proposal.method).toBe("forceBatch");
+});
+
+it("uses one relay lookup for multiple incompatible calls in a list", async () => {
+  const result = await list([spend, spendLocal, forceBatch]);
+  expect(result.map((row) => row.proposal.method)).toEqual([
+    "spend",
+    "spendLocal",
+    "forceBatch",
+  ]);
+  expect(loadRelay).toHaveBeenCalledOnce();
+  expect(client._request).not.toHaveBeenCalled();
 });
