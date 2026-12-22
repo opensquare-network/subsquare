@@ -1,29 +1,33 @@
-import { useChain } from "next-common/context/chain";
+import { useMemo, useState } from "react";
+import { encodeAddress, sortAddresses } from "@polkadot/util-crypto";
+import { useChain, useChainSettings } from "next-common/context/chain";
+import { useConnectedAccount } from "next-common/context/connectedAccount";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
+import useExplorerMultisigHistory from "next-common/hooks/multisig/useExplorerMultisigHistory";
+import { useMultisigAccounts } from "../multisigs/context/multisigAccountsContext";
 import ImportMultisigEmpty from "./empty";
 import Loading from "../loading";
-import { useState, useMemo } from "react";
 import MultisigSelect from "./multisigSelect";
 import ImportSubmit from "./importSubmit";
-import { useMultisigAccounts } from "../multisigs/context/multisigAccountsContext";
-import { noop } from "lodash-es";
-import { normalizeAddress } from "next-common/utils/address";
-import { sortAddresses } from "@polkadot/util-crypto";
-import { useChainSettings } from "next-common/context/chain";
-import useExplorerMultisigHistory from "next-common/hooks/multisig/useExplorerMultisigHistory";
-
-const STEPS = {
-  SELECT_MULTISIG: 1,
-  SUBMIT_MULTISIG: 2,
-};
 
 const PAGE_SIZE = 10;
 
-export default function ImportMultisigContent({ onClose = noop }) {
-  const [step, setStep] = useState(STEPS.SELECT_MULTISIG);
-  const [selectedMultisigAddress, setSelectedMultisigAddress] = useState(null);
+export default function ImportMultisigContent({ onClose }) {
   const address = useRealAddress();
   const chain = useChain();
+  const signer = useConnectedAccount();
+
+  return (
+    <ImportHistory
+      key={`${chain}:${address}:${signer?.address}`}
+      address={address}
+      chain={chain}
+      onClose={onClose}
+    />
+  );
+}
+
+function ImportHistory({ address, chain, onClose }) {
   const [page, setPage] = useState(1);
   const { loading, items, total } = useExplorerMultisigHistory(
     chain,
@@ -31,8 +35,9 @@ export default function ImportMultisigContent({ onClose = noop }) {
     page,
     PAGE_SIZE,
   );
+  const { multisigs, isLoading } = useMultisigAccounts();
 
-  if (loading) {
+  if (loading || isLoading) {
     return (
       <div className="flex items-center justify-center">
         <Loading className="w-4 h-4" size={24} />
@@ -40,95 +45,82 @@ export default function ImportMultisigContent({ onClose = noop }) {
     );
   }
 
-  if (items?.length <= 0) {
-    return <ImportMultisigEmpty />;
-  }
-
-  if (step === STEPS.SELECT_MULTISIG) {
-    return (
-      <MultisigSelectImpl
-        multisigAddresses={items}
-        selected={selectedMultisigAddress}
-        setSelected={setSelectedMultisigAddress}
-        onContinue={() => setStep(STEPS.SUBMIT_MULTISIG)}
-        page={page}
-        setPage={setPage}
-        total={total}
-        pageSize={PAGE_SIZE}
-      />
-    );
-  }
-
-  if (step === STEPS.SUBMIT_MULTISIG) {
-    return (
-      <ImportSubmit
-        onBack={() => setStep(STEPS.SELECT_MULTISIG)}
-        onClose={onClose}
-        selectedMultisig={items.find(
-          (item) => item.address === selectedMultisigAddress,
-        )}
-      />
-    );
-  }
-
-  return null;
-}
-
-function MultisigSelectImpl({
-  multisigAddresses = [],
-  total = 0,
-  page = 1,
-  setPage = noop,
-  pageSize = 10,
-  onContinue = noop,
-  selected,
-  setSelected = noop,
-}) {
-  const { multisigs = [] } = useMultisigAccounts();
-  const { ss58Format } = useChainSettings();
-  const importedMultisigAddresses = useMemo(() => {
-    return multisigs.map((item) => normalizeAddress(item.multisigAddress));
-  }, [multisigs]);
-
-  const selectList = useMemo(() => {
-    const sortedAddresses = sortAddresses(
-      multisigAddresses?.map((item) => item.address) || [],
-      ss58Format,
-    );
-
-    const sortedMultisigAddresses = sortedAddresses
-      .map((address) =>
-        multisigAddresses.find((item) => item.address === address),
-      )
-      .filter(Boolean);
-
-    return (
-      sortedMultisigAddresses
-        .map((item) => ({
-          value: item.address,
-          label: item.name,
-          multisig: item,
-          disabled: importedMultisigAddresses.includes(item.address),
-        }))
-        // sort disabled items to the end
-        .sort((a, b) => {
-          if (a.disabled && !b.disabled) return 1;
-          if (!a.disabled && b.disabled) return -1;
-          return 0;
-        })
-    );
-  }, [multisigAddresses, importedMultisigAddresses, ss58Format]);
+  if (!address || !items?.length) return <ImportMultisigEmpty />;
 
   return (
-    <MultisigSelect
-      list={selectList}
-      selected={selected}
-      setSelected={setSelected}
-      onContinue={onContinue}
+    <ImportPage
+      key={page}
+      items={items}
+      multisigs={multisigs}
       page={page}
       setPage={setPage}
       total={total}
-      pageSize={pageSize}
+      onClose={onClose}
+    />
+  );
+}
+
+function getOptions(items, multisigs, ss58Format) {
+  function format(address) {
+    try {
+      return encodeAddress(address, ss58Format);
+    } catch {
+      return null;
+    }
+  }
+
+  const imported = new Set(
+    multisigs.map((item) => format(item.multisigAddress)),
+  );
+  // sortAddresses re-encodes addresses. Keep the original records for signing.
+  const records = new Map();
+  for (const item of items) {
+    const value = format(item?.address);
+    if (value && !records.has(value)) records.set(value, item);
+  }
+  return sortAddresses([...records.keys()], ss58Format)
+    .map((value) => ({
+      value,
+      multisig: records.get(value),
+      disabled: imported.has(value),
+    }))
+    .sort((a, b) => Number(a.disabled) - Number(b.disabled));
+}
+
+function ImportPage({ items, multisigs = [], page, setPage, total, onClose }) {
+  const { ss58Format } = useChainSettings();
+  const [selected, setSelected] = useState(null);
+  const [confirming, setConfirming] = useState(false);
+  const list = useMemo(
+    () => getOptions(items, multisigs, ss58Format),
+    [items, multisigs, ss58Format],
+  );
+  const option = list.find((item) => item.value === selected && !item.disabled);
+  if (selected && !option) {
+    setSelected(null);
+    setConfirming(false);
+  }
+
+  if (confirming && option) {
+    return (
+      <ImportSubmit
+        onBack={() => setConfirming(false)}
+        onClose={onClose}
+        selectedMultisig={option.multisig}
+      />
+    );
+  }
+
+  return (
+    <MultisigSelect
+      list={list}
+      selected={option?.value}
+      setSelected={setSelected}
+      onContinue={() => option && setConfirming(true)}
+      page={page}
+      setPage={setPage}
+      total={total}
+      pageSize={PAGE_SIZE}
     />
   );
 }

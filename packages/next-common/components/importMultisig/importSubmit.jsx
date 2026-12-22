@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { useMountedState } from "react-use";
 import TextInputField from "../popup/fields/textInputField";
 import { Label } from "../popup/styled";
 import PrimaryButton from "next-common/lib/button/primary";
@@ -30,7 +31,8 @@ export default function ImportSubmit({
   const user = useUser();
   const realAddress = useRealAddress();
   const dispatch = useDispatch();
-  const [name, setName] = useState(selectedMultisig.name || "");
+  const isMounted = useMountedState();
+  const [name, setName] = useState(selectedMultisig?.name || "");
   const [isLoading, setIsLoading] = useState(false);
   const isNameEqual = useNameIsEqual(name);
 
@@ -42,6 +44,7 @@ export default function ImportSubmit({
     async (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (!selectedMultisig || !name || isLoading) return;
       setIsLoading(true);
       try {
         if (!connectedAccount) {
@@ -61,6 +64,8 @@ export default function ImportSubmit({
           connectedAccount.address,
           connectedAccount.wallet,
         );
+        // The selection may have expired while the wallet was open.
+        if (!isMounted()) return;
         const data = {
           entity,
           address: connectedAccount.address,
@@ -91,6 +96,8 @@ export default function ImportSubmit({
       signMessage,
       connectedAccount,
       selectedMultisig,
+      isMounted,
+      isLoading,
       name,
       dispatch,
       onClose,
@@ -129,6 +136,7 @@ export default function ImportSubmit({
 
       <div className="flex items-center justify-between">
         <SecondaryButton
+          type="button"
           disabled={isLoading}
           onClick={onBack}
           className="gap-x-1"
