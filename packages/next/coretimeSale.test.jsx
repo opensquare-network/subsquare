@@ -5,6 +5,9 @@ import PageProvider from "next-common/context/page";
 import { coretimeClient } from "next-common/hooks/apollo";
 import { fetchCoretimeChainHeight } from "next-common/services/fetchScanHeight";
 import getCoretimeCommonProps from "next-common/services/serverSide/getCoretimeCommonProps";
+import queryCoretimeCurrentSale from "next-common/services/gql/coretime/currentSale";
+import queryCoretimeDetailSale from "next-common/services/gql/coretime/detailSale";
+import useCoretimeSale from "next-common/context/coretime/sale/provider";
 import {
   useCoretimeStatisticsRenewalsDataset,
   useCoretimeStatisticsSalesDataset,
@@ -47,6 +50,10 @@ vi.mock("next-common/context/chain", () => ({
 }));
 vi.mock("next-common/context/api", () => ({ default: Wrapper }));
 vi.mock("next-common/context/coretime/common", () => ({ default: Wrapper }));
+vi.mock("next-common/context/coretime/sale/provider", async () => {
+  const { usePageProps } = await import("next-common/context/page");
+  return { default: vi.fn(() => usePageProps().coretimeSale) };
+});
 vi.mock("next-common/context/coretime/sale", () => ({
   CoretimeActiveSaleProvider: Wrapper,
   CoretimeDetailSaleProvider: Wrapper,
@@ -223,6 +230,25 @@ it.each([
     });
   },
 );
+
+it("shows a new active sale when the subscription updates an empty overview", () => {
+  useCoretimeSale.mockReturnValueOnce(sale);
+  const html = renderToString(
+    <PageProvider pageProperties={{ props: { coretimeSale: null } }}>
+      <Overview />
+    </PageProvider>,
+  );
+  expect(html).toContain("sale panel");
+});
+
+it("preserves the shared Apollo policy for subscribers", async () => {
+  coretimeClient.query.mockResolvedValue({
+    data: { coretimeCurrentSale: sale, coretimeSale: sale },
+    errors: [new Error("partial data")],
+  });
+  await expect(queryCoretimeCurrentSale()).resolves.toEqual(sale);
+  await expect(queryCoretimeDetailSale(30)).resolves.toEqual(sale);
+});
 
 it.each(["bad", "-1", "1.1", "1e2"])(
   "rejects %s without making any reads",
