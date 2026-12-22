@@ -4,9 +4,11 @@ export function createCombinedHashes(oldHashes = [], newHashes = []) {
     method: "requestStatusFor",
   }));
 
+  if (!oldHashes.length) return hashes;
+
+  const requestHashes = new Set(newHashes.map(([hash]) => hash));
   for (const item of oldHashes) {
-    const [oldHash] = item;
-    if (!newHashes.some(([newHash]) => newHash === oldHash)) {
+    if (!requestHashes.has(item[0])) {
       hashes.push({ data: item, method: "statusFor" });
     }
   }
