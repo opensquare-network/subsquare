@@ -1,11 +1,11 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useReducer, useState } from "react";
 import { preImagesTriggerSelector } from "next-common/store/reducers/preImagesSlice";
 import { useContextPapiApi } from "next-common/context/papi";
 import { useSelector } from "react-redux";
-import { useAsync } from "react-use";
 import { createCombinedHashes } from "./usePreimageHashesCommon";
 import { isNil } from "lodash-es";
 
+const emptyHashes = [];
 const papiMethodMap = {
   statusFor: "StatusFor",
   requestStatusFor: "RequestStatusFor",
@@ -134,24 +134,62 @@ function normalizePapiHash(value) {
 export function usePapiPreimageHashesCommon(method) {
   const trigger = useSelector(preImagesTriggerSelector);
   const papi = useContextPapiApi();
+  const source = useMemo(() => ({ papi, method }), [papi, method]);
+  const [attempt, retry] = useReducer((value) => value + 1, 0);
+  const [result, setResult] = useState(null);
 
-  const { value: hashes, loading } = useAsync(async () => {
-    if (!papi) {
-      return null;
+  useEffect(() => {
+    if (!source.papi) return;
+
+    let cancelled = false;
+    const storageName = papiMethodMap[source.method];
+    const request = { source, trigger, attempt };
+    async function load() {
+      try {
+        const storage = source.papi.query?.Preimage?.[storageName];
+        const entries =
+          typeof storage?.getEntries === "function"
+            ? await storage.getEntries()
+            : [];
+        if (cancelled) return;
+        const hashes = (entries || []).map(({ keyArgs, value }) => [
+          normalizePapiHash(keyArgs?.[0]),
+          normalizePapiStatus(source.method, value),
+        ]);
+        setResult({ ...request, hashes });
+      } catch (error) {
+        if (cancelled) return;
+        // The unsafe PAPI proxy also exposes storage absent from the runtime.
+        if (
+          error?.message ===
+          `Runtime entry Storage(Preimage.${storageName}) not found`
+        ) {
+          setResult({ ...request, hashes: emptyHashes });
+          return;
+        }
+        setResult((previous) => ({
+          ...request,
+          hashes: previous?.source === source ? previous.hashes : undefined,
+          error: error || new Error("Unable to load preimages"),
+        }));
+      }
     }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [source, trigger, attempt]);
 
-    const storageName = papiMethodMap[method];
-    const entries = await papi?.query?.Preimage?.[storageName]?.getEntries?.();
-
-    return (entries || []).map(({ keyArgs, value }) => [
-      normalizePapiHash(keyArgs?.[0]),
-      normalizePapiStatus(method, value),
-    ]);
-  }, [papi, trigger, method]);
-
+  const current = result?.source === source ? result : null;
+  const error =
+    current?.trigger === trigger && current?.attempt === attempt
+      ? current.error
+      : null;
   return {
-    hashes: hashes || [],
-    loading: !papi || loading,
+    hashes: current?.hashes ?? emptyHashes,
+    loading: !current?.hashes && !error,
+    error,
+    retry,
   };
 }
 
@@ -164,14 +202,20 @@ export function usePreimageHashesPapi() {
 }
 
 export function useCombinedPreimageHashesPapi() {
-  const { hashes: oldHashes, loading: oldLoading } = useOldPreimageHashesPapi();
-  const { hashes: newHashes, loading: newLoading } = usePreimageHashesPapi();
+  const oldStatus = useOldPreimageHashesPapi();
+  const newStatus = usePreimageHashesPapi();
+  const hashes = useMemo(
+    () => createCombinedHashes(oldStatus.hashes, newStatus.hashes),
+    [oldStatus.hashes, newStatus.hashes],
+  );
 
   return {
-    hashes: useMemo(
-      () => createCombinedHashes(oldHashes, newHashes),
-      [oldHashes, newHashes],
-    ),
-    loading: oldLoading || newLoading,
+    hashes,
+    loading: !hashes.length && (oldStatus.loading || newStatus.loading),
+    error: oldStatus.error || newStatus.error,
+    retry() {
+      if (oldStatus.error) oldStatus.retry();
+      if (newStatus.error) newStatus.retry();
+    },
   };
 }
