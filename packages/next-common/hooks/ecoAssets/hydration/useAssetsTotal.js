@@ -47,9 +47,52 @@ function isToken(asset) {
   return asset.isToken || asset.isErc20;
 }
 
-export function useWalletAssetsTotal(wallet, { tokensOnly = false } = {}) {
+function useWalletPrices(request, tokensOnly, items) {
   const sdk = useHydrationSDK();
-  const { account, isLoading, request } = wallet;
+  const [result, setResult] = useState(null);
+  const batch =
+    result?.request === request && result?.tokensOnly === tokensOnly
+      ? result
+      : null;
+
+  // A retry can supply more balances while earlier quotes are still pending.
+  // Finish that batch first and only request prices for the new rows.
+  useEffect(() => {
+    if (!items.length || batch?.pending || batch?.items === items) return;
+    const existing = new Set(batch?.items);
+    const pending = items
+      .filter((item) => !existing.has(item) && hasValidDecimals(item.asset))
+      .map(({ asset }) => asset.id);
+    setResult({ request, tokensOnly, items, pending, prices: batch?.prices });
+  }, [batch, items, request, tokensOnly]);
+
+  useEffect(() => {
+    if (!sdk || !batch?.pending) return;
+    let cancelled = false;
+    async function load() {
+      const prices = new Map(batch.prices);
+      try {
+        if (batch.pending.length) {
+          await sdk.ctx.pool.syncRegistry(external);
+          if (cancelled) return;
+          const quotes = await fetchAssetPrices(sdk, batch.pending);
+          for (const [id, price] of quotes) prices.set(id, price);
+        }
+      } catch (error) {
+        console.error("Error fetching Hydration asset prices:", error);
+      }
+      if (!cancelled) setResult({ ...batch, prices, pending: null });
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [batch, sdk]);
+  return batch;
+}
+
+export function useWalletAssetsTotal(wallet, { tokensOnly = false } = {}) {
+  const { account, isLoading, request, retried } = wallet;
   const items = useMemo(
     () =>
       [...account.values()].filter(
@@ -57,54 +100,23 @@ export function useWalletAssetsTotal(wallet, { tokensOnly = false } = {}) {
       ),
     [account, tokensOnly],
   );
-  const [result, setResult] = useState(null);
-  const priced =
-    result?.request === request && result?.tokensOnly === tokensOnly
-      ? result
-      : null;
-
-  useEffect(() => {
-    if (!items.length || !sdk || priced?.items === items) return;
-    let cancelled = false;
-    async function load() {
-      // A balance retry only adds rows to the current wallet request.
-      const existing = new Set(priced?.items);
-      const ids = items
-        .filter((item) => !existing.has(item) && hasValidDecimals(item.asset))
-        .map(({ asset }) => asset.id);
-      const prices = new Map(priced?.prices);
-      try {
-        if (ids.length) {
-          await sdk.ctx.pool.syncRegistry(external);
-          if (cancelled) return;
-          const quotes = await fetchAssetPrices(sdk, ids);
-          for (const [id, price] of quotes) prices.set(id, price);
-        }
-      } catch (error) {
-        console.error("Error fetching Hydration asset prices:", error);
-      }
-      if (!cancelled) setResult({ request, tokensOnly, items, prices });
-    }
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [items, sdk, request, tokensOnly, priced]);
-
+  const batch = useWalletPrices(request, tokensOnly, items);
   const failure = getWalletError(
     wallet,
     (asset) => !tokensOnly || isToken(asset),
   );
   const { assets, balance } = useMemo(
-    () => valueAssets(items, priced?.prices ?? new Map()),
-    [items, priced],
+    () => valueAssets(items, batch?.prices ?? new Map()),
+    [items, batch?.prices],
   );
   if (failure) return { balance: null, assets, isLoading: false, ...failure };
-  const loading = isLoading || (items.length > 0 && priced?.items !== items);
+  const loading =
+    isLoading ||
+    (items.length > 0 && (batch?.items !== items || !!batch.pending));
   return {
     balance: loading ? null : balance,
     // Wait for the first ranking, but keep existing rows during a balance retry.
-    assets: priced || isLoading ? assets : [],
+    assets: loading && !retried ? [] : assets,
     isLoading: loading,
   };
 }

@@ -72,7 +72,7 @@ export default function useAccountBalance(
         const failedAssets = balances
           .filter(({ balance }) => !balance)
           .map(({ asset }) => asset);
-        setResult({ request, balances, failedAssets });
+        setResult({ request, balances, failedAssets, retried: !!current });
       }
     });
     return () => {
@@ -91,6 +91,7 @@ export default function useAccountBalance(
   return {
     request,
     balances: current?.balances,
+    retried: current?.retried || !!current?.retryAssets,
     failedAssets: current?.retryAssets ? [] : current?.failedAssets,
     retry,
     isLoading: Boolean(
