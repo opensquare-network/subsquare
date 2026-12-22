@@ -7,7 +7,7 @@ import { encodeAddress } from "@polkadot/util-crypto";
 import ImportMultisigContent from "./content";
 import ImportSubmit from "./importSubmit";
 
-let root, container, address, chain, accounts, pages;
+let root, container, address, chain, accounts, pages, history;
 const sign = vi.fn();
 const post = vi.fn();
 const first = {
@@ -47,7 +47,7 @@ vi.mock("next-common/store/reducers/toastSlice", () => ({
   newErrorToast: vi.fn(),
 }));
 vi.mock("next-common/hooks/multisig/useExplorerMultisigHistory", () => ({
-  default: (_, __, page) => ({ items: pages[page], total: 11 }),
+  default: (_, __, page) => ({ items: pages[page], total: 11, ...history }),
 }));
 vi.mock("../multisigs/context/multisigAccountsContext", () => ({
   useMultisigAccounts: () => accounts,
@@ -96,6 +96,7 @@ beforeEach(() => {
   chain = "polkadot";
   accounts = { multisigs: [] };
   pages = { 1: [first], 2: [second] };
+  history = {};
   sign.mockReset().mockResolvedValue("signature");
   post.mockReset().mockResolvedValue({});
 });
@@ -210,3 +211,18 @@ it("renders no form without a selected record", () => {
   act(() => root.render(<ImportSubmit />));
   expect(container.querySelector("form")).toBeNull();
 });
+
+it.each(["history", "accounts"])(
+  "offers retry instead of an empty or selectable list for failed %s",
+  (source) => {
+    const retry = vi.fn();
+    if (source === "history")
+      history = { error: Error("offline"), items: [], retry };
+    else accounts = { failed: true, refresh: retry };
+    show();
+    expect(container.textContent).not.toContain("No multisig found");
+    expect(container.querySelector("header")).toBeNull();
+    click("Retry");
+    expect(retry).toHaveBeenCalledOnce();
+  },
+);
