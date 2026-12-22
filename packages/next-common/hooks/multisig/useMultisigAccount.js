@@ -1,38 +1,41 @@
-import { useEffect, useState, useCallback } from "react";
+import { useCallback, useEffect, useReducer, useRef } from "react";
+import useAsyncQuery from "next-common/hooks/useAsyncQuery";
 import { backendApi } from "next-common/services/nextApi";
 
-export default function useMultisigAccount(realAddress) {
-  const [multisigs, setMultisigs] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [total, setTotal] = useState(0);
+const EMPTY_MULTISIGS = [];
 
-  const fetchMultisigs = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const { result } = await backendApi.fetch(
-        `users/${realAddress}/multisigs`,
-      );
-      setMultisigs(result);
-      setTotal(result?.length || 0);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setIsLoading(false);
-    }
+export default function useMultisigAccount(realAddress) {
+  const [attempt, retry] = useReducer((n) => n + 1, 0);
+  const activeRefresh = useRef(null);
+
+  // A mutation can finish after switching away and back to the same address.
+  const refresh = useCallback(() => {
+    if (realAddress && activeRefresh.current === refresh) retry();
   }, [realAddress]);
 
   useEffect(() => {
-    fetchMultisigs();
-  }, [fetchMultisigs]);
+    activeRefresh.current = refresh;
+    return () => {
+      activeRefresh.current = null;
+    };
+  }, [refresh]);
 
-  const refresh = useCallback(() => {
-    fetchMultisigs();
-  }, [fetchMultisigs]);
+  const load = useCallback(
+    (signal) =>
+      backendApi.fetch(`users/${realAddress}/multisigs`, {}, { signal }),
+    // A refresh starts a new request for the same address.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [realAddress, attempt],
+  );
+  const response = useAsyncQuery(realAddress ? load : null);
+  const data = response?.value;
+  const multisigs =
+    !data?.error && Array.isArray(data?.result) ? data.result : EMPTY_MULTISIGS;
 
   return {
     refresh,
-    isLoading,
-    total,
+    isLoading: !!realAddress && !response,
+    total: multisigs.length,
     multisigs,
   };
 }
