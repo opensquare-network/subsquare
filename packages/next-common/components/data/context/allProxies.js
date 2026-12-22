@@ -9,16 +9,17 @@ import useMergedProxies from "next-common/components/data/proxies/hooks/useMerge
 const AllProxiesContext = createContext(null);
 
 function InnerProvider({ children, proxies, initialLoading, failed = false }) {
-  const { result: data, loading: isTransformProxiesLoading } =
-    useTransformProxiesData(proxies, initialLoading);
-  const total = data?.length || 0;
+  const { result: data, loading } = useTransformProxiesData(
+    proxies,
+    initialLoading,
+  );
 
   return (
     <AllProxiesContext.Provider
       value={{
         data,
-        total,
-        loading: initialLoading || isTransformProxiesLoading,
+        total: data.length,
+        loading,
         failed,
       }}
     >

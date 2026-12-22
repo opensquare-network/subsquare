@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 
 function groupProxiesByDelegator(rows) {
   const groups = new Map();
@@ -11,13 +11,10 @@ function groupProxiesByDelegator(rows) {
   return [...groups.values()];
 }
 
-export default function useTransformProxiesData(data, initialLoading) {
-  const [loading, setLoading] = useState(true);
-  const [result, setResult] = useState(null);
-  useEffect(() => {
-    if (initialLoading) return;
-    setResult(groupProxiesByDelegator(data));
-    setLoading(false);
-  }, [data, initialLoading]);
+export default function useTransformProxiesData(data, loading) {
+  const result = useMemo(
+    () => (loading ? [] : groupProxiesByDelegator(data)),
+    [data, loading],
+  );
   return { result, loading };
 }
