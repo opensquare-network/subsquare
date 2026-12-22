@@ -8,22 +8,19 @@ import nextApi from "next-common/services/nextApi";
 import ApprovedSpend from "./approvedSpend";
 import ApprovedProposal from "./approvedProposal";
 
-let root, container;
+let root, container, settings, quote;
 vi.mock("next-common/services/nextApi", () => ({
   default: { fetch: vi.fn() },
-}));
-vi.mock("next-common/utils/constants", () => ({
-  EmptyList: { total: 0, items: [] },
 }));
 vi.mock("next-common/utils", () => ({
   toPrecision: (value, decimals = 0) =>
     BigNumber(value).shiftedBy(-decimals).toFixed(),
 }));
 vi.mock("next-common/context/chain", () => ({
-  useChainSettings: () => ({ symbol: "DOT", decimals: 10 }),
+  useChainSettings: () => settings,
 }));
 vi.mock("next-common/hooks/useFiatPrice", () => ({
-  useFiatPriceSnapshot: () => ({ price: 1, loading: false }),
+  useFiatPriceSnapshot: () => quote,
 }));
 vi.mock("next-common/components/summary/layout/item", () => ({
   default: ({ children }) => children,
@@ -42,6 +39,8 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
   root = createRoot(container);
+  settings = { symbol: "DOT", decimals: 10 };
+  quote = { price: 1, loading: false };
 });
 afterEach(() => {
   act(() => root.unmount());
@@ -58,6 +57,14 @@ function page(items, total = items.length, page = 1) {
   return { result: { page, pageSize: 100, items, total } };
 }
 
+function spend(index, amount, symbol, type = "assets") {
+  return { index, extracted: { amount, assetKind: { type, symbol } } };
+}
+
+function proposal(proposalIndex, value) {
+  return { proposalIndex, onchainData: { value } };
+}
+
 function expectFailure() {
   expect(container.textContent).toContain("Unavailable");
   expect(container.textContent).not.toContain("$");
@@ -66,26 +73,13 @@ function expectFailure() {
 }
 
 describe.each([
+  ["treasury/spends", ApprovedSpend, (index) => spend(index, 1000000, "USDC")],
   [
-    ApprovedSpend,
-    "treasury/spends",
-    (index) => ({
-      index,
-      extracted: {
-        amount: 1000000,
-        assetKind: { type: "assets", symbol: "USDC" },
-      },
-    }),
-  ],
-  [
-    ApprovedProposal,
     "treasury/proposals/dotreasury-list",
-    (proposalIndex) => ({
-      proposalIndex,
-      onchainData: { value: "10000000000" },
-    }),
+    ApprovedProposal,
+    (index) => proposal(index, "10000000000"),
   ],
-])("%s", (Summary, endpoint, item) => {
+])("%s", (endpoint, Summary, item) => {
   const first = Array.from({ length: 100 }, (_, index) => item(index));
 
   it("counts and values all 101 approvals", async () => {
@@ -170,4 +164,135 @@ describe.each([
     expectFailure();
     expect(nextApi.fetch).toHaveBeenCalledTimes(2);
   });
+});
+
+describe.each([
+  [
+    "/treasury/spends?status=approved",
+    ApprovedSpend,
+    (index, amount) => spend(index, amount, undefined, "native"),
+  ],
+  ["/treasury/proposals", ApprovedProposal, proposal],
+])("%s native valuation", (href, Summary, native) => {
+  it("keeps the count and reprices a late quote without refetching", async () => {
+    quote = { loading: true };
+    nextApi.fetch.mockResolvedValueOnce(page([native(0, "10000000001")]));
+    expect(await render(<Summary />)).toContain("1TotalLoading");
+    expect(container.querySelector("a").getAttribute("href")).toBe(href);
+    quote = { loading: false };
+    expect(await render(<Summary />)).toBe("1TotalUnavailable");
+    quote = { price: 2.5 };
+    expect(await render(<Summary />)).toBe("1Total$2.50000000025");
+    quote = { price: 3 };
+    expect(await render(<Summary />)).toBe("1Total$3.0000000003");
+    expect(nextApi.fetch).toHaveBeenCalledOnce();
+  });
+
+  it.each([null, 0, -1, "bad", Infinity])(
+    "rejects a quote of %s",
+    async (price) => {
+      quote = { price };
+      nextApi.fetch.mockResolvedValueOnce(page([native(1, "10000000000")]));
+      expect(await render(<Summary />)).toBe("1TotalUnavailable");
+    },
+  );
+
+  it("confirms an empty list without waiting for a price", async () => {
+    quote = { loading: true };
+    nextApi.fetch.mockResolvedValueOnce(page([]));
+    expect(await render(<Summary />)).toBe("0Total$0");
+  });
+
+  it("confirms native zero while the quote is pending", async () => {
+    quote = { loading: true };
+    nextApi.fetch.mockResolvedValueOnce(page([native(0, 0)]));
+    expect(await render(<Summary />)).toBe("1Total$0");
+  });
+
+  it("keeps a zero subtotal distinct from a complete zero", async () => {
+    nextApi.fetch.mockResolvedValueOnce(
+      page([native(1, "0"), native(2, null)]),
+    );
+    expect(await render(<Summary />)).toBe("2Total$0 (partial)");
+  });
+
+  it("does not mask a failed list behind a pending quote", async () => {
+    quote = { loading: true };
+    nextApi.fetch.mockRejectedValueOnce(new Error("offline"));
+    await render(<Summary />);
+    expectFailure();
+  });
+
+  it.each([
+    "0x",
+    "0x123g",
+    "-10",
+    "1.5",
+    "",
+    undefined,
+    Number.MAX_SAFE_INTEGER + 1,
+  ])("excludes invalid units %s from the subtotal", async (invalid) => {
+    nextApi.fetch.mockResolvedValueOnce(
+      page([native(1, "20000000000"), native(2, invalid)]),
+    );
+    expect(await render(<Summary />)).toBe("2Total$2 (partial)");
+  });
+});
+
+it("values Kusama Spend #26 in hex and Proposal #462 above 2^53", async () => {
+  settings = { symbol: "KSM", decimals: 12 };
+  quote = { price: 2 };
+  nextApi.fetch
+    .mockResolvedValueOnce(
+      page([spend(26, "0x000000000000000000112d0b07a19000", "KSM", "native")]),
+    )
+    .mockResolvedValueOnce(page([proposal(462, "10422850000000000")]));
+  expect(await render(<ApprovedSpend />)).toBe("1Total$9669.2");
+  expect(await render(<ApprovedProposal />)).toBe("1Total$20845.7");
+});
+
+it("keeps all existing non-native conversions independent of native prices", async () => {
+  quote = { loading: true };
+  nextApi.fetch.mockResolvedValueOnce(
+    page([
+      spend(1, 1250000, "USDC"),
+      spend(2, "2500000", "USDT"),
+      spend(3, "1000000000000000001", "HOLLAR"),
+      spend(4, "20000000000", "DOT"),
+    ]),
+  );
+  expect(await render(<ApprovedSpend />)).toBe("4Total$6.750000000000000001");
+  quote = { price: 7 };
+  expect(await render(<ApprovedSpend />)).toBe("4Total$6.750000000000000001");
+  expect(nextApi.fetch).toHaveBeenCalledOnce();
+});
+
+it("marks a stablecoin subtotal as partial until the native quote arrives", async () => {
+  quote = { loading: true };
+  nextApi.fetch.mockResolvedValueOnce(
+    page([spend(0, 1500000, "USDC"), spend(1, "10000000000", "DOT", "native")]),
+  );
+  expect(await render(<ApprovedSpend />)).toBe("2Total$1.5 (partial)");
+  quote = { price: 7 };
+  expect(await render(<ApprovedSpend />)).toBe("2Total$8.5");
+  expect(nextApi.fetch).toHaveBeenCalledOnce();
+});
+
+it("does not silently drop unknown assets or treat non-native KSM as native", async () => {
+  settings = { symbol: "KSM", decimals: 12 };
+  nextApi.fetch.mockResolvedValueOnce(
+    page([
+      spend(1, 2000000, "USDT"),
+      spend(2, "1000000000000", "KSM"),
+      spend(3, 1, "OTHER"),
+    ]),
+  );
+  expect(await render(<ApprovedSpend />)).toBe("3Total$2 (partial)");
+});
+
+it("shows unknown assets as unavailable even while the native quote loads", async () => {
+  quote = { loading: true };
+  nextApi.fetch.mockResolvedValueOnce(page([spend(0, 42, "OTHER")]));
+  expect(await render(<ApprovedSpend />)).toBe("1TotalUnavailable");
+  expect(container.querySelector("button")).toBeNull();
 });

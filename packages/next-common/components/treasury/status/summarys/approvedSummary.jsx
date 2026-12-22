@@ -6,8 +6,27 @@ import { toPrecision } from "next-common/utils";
 import Link from "next-common/components/link";
 import Tooltip from "next-common/components/tooltip";
 
+function ApprovedValue({ valuation, awaitingPrice }) {
+  if (valuation.status === "unavailable") {
+    return <span>{awaitingPrice ? "Loading..." : "Unavailable"}</span>;
+  }
+
+  return (
+    <>
+      <ValueDisplay
+        className="text-textPrimary"
+        prefix="$"
+        value={toPrecision(valuation.knownValue)}
+        symbol=""
+      />
+      {valuation.status === "partial" && " (partial)"}
+    </>
+  );
+}
+
 export default function ApprovedSummary({ title, tooltip, href, statistics }) {
-  const { total, totalAmount, loading, failed, retry } = statistics;
+  const { total, valuation, loading, awaitingPrice, failed, retry } =
+    statistics;
 
   return (
     <SummaryItem
@@ -36,11 +55,9 @@ export default function ApprovedSummary({ title, tooltip, href, statistics }) {
           </Link>
           <div className="!ml-0 flex flex-col gap-y-1">
             <SummaryLabelItem label="Total">
-              <ValueDisplay
-                className="text-textPrimary"
-                prefix="$"
-                value={toPrecision(totalAmount)}
-                symbol=""
+              <ApprovedValue
+                valuation={valuation}
+                awaitingPrice={awaitingPrice}
               />
             </SummaryLabelItem>
           </div>
