@@ -1,8 +1,7 @@
 import BigNumber from "bignumber.js";
 import { SYMBOL_DECIMALS } from "next-common/utils/consts/asset";
 
-function valueSpend(spend, native, price) {
-  const amount = spend?.amount;
+export function getTreasuryAmount(amount, decimals) {
   if (
     (typeof amount !== "string" &&
       typeof amount !== "bigint" &&
@@ -13,20 +12,33 @@ function valueSpend(spend, native, price) {
   }
 
   const units = new BigNumber(amount);
-  const symbol = spend.symbol || spend.assetKind?.symbol;
-  if (symbol === "USDC" || symbol === "USDT") {
-    return units.shiftedBy(-SYMBOL_DECIMALS[symbol]);
-  }
-  if (!symbol || symbol !== native.symbol) return null;
   if (units.isZero()) return units;
-  if (!Number.isInteger(native.decimals) || native.decimals < 0) return null;
+  if (!Number.isInteger(decimals) || decimals < 0) return null;
+  return units.shiftedBy(-decimals);
+}
 
+export function valueNativeAmount(amount, price) {
+  if (amount === null || amount.isZero()) return amount;
   const quote = new BigNumber(price);
   if (!quote.isFinite() || !quote.gt(0)) return null;
-  return units.shiftedBy(-native.decimals).times(quote);
+  return amount.times(quote);
 }
 
 export function getTreasuryValuation(spends, native, price) {
+  return sumTreasuryValues(spends, (spend) => {
+    const symbol = spend?.symbol || spend?.assetKind?.symbol;
+    if (symbol === "USDC" || symbol === "USDT") {
+      return getTreasuryAmount(spend.amount, SYMBOL_DECIMALS[symbol]);
+    }
+    if (!symbol || symbol !== native.symbol) return null;
+    return valueNativeAmount(
+      getTreasuryAmount(spend.amount, native.decimals),
+      price,
+    );
+  });
+}
+
+export function sumTreasuryValues(spends, valueOf) {
   if (!Array.isArray(spends)) {
     return { status: "unavailable", total: null, knownValue: null };
   }
@@ -34,7 +46,7 @@ export function getTreasuryValuation(spends, native, price) {
   let knownValue = new BigNumber(0);
   let priced = 0;
   for (const spend of spends) {
-    const value = valueSpend(spend, native, price);
+    const value = valueOf(spend);
     if (value !== null) {
       knownValue = knownValue.plus(value);
       priced++;

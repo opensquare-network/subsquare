@@ -73,13 +73,13 @@ function expectFailure() {
 }
 
 describe.each([
-  [ApprovedSpend, "treasury/spends", (index) => spend(index, 1000000, "USDC")],
+  ["treasury/spends", ApprovedSpend, (index) => spend(index, 1000000, "USDC")],
   [
-    ApprovedProposal,
     "treasury/proposals/dotreasury-list",
+    ApprovedProposal,
     (index) => proposal(index, "10000000000"),
   ],
-])("%s", (Summary, endpoint, item) => {
+])("%s", (endpoint, Summary, item) => {
   const first = Array.from({ length: 100 }, (_, index) => item(index));
 
   it("counts and values all 101 approvals", async () => {
@@ -168,12 +168,12 @@ describe.each([
 
 describe.each([
   [
-    ApprovedSpend,
     "/treasury/spends?status=approved",
+    ApprovedSpend,
     (index, amount) => spend(index, amount, undefined, "native"),
   ],
-  [ApprovedProposal, "/treasury/proposals", proposal],
-])("%s native valuation", (Summary, href, native) => {
+  ["/treasury/proposals", ApprovedProposal, proposal],
+])("%s native valuation", (href, Summary, native) => {
   it("keeps the count and reprices a late quote without refetching", async () => {
     quote = { loading: true };
     nextApi.fetch.mockResolvedValueOnce(page([native(0, "10000000001")]));
