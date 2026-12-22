@@ -1,5 +1,5 @@
 import { ClosedTag } from "next-common/components/tags/state/styled";
-import { isNil } from "lodash-es";
+import getProposalAmount from "next-common/utils/post/getProposalAmount";
 import {
   PostItemAmount,
   PostItemAISummary,
@@ -18,25 +18,19 @@ import {
 } from "./common";
 
 function DefaultPostItemTitleExtra({ data }) {
-  const { onchainData, value } = data;
-  const amount = onchainData?.isTreasury
-    ? onchainData?.treasuryInfo?.amount
-    : value;
+  const { amount, spends } = getProposalAmount(data);
 
-  if (!isNil(amount)) {
+  if (amount != null) {
     return (
       <PostItemAmount amount={amount} blockHeight={data.indexer?.blockHeight} />
     );
   }
 
-  const spends = onchainData?.allSpends?.length
-    ? onchainData.allSpends
-    : onchainData?.allFundBounties;
-  if (spends?.length) {
+  if (spends) {
     return <PostItemSpends spends={spends} />;
   }
 
-  return <PostItemProposalMethod method={onchainData?.proposal?.method} />;
+  return <PostItemProposalMethod method={data.onchainData?.proposal?.method} />;
 }
 
 export default function DefaultPostItem({ data }) {

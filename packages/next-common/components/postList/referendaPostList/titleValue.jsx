@@ -1,4 +1,4 @@
-import { isNil } from "lodash-es";
+import getProposalAmount from "next-common/utils/post/getProposalAmount";
 import {
   PostItemAmount,
   PostItemProposalMethod,
@@ -6,12 +6,9 @@ import {
 } from "next-common/components/postList/common";
 
 export default function ReferendumPostItemTitleValue({ data, showFaitPrice }) {
-  const { onchainData, value } = data;
-  const amount = onchainData?.isTreasury
-    ? onchainData?.treasuryInfo?.amount
-    : value;
+  const { amount, spends } = getProposalAmount(data);
 
-  if (!isNil(amount)) {
+  if (amount != null) {
     return (
       <PostItemAmount
         amount={amount}
@@ -21,23 +18,9 @@ export default function ReferendumPostItemTitleValue({ data, showFaitPrice }) {
     );
   }
 
-  if (onchainData?.allSpends?.length) {
-    return (
-      <PostItemSpends
-        spends={onchainData.allSpends}
-        showFaitPrice={showFaitPrice}
-      />
-    );
+  if (spends) {
+    return <PostItemSpends spends={spends} showFaitPrice={showFaitPrice} />;
   }
 
-  if (onchainData?.allFundBounties?.length) {
-    return (
-      <PostItemSpends
-        spends={onchainData.allFundBounties}
-        showFaitPrice={showFaitPrice}
-      />
-    );
-  }
-
-  return <PostItemProposalMethod method={onchainData?.proposal?.method} />;
+  return <PostItemProposalMethod method={data.onchainData?.proposal?.method} />;
 }
