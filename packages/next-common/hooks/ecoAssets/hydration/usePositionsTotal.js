@@ -10,7 +10,7 @@ export default function usePositionsTotal(address) {
 
 export function usePositionsWithCatalog(address, { allAssets, loading }) {
   const sdk = useHydrationSDK();
-  const { data, isLoading } = useAccountPositions(address);
+  const { data, isLoading, error, retry } = useAccountPositions(address);
   const [result, setResult] = useState(null);
   const empty = !data?.liquidityPositions.length && !data?.xykDeposits.length;
   const request = useMemo(() => {
@@ -41,6 +41,14 @@ export function usePositionsWithCatalog(address, { allAssets, loading }) {
     };
   }, [request]);
 
+  if (error) {
+    return {
+      balance: null,
+      isLoading: false,
+      error: "Unable to connect to Hydration to load your positions.",
+      retry,
+    };
+  }
   if (empty || (!loading && !allAssets)) return { balance: "0", isLoading };
   if (result?.request !== request) return { balance: "0", isLoading: true };
   return { balance: result.balance, isLoading: false };
