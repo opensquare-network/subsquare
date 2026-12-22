@@ -1,0 +1,269 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import React from "react";
+import { act } from "react-dom/test-utils";
+import { createRoot } from "react-dom/client";
+import BigNumber from "bignumber.js";
+import ProfileHydrationAssetsTab from "./assetsTab";
+import useAssetsTotal from "next-common/hooks/ecoAssets/hydration/useAssetsTotal";
+
+const state = vi.hoisted(() => ({ table: vi.fn(), summary: vi.fn() }));
+vi.mock("next-common/components/profile/useProfileAddress", () => ({
+  default: () => state.address,
+}));
+vi.mock("next-common/hooks/ecoAssets/hydration", () => ({ default: vi.fn() }));
+vi.mock(
+  "next-common/hooks/ecoAssets/hydration/context/hydrationSDKContext",
+  () => ({
+    HydrationSDKProvider: ({ children }) => children,
+    useHydrationSDK: () => state.sdk,
+    useHydrationApi: () => state.api,
+  }),
+);
+vi.mock("@galacticcouncil/sdk", () => ({ findNestedKey: vi.fn() }));
+vi.mock("next-common/utils", () => ({}));
+vi.mock("next-common/components/icons/assetIcon", () => ({
+  default: () => null,
+}));
+vi.mock("next-common/components/link", () => ({ default: "a" }));
+vi.mock("next-common/components/common/loadableContent", () => ({
+  default: ({ children, isLoading }) => (isLoading ? null : children),
+}));
+vi.mock("next-common/components/styled/containers/secondaryCard", () => ({
+  SecondaryCard: "div",
+}));
+vi.mock("next-common/components/styled/containers/titleContainer", () => ({
+  TitleContainer: "div",
+}));
+vi.mock("next-common/components/summary/layout/item", () => ({
+  default: "div",
+}));
+vi.mock("next-common/components/summary/layout/layout", () => ({
+  default: "div",
+}));
+vi.mock("next-common/components/valueDisplay", () => ({
+  default: ({ value }) => {
+    state.summary(value);
+    return value;
+  },
+}));
+vi.mock(
+  "next-common/components/assethubMigrationAssets/dynamicAssetsTable",
+  () => ({
+    default: (props) => {
+      state.table(props);
+      return null;
+    },
+  }),
+);
+
+function asset(id, type = "Token", decimals = 2) {
+  return { id, type, symbol: `T${id}`, name: `Asset ${id}`, decimals };
+}
+
+const balance = { total: "200", transferable: "125" };
+function makeSdk(
+  assets = [asset("0"), asset("2"), asset("3", "Erc20"), asset("4", "Bond")],
+) {
+  return {
+    client: {
+      asset: { getOnChainAssets: vi.fn(async () => assets) },
+      balanceV2: {
+        getSystemBalance: vi.fn(async () => balance),
+        getTokenBalance: vi.fn(async () => balance),
+        getErc20Balance: vi.fn(async () => balance),
+      },
+    },
+    ctx: { pool: { syncRegistry: vi.fn(async () => {}) } },
+    api: {
+      router: {
+        getBestSpotPrice: vi.fn(async () => ({
+          amount: BigNumber(15),
+          decimals: 1,
+        })),
+      },
+    },
+  };
+}
+
+let root;
+let container;
+const table = () => state.table.mock.lastCall[0];
+const summary = () => state.summary.mock.lastCall[0];
+const render = () =>
+  act(async () => root.render(<ProfileHydrationAssetsTab />));
+
+beforeEach(() => {
+  vi.stubGlobal("React", React);
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.clearAllMocks();
+  container = document.createElement("div");
+  root = createRoot(container);
+  state.address = "Alice";
+  state.sdk = makeSdk();
+  state.api = {
+    query: {
+      xyk: {
+        shareToken: { entries: vi.fn(async () => []) },
+        poolAssets: { entries: vi.fn(async () => []) },
+      },
+    },
+  };
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+it("shares one catalog, wallet read, registry sync and quote per displayed asset", async () => {
+  await render();
+  await render();
+  const { client, ctx, api } = state.sdk;
+  const counts = {
+    catalog: client.asset.getOnChainAssets.mock.calls.length,
+    shares: state.api.query.xyk.shareToken.entries.mock.calls.length,
+    pools: state.api.query.xyk.poolAssets.entries.mock.calls.length,
+    system: client.balanceV2.getSystemBalance.mock.calls.length,
+    tokens: client.balanceV2.getTokenBalance.mock.calls.length,
+    erc20: client.balanceV2.getErc20Balance.mock.calls.length,
+    registry: ctx.pool.syncRegistry.mock.calls.length,
+    quotes: api.router.getBestSpotPrice.mock.calls.map(([id]) => id).sort(),
+  };
+  console.info("Hydration tab reads", JSON.stringify(counts));
+  expect(counts).toEqual({
+    catalog: 1,
+    shares: 1,
+    pools: 1,
+    system: 1,
+    tokens: 2,
+    erc20: 1,
+    registry: 1,
+    quotes: ["0", "2", "3"],
+  });
+  expect(summary()).toBe("9");
+  expect(table().assets.map((a) => a.assetId)).toEqual(["0", "2", "3"]);
+  expect(container.querySelector("a").href).toContain("account=Alice");
+});
+
+it("keeps bonds in the broad wallet total and values zero decimals", async () => {
+  state.sdk = makeSdk([asset("0"), asset("4", "Bond", 0)]);
+  function Probe() {
+    return useAssetsTotal(state.address).balance;
+  }
+  await act(async () => root.render(<Probe />));
+  expect(container.textContent).toBe("303");
+});
+
+it("reads an overlapping share token once and excludes zero balances", async () => {
+  const key = { args: ["pool"] };
+  state.api.query.xyk.shareToken.entries.mockResolvedValue([[key, "2"]]);
+  state.api.query.xyk.poolAssets.entries.mockResolvedValue([
+    [key, { unwrap: () => ["0", "3"] }],
+  ]);
+  state.sdk.client.balanceV2.getSystemBalance.mockResolvedValue({ total: "0" });
+  await render();
+  expect(state.sdk.client.balanceV2.getTokenBalance.mock.calls).toEqual([
+    ["Alice", "2"],
+    ["Alice", "4"],
+  ]);
+  expect(state.sdk.api.router.getBestSpotPrice.mock.calls).toEqual([
+    ["2", "10"],
+    ["3", "10"],
+  ]);
+  expect(summary()).toBe("6");
+});
+
+it("retains raw balances if registry synchronization fails", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  state.sdk.ctx.pool.syncRegistry.mockRejectedValue(new Error("registry"));
+  await render();
+  expect(table().loading).toBe(false);
+  expect(table().assets).toHaveLength(3);
+  expect(table().assets[0]).toMatchObject({ balance: "200", fiatValue: null });
+  expect(state.sdk.api.router.getBestSpotPrice).not.toHaveBeenCalled();
+  expect(summary()).toBe("0");
+});
+
+it("keeps unpriced rows sorted by symbol and isolates failed reads and quotes", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  state.sdk = makeSdk([
+    asset("0", "Token", 0),
+    asset("5"),
+    asset("3"),
+    asset("4", "Erc20"),
+    asset("2"),
+  ]);
+  state.sdk.client.balanceV2.getErc20Balance.mockRejectedValue(
+    new Error("read"),
+  );
+  state.sdk.api.router.getBestSpotPrice.mockImplementation(async (id) => {
+    if (id === "5") throw new Error("quote");
+    if (id === "3") return null;
+    return { amount: BigNumber(15), decimals: 1 };
+  });
+  await render();
+  expect(
+    table().assets.map(({ assetId, fiatValue, transferableFiatValue }) => [
+      assetId,
+      fiatValue,
+      transferableFiatValue,
+    ]),
+  ).toEqual([
+    ["0", "300", "187.5"],
+    ["2", "3", "1.875"],
+    ["3", null, null],
+    ["5", null, null],
+  ]);
+  expect(summary()).toBe("303");
+});
+
+it("totals all rows before showing the top ten without rounding base units", async () => {
+  state.sdk = makeSdk([
+    asset("0", "Token", 18),
+    ...Array.from({ length: 11 }, (_, i) => asset(String(20 + i))),
+  ]);
+  state.sdk.client.balanceV2.getSystemBalance.mockResolvedValue({
+    total: "4000000000000000001",
+    transferable: "0",
+  });
+  await render();
+  expect(summary()).toBe("39.0000000000000000015");
+  expect(table().assets).toHaveLength(10);
+  expect(table().assets[0]).toMatchObject({
+    assetId: "0",
+    fiatValue: "6.0000000000000000015",
+    transferableFiatValue: null,
+  });
+});
+
+it("clears stale rows while switching addresses and ignores late balances", async () => {
+  await render();
+  const late = Promise.withResolvers();
+  state.sdk.client.balanceV2.getSystemBalance.mockReturnValueOnce(late.promise);
+  state.address = "Bob";
+  await render();
+  expect(table()).toMatchObject({ loading: true, assets: [] });
+  state.address = "Carol";
+  state.sdk.client.balanceV2.getSystemBalance.mockResolvedValue({
+    total: "600",
+  });
+  await render();
+  await act(async () => late.resolve({ total: "999" }));
+  expect(summary()).toBe("15");
+  expect(table().assets[0].balance).toBe("600");
+});
+
+it("does not read the old catalog with a replacement SDK or publish late prices", async () => {
+  const late = Promise.withResolvers();
+  state.sdk.api.router.getBestSpotPrice.mockReturnValue(late.promise);
+  await render();
+  state.sdk = makeSdk([asset("0"), asset("9")]);
+  await render();
+  await act(async () => late.resolve({ amount: BigNumber(100), decimals: 0 }));
+  expect(state.sdk.client.balanceV2.getTokenBalance.mock.calls).toEqual([
+    ["Alice", "9"],
+  ]);
+  expect(table().assets.map((a) => a.assetId)).toEqual(["0", "9"]);
+  expect(summary()).toBe("6");
+});

@@ -3,7 +3,6 @@
 import { createContext, useContext, useMemo } from "react";
 import BigNumber from "bignumber.js";
 import useHydrationTotalAssetsBalance from "next-common/hooks/ecoAssets/hydration";
-import useHydrationAssetsBalance from "next-common/hooks/ecoAssets/hydration/useHydrationAssetsBalance";
 import useProfileAddress from "next-common/components/profile/useProfileAddress";
 import { HydrationSDKProvider } from "next-common/hooks/ecoAssets/hydration/context/hydrationSDKContext";
 
@@ -42,33 +41,12 @@ function HydrationTotalBalanceProviderImpl({ children }) {
   );
 }
 
-function HydrationAssetsBalanceProviderImpl({ children }) {
-  const address = useProfileAddress();
-  const { balance, isLoading } = useHydrationAssetsBalance(address);
-
-  return (
-    <HydrationBalanceContextProvider balance={balance} isLoading={isLoading}>
-      {children}
-    </HydrationBalanceContextProvider>
-  );
-}
-
 export function HydrationBalanceProvider({ children }) {
   return (
     <HydrationSDKProvider>
       <HydrationTotalBalanceProviderImpl>
         {children}
       </HydrationTotalBalanceProviderImpl>
-    </HydrationSDKProvider>
-  );
-}
-
-export function HydrationAssetsBalanceProvider({ children }) {
-  return (
-    <HydrationSDKProvider>
-      <HydrationAssetsBalanceProviderImpl>
-        {children}
-      </HydrationAssetsBalanceProviderImpl>
     </HydrationSDKProvider>
   );
 }
