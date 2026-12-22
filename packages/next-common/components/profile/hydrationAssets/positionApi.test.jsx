@@ -182,6 +182,29 @@ it("surfaces rejection as a position error and retries for all readers without r
   expect(state.sdk.client.asset.getOnChainAssets).toHaveBeenCalledTimes(1);
 });
 
+it("retries failed position reads on the connected API without refreshing the wallet", async () => {
+  const pending = Promise.withResolvers();
+  api.query.uniques.account.entries.mockRejectedValueOnce(
+    new Error("NFT read"),
+  );
+  const balance = vi.spyOn(state.sdk.client.balanceV2, "getTokenBalance");
+  await render();
+  expect(container.textContent).not.toMatch(/Loading|Empty|\$/i);
+  expect(container.querySelector("[role=alert]")?.textContent).toMatch(
+    /position/i,
+  );
+  api.query.uniques.account.entries.mockReturnValueOnce(pending.promise);
+  await retry();
+  expect(container.textContent).toContain("Loading");
+  await act(async () => pending.resolve([]));
+  expect(container.textContent).toContain("$37");
+  expect(state.connect).toHaveBeenCalledTimes(1);
+  expect(api.disconnect).not.toHaveBeenCalled();
+  expect(state.sdk.api.aave.getSummary).toHaveBeenCalledTimes(1);
+  expect(state.sdk.client.asset.getOnChainAssets).toHaveBeenCalledTimes(1);
+  expect(balance).toHaveBeenCalledTimes(1);
+});
+
 it("aborts a timed-out transport and ignores its late API after retry", async () => {
   const pending = Promise.withResolvers();
   state.connect.mockReturnValueOnce(pending.promise);

@@ -303,38 +303,152 @@ it("settles failed quotes and keeps valid XYK deposits", async () => {
   expect(latest()).toEqual({ balance: "52", isLoading: false });
 });
 
-it("isolates a failed NFT collection and an undecodable deposit", async () => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
-  state.api.query.uniques.account.entries.mockRejectedValueOnce(
-    new Error("lp"),
-  );
-  state.api.registry.createType.mockImplementation((type, value) => {
-    if (type === "XykLMDeposit" && value.shares === "bad")
-      throw new Error("decode");
-    return value;
-  });
-  state.api.rpc.state.queryStorageAt.mockImplementation(async (keys) =>
-    keys.map((k) =>
-      some({
-        ammPoolId: "pool",
-        shares: k === "xyk-31" ? "bad" : "3",
-        yieldFarmEntries: [],
+it.each([
+  [
+    "NFT collection",
+    ({ query }) =>
+      query.uniques.account.entries.mockRejectedValueOnce(new Error("lp")),
+  ],
+  [
+    "NFT key",
+    ({ query }) =>
+      query.uniques.account.entries.mockResolvedValueOnce([[{ args: [] }]]),
+  ],
+  [
+    "farm mapping",
+    ({ query }) =>
+      query.omnipoolLiquidityMining.omniPositionId.multi.mockRejectedValueOnce(
+        new Error("mapping"),
+      ),
+  ],
+  [
+    "missing mapping response",
+    ({ query }) =>
+      query.omnipoolLiquidityMining.omniPositionId.multi.mockResolvedValueOnce(
+        [],
+      ),
+  ],
+  [
+    "LP position",
+    ({ query }) =>
+      query.omnipool.positions.multi.mockRejectedValueOnce(
+        new Error("position"),
+      ),
+  ],
+  [
+    "LP decode",
+    ({ query }) =>
+      query.omnipool.positions.multi.mockResolvedValueOnce([
+        some({}),
+        { isNone: true },
+      ]),
+  ],
+  [
+    "missing LP option",
+    ({ query }) =>
+      query.omnipool.positions.multi.mockResolvedValueOnce([
+        null,
+        { isNone: true },
+      ]),
+  ],
+  [
+    "XYK deposits",
+    ({ rpc }) =>
+      rpc.state.queryStorageAt
+        .mockResolvedValueOnce([{ isNone: true }])
+        .mockRejectedValueOnce(new Error("xyk")),
+  ],
+  [
+    "XYK decode",
+    ({ registry }) =>
+      registry.createType.mockImplementation((type, value) => {
+        if (type === "XykLMDeposit") {
+          registry.createType.mockImplementation((_, raw) => raw);
+          throw new Error("decode");
+        }
+        return value;
       }),
-    ),
+  ],
+  [
+    "Omnipool reserves",
+    () =>
+      state.sdk.api.router.getPools.mockRejectedValueOnce(new Error("pools")),
+  ],
+])(
+  "withholds net worth on %s failure and recovers on retry",
+  async (_, fail) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fail(state.api);
+    await render();
+    expect(latest()).toMatchObject({
+      balance: null,
+      isLoading: false,
+      error: expect.stringMatching(/position/i),
+      retry: expect.any(Function),
+    });
+    await act(async () => latest().retry());
+    expect(latest()).toEqual({ balance: "72", isLoading: false });
+    expect(
+      renders.every(
+        ({ balance, isLoading }) =>
+          isLoading || balance === null || balance === "72",
+      ),
+    ).toBe(true);
+    expect(state.sdk.client.asset.getOnChainAssets).toHaveBeenCalledTimes(1);
+  },
+);
+
+it.each(["read", "decode"])(
+  "does not require unused Omnipool deposit %s for valuation",
+  async (operation) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    if (operation === "read")
+      state.api.rpc.state.queryStorageAt.mockRejectedValueOnce(
+        new Error("omni"),
+      );
+    else
+      state.api.registry.createType.mockImplementation((type, value) => {
+        if (type === "OmnipoolLMDeposit") throw new Error("decode");
+        return value;
+      });
+    await render();
+    expect(latest()).toEqual({ balance: "72", isLoading: false });
+  },
+);
+
+it("accepts explicit None mappings, positions and deposits as empty", async () => {
+  const none = { isNone: true };
+  state.api.query.omnipoolLiquidityMining.omniPositionId.multi.mockResolvedValue(
+    [none],
+  );
+  state.api.query.omnipool.positions.multi.mockResolvedValue([none]);
+  state.api.rpc.state.queryStorageAt.mockImplementation(async (keys) =>
+    keys.map(() => none),
   );
   await render();
-  expect(latest()).toEqual({ balance: "42", isLoading: false });
+  expect(latest()).toEqual({ balance: "10", isLoading: false });
+  expect(state.sdk.api.router.getPools).not.toHaveBeenCalled();
 });
 
-it("settles a failed pool read and still prices the share token", async () => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
-  state.sdk.api.router.getPools.mockRejectedValue(new Error("pools"));
-  await render();
-  expect(latest()).toEqual({ balance: "52", isLoading: false });
-  expect(state.sdk.api.router.getBestSpotPrice.mock.calls).toEqual([
-    ["7", "10"],
-  ]);
-});
+it.each(["address", "API"])(
+  "discards a late failed position retry after an %s switch",
+  async (source) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const late = Promise.withResolvers();
+    state.api.query.omnipool.positions.multi
+      .mockRejectedValueOnce(new Error("lp"))
+      .mockReturnValueOnce(late.promise);
+    await render();
+    expect(latest().balance).toBeNull();
+    await act(async () => latest().retry());
+    expect(latest().isLoading).toBe(true);
+    if (source === "API") state.api = makeApi();
+    await render(source === "address" ? "Bob" : "Alice");
+    expect(latest()).toEqual({ balance: "72", isLoading: false });
+    await act(async () => late.reject(new Error("old position")));
+    expect(latest()).toEqual({ balance: "72", isLoading: false });
+  },
+);
 
 it("skips missing mappings, invalid prices and empty shares without quotes", async () => {
   state.api = makeApi({ shares: "0" });
