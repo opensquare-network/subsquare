@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { MapDataList } from "next-common/components/dataList";
-import usePaginationComponent from "next-common/components/pagination/usePaginationComponent";
+import useClampedPagination from "next-common/components/pagination/useClampedPagination";
 import { SecondaryCard } from "next-common/components/styled/containers/secondaryCard";
 import ScrollerX from "next-common/components/styled/containers/scrollerX";
 import TableHeader from "next-common/components/data/common/tableHeader";
@@ -18,24 +18,6 @@ import NewVest from "next-common/components/data/vesting/newVest";
 
 const VestPopup = dynamicPopup(() => import("../popup/vestPopup"));
 
-function useVestingPagination({ total, isLoading, filterKey }) {
-  const pagination = usePaginationComponent(total, defaultPageSize);
-  const { page, setPage } = pagination;
-  const [previousFilter, setPreviousFilter] = useState(filterKey);
-  const lastPage = Math.max(1, Math.ceil(total / defaultPageSize));
-  const validPage = Math.min(lastPage, Math.max(1, page || 1));
-
-  // Correct the shared pager before React renders its children or the rows.
-  if (previousFilter !== filterKey) {
-    setPreviousFilter(filterKey);
-    setPage(1);
-  } else if (!isLoading && page !== validPage) {
-    setPage(validPage);
-  }
-
-  return pagination;
-}
-
 function VestingExplorerTableContent() {
   const {
     data,
@@ -47,7 +29,7 @@ function VestingExplorerTableContent() {
   const [selectedAccount, setSelectedAccount] = useState(null);
   const list = useFilterAllVesting(data, loading);
   const { filteredVesting, total, isLoading } = list;
-  const { page, component: pageComponent } = useVestingPagination(list);
+  const { page, component: pageComponent } = useClampedPagination(list);
 
   const dataListWithActions = useMemo(() => {
     const start = (page - 1) * defaultPageSize;
