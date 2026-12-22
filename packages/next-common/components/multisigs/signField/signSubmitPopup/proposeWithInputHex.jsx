@@ -1,8 +1,6 @@
-import { useState, useMemo, useCallback, useEffect } from "react";
 import Input from "next-common/lib/input";
 import { GreyPanel } from "next-common/components/styled/containers/greyPanel";
-import ProposeTree from "./proposeTree";
-import { useContextApi } from "next-common/context/api";
+import CallTree from "next-common/components/proposal/callTree";
 import { useMultisigSignContext } from "./context";
 
 export function InvalidCallPrompt({ content }) {
@@ -14,61 +12,23 @@ export function InvalidCallPrompt({ content }) {
 }
 
 export default function ProposeWithInputHex() {
-  const api = useContextApi();
-  const [inputHex, setInputHex] = useState("");
-
-  const {
-    setCallData,
-    multisig: { callHash },
-  } = useMultisigSignContext();
-
-  const inputCallHash = useMemo(() => {
-    if (!api || !inputHex) {
-      return "";
-    }
-
-    return api?.registry?.hash(inputHex)?.toHex() || "";
-  }, [inputHex, api]);
-
-  const isMatchCallHash = useMemo(
-    () => inputCallHash === callHash,
-    [inputCallHash, callHash],
-  );
-
-  const setValue = useCallback(
-    ({ isValid, data } = {}) => {
-      if (!api || !setCallData) {
-        return;
-      }
-
-      setCallData("input", { callData: data, isValid });
-    },
-    [api, setCallData],
-  );
-
-  useEffect(() => {
-    if (isMatchCallHash) {
-      return;
-    }
-
-    setValue({ isValid: false, data: null });
-  }, [inputCallHash, callHash, setValue, isMatchCallHash]);
-
+  const { inputHex, setInputHex, call, isLoading, formType } =
+    useMultisigSignContext();
   return (
     <div className="flex flex-col space-y-2">
       <div className="text-textPrimary text14Bold">Call Hex</div>
       <Input
-        placeholder="0x prefixed hex, e.g. 0x1234 or ascii data"
+        placeholder="Enter call hex, e.g. 0x1234"
         value={inputHex}
         onChange={(e) => setInputHex(e.target.value)}
       />
-      {isMatchCallHash && (
-        <ProposeTree callHex={inputHex} setValue={setValue} />
-      )}
-
-      {!isMatchCallHash && inputHex && (
-        <InvalidCallPrompt content="Invalid call hex" />
-      )}
+      {formType === "input" &&
+        inputHex &&
+        (call || isLoading ? (
+          <CallTree call={call} isLoading={isLoading} />
+        ) : (
+          <InvalidCallPrompt content="Invalid call hex" />
+        ))}
     </div>
   );
 }

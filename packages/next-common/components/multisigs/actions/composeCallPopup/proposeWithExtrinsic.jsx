@@ -1,7 +1,6 @@
 import { ExtrinsicFieldWithLoading } from "next-common/components/popup/fields/extrinsicField";
-import { useCallback, useMemo, useState } from "react";
-import { useContextApi } from "next-common/context/api";
-import { chainApiHash } from "next-common/utils/chain";
+import { useCallback } from "react";
+import useMultisigExtrinsic from "../../useMultisigExtrinsic";
 import TxSubmissionButton from "next-common/components/common/tx/txSubmissionButton";
 import CallHash from "./callHash";
 import { useTimepoint } from "./useTimepoint";
@@ -15,21 +14,9 @@ const defaultSectionName = "system";
 const defaultMethodName = "setCode";
 
 export default function ProposeWithExtrinsic() {
-  const api = useContextApi();
-  const [selection, setSelection] = useState(null);
-  const extrinsic = selection?.api === api ? selection?.data : null;
+  const { extrinsic, callHash, setExtrinsic } = useMultisigExtrinsic();
   const { goBack } = useStepContainer();
 
-  const setValue = useCallback(
-    ({ isValid, data } = {}) => {
-      setSelection(isValid && data ? { api, data } : null);
-    },
-    [api],
-  );
-  const callHash = useMemo(
-    () => extrinsic && chainApiHash(extrinsic.method.toHex()),
-    [extrinsic],
-  );
   const check = useTimepoint(callHash);
   const { canPropose } = check;
   const getTxFunc = useCallback(
@@ -44,7 +31,7 @@ export default function ProposeWithExtrinsic() {
           label="Propose"
           defaultSectionName={defaultSectionName}
           defaultMethodName={defaultMethodName}
-          setValue={setValue}
+          setValue={setExtrinsic}
         />
         <CallHash callHash={callHash} />
         <ProposalCheckMessage {...check} />

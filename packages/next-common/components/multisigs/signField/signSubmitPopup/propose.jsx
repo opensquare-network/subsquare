@@ -1,14 +1,12 @@
 import ProposeExtrinsicWithToggleTabs from "./tabs";
-import ProposeTree from "./proposeTree";
+import CallTree from "next-common/components/proposal/callTree";
 import { useMultisigSignContext } from "./context";
 
 export default function PopupPropose() {
-  const {
-    multisig: { callHex },
-  } = useMultisigSignContext();
+  const { callHex, call, isLoading } = useMultisigSignContext();
 
   return callHex ? (
-    <ProposeTree callHex={callHex} />
+    <CallTree call={call} isLoading={isLoading} />
   ) : (
     <ProposeExtrinsicWithToggleTabs />
   );
