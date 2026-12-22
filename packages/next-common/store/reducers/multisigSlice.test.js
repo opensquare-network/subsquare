@@ -28,6 +28,13 @@ const list = (address = "Alice", page = 1, chain = "polkadot", size = 15) =>
 const count = (address = "Alice", chain = "polkadot") =>
   store.dispatch(fetchMyMultisigsCount(chain, address));
 const state = () => store.getState().multisig;
+it("skips history and count requests in a common-only store", async () => {
+  store = configureStore({ reducer: { chain: () => ({}) } });
+  await Promise.all([list(), count()]);
+  expect(fetchMultisigs).not.toHaveBeenCalled();
+  expect(fetchMultisigsCount).not.toHaveBeenCalled();
+});
+
 it("hides previous rows while another page is loading but keeps pagination totals", async () => {
   await list();
   const next = list("Alice", 2);
