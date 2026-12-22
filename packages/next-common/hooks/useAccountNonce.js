@@ -1,27 +1,22 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import { useSignerAccount } from "next-common/components/popupWithSigner/context";
 import { useContextApi } from "next-common/context/api";
+import useAsyncQuery from "./useAsyncQuery";
+
+function getNonce(account) {
+  return account.nonce.toNumber();
+}
 
 export default function useAccountNonce() {
   const api = useContextApi();
-  const signerAccount = useSignerAccount();
-  const [accountNonce, setAccountNonce] = useState();
-  const [isLoading, setIsLoading] = useState(false);
+  const realAddress = useSignerAccount()?.realAddress;
+  const canLoad =
+    !!realAddress && typeof api?.query?.system?.account === "function";
+  const load = useCallback(
+    () => api.query.system.account(realAddress),
+    [api, realAddress],
+  );
+  const result = useAsyncQuery(canLoad ? load : null, getNonce);
 
-  useEffect(() => {
-    if (!api || !signerAccount?.realAddress) {
-      return;
-    }
-    setIsLoading(true);
-    api.query.system
-      .account(signerAccount?.realAddress)
-      .then((account) => {
-        setAccountNonce(account.nonce.toNumber());
-      })
-      .finally(() => {
-        setIsLoading(false);
-      });
-  }, [api, signerAccount?.realAddress]);
-
-  return { accountNonce, isLoading };
+  return { accountNonce: result?.value, isLoading: canLoad && !result };
 }
