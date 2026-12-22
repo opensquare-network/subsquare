@@ -313,3 +313,22 @@ it("keeps common query failures visible to other Coretime pages", async () => {
   await vi.runAllTimersAsync();
   await result;
 });
+
+it.each([
+  ["coretimeCurrentSale", overview, undefined],
+  ["coretimeSale", detail, "30"],
+])(
+  "does not report a GraphQL failure as a missing %s",
+  async (name, page, id) => {
+    const error = new Error("sale resolver failed");
+    const query = coretimeClient.query.getMockImplementation();
+    coretimeClient.query.mockImplementation(async (options) => {
+      const field = options.query.definitions[0].selectionSet.selections[0];
+      if (field.name.value !== name) return query(options);
+      // Apollo's shared errorPolicy is 'all', so the request can resolve with errors.
+      if (options.errorPolicy === "none") throw error;
+      return { data: { [name]: null }, errors: [error] };
+    });
+    await expect(load(page, id)).rejects.toBe(error);
+  },
+);
