@@ -1,11 +1,11 @@
 "use client";
 
-import React, {
+import {
   createContext,
+  createElement,
   useContext,
   useEffect,
   useState,
-  useMemo,
 } from "react";
 import { createSdkContext } from "@galacticcouncil/sdk";
 import { ApiPromise, WsProvider } from "@polkadot/api";
@@ -13,82 +13,117 @@ import getChainSettings from "next-common/utils/consts/settings";
 import Chains from "next-common/utils/consts/chains";
 
 const HydrationSDKContext = createContext(null);
+const INITIALIZING = {
+  api: null,
+  sdk: null,
+  isInitializing: true,
+  error: null,
+};
+const INITIALIZATION_TIMEOUT = 30_000;
 
-export function HydrationSDKProvider({ children }) {
-  const [state, setState] = useState({
-    api: null,
-    sdk: null,
-    isInitializing: true,
-  });
-  const hydrationEndpoints = useMemo(() => {
-    const { endpoints } = getChainSettings(Chains.hydradx);
-    return endpoints?.map((item) => item.url) ?? [];
-  }, []);
+async function destroySdk(sdk) {
+  try {
+    await sdk.destroy?.();
+  } catch (error) {
+    console.error("Failed to destroy Hydration SDK", error);
+  }
+}
 
-  useEffect(() => {
-    let isMounted = true;
-    let apiInstance = null;
-    if (!hydrationEndpoints || hydrationEndpoints.length === 0) {
+async function disconnect(api, provider) {
+  // A ready API owns its transport. Before readiness we only have the provider.
+  if (api) {
+    try {
+      await api.disconnect();
       return;
+    } catch (error) {
+      console.error("Failed to disconnect Hydration API", error);
     }
+  }
+  try {
+    await provider?.disconnect();
+  } catch (error) {
+    console.error("Failed to disconnect Hydration provider", error);
+  }
+}
 
-    async function initializeHydration() {
-      try {
-        const wsProvider = new WsProvider(hydrationEndpoints, 1000);
+function initialize(setState) {
+  let closed = false;
+  let provider, api, sdk;
+  const timeout = setTimeout(
+    () => fail("Hydration connection timed out."),
+    INITIALIZATION_TIMEOUT,
+  );
 
-        apiInstance = await ApiPromise.create({
-          provider: wsProvider,
-        });
+  function close() {
+    if (closed) return;
+    closed = true;
+    clearTimeout(timeout);
+    if (sdk) destroySdk(sdk);
+    disconnect(api, provider);
+  }
 
-        const sdkInstance = await createSdkContext(apiInstance);
+  function fail(error) {
+    if (closed) return;
+    close();
+    setState({ ...INITIALIZING, isInitializing: false, error });
+  }
 
-        if (isMounted) {
-          setState({
-            api: apiInstance,
-            sdk: sdkInstance,
-            isInitializing: false,
-          });
-        }
-      } catch (error) {
-        console.error("Failed to initialize Hydration SDK:", error);
-        if (isMounted) {
-          setState({
-            api: null,
-            sdk: null,
-            isInitializing: false,
-          });
-        }
-      }
-    }
+  async function connect() {
+    const endpoints = getChainSettings(Chains.hydradx)?.endpoints;
+    const urls = endpoints?.map((item) => item?.url?.trim()).filter(Boolean);
+    if (!urls?.length) return fail("No Hydration nodes are configured.");
 
-    initializeHydration();
+    provider = new WsProvider(urls, 1000);
+    api = await ApiPromise.create({ provider, throwOnConnect: true });
+    if (closed) return disconnect(api);
+    if (!api) return fail("Unable to connect to Hydration.");
 
-    return () => {
-      isMounted = false;
-      if (apiInstance) {
-        apiInstance.disconnect();
-      }
-    };
-  }, [hydrationEndpoints]);
+    sdk = await createSdkContext(api);
+    if (!sdk) return fail("Unable to initialize the Hydration SDK.");
+    if (closed) return destroySdk(sdk);
+    clearTimeout(timeout);
+    setState({ api, sdk, isInitializing: false, error: null });
+  }
 
-  return (
-    <HydrationSDKContext.Provider value={state}>
-      {children}
-    </HydrationSDKContext.Provider>
+  connect().catch((error) => {
+    if (closed) return;
+    console.error("Failed to initialize Hydration SDK", error);
+    fail(
+      api
+        ? "Unable to initialize the Hydration SDK."
+        : "Unable to connect to Hydration.",
+    );
+  });
+  return close;
+}
+
+export function HydrationSDKProvider({ children, fallback: Fallback }) {
+  const [state, setState] = useState(INITIALIZING);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => initialize(setState), [attempt]);
+
+  function retry() {
+    setState(INITIALIZING);
+    setAttempt((value) => value + 1);
+  }
+
+  return createElement(
+    HydrationSDKContext.Provider,
+    { value: { ...state, retry } },
+    Fallback && !state.sdk
+      ? createElement(Fallback, { error: state.error, retry })
+      : children,
   );
 }
 
 export function useHydrationSDKContext() {
-  const context = useContext(HydrationSDKContext);
-  return context;
+  return useContext(HydrationSDKContext);
 }
 
 export function useHydrationApi() {
-  const { api } = useHydrationSDKContext();
-  return api;
+  return useHydrationSDKContext().api;
 }
 
 export function useHydrationSDK() {
-  const { sdk } = useHydrationSDKContext();
-  return sdk;
+  return useHydrationSDKContext().sdk;
 }

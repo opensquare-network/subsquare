@@ -14,6 +14,7 @@ import AssetIcon from "next-common/components/icons/assetIcon";
 import useHydrationAssetsList from "next-common/hooks/ecoAssets/hydration/useHydrationAssetsList";
 import { abbreviateBigNumber, toPrecision } from "next-common/utils";
 import { NATIVE_ASSET_ID } from "next-common/hooks/ecoAssets/hydration/utils/constants";
+import HydrationStatus from "./hydrationStatus";
 
 const columnsDef = [
   {
@@ -120,7 +121,7 @@ function ProfileHydrationAssetsTabContent() {
 
 export default function ProfileHydrationAssetsTab() {
   return (
-    <HydrationSDKProvider>
+    <HydrationSDKProvider fallback={HydrationStatus}>
       <ProfileHydrationAssetsTabContent />
     </HydrationSDKProvider>
   );
