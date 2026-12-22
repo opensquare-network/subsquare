@@ -1,26 +1,9 @@
-import queryCoretimeDetailSale from "next-common/services/gql/coretime/detailSale";
-import { useInterval } from "react-use";
-import { useChainSettings } from "next-common/context/chain";
+import { createElement } from "react";
 import { useSharedCoretimeSale } from "./provider";
+import useSalePolling, { SaleRefreshFailed } from "./useSalePolling";
 
 export default function CoretimeDetailSaleSubscriber({ children }) {
-  const [detailSale, setDetailSale] = useSharedCoretimeSale();
-  const { blockTime } = useChainSettings();
-  const { id, isFinal } = detailSale;
-
-  const pollInterval = parseInt(blockTime) || 12000;
-  useInterval(async () => {
-    if (isFinal || !id) {
-      return;
-    }
-
-    try {
-      const newSaleData = await queryCoretimeDetailSale(id);
-      setDetailSale(newSaleData);
-    } catch {
-      throw new Error("Subscribe coretime detailSale failed.");
-    }
-  }, pollInterval);
-
-  return children;
+  const [sale, setSale] = useSharedCoretimeSale();
+  const failed = useSalePolling({ sale, onSale: setSale });
+  return createElement(SaleRefreshFailed.Provider, { value: failed }, children);
 }
