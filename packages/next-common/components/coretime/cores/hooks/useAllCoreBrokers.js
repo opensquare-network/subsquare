@@ -92,29 +92,29 @@ function formatWorkload(workloads = []) {
 
 export function formatWorkplan(entries = []) {
   return entries.flatMap(([key, value]) => {
-    if (!value || !value.isSome) {
-      return null;
+    if (!value?.isSome) {
+      return [];
     }
 
     const scheduleItems = value.unwrap();
 
-    if (!scheduleItems || scheduleItems.length === 0) {
-      return null;
+    if (!scheduleItems?.length) {
+      return [];
     }
 
-    return scheduleItems.map((scheduleItem, index) => {
-      const args = key.args?.[index];
-      if (!args || args.length < 2) {
-        return null;
-      }
+    const args = key?.args?.[0];
+    const timeslice = args?.[0]?.toNumber?.();
+    const coreIndex = args?.[1]?.toNumber?.();
+    if (
+      !Number.isSafeInteger(timeslice) ||
+      timeslice < 0 ||
+      !Number.isSafeInteger(coreIndex) ||
+      coreIndex < 0
+    ) {
+      return [];
+    }
 
-      const timeslice = args[0]?.toNumber();
-      const core = args[1]?.toNumber();
-
-      if (timeslice === undefined || core === undefined) {
-        return null;
-      }
-
+    return scheduleItems.map((scheduleItem) => {
       const assignment = scheduleItem?.assignment;
 
       const info = {};
@@ -134,7 +134,7 @@ export function formatWorkplan(entries = []) {
 
       return {
         isWorkplan: true,
-        coreIndex: core,
+        coreIndex,
         timeslice,
         ...info,
       };
