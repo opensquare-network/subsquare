@@ -52,7 +52,21 @@ function ProfileHydrationAssetsContent() {
 }
 
 function ProfileHydrationAssetsImpl() {
-  const { hasBalance, isLoading } = useHydrationBalanceContext();
+  const { hasBalance, isLoading, error, retry } = useHydrationBalanceContext();
+  if (error) {
+    return (
+      <div role="alert" className="text14Medium text-textTertiary">
+        Unable to calculate your balance because Hydration debt is unavailable.{" "}
+        <button
+          type="button"
+          className="text-theme500 underline"
+          onClick={retry}
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
   if (isLoading) {
     return <ProfileHydrationAssetsLoading />;
   }

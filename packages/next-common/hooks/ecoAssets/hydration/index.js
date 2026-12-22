@@ -12,8 +12,12 @@ export default function useHydrationTotalAssetsBalance(address) {
   const { balance: positionsTotal, isLoading: positionsIsLoading } =
     usePositionsTotal(address);
   const { balance: xykTotal, isLoading: xykIsLoading } = useXykTotal(address);
-  const { balance: borrowsTotal, isLoading: borrowsIsLoading } =
-    useBorrowsTotal(address);
+  const {
+    balance: borrowsTotal,
+    isLoading: borrowsIsLoading,
+    error,
+    retry,
+  } = useBorrowsTotal(address);
 
   const isLoading =
     assetsIsLoading || positionsIsLoading || xykIsLoading || borrowsIsLoading;
@@ -35,6 +39,7 @@ export default function useHydrationTotalAssetsBalance(address) {
       .toString();
   }, [isLoading, assetsTotal, positionsTotal, xykTotal, borrowsTotal]);
 
+  if (error) return { balance: null, isLoading: false, error, retry };
   return {
     balance: balanceTotal,
     isLoading,
