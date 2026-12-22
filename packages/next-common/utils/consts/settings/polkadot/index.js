@@ -60,7 +60,7 @@ const polkadot = {
   // pallet-revive, the EVM runtime running on the Asset Hub.
   hasRevive: true,
   multisigApiPrefix: "ahp-gh-api",
-  relayChainMultisigApiPrefix: "dot-multisig-api",
+  relayChainMultisigApiPrefix: "do-gh-api",
   useVoteCall: true,
   description:
     "Polkadot empowers blockchain networks to work together under the protection of shared security.",
