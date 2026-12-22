@@ -136,7 +136,7 @@ export default function Item({
   className = "",
 }) {
   const itemTime = data.time;
-  const itemAge = formatTimeAgo(itemTime);
+  const itemAge = data.timeAgo ?? formatTimeAgo(itemTime);
 
   return (
     <Wrapper

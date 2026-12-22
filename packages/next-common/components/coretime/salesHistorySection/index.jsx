@@ -2,14 +2,15 @@ import Tabs from "next-common/components/tabs";
 import { NeutralPanel } from "../../styled/containers/neutralPanel";
 import SalesHistoryPurchases from "./purchases";
 import SalesHistoryRenewals from "./renewals";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import useCoretimeSaleIsInterlude from "next-common/context/coretime/hooks/useCoretimeSaleIsInterlude";
 import useCoretimeSale from "next-common/context/coretime/sale/provider";
 import businessCategory from "next-common/utils/consts/business/category";
 import { cn } from "next-common/utils";
 import Timeline from "next-common/components/timeline";
 import { usePageProps } from "next-common/context/page";
-import formatTime from "next-common/utils/viewfuncs/formatDate";
+import { formatTimeAgo } from "next-common/utils/viewfuncs/formatTimeAgo";
+import useCoretimeTime from "../hooks/useCoretimeTime";
 import useCoretimeSaleEnd from "next-common/context/coretime/hooks/useCoretimeSaleEnd";
 import useRelayChainBlockTime from "next-common/context/coretime/hooks/useRelayChainBlockTime";
 import useIsCoretimeUseRCBlockNumber from "next-common/hooks/coretime/useIsCoretimeUseRCBlockNumber";
@@ -45,28 +46,31 @@ function findTimelineItem(timeline = [], name) {
   return timeline.find((item) => item.name === name);
 }
 
-function makeTimelineItem(status, blockTime, indexer) {
-  if (!Number.isFinite(blockTime) || blockTime > Date.now()) {
-    return null;
-  }
-
-  return {
-    time: formatTime(blockTime),
-    indexer,
-    status: {
-      value: status,
-      type: businessCategory.CORETIME_SALES,
-    },
-  };
-}
-
 function makeSaleTimelineData({
   sale,
   saleTimeline,
   endSale,
   blockTime,
   isUseRCBlockNumber,
+  formatDateTime,
+  referenceTime = Date.now(),
 }) {
+  function makeTimelineItem(status, timestamp, indexer) {
+    if (!Number.isFinite(timestamp) || timestamp > referenceTime) {
+      return null;
+    }
+
+    return {
+      time: formatDateTime(timestamp),
+      timeAgo: formatTimeAgo(timestamp, { referenceTime }),
+      indexer,
+      status: {
+        value: status,
+        type: businessCategory.CORETIME_SALES,
+      },
+    };
+  }
+
   const { info = {}, initIndexer, relaySaleStartIndexer } = sale || {};
   const initialized = findTimelineItem(saleTimeline, "Initialized");
   const started = findTimelineItem(saleTimeline, "Started");
@@ -166,17 +170,16 @@ function SalesTimeline() {
   const isUseRCBlockNumber = useIsCoretimeUseRCBlockNumber(sale?.id);
   const blockTime = isUseRCBlockNumber ? relayBlockTime : coretimeBlockTime;
 
-  const timelineData = useMemo(
-    () =>
-      makeSaleTimelineData({
-        sale,
-        saleTimeline: coretimeSaleTimeline,
-        endSale,
-        blockTime,
-        isUseRCBlockNumber,
-      }),
-    [coretimeSaleTimeline, sale, endSale, blockTime, isUseRCBlockNumber],
-  );
+  const { formatDateTime, referenceTime } = useCoretimeTime();
+  const timelineData = makeSaleTimelineData({
+    sale,
+    saleTimeline: coretimeSaleTimeline,
+    endSale,
+    blockTime,
+    isUseRCBlockNumber,
+    formatDateTime,
+    referenceTime,
+  });
 
   return <Timeline data={timelineData} />;
 }

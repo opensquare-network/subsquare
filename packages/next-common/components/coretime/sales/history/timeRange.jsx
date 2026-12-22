@@ -1,13 +1,10 @@
 import dayjs from "dayjs";
 import Tooltip from "next-common/components/tooltip";
 import ExplorerLink from "next-common/components/links/explorerLink";
+import useCoretimeTime from "../../hooks/useCoretimeTime";
 
 export function formatDateTime(time) {
   return dayjs(time).format("YYYY-MM-DD HH:mm:ss");
-}
-
-export function formatDate(time) {
-  return dayjs(time).format("YYYY-MM-DD");
 }
 
 export function formatBlockHeight(height) {
@@ -15,6 +12,7 @@ export function formatBlockHeight(height) {
 }
 
 function TimeRangeLink({ indexer }) {
+  const { formatDate } = useCoretimeTime();
   return (
     <div className="inline hover:underline">
       <ExplorerLink indexer={indexer} style={{ display: "inline" }}>
@@ -25,6 +23,7 @@ function TimeRangeLink({ indexer }) {
 }
 
 export function CoretimeSalesHistoryTimeRange({ data = {} }) {
+  const { formatDateTime } = useCoretimeTime();
   const { initIndexer = {}, endIndexer = {} } = data;
 
   return (
