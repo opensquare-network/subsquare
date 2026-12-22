@@ -6,6 +6,9 @@ import {
 } from "./useAllCoreBrokers";
 
 vi.mock("next-common/context/api", () => ({ useContextApi: vi.fn() }));
+vi.mock("next-common/context/coretime/sale/provider", () => ({
+  default: vi.fn(),
+}));
 vi.mock("next-common/hooks/common/useSubStorage", () => ({ default: vi.fn() }));
 
 const codec = (value) => ({ toNumber: vi.fn(() => value) });
