@@ -1,4 +1,4 @@
-import useWallet from "./common/useWallet";
+import useWallet, { getWalletError } from "./common/useWallet";
 import { useWalletAssetsTotal } from "./useAssetsTotal";
 import { usePositionsWithCatalog } from "./usePositionsTotal";
 import { useWalletXykTotal } from "./useXykTotal";
@@ -37,11 +37,9 @@ function useHoldingsTotal(address) {
   const wallet = useWallet(address);
   const assets = useWalletAssetsTotal(wallet);
   const positions = usePositionsWithCatalog(address, wallet.catalog);
-  const xyk = useWalletXykTotal(wallet);
-  if (wallet.catalog.error) {
-    const { error, retry } = wallet.catalog;
-    return { balance: null, isLoading: false, error, retry };
-  }
+  const failure = getWalletError(wallet);
+  const xyk = useWalletXykTotal(wallet, { enabled: !failure });
+  if (failure) return { balance: null, isLoading: false, ...failure };
   const isLoading = assets.isLoading || positions.isLoading || xyk.isLoading;
   const values = [assets.balance, positions.balance, xyk.balance];
   if (positions.error) return positions;

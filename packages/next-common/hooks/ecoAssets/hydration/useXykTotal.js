@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import BigNumber from "bignumber.js";
-import useWallet from "./common/useWallet";
+import useWallet, { getWalletError } from "./common/useWallet";
 import { useHydrationSDK } from "./context/hydrationSDKContext";
 import { queryAssetPrice } from "./useAssetsTotal";
 
@@ -8,7 +8,10 @@ export default function useXykTotal(address) {
   return useWalletXykTotal(useWallet(address));
 }
 
-export function useWalletXykTotal({ account, isLoading, catalog }) {
+export function useWalletXykTotal(wallet, { enabled = true } = {}) {
+  const { account, isLoading, catalog } = wallet;
+  const failure = getWalletError(wallet, (asset) => asset.isShareToken);
+  const ready = enabled && !failure && !isLoading && !catalog.loading;
   const sdk = useHydrationSDK();
   const [result, setResult] = useState(null);
   const shares = useMemo(
@@ -17,7 +20,7 @@ export function useWalletXykTotal({ account, isLoading, catalog }) {
   );
 
   useEffect(() => {
-    if (!sdk || !shares.length) return;
+    if (!ready || !sdk || !shares.length) return;
     let cancelled = false;
 
     const calculateTotal = async () => {
@@ -64,10 +67,11 @@ export function useWalletXykTotal({ account, isLoading, catalog }) {
     return () => {
       cancelled = true;
     };
-  }, [shares, sdk]);
+  }, [shares, sdk, ready]);
 
-  if (!shares.length)
-    return { balance: "0", isLoading: isLoading || catalog.loading };
+  if (failure) return { balance: null, isLoading: false, ...failure };
+  if (!ready) return { balance: null, isLoading: true };
+  if (!shares.length) return { balance: "0", isLoading: false };
   if (result?.shares !== shares) return { balance: "0", isLoading: true };
   return { balance: result.balance, isLoading: false };
 }

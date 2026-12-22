@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import BigNumber from "bignumber.js";
-import useWallet from "./common/useWallet";
+import useWallet, { getWalletError } from "./common/useWallet";
 import { useHydrationSDK } from "./context/hydrationSDKContext";
 import { external } from "./utils/assetUtils";
 import {
@@ -43,58 +43,67 @@ export default function useAssetsTotal(address, options) {
   return useWalletAssetsTotal(useWallet(address), options);
 }
 
-export function useWalletAssetsTotal(
-  { account, isLoading, catalog },
-  { tokensOnly = false } = {},
-) {
+function isToken(asset) {
+  return asset.isToken || asset.isErc20;
+}
+
+export function useWalletAssetsTotal(wallet, { tokensOnly = false } = {}) {
   const sdk = useHydrationSDK();
+  const { account, isLoading, request } = wallet;
   const items = useMemo(
     () =>
       [...account.values()].filter(
-        ({ asset }) => !tokensOnly || asset.isToken || asset.isErc20,
+        ({ asset }) => !tokensOnly || isToken(asset),
       ),
     [account, tokensOnly],
   );
   const [result, setResult] = useState(null);
+  const priced =
+    result?.request === request && result?.tokensOnly === tokensOnly
+      ? result
+      : null;
 
   useEffect(() => {
-    if (!items.length || !sdk) return;
+    if (!items.length || !sdk || priced?.items === items) return;
     let cancelled = false;
     async function load() {
+      // A balance retry only adds rows to the current wallet request.
+      const existing = new Set(priced?.items);
       const ids = items
-        .filter(({ asset }) => hasValidDecimals(asset))
+        .filter((item) => !existing.has(item) && hasValidDecimals(item.asset))
         .map(({ asset }) => asset.id);
-      let prices = new Map();
+      const prices = new Map(priced?.prices);
       try {
-        await sdk.ctx.pool.syncRegistry(external);
-        if (cancelled) return;
-        prices = await fetchAssetPrices(sdk, ids);
+        if (ids.length) {
+          await sdk.ctx.pool.syncRegistry(external);
+          if (cancelled) return;
+          const quotes = await fetchAssetPrices(sdk, ids);
+          for (const [id, price] of quotes) prices.set(id, price);
+        }
       } catch (error) {
         console.error("Error fetching Hydration asset prices:", error);
       }
-      if (!cancelled) setResult({ items, ...valueAssets(items, prices) });
+      if (!cancelled) setResult({ request, tokensOnly, items, prices });
     }
     load();
     return () => {
       cancelled = true;
     };
-  }, [items, sdk]);
+  }, [items, sdk, request, tokensOnly, priced]);
 
-  if (catalog.error) {
-    return {
-      balance: null,
-      assets: [],
-      isLoading: false,
-      error: catalog.error,
-      retry: catalog.retry,
-    };
-  }
-  if (result?.items !== items) {
-    return {
-      balance: "0",
-      assets: [],
-      isLoading: isLoading || items.length > 0,
-    };
-  }
-  return { balance: result.balance, assets: result.assets, isLoading: false };
+  const failure = getWalletError(
+    wallet,
+    (asset) => !tokensOnly || isToken(asset),
+  );
+  const { assets, balance } = useMemo(
+    () => valueAssets(items, priced?.prices ?? new Map()),
+    [items, priced],
+  );
+  if (failure) return { balance: null, assets, isLoading: false, ...failure };
+  const loading = isLoading || (items.length > 0 && priced?.items !== items);
+  return {
+    balance: loading ? null : balance,
+    assets,
+    isLoading: loading,
+  };
 }
