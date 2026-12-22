@@ -175,6 +175,18 @@ it("reads an overlapping share token once and excludes zero balances", async () 
   expect(summary()).toBe("6");
 });
 
+it("waits for initial quotes before showing the ranked wallet rows", async () => {
+  const quote = Promise.withResolvers();
+  state.sdk.api.router.getBestSpotPrice.mockReturnValue(quote.promise);
+  await render();
+  expect(table()).toMatchObject({ loading: true, assets: [] });
+  expect(state.summary).not.toHaveBeenCalled();
+  await act(async () => quote.resolve({ amount: BigNumber(15), decimals: 1 }));
+  expect(table().loading).toBe(false);
+  expect(table().assets).toHaveLength(3);
+  expect(summary()).toBe("9");
+});
+
 it("retains raw balances if registry synchronization fails", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   state.sdk.ctx.pool.syncRegistry.mockRejectedValue(new Error("registry"));
