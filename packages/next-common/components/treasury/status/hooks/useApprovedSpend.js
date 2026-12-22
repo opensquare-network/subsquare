@@ -1,6 +1,4 @@
-import nextApi from "next-common/services/nextApi";
-import { useAsync } from "react-use";
-import { EmptyList } from "next-common/utils/constants";
+import useApprovedList from "./useApprovedList";
 import { useMemo } from "react";
 import { useChainSettings } from "next-common/context/chain";
 import { useFiatPriceSnapshot } from "next-common/hooks/useFiatPrice";
@@ -9,23 +7,11 @@ import { toPrecision } from "next-common/utils";
 import { SYMBOL_DECIMALS } from "next-common/utils/consts/asset";
 
 export default function useApprovedSpend() {
-  const { value: result, loading } = useAsync(async () => {
-    const { result } = await nextApi.fetch("treasury/spends", {
-      page: 1,
-      page_size: 100,
-      status: "Approved",
-    });
-    return result ?? EmptyList;
-  });
-
-  return {
-    result,
-    loading,
-  };
+  return useApprovedList("treasury/spends", "index");
 }
 
 export function useApprovedSpendStatistics() {
-  const { result, loading: loadingSpend } = useApprovedSpend();
+  const { result, loading: loadingSpend, failed, retry } = useApprovedSpend();
   const { decimals } = useChainSettings();
   const { price: fiatPrice, loading: fiatPriceLoading } =
     useFiatPriceSnapshot();
@@ -51,7 +37,9 @@ export function useApprovedSpendStatistics() {
 
   return {
     totalAmount,
-    total: result?.total || 0,
+    total: result?.total,
+    failed,
+    retry,
     loading: loadingSpend || fiatPriceLoading,
   };
 }
