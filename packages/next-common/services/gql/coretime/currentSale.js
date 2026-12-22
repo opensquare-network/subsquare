@@ -37,9 +37,11 @@ const GET_CORETIME_CURRENT_SALE = gql`
 
 export default async function queryCoretimeCurrentSale({
   errorPolicy = "all",
+  context,
 } = {}) {
   const { data } = await coretimeClient.query({
     query: GET_CORETIME_CURRENT_SALE,
+    context,
     errorPolicy,
   });
   return data.coretimeCurrentSale ?? null;
