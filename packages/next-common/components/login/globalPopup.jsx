@@ -16,8 +16,9 @@ export default function LoginGlobalPopup() {
 
   useEffect(() => {
     closeLoginPopup();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [router.pathname]);
+    // The next page may mount a different store and cannot close this popup.
+    return closeLoginPopup;
+  }, [router.pathname, closeLoginPopup]);
 
   return loginPopupOpen && <LoginPopup onClose={closeLoginPopup} />;
 }
