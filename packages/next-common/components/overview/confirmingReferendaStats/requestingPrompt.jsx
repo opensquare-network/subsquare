@@ -1,29 +1,20 @@
-import ValueDisplay from "next-common/components/valueDisplay";
+import TreasuryRequestingValue from "next-common/components/treasuryRequestingValue";
 import useTreasuryRequesting from "next-common/hooks/useTreasuryRequesting";
 import Prompt from "./prompt";
 
 export default function RequestingPrompt({ onClose, confirmingCount }) {
-  const { confirmingValue, loading } = useTreasuryRequesting();
+  const { confirmingValuation } = useTreasuryRequesting();
 
   let requesting = null;
 
-  if (confirmingValue?.gt(0)) {
+  if (confirmingValuation.knownValue?.gt(0)) {
     requesting = (
       <>
         <span>,&nbsp;</span>
         <span>requesting&nbsp;</span>
-        <ValueDisplay
-          className="font-bold"
-          value={confirmingValue}
-          symbol={""}
-          prefix={"$"}
-        />
+        <TreasuryRequestingValue valuation={confirmingValuation} />
       </>
     );
-  }
-
-  if (loading) {
-    return null;
   }
 
   return (
