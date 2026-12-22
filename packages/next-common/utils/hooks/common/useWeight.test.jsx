@@ -28,15 +28,18 @@ const last = () => renders.at(-1);
 async function show(call) {
   renders = [];
   await act(async () => root.render(<Probe call={call} />));
+  await act(async () => vi.advanceTimersByTime(0));
   return renders[0];
 }
 beforeEach(() => {
+  vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   root = createRoot(document.createElement("div"));
   api = connection();
 });
 afterEach(() => {
   act(() => root.unmount());
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 

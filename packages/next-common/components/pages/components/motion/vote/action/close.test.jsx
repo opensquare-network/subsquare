@@ -30,8 +30,13 @@ vi.mock("next-common/components/simpleTxPopup", () => ({
   },
 }));
 const button = () => container.querySelector("button");
-const show = () => act(async () => root.render(<Close />));
+const show = async () => {
+  await act(async () => root.render(<Close />));
+  await act(async () => vi.advanceTimersByTime(0));
+};
 beforeEach(() => {
+  vi.useFakeTimers();
+  build = null;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
   root = createRoot(container);
@@ -52,6 +57,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   act(() => root.unmount());
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -93,6 +99,7 @@ it("never weights an old proposal returned after the new motion", async () => {
   await act(async () =>
     old.resolve({ isSome: true, unwrap: () => ({ encodedLength: 7 }) }),
   );
+  await act(async () => vi.advanceTimersByTime(0));
   expect(paymentInfo).toHaveBeenCalledOnce();
   act(() => button().click());
   await build();
