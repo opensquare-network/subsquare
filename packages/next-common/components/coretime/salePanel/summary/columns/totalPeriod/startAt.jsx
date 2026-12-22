@@ -1,11 +1,9 @@
 import { Item } from "../../common";
-import {
-  formatDate,
-  formatDateTime,
-} from "next-common/components/coretime/sales/history/timeRange";
+import useCoretimeTime from "next-common/components/coretime/hooks/useCoretimeTime";
 import Tooltip from "next-common/components/tooltip";
 
 export default function StartAt({ indexer }) {
+  const { formatDate, formatDateTime } = useCoretimeTime();
   const { blockTime, blockHeight } = indexer;
   const startAt = formatDate(blockTime);
   const startTime = formatDateTime(blockTime);

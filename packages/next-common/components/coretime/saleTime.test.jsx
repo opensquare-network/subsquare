@@ -61,7 +61,11 @@ vi.mock("next-common/components/tabs", () => ({
 }));
 vi.mock("next-common/components/timeline", () => ({
   default: ({ data }) =>
-    data.map(({ time, status }) => <time key={status.value}>{time}</time>),
+    data.map(({ time, timeAgo, status }) => (
+      <time key={status.value} title={timeAgo}>
+        {time}
+      </time>
+    )),
 }));
 
 const start = Date.UTC(2026, 11, 13, 19, 42, 6);
@@ -117,6 +121,7 @@ it("renders UTC dates and filters the hidden timeline at request time even on a 
   env.TZ = "Asia/Shanghai";
   container.innerHTML = renderToString(<SaleTimes />);
   expect(texts("time")).toEqual(["2026-12-13 19:42:06"]);
+  expect(container.querySelector("time").title).toBe("19hrs 42mins ago");
   expect(texts("section")).toEqual([
     "2026-12-13 19:42:06#10",
     "2026-12-14 15:24:24#20",
@@ -148,6 +153,11 @@ it("hydrates UTC markup across midnight before switching dates, tooltips and eve
   ]);
   expect(texts("a").slice(-3)).toEqual(Array(3).fill("2026-12-14"));
   expect(texts("time")).toEqual(["2026-12-14 03:42:06", "2026-12-14 23:24:24"]);
+});
+
+it("does not substitute the current date for a missing block time", () => {
+  container.innerHTML = renderToString(<CoretimeSalesHistoryTimeBlock />);
+  expect(texts("a")).toEqual(["-"]);
 });
 
 it("uses local times on the first commit of client navigation", () => {

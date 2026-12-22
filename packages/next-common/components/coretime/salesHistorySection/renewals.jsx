@@ -1,4 +1,4 @@
-import dayjs from "dayjs";
+import useCoretimeTime from "../hooks/useCoretimeTime";
 import { MapDataList } from "next-common/components/dataList";
 import Duration from "next-common/components/duration";
 import ExplorerLink from "next-common/components/links/explorerLink";
@@ -14,6 +14,7 @@ import { useState } from "react";
 import { GET_CORETIME_SALE_RENEWALS } from "next-common/services/gql/coretime/consts";
 
 export default function SalesHistoryRenewals() {
+  const { formatDateTime } = useCoretimeTime();
   const { decimals, symbol } = useChainSettings();
   const { coretimeSale } = usePageProps();
   const [page, setPage] = useState(1);
@@ -73,11 +74,7 @@ export default function SalesHistoryRenewals() {
         return (
           <ExplorerLink indexer={data?.indexer}>
             <div className="text-textTertiary hover:underline">
-              {isTime ? (
-                dayjs(time).format("YYYY-MM-DD HH:mm:ss")
-              ) : (
-                <Duration time={time} />
-              )}
+              {isTime ? formatDateTime(time) : <Duration time={time} />}
             </div>
           </ExplorerLink>
         );

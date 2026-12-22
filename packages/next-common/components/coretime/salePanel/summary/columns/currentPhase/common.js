@@ -7,7 +7,7 @@ import Tooltip from "next-common/components/tooltip";
 import { useCoretimeSaleLeadinLength } from "next-common/context/coretime/sale/phases/leadin";
 import { getEndBlocksTime } from "next-common/components/coretime/salePanel/summary/columns/totalPeriod";
 import { usePageProps } from "next-common/context/page";
-import { formatDateTime } from "next-common/components/coretime/sales/history/timeRange";
+import useCoretimeTime from "next-common/components/coretime/hooks/useCoretimeTime";
 import { useMemo } from "react";
 import useCoretimeSaleStart from "next-common/hooks/coretime/useCoretimeSaleStart";
 import useRelayChainBlockTime from "next-common/context/coretime/hooks/useRelayChainBlockTime";
@@ -28,6 +28,7 @@ export function getCountDownProgress(startHeight, currentHeight, endHeight) {
 }
 
 export default function CurrentPhaseEnd({ startHeight, endHeight }) {
+  const { formatDateTime } = useCoretimeTime();
   const chainHeight = useRelayChainLatestHeight();
   const blockGap = endHeight - chainHeight;
   const blockTime = useRelayChainBlockTime();
