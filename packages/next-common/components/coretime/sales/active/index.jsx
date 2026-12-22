@@ -3,6 +3,8 @@ import { TitleContainer } from "next-common/components/styled/containers/titleCo
 import Divider from "next-common/components/styled/layout/divider";
 import CoretimeSaleSummary from "next-common/components/coretime/salePanel/summary";
 import useCoretimeSale from "next-common/context/coretime/sale/provider";
+import CoretimeCommonProvider from "next-common/context/coretime/common";
+import PageProvider, { usePageProperties } from "next-common/context/page";
 import Link from "next-common/components/link";
 
 function ViewDetail({ id }) {
@@ -17,9 +19,7 @@ function ViewDetail({ id }) {
   );
 }
 
-function ActiveCoretimeSalePanel() {
-  const { id } = useCoretimeSale();
-
+function ActiveCoretimeSalePanel({ id }) {
   return (
     <NeutralPanel className="p-6 text-textPrimary">
       <h3 className="text16Bold">Coretime Sale #{id}</h3>
@@ -32,10 +32,22 @@ function ActiveCoretimeSalePanel() {
 }
 
 export default function ActiveCoretimeSale() {
+  const page = usePageProperties();
+  const coretimeSale = useCoretimeSale();
+  const props = { ...page.props, coretimeSale };
+
   return (
     <div>
       <TitleContainer className="mb-4">Active Sale</TitleContainer>
-      <ActiveCoretimeSalePanel />
+      {coretimeSale ? (
+        <PageProvider pageProperties={{ ...page, props }}>
+          <CoretimeCommonProvider key={coretimeSale.id}>
+            <ActiveCoretimeSalePanel id={coretimeSale.id} />
+          </CoretimeCommonProvider>
+        </PageProvider>
+      ) : (
+        <div className="py-6 text-center text-textTertiary">No active sale</div>
+      )}
     </div>
   );
 }

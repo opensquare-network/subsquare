@@ -2,17 +2,14 @@ import assert from "node:assert/strict";
 import { checkData, salePath } from "./check.mjs";
 
 const headings = {
-  "/coretime/sales": "Active Sale",
   "/coretime/cores": "Cores",
   "/coretime/pool": "Pool",
   "/coretime/regions": "Regions",
   "/people": "No wallet connected",
 };
 
-async function checkTabs(page, props) {
+async function checkTabs(page, props, text) {
   const { coretimeSale: sale, coretimeSaleTimeline } = props;
-  const text = (value) =>
-    page.getByText(value, { exact: true }).filter({ visible: true }).first();
   await text(`Coretime Sale #${sale.id}`).waitFor();
   if (await text("Dismiss").isVisible()) await text("Dismiss").click();
   await text("Timeline").click();
@@ -57,14 +54,26 @@ export async function checkPage(page, target, path) {
   await page.waitForFunction(() => window.next?.router?.isReady);
   const data = await page.evaluate(() => window.__NEXT_DATA__);
   checkData(target, path, data);
-  if (path === "/coretime" || path === salePath) {
-    await checkTabs(page, data.props.pageProps.pageProperties.props);
+  const text = (value) =>
+    page.getByText(value, { exact: true }).filter({ visible: true }).first();
+  if (path === "/coretime/sales") {
+    const { coretimeSale } = data.props.pageProps.pageProperties.props;
+    await text("Active Sale").waitFor();
+    await text("History").waitFor();
+    await text(
+      coretimeSale === null
+        ? "No active sale"
+        : `Coretime Sale #${coretimeSale.id}`,
+    ).waitFor();
+  } else if (path === "/coretime" || path === salePath) {
+    const props = data.props.pageProps.pageProperties.props;
+    if (props.coretimeSale === null) {
+      await text("No active sale").waitFor();
+    } else {
+      await checkTabs(page, props, text);
+    }
   } else {
-    await page
-      .getByText(headings[path], { exact: true })
-      .filter({ visible: true })
-      .first()
-      .waitFor();
+    await text(headings[path]).waitFor();
   }
   assert.doesNotMatch(
     await page.locator("body").innerText(),

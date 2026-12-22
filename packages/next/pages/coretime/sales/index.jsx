@@ -11,7 +11,6 @@ import { CHAIN } from "next-common/utils/constants";
 import getChainSettings from "next-common/utils/consts/settings";
 import queryCoretimeCurrentSale from "next-common/services/gql/coretime/currentSale";
 import { CoretimeActiveSaleProvider } from "next-common/context/coretime/sale";
-import CoretimeCommonProvider from "next-common/context/coretime/common";
 import RelayInfoProvider from "next-common/context/relayInfo";
 import generateLayoutRawTitle from "next-common/utils/generateLayoutRawTitle";
 import getCoretimeCommonProps from "next-common/services/serverSide/getCoretimeCommonProps";
@@ -40,9 +39,7 @@ export default function CoretimeSalesPage() {
         <ChainProvider chain={chain}>
           <ApiProvider>
             <CoretimeActiveSaleProvider>
-              <CoretimeCommonProvider>
-                <CoretimeSalesPageImpl />
-              </CoretimeCommonProvider>
+              <CoretimeSalesPageImpl />
             </CoretimeActiveSaleProvider>
           </ApiProvider>
         </ChainProvider>
@@ -76,7 +73,7 @@ export const getServerSideProps = async (ctx) => {
 
   return withCommonProps(async () => {
     const commonProps = await getCoretimeCommonProps();
-    const sale = await queryCoretimeCurrentSale();
+    const sale = await queryCoretimeCurrentSale({ errorPolicy: "none" });
 
     return {
       ...(commonProps || {}),
