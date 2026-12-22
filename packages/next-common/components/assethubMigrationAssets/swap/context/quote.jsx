@@ -5,7 +5,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 import { useFeeAssetConfig } from "next-common/components/popupWithSigner/context/feeAsset";
@@ -34,42 +33,26 @@ function getQuotePriceImpact({ feeAdjustedSpotOut, quote }) {
   return getPriceImpact(feeAdjustedSpotOut, quote);
 }
 
-function useMaxFeeEstimate({ feeAssetType, gasFee, isGasFeeLoading }) {
-  const previousFeeAssetType = useRef(feeAssetType);
-  const [lastSuccessfulEstimate, setLastSuccessfulEstimate] = useState({
-    feeAssetType,
-    value: null,
-  });
-
+function useMaxFeeEstimate({
+  address,
+  api,
+  swapPath,
+  feeAssetType,
+  gasFee,
+  isGasFeeLoading,
+}) {
+  // Keep Max stable while editing the amount, but never reuse another route's fee.
+  const source = useMemo(
+    () => ({ address, api, swapPath, feeAssetType }),
+    [address, api, swapPath, feeAssetType],
+  );
+  const [last, setLast] = useState(null);
+  const value = isNil(gasFee) ? null : BigInt(gasFee.toString());
   useEffect(() => {
-    if (previousFeeAssetType.current !== feeAssetType) {
-      previousFeeAssetType.current = feeAssetType;
-      setLastSuccessfulEstimate({ feeAssetType, value: null });
-      return;
-    }
-
-    if (!isNil(gasFee)) {
-      setLastSuccessfulEstimate({
-        feeAssetType,
-        value: BigInt(gasFee.toString()),
-      });
-      return;
-    }
-
-    if (!isGasFeeLoading) {
-      setLastSuccessfulEstimate({ feeAssetType, value: null });
-    }
-  }, [feeAssetType, gasFee, isGasFeeLoading]);
-
-  if (lastSuccessfulEstimate.feeAssetType !== feeAssetType) {
-    return null;
-  }
-
-  if (!isNil(gasFee)) {
-    return BigInt(gasFee.toString());
-  }
-
-  return isGasFeeLoading ? lastSuccessfulEstimate.value : null;
+    if (!isGasFeeLoading) setLast(value === null ? null : { source, value });
+  }, [source, value, isGasFeeLoading]);
+  if (!isGasFeeLoading) return value;
+  return last?.source === source ? last.value : null;
 }
 
 function useSwapTransaction({
@@ -134,6 +117,9 @@ function useSwapTransaction({
     feeAssetType,
   );
   const estimatedFee = useMaxFeeEstimate({
+    address,
+    api,
+    swapPath,
     feeAssetType,
     gasFee,
     isGasFeeLoading,

@@ -14,12 +14,12 @@ vi.mock("next-common/components/popupWithSigner/context/feeAsset", () => ({
   useFeeAssetConfig: () => ({}),
 }));
 vi.mock("next-common/hooks/useGasFeeEstimate", () => ({
-  default: () => ({ gasFee: 1n, isGasFeeLoading: false }),
+  default: () => fee,
 }));
 vi.mock("next-common/components/_CountDown", () => ({ default: () => null }));
 vi.mock("next-common/utils", () => ({ cn: () => "" }));
 vi.mock("../utils", () => ({
-  getPayBalance: () => ({ maxAmount: 10000n }),
+  getPayBalance: ({ estimatedFee }) => ({ maxAmount: 10000n, estimatedFee }),
   isFeeAssetToken: () => false,
 }));
 
@@ -27,7 +27,7 @@ const native = { key: "native", location: { parents: 1 }, decimals: 2 };
 const asset = { key: "asset:1", location: { parents: 0 }, decimals: 4 };
 const forward = { tokenIn: native, tokenOut: asset };
 const reverse = { tokenIn: asset, tokenOut: native };
-let papi, swap, root, container, renders;
+let papi, swap, root, container, renders, fee;
 
 function connection(read) {
   return {
@@ -51,6 +51,7 @@ function Probe() {
 }
 
 beforeEach(() => {
+  fee = { gasFee: 1n, isGasFeeLoading: false };
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
   root = createRoot(container);
@@ -64,7 +65,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function show(api, pools = forward, amountIn = 1000n) {
+async function show(api, pools = forward, amountIn = 1000n, overrides = {}) {
   papi = api;
   swap = {
     api: {},
@@ -74,6 +75,7 @@ async function show(api, pools = forward, amountIn = 1000n) {
     swapPath: [],
     pools,
     amountIn,
+    ...overrides,
   };
   renders.length = 0;
   await act(async () =>
@@ -87,6 +89,21 @@ async function show(api, pools = forward, amountIn = 1000n) {
 }
 
 const current = () => renders.at(-1);
+
+it.each([{ address: "bob" }, { api: {} }, { swapPath: [] }])(
+  "only retains a pending max fee for the same signer, API and route %#",
+  async (change) => {
+    const api = connection(vi.fn().mockResolvedValue([10000n, 20000n]));
+    await show(api);
+    const source = swap;
+    fee = { gasFee: null, isGasFeeLoading: true };
+    await show(api, forward, 1000n, { ...source, amountIn: 1200n });
+    expect(current().payBalance.estimatedFee).toBe(1n);
+    const initial = await show(api, forward, 1000n, { ...source, ...change });
+    expect(initial.payBalance.estimatedFee).toBeNull();
+    expect(current().submitDisabledReason).toMatch(/Estimating/);
+  },
+);
 
 it("recalculates locally, retains the rate during refresh and blocks submission until recovery", async () => {
   vi.useFakeTimers();
