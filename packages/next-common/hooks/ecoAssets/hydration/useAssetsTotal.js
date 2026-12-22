@@ -1,103 +1,94 @@
+import { useEffect, useMemo, useState } from "react";
 import BigNumber from "bignumber.js";
-import { useCallback, useState, useEffect } from "react";
 import useAllAssets from "./common/useAllAssets";
-import useAccountBalance from "./common/useAccountBalance";
-import { useHydrationSDK } from "next-common/hooks/ecoAssets/hydration/context/hydrationSDKContext";
-import { queryAssetPrice } from "next-common/hooks/ecoAssets/hydration/queryAssetPrice";
+import useAccountBalance, {
+  useAccountAssetsMap,
+} from "./common/useAccountBalance";
+import { useHydrationSDK } from "./context/hydrationSDKContext";
 import { external } from "./utils/assetUtils";
+import {
+  fetchAssetPrices,
+  getPrice,
+  hasValidDecimals,
+  toHumanAmount,
+} from "next-common/hooks/hydrationTreasuryAssets/valuation";
 
-export { queryAssetPrice };
+export { queryAssetPrice } from "./queryAssetPrice";
 
-async function calculateTotalBalance(sdk, balances) {
-  let totalSum = new BigNumber(0);
-
-  for (const { balance, asset } of balances) {
-    try {
-      if (!asset?.decimals || !balance?.total) {
-        continue;
-      }
-
-      const total = new BigNumber(balance.total).shiftedBy(-asset.decimals);
-
-      const spotPrice = await queryAssetPrice(sdk, asset.id);
-
-      if (!spotPrice || isNaN(spotPrice)) {
-        continue;
-      }
-
-      const totalDisplay = total.times(spotPrice);
-
-      totalSum = totalSum.plus(totalDisplay);
-    } catch (error) {
-      console.error(error);
-      continue;
-    }
-  }
-
-  return totalSum.toString();
+function valueAssets(items, prices) {
+  let total = new BigNumber(0);
+  const assets = items.map(({ asset, balance }) => {
+    const price = getPrice(prices, asset.id);
+    const value = (amount) => {
+      if (!price) return null;
+      const usd = toHumanAmount(amount, asset.decimals).times(price);
+      return usd.gt(0) ? usd.toString() : null;
+    };
+    const fiatValue = value(balance.total);
+    if (fiatValue) total = total.plus(fiatValue);
+    return {
+      assetId: asset.id,
+      symbol: asset.symbol,
+      name: asset.name,
+      decimals: asset.decimals,
+      type: asset.type,
+      balance: balance.total,
+      transferable: balance.transferable,
+      fiatValue,
+      transferableFiatValue: value(balance.transferable),
+    };
+  });
+  return { balance: total.toString(), assets };
 }
 
-// Assets Balance
-export default function useAssetsTotal(address) {
-  const [assetsBalance, setAssetsBalance] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+// The wallet component of net worth includes other asset types too.
+export default function useAssetsTotal(address, { tokensOnly = false } = {}) {
   const sdk = useHydrationSDK();
-  const { allAssets, loading: allAssetsLoading } = useAllAssets();
-  const { balances, isLoading: accountBalanceLoading } = useAccountBalance(
+  const { allAssets, loading } = useAllAssets();
+  const { balances, isLoading } = useAccountBalance(
     address,
     allAssets,
-    allAssetsLoading,
+    loading,
   );
-
-  const { ctx } = sdk ?? {};
-
-  const fetchData = useCallback(
-    async (isCancelled) => {
-      if (
-        allAssetsLoading ||
-        accountBalanceLoading ||
-        !ctx ||
-        !sdk ||
-        isCancelled()
-      ) {
-        return;
-      }
-
-      setIsLoading(true);
-      try {
-        await ctx.pool.syncRegistry(external);
-        if (isCancelled()) return;
-
-        const totalBalance = await calculateTotalBalance(sdk, balances);
-        if (isCancelled()) return;
-
-        if (!isCancelled()) {
-          setAssetsBalance(totalBalance);
-        }
-      } catch (error) {
-        if (!isCancelled()) {
-          console.error("Error calculating assets total:", error);
-          setAssetsBalance("0");
-        }
-      } finally {
-        if (!isCancelled()) {
-          setIsLoading(false);
-        }
-      }
-    },
-    [allAssetsLoading, accountBalanceLoading, ctx, balances, sdk],
+  const account = useAccountAssetsMap(balances, isLoading);
+  const items = useMemo(
+    () =>
+      [...account.values()].filter(
+        ({ asset }) => !tokensOnly || asset.isToken || asset.isErc20,
+      ),
+    [account, tokensOnly],
   );
+  const [result, setResult] = useState(null);
 
   useEffect(() => {
+    if (!items.length || !sdk) return;
     let cancelled = false;
-    const isCancelled = () => cancelled;
-
-    fetchData(isCancelled);
-
+    async function load() {
+      const ids = items
+        .filter(({ asset }) => hasValidDecimals(asset))
+        .map(({ asset }) => asset.id);
+      let prices = new Map();
+      try {
+        await sdk.ctx.pool.syncRegistry(external);
+        if (cancelled) return;
+        prices = await fetchAssetPrices(sdk, ids);
+      } catch (error) {
+        console.error("Error fetching Hydration asset prices:", error);
+      }
+      if (!cancelled) setResult({ items, ...valueAssets(items, prices) });
+    }
+    load();
     return () => {
       cancelled = true;
     };
-  }, [fetchData]);
+  }, [items, sdk]);
 
-  return { balance: assetsBalance, isLoading };
+  if (result?.items !== items) {
+    return {
+      balance: "0",
+      assets: [],
+      isLoading: isLoading || items.length > 0,
+    };
+  }
+  return { balance: result.balance, assets: result.assets, isLoading: false };
 }

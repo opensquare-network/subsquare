@@ -3,10 +3,7 @@
 import LoadableContent from "next-common/components/common/loadableContent";
 import Link from "next-common/components/link";
 import useProfileAddress from "next-common/components/profile/useProfileAddress";
-import {
-  HydrationAssetsBalanceProvider,
-  useHydrationBalanceContext,
-} from "next-common/components/profile/hydrationAssets/context/hydrationBalanceContext";
+import { HydrationSDKProvider } from "next-common/hooks/ecoAssets/hydration/context/hydrationSDKContext";
 import { SecondaryCard } from "next-common/components/styled/containers/secondaryCard";
 import { TitleContainer } from "next-common/components/styled/containers/titleContainer";
 import SummaryItem from "next-common/components/summary/layout/item";
@@ -80,8 +77,7 @@ const columnsDef = [
 
 function ProfileHydrationAssetsTabContent() {
   const address = useProfileAddress();
-  const { balance, isLoading: balanceLoading } = useHydrationBalanceContext();
-  const { assets, isLoading } = useHydrationAssetsList(address);
+  const { assets, balance, isLoading } = useHydrationAssetsList(address);
 
   return (
     <div className="flex flex-col gap-[16px]">
@@ -89,7 +85,7 @@ function ProfileHydrationAssetsTabContent() {
       <SecondaryCard>
         <SummaryLayout>
           <SummaryItem title="Assets Balance">
-            <LoadableContent isLoading={balanceLoading}>
+            <LoadableContent isLoading={isLoading}>
               <ValueDisplay value={balance || 0} symbol="" prefix="$" />
             </LoadableContent>
           </SummaryItem>
@@ -124,8 +120,8 @@ function ProfileHydrationAssetsTabContent() {
 
 export default function ProfileHydrationAssetsTab() {
   return (
-    <HydrationAssetsBalanceProvider>
+    <HydrationSDKProvider>
       <ProfileHydrationAssetsTabContent />
-    </HydrationAssetsBalanceProvider>
+    </HydrationSDKProvider>
   );
 }

@@ -1,116 +1,89 @@
-import BigNumber from "bignumber.js";
-import { useState, useCallback, useEffect, useMemo } from "react";
-import { NATIVE_ASSET_ID } from "../utils";
-import { useHydrationSDK } from "next-common/hooks/ecoAssets/hydration/context/hydrationSDKContext";
+import { useState, useEffect, useMemo } from "react";
+import { NATIVE_ASSET_ID } from "../utils/constants";
+import { useHydrationSDK } from "../context/hydrationSDKContext";
+import { toBigNumber } from "next-common/hooks/hydrationTreasuryAssets/valuation";
+
+async function readBalance(balanceV2, address, asset) {
+  try {
+    let balance;
+    if (asset.id === NATIVE_ASSET_ID) {
+      balance = await balanceV2.getSystemBalance(address);
+    } else if (asset.isErc20) {
+      balance = await balanceV2.getErc20Balance(address, asset.id);
+    } else {
+      balance = await balanceV2.getTokenBalance(address, asset.id);
+    }
+    return { asset, balance };
+  } catch (error) {
+    console.error(
+      "Error fetching Hydration balance for asset",
+      asset.id,
+      error,
+    );
+    return null;
+  }
+}
 
 export default function useAccountBalance(
   address,
   allAssets,
   allAssetsLoading,
 ) {
-  const [systemBalance, setSystemBalance] = useState(null);
-  const [tokenBalances, setTokenBalances] = useState([]);
-  const [erc20Balances, setErc20Balances] = useState([]);
-
-  const [isLoading, setIsLoading] = useState(true);
-  const { all = [], native, shareTokens = [] } = allAssets ?? {};
   const sdk = useHydrationSDK();
-
-  const fetchBalance = useCallback(async (isCancelled) => {
-    const { client } = sdk ?? {};
-    const { balanceV2 } = client ?? {};
-    const followedAssets = [...shareTokens];
-    const followedErc20Tokens = [];
-    if (allAssetsLoading || !sdk || isCancelled()) {
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-
-      for (const [, asset] of all) {
-        if (!asset.isErc20 && asset.id !== NATIVE_ASSET_ID) {
-          followedAssets.push(asset);
-        } else if (asset.isErc20) {
-          followedErc20Tokens.push(asset);
-        }
-      }
-      const systemBalanceObj = await balanceV2.getSystemBalance(address);
-      if (isCancelled()) return;
-      
-      const tokenBalanceObj = await Promise.all(
-        followedAssets.map(async (asset) => {
-          const balance = await balanceV2.getTokenBalance(address, asset.id);
-
-          return { balance, asset };
-        }),
-      );
-      const erc20BalanceObj = await Promise.all(
-        followedErc20Tokens.map(async (asset) => {
-          const balance = await balanceV2.getErc20Balance(address, asset.id);
-
-          return { balance, asset };
-        }),
-      );
-      if (isCancelled()) return;
-
-      if (!isCancelled()) {
-        setSystemBalance(systemBalanceObj);
-        setTokenBalances(tokenBalanceObj);
-        setErc20Balances(erc20BalanceObj);
-      }
-    } catch (error) {
-      if (!isCancelled()) {
-        console.error("Error fetching account balance:", error);
-        setSystemBalance(null);
-        setTokenBalances([]);
-        setErc20Balances([]);
-      }
-    } finally {
-      if (!isCancelled()) {
-        setIsLoading(false);
-      }
-    }
-  }, [address, all, allAssetsLoading, sdk, shareTokens]);
+  const [result, setResult] = useState(null);
+  const request = useMemo(
+    () => ({ sdk, address, allAssets }),
+    [sdk, address, allAssets],
+  );
 
   useEffect(() => {
+    const { sdk, address, allAssets } = request;
+    if (allAssetsLoading || !sdk || !address || !allAssets) return;
     let cancelled = false;
-    const isCancelled = () => cancelled;
-    
-    fetchBalance(isCancelled);
-    
+    // Keep the original tie order and prefer on-chain metadata for overlapping IDs.
+    const assets = new Map();
+    if (allAssets.native?.id) assets.set(NATIVE_ASSET_ID, allAssets.native);
+    for (const asset of allAssets.shareTokens) assets.set(asset.id, asset);
+    const erc20 = [];
+    for (const [id, asset] of allAssets.all) {
+      if (asset.isErc20) erc20.push(asset);
+      else assets.set(id, asset);
+    }
+    for (const asset of erc20) assets.set(asset.id, asset);
+
+    Promise.all(
+      [...assets.values()].map((asset) =>
+        readBalance(sdk.client.balanceV2, address, asset),
+      ),
+    ).then((balances) => {
+      if (!cancelled) {
+        setResult({ request, balances: balances.filter(Boolean) });
+      }
+    });
     return () => {
       cancelled = true;
     };
-  }, [fetchBalance]);
+  }, [request, allAssetsLoading]);
 
-  const balances = useMemo(() => {
-    return [
-      { balance: systemBalance, asset: native },
-      ...tokenBalances,
-      ...erc20Balances,
-    ];
-  }, [systemBalance, native, tokenBalances, erc20Balances]);
-
-  return { balances, isLoading };
+  const current = result?.request === request;
+  return {
+    balances: current ? result.balances : null,
+    isLoading: Boolean(
+      address && (allAssetsLoading || (allAssets && !current)),
+    ),
+  };
 }
 
 export function useAccountAssetsMap(balances, isLoading) {
   return useMemo(() => {
-    const newAccountAssetsMap = new Map();
-    if (isLoading || !balances) {
-      return newAccountAssetsMap;
-    }
-
-    for (const { balance, asset } of balances) {
-      if (!BigNumber(balance?.total ?? 0).isZero() && asset?.id) {
-        newAccountAssetsMap.set(asset.id, {
-          balance,
-          asset,
-        });
+    const assets = new Map();
+    if (!isLoading) {
+      for (const item of balances ?? []) {
+        if (item.asset?.id && toBigNumber(item.balance?.total).gt(0)) {
+          assets.set(item.asset.id, item);
+        }
       }
     }
-
-    return newAccountAssetsMap;
+    return assets;
   }, [balances, isLoading]);
 }

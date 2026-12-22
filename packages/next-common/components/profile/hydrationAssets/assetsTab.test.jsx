@@ -155,6 +155,36 @@ it("keeps bonds in the broad wallet total and values zero decimals", async () =>
   expect(container.textContent).toBe("303");
 });
 
+it("reads an overlapping share token once and excludes zero balances", async () => {
+  const key = { args: ["pool"] };
+  state.api.query.xyk.shareToken.entries.mockResolvedValue([[key, "2"]]);
+  state.api.query.xyk.poolAssets.entries.mockResolvedValue([
+    [key, { unwrap: () => ["0", "3"] }],
+  ]);
+  state.sdk.client.balanceV2.getSystemBalance.mockResolvedValue({ total: "0" });
+  await render();
+  expect(state.sdk.client.balanceV2.getTokenBalance.mock.calls).toEqual([
+    ["Alice", "2"],
+    ["Alice", "4"],
+  ]);
+  expect(state.sdk.api.router.getBestSpotPrice.mock.calls).toEqual([
+    ["2", "10"],
+    ["3", "10"],
+  ]);
+  expect(summary()).toBe("6");
+});
+
+it("retains raw balances if registry synchronization fails", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  state.sdk.ctx.pool.syncRegistry.mockRejectedValue(new Error("registry"));
+  await render();
+  expect(table().loading).toBe(false);
+  expect(table().assets).toHaveLength(3);
+  expect(table().assets[0]).toMatchObject({ balance: "200", fiatValue: null });
+  expect(state.sdk.api.router.getBestSpotPrice).not.toHaveBeenCalled();
+  expect(summary()).toBe("0");
+});
+
 it("keeps unpriced rows sorted by symbol and isolates failed reads and quotes", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   state.sdk = makeSdk([

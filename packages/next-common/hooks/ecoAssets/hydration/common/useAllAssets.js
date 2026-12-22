@@ -20,17 +20,16 @@ export default function useAllAssets() {
   const sdk = useHydrationSDK();
   const api = useHydrationApi();
   const { client } = sdk ?? {};
-  const [allAssets, setAllAssets] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [catalog, setCatalog] = useState(null);
 
-  const fetchAllAssets = useCallback(async (isCancelled) => {
-    if (!client || !api || isCancelled()) {
-      return;
-    }
+  useEffect(() => {
+    setCatalog(null);
+    if (!client || !api) return;
+    let cancelled = false;
 
-    setLoading(true);
-    try {
+    async function load() {
       const assets = await client.asset.getOnChainAssets(true, external);
+      if (cancelled) return;
       const shareTokensRaw = await fetchShareTokens(api);
       const allAssets = assets.reduce(
         (acc, assetRaw) => {
@@ -118,37 +117,33 @@ export default function useAllAssets() {
         { shareTokens: [], shareTokensMap: new Map([]) },
       );
 
-      if (!isCancelled()) {
-        setAllAssets({
-          ...allAssets,
-          shareTokensRaw,
-          shareTokens,
-          shareTokensMap,
+      if (!cancelled) {
+        setCatalog({
+          client,
+          api,
+          allAssets: {
+            ...allAssets,
+            shareTokensRaw,
+            shareTokens,
+            shareTokensMap,
+          },
         });
       }
-    } catch (error) {
-      if (!isCancelled()) {
-        console.error("Error fetching assets:", error);
-      }
-    } finally {
-      if (!isCancelled()) {
-        setLoading(false);
-      }
     }
-  }, [api, client]);
 
-  useEffect(() => {
-    let cancelled = false;
-    const isCancelled = () => cancelled;
-    
-    fetchAllAssets(isCancelled);
-    
+    load().catch((error) => {
+      if (!cancelled) {
+        console.error("Error fetching assets:", error);
+        setCatalog({ client, api, allAssets: null });
+      }
+    });
     return () => {
       cancelled = true;
     };
-  }, [fetchAllAssets]);
+  }, [api, client]);
 
-  return { allAssets, loading };
+  const current = catalog && catalog.client === client && catalog.api === api;
+  return { allAssets: current ? catalog.allAssets : null, loading: !current };
 }
 
 export function useAllAssetsFunc() {
