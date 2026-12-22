@@ -8,7 +8,6 @@ import MyDeposit from "../myDeposit";
 import { queryPreimages } from "./gql";
 import { isSameAddress } from "next-common/utils";
 import DesktopList from "./desktop";
-import { preimageLengthWarning } from "next-common/utils/preimage/lengthWarning";
 import MobileList from "./mobile";
 import { getPreimageTicket } from "./common";
 import { preImagesTriggerSelector } from "next-common/store/reducers/preImagesSlice";
@@ -18,37 +17,14 @@ import { useContextApi } from "next-common/context/api";
 import { parsePreImageCall } from "next-common/components/proposal/preImage";
 import { useChainSettings } from "next-common/context/chain";
 import { getCachedMetadata as getPapiMetadata } from "next-common/utils/papi/getCachedMetadata";
-import { Binary } from "polkadot-api";
-import { getTextPreimage } from "./textPreimage";
+import {
+  addLengthWarning,
+  addDecodeError,
+  addNoPreimageBytes,
+  decodeWithPapi,
+} from "./decode";
+import { decodeInSlices } from "./decodeInSlices";
 import useRelayChainMetadata from "next-common/hooks/preimages/useRelayChainMetadata";
-
-function addLengthWarning(item, proposal, callLength) {
-  const storeLength = item.requested?.maybeLen || item.unrequested?.len;
-  const proposalWarning = preimageLengthWarning(callLength, storeLength);
-
-  return {
-    ...item,
-    proposal: proposalWarning ? null : proposal,
-    proposalWarning,
-  };
-}
-
-function addDecodeError(item, proposalError) {
-  return {
-    ...item,
-    proposalError,
-  };
-}
-
-function addNoPreimageBytes(item) {
-  return {
-    ...item,
-    proposal: null,
-    proposalError: null,
-    proposalLength: 0,
-    proposalWarning: "No preimage bytes found",
-  };
-}
 
 function decodeWithLegacyApi(item, api) {
   if (!api.registry) {
@@ -68,60 +44,6 @@ function decodeWithLegacyApi(item, api) {
   }
 
   return addLengthWarning(item, proposal, proposal.encodedLength);
-}
-
-async function decodeWithPapi(item, decode) {
-  if (!item.hex) {
-    return addNoPreimageBytes(item);
-  }
-
-  const callBytes = Binary.fromHex(item.hex);
-
-  try {
-    const decoded = await decode(callBytes);
-    if (decoded)
-      return addLengthWarning(item, decoded.proposal, decoded.callData.length);
-  } catch {
-    // A preimage can also be a plain text note.
-  }
-
-  const textPreimage = getTextPreimage(callBytes);
-  if (textPreimage !== null) {
-    return {
-      ...item,
-      textPreimage,
-    };
-  }
-
-  return addDecodeError(
-    item,
-    "Unable to decode preimage bytes into a valid Call",
-  );
-}
-
-// Decoding every preimage of the list in one go keeps the main thread busy
-// for as long as it takes, which is noticeable on a list of hundreds of
-// preimages. Decoding in slices keeps the page responsive while it loads.
-const DECODE_TIME_SLICE = 8;
-
-function yieldToMainThread() {
-  return new Promise((resolve) => setTimeout(resolve, 0));
-}
-
-async function decodeInSlices(preimages, decode) {
-  const decoded = [];
-  let sliceEnd = performance.now() + DECODE_TIME_SLICE;
-
-  for (const preimage of preimages) {
-    decoded.push(await decode(preimage));
-
-    if (performance.now() >= sliceEnd) {
-      await yieldToMainThread();
-      sliceEnd = performance.now() + DECODE_TIME_SLICE;
-    }
-  }
-
-  return decoded;
 }
 
 function useServerPreimages() {
