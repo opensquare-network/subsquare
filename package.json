@@ -42,6 +42,7 @@
     "zod": "4.6.7"
   },
   "scripts": {
+    "coretime:smoke": "node scripts/coretime/smoke.mjs",
     "prepare": "husky install",
     "scan": "yarn workspace @subsquare/scan scan",
     "lint": "yarn workspace @subsquare/kintsugi-next lint && yarn workspace @subsquare/next lint && yarn workspace next-common lint && yarn workspace @subsquare/collectives-next lint",
