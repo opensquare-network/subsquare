@@ -1,5 +1,6 @@
 import { useChain } from "next-common/context/chain";
 import {
+  clearMyMultisigsData,
   fetchMyMultisigs,
   fetchMyMultisigsCount,
 } from "next-common/store/reducers/multisigSlice";
@@ -15,14 +16,11 @@ export default function useSubscribeMyActiveMultisigs(isAccountMultisigPage) {
   const chainSettings = useChainSettings();
 
   useEffect(() => {
-    if (
-      isAccountMultisigPage ||
-      !chainSettings?.multisigApiPrefix ||
-      !chain ||
-      !realAddress
-    ) {
+    if (!chainSettings?.multisigApiPrefix || !chain || !realAddress) {
+      dispatch(clearMyMultisigsData());
       return;
     }
+    if (isAccountMultisigPage) return;
 
     dispatch(fetchMyMultisigs(chain, realAddress));
     dispatch(fetchMyMultisigsCount(chain, realAddress));
