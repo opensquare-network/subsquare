@@ -83,12 +83,14 @@ export default async function fetchMultisigs(
   address,
   page = 1,
   pageSize = 15,
+  signal,
 ) {
   // todo: use @apollo/client to query graphql data
   return await backendApi.fetch(
     getMultisigApiUrl(chain),
     {},
     {
+      signal,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -100,11 +102,12 @@ export default async function fetchMultisigs(
   );
 }
 
-export async function fetchMultisigsCount(chain, address) {
+export async function fetchMultisigsCount(chain, address, signal) {
   return await backendApi.fetch(
     getMultisigApiUrl(chain),
     {},
     {
+      signal,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
