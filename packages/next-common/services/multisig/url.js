@@ -1,5 +1,4 @@
 import getChainSettings from "next-common/utils/consts/settings";
-import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
 import Chains from "next-common/utils/consts/chains";
 
 export default function getMultisigApiUrl(chain) {
@@ -8,7 +7,7 @@ export default function getMultisigApiUrl(chain) {
     throw new Error(`Can not find multisig settings for ${chain}`);
   }
 
-  if (isAssetHubMigrated() || chain === Chains.hyperBridge) {
+  if (settings.assethubMigration || chain === Chains.hyperBridge) {
     return `https://${settings.multisigApiPrefix}.statescan.io/graphql`;
   }
 
@@ -17,7 +16,7 @@ export default function getMultisigApiUrl(chain) {
 
 export function getRelayChainMultisigApiUrl(chain) {
   const settings = getChainSettings(chain);
-  if (!settings?.relayChainMultisigApiPrefix || !isAssetHubMigrated()) {
+  if (!settings?.relayChainMultisigApiPrefix || !settings.assethubMigration) {
     return null;
   }
 

@@ -44,13 +44,23 @@ export const getMultisigsCountQuery = (address) => `query MyQuery {
   }
 }`;
 
+export const getMultisigAddressTotalQuery = (address) => `query MyQuery {
+  multisigAddresses(
+    signatory: ${JSON.stringify(address)}
+    limit: 1
+    offset: 0
+  ) {
+    total
+  }
+}`;
+
 export const getMultisigAddressesQuery = (
   address,
   page,
   pageSize,
 ) => `query MyQuery {
   multisigAddresses(
-    signatory: "${address}"
+    signatory: ${JSON.stringify(address)}
     limit: ${pageSize}
     offset: ${(page - 1) * pageSize}
   ) {

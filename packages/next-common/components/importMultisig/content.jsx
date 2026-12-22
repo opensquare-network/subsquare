@@ -4,6 +4,7 @@ import { useChain, useChainSettings } from "next-common/context/chain";
 import { useConnectedAccount } from "next-common/context/connectedAccount";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import useExplorerMultisigHistory from "next-common/hooks/multisig/useExplorerMultisigHistory";
+import SecondaryButton from "next-common/lib/button/secondary";
 import { useMultisigAccounts } from "../multisigs/context/multisigAccountsContext";
 import ImportMultisigEmpty from "./empty";
 import Loading from "../loading";
@@ -29,13 +30,29 @@ export default function ImportMultisigContent({ onClose }) {
 
 function ImportHistory({ address, chain, onClose }) {
   const [page, setPage] = useState(1);
-  const { loading, items, total } = useExplorerMultisigHistory(
+  const { loading, items, total, error, retry } = useExplorerMultisigHistory(
     chain,
     address,
     page,
     PAGE_SIZE,
   );
-  const { multisigs, isLoading } = useMultisigAccounts();
+  const { multisigs, isLoading, failed, refresh } = useMultisigAccounts();
+
+  if (error || failed) {
+    return (
+      <div className="flex flex-col items-center gap-2">
+        Failed to load multisig accounts.
+        <SecondaryButton
+          onClick={() => {
+            if (error) retry();
+            if (failed) refresh();
+          }}
+        >
+          Retry
+        </SecondaryButton>
+      </div>
+    );
+  }
 
   if (loading || isLoading) {
     return (

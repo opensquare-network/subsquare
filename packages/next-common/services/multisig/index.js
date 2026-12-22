@@ -1,3 +1,4 @@
+import { encodeAddress } from "@polkadot/util-crypto";
 import { backendApi } from "next-common/services/nextApi";
 import getChainSettings from "next-common/utils/consts/settings";
 import { CHAIN } from "next-common/utils/constants";
@@ -5,6 +6,7 @@ import getMultisigApiUrl, { getRelayChainMultisigApiUrl } from "./url";
 import getMultisigsQuery, {
   ALL_MULTISIGS_QUERY,
   getMultisigAddressesQuery,
+  getMultisigAddressTotalQuery,
   getMultisigsCountQuery,
   normalizeProfileMultisigSummary,
   PROFILE_MULTISIGS_QUERY,
@@ -119,55 +121,123 @@ export async function fetchMultisigsCount(chain, address, signal) {
   );
 }
 
+async function requestAddresses(apiUrl, query, signal) {
+  signal?.throwIfAborted();
+  const { result, error } = await backendApi.fetch(
+    apiUrl,
+    {},
+    {
+      signal,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ extensions: {}, operationName: "MyQuery", query }),
+    },
+  );
+  signal?.throwIfAborted();
+  const failure = error || result?.errors?.[0];
+  if (failure) throw new Error(failure.message || "Failed to load multisigs");
+  const data = result?.data?.multisigAddresses;
+  if (!Number.isSafeInteger(data?.total) || data.total < 0) {
+    throw new Error("Invalid multisig total");
+  }
+  return data;
+}
+
+function getAddressSources(chain, address) {
+  if (
+    !chain ||
+    !address?.trim() ||
+    !getChainSettings(chain)?.multisigApiPrefix
+  ) {
+    return [];
+  }
+  return [getMultisigApiUrl(chain), getRelayChainMultisigApiUrl(chain)].filter(
+    Boolean,
+  );
+}
+
+export async function hasExplorerMultisig(chain, address, signal) {
+  for (const url of getAddressSources(chain, address)) {
+    const { total } = await requestAddresses(
+      url,
+      getMultisigAddressTotalQuery(address),
+      signal,
+    );
+    if (total > 0) return true;
+  }
+  return false;
+}
+
 export async function fetchMultisigAddresses(
   apiUrl,
   address,
   page = 1,
   pageSize = 10,
+  signal,
 ) {
-  return await backendApi.fetch(
-    apiUrl,
-    {},
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        extensions: {},
-        operationName: "MyQuery",
-        query: getMultisigAddressesQuery(address, page, pageSize),
-      }),
-    },
-  );
+  const query = getMultisigAddressesQuery(address, page, pageSize);
+  const multisigAddresses = await requestAddresses(apiUrl, query, signal);
+  return { result: { data: { multisigAddresses } } };
 }
 
-export async function fetchMergedMultisigAddresses(chain, address) {
-  const relayChainApiUrl = getRelayChainMultisigApiUrl(chain);
-  const assethubApiUrl = getMultisigApiUrl(chain);
+const PAGE_SIZE = 100;
 
-  const [relayChainResult, assethubResult] = await Promise.all([
-    fetchMultisigAddresses(relayChainApiUrl, address, 1, 100),
-    fetchMultisigAddresses(assethubApiUrl, address, 1, 100),
-  ]);
-
-  const relayChainAddresses =
-    relayChainResult?.result?.data?.multisigAddresses?.multisigAddresses || [];
-  const assethubAddresses =
-    assethubResult?.result?.data?.multisigAddresses?.multisigAddresses || [];
-
-  const addressMap = new Map();
-  assethubAddresses?.forEach((item) => {
-    addressMap.set(item.address, item);
-  });
-
-  relayChainAddresses?.forEach((item) => {
-    if (addressMap.has(item.address)) {
-      return;
+async function fetchSourceAddresses(url, address, signal) {
+  const records = new Map();
+  let total;
+  for (let page = 1; ; page++) {
+    const { result } = await fetchMultisigAddresses(
+      url,
+      address,
+      page,
+      PAGE_SIZE,
+      signal,
+    );
+    const data = result.data.multisigAddresses;
+    const items = data.multisigAddresses;
+    const offset = (page - 1) * PAGE_SIZE;
+    total ??= data.total;
+    if (
+      data.total !== total ||
+      data.offset !== offset ||
+      !Array.isArray(items) ||
+      items.length !== Math.min(PAGE_SIZE, total - offset)
+    ) {
+      throw new Error("Invalid multisig page");
     }
+    const previousSize = records.size;
+    for (const item of items) {
+      const key = encodeAddress(item.address, 42);
+      if (!records.has(key)) records.set(key, item);
+    }
+    if (items.length && records.size === previousSize) {
+      throw new Error("Repeated multisig page");
+    }
+    if (offset + items.length === total) return records;
+  }
+}
 
-    addressMap.set(item.address, item);
+export async function fetchMergedMultisigAddresses(chain, address, signal) {
+  const urls = getAddressSources(chain, address);
+  const controller = new AbortController();
+  const requestSignal = signal
+    ? AbortSignal.any([signal, controller.signal])
+    : controller.signal;
+  const sources = await Promise.all(
+    urls.map((url) => fetchSourceAddresses(url, address, requestSignal)),
+  ).catch((error) => {
+    // A partial list cannot be used. Stop paging the other source too.
+    controller.abort();
+    throw error;
   });
-
-  const allMergedAddresses = Array.from(addressMap.values());
+  // Asset Hub comes first, regardless of which source finished first.
+  const records = new Map();
+  for (const source of sources) {
+    for (const [key, item] of source) {
+      if (!records.has(key)) records.set(key, item);
+    }
+  }
+  const allMergedAddresses = [...records.values()];
 
   return {
     result: {

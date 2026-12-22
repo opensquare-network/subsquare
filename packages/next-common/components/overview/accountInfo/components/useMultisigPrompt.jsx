@@ -5,13 +5,13 @@ import {
 import { CACHE_KEY } from "next-common/utils/constants";
 import { useCookieValue } from "next-common/utils/hooks/useCookieValue";
 import Link from "next-common/components/link";
-import { useMemo } from "react";
+import { createContext, useCallback, useContext, useMemo } from "react";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
-import useExplorerMultisigHistory from "next-common/hooks/multisig/useExplorerMultisigHistory";
+import useAsyncQuery from "next-common/hooks/useAsyncQuery";
+import { hasExplorerMultisig } from "next-common/services/multisig";
 import useMultisigAccount from "next-common/hooks/multisig/useMultisigAccount";
-import { useChain } from "next-common/context/chain";
+import { useChain, useChainSettings } from "next-common/context/chain";
 import { useRouter } from "next/router";
-import { isEmpty } from "lodash-es";
 
 export default function useMultisigPrompt() {
   const [visible, setVisible] = useCookieValue(
@@ -20,21 +20,26 @@ export default function useMultisigPrompt() {
   );
   const router = useRouter();
   const chain = useChain();
+  const settings = useChainSettings();
   const realAddress = useRealAddress();
-  const { total: multisigHistoryTotal } = useExplorerMultisigHistory(
-    chain,
-    realAddress,
+  const enabled =
+    visible &&
+    router.pathname === "/" &&
+    settings?.multisigApiPrefix &&
+    realAddress?.trim();
+  const { total, isLoading, failed } = useMultisigAccount(
+    enabled ? realAddress : null,
   );
-  const { total: multisigAccountTotal } = useMultisigAccount(realAddress);
+  const load = useCallback(
+    (signal) => hasExplorerMultisig(chain, realAddress, signal),
+    [chain, realAddress],
+  );
+  const hasHistory = useAsyncQuery(
+    enabled && !isLoading && !failed && !total ? load : null,
+  )?.value;
 
   return useMemo(() => {
-    if (
-      !visible ||
-      !(!multisigAccountTotal && multisigHistoryTotal) ||
-      router.pathname !== "/"
-    ) {
-      return null;
-    }
+    if (!hasHistory) return null;
 
     return {
       key: CACHE_KEY.multisigPromptVisible,
@@ -50,18 +55,22 @@ export default function useMultisigPrompt() {
       type: PromptTypes.INFO,
       close: () => setVisible(false, { expires: 15 }),
     };
-  }, [
-    multisigAccountTotal,
-    multisigHistoryTotal,
-    router.pathname,
-    setVisible,
-    visible,
-  ]);
+  }, [hasHistory, setVisible]);
+}
+
+// The scrolling panel renders each prompt three times. Load once per panel.
+const PromptContext = createContext(null);
+
+export function MultisigPromptProvider({ children }) {
+  const prompt = useMultisigPrompt();
+  return (
+    <PromptContext.Provider value={prompt}>{children}</PromptContext.Provider>
+  );
 }
 
 export function MultisigPrompt({ onClose }) {
-  const prompt = useMultisigPrompt();
-  if (isEmpty(prompt)) {
+  const prompt = useContext(PromptContext);
+  if (!prompt) {
     return null;
   }
   return (
