@@ -35,3 +35,20 @@ it("does not open a socket after a cancelled dynamic import", async () => {
   await expect(pending).rejects.toMatchObject({ name: "AbortError" });
   expect(WsProvider).not.toHaveBeenCalledWith("b", expect.anything());
 });
+
+it("releases all requests using the same signal with one disconnect", async () => {
+  const owner = new AbortController();
+  const first = await getApiProvider("shared", owner.signal);
+  expect(await getApiProvider("shared", owner.signal)).toBe(first);
+  owner.abort();
+  expect(first.disconnect).toHaveBeenCalledOnce();
+});
+
+it("keeps a socket acquired without a signal after a preview ends", async () => {
+  const preview = new AbortController();
+  const socket = await getApiProvider("persistent", preview.signal);
+  expect(await getApiProvider("persistent")).toBe(socket);
+  preview.abort();
+  expect(socket.disconnect).not.toHaveBeenCalled();
+  expect(await getApiProvider("persistent")).toBe(socket);
+});
