@@ -40,9 +40,6 @@ vi.mock("next-common/utils", () => import("next-common/utils/isSameAddress"));
 vi.mock("next-common/utils/chain", () => ({
   chainApiHash: (hex) => `hash:${hex}`,
 }));
-vi.mock("next-common/components/preImages/newPreimagePopup", () => ({
-  getState: (_, data) => ({ encodedHash: `hash:${data.method.toHex()}` }),
-}));
 vi.mock("next-common/components/popupWithSigner/signerPopupWrapper", () => ({
   default: ({ children }) => children,
 }));
@@ -191,7 +188,10 @@ it("validates the current editor value immediately and drops invalid edits", asy
   await act(async () => change({ isValid: false }));
   blocked();
   await act(async () =>
-    change({ isValid: true, data: { method: { toHex: () => "0x1111" } } }),
+    change({
+      isValid: true,
+      data: { ...data, method: { toHex: () => "0x1111" } },
+    }),
   );
   blocked();
   await act(async () => select("input"));
@@ -211,5 +211,21 @@ it("blocks failed payment reads until a retry succeeds and clears on disconnect"
   expect(button.disabled).toBeFalsy();
   address = null;
   await show();
+  blocked();
+  address = account(4);
+  await show();
+  blocked();
+});
+
+it("rejects editor data from a previous registry even when its hash matches", async () => {
+  await show(manual);
+  await act(async () => select("set"));
+  const data = { method: { toHex: () => "0x0102" }, registry: api.registry };
+  await act(async () => change({ isValid: true, data }));
+  expect(button.disabled).toBeFalsy();
+  api = connection();
+  await show(manual);
+  blocked();
+  await act(async () => change({ isValid: true, data }));
   blocked();
 });
