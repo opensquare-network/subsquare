@@ -252,6 +252,23 @@ it("keeps priced and unpriced rows visible while retrying a missing balance", as
   expect(getSystemBalance).toHaveBeenCalledTimes(1);
 });
 
+it("keeps successful rows when the balance retry finishes before quotes", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const quote = Promise.withResolvers();
+  state.sdk.api.router.getBestSpotPrice.mockReturnValue(quote.promise);
+  state.sdk.client.balanceV2.getErc20Balance.mockRejectedValueOnce(
+    new Error("read"),
+  );
+  await render();
+  expect(table().assets).toHaveLength(2);
+  await act(async () => container.querySelector("button").click());
+  expect(table().assets.map((asset) => asset.assetId)).toEqual(["0", "2", "3"]);
+  expect(state.summary).not.toHaveBeenCalled();
+  await act(async () => quote.resolve({ amount: BigNumber(15), decimals: 1 }));
+  expect(summary()).toBe("9");
+  expect(state.sdk.api.router.getBestSpotPrice).toHaveBeenCalledTimes(3);
+});
+
 it("does not show an empty table or zero when all balance reads fail", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   state.sdk = usdtSdk("0");
