@@ -289,7 +289,7 @@ it.each(["catalog", "shareToken", "poolAssets"])(
     expect
       .soft(state.table.mock.calls.every(([props]) => props.loading))
       .toBe(true);
-    expect(container.querySelector('[role="alert"]')?.textContent).toMatch(
+    expect(container.querySelector("[role=alert]")?.textContent).toMatch(
       source === "catalog" ? /asset catalog/i : /XYK/i,
     );
     expect(state.sdk.client.balanceV2.getTokenBalance).not.toHaveBeenCalled();
@@ -329,6 +329,6 @@ it("ignores a late catalog failure and a superseded XYK retry after switching so
   await render();
   expect(summary()).toBe("37");
   await act(async () => late.reject(new Error("stale XYK")));
-  expect(container.querySelector('[role="alert"]')).toBeNull();
+  expect(container.querySelector("[role=alert]")).toBeNull();
   expect(summary()).toBe("37");
 });

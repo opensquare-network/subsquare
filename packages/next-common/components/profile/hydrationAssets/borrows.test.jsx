@@ -209,7 +209,7 @@ it.each(["catalog", "XYK"])(
     read.mockRejectedValueOnce(new Error("offline"));
     await render("A", <ProfileHydrationAssets />);
     expect.soft(container.textContent).not.toMatch(/\$|Empty|Loading|debt/i);
-    expect(container.querySelector('[role="alert"]')?.textContent).toMatch(
+    expect(container.querySelector("[role=alert]")?.textContent).toMatch(
       source === "catalog" ? /asset catalog/i : /XYK/,
     );
     await act(async () => container.querySelector("button").click());

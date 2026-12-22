@@ -14,6 +14,7 @@ import { TitleContainer } from "next-common/components/styled/containers/titleCo
 import useSupportHydrationAssets from "./useSupportHydrationAssets";
 import Loading from "next-common/components/loading";
 import NoData from "next-common/components/noData";
+import HydrationStatus from "./hydrationStatus";
 
 function ProfileHydrationAssetsLoading() {
   return (
@@ -54,18 +55,7 @@ function ProfileHydrationAssetsContent() {
 function ProfileHydrationAssetsImpl() {
   const { hasBalance, isLoading, error, retry } = useHydrationBalanceContext();
   if (error) {
-    return (
-      <div role="alert" className="text14Medium text-textTertiary">
-        Unable to calculate your balance because Hydration debt is unavailable.{" "}
-        <button
-          type="button"
-          className="text-theme500 underline"
-          onClick={retry}
-        >
-          Retry
-        </button>
-      </div>
-    );
+    return <HydrationStatus error={error} retry={retry} />;
   }
   if (isLoading) {
     return <ProfileHydrationAssetsLoading />;

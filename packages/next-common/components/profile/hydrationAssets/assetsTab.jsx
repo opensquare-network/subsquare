@@ -78,7 +78,9 @@ const columnsDef = [
 
 function ProfileHydrationAssetsTabContent() {
   const address = useProfileAddress();
-  const { assets, balance, isLoading } = useHydrationAssetsList(address);
+  const { assets, balance, isLoading, error, retry } =
+    useHydrationAssetsList(address);
+  if (error) return <HydrationStatus error={error} retry={retry} />;
 
   return (
     <div className="flex flex-col gap-[16px]">

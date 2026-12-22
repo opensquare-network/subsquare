@@ -12,9 +12,9 @@ function compareAssets(a, b) {
 }
 
 export default function useHydrationAssetsList(address) {
-  const { assets, balance, isLoading } = useAssetsTotal(address, {
+  const { assets, ...status } = useAssetsTotal(address, {
     tokensOnly: true,
   });
   const sorted = useMemo(() => [...assets].sort(compareAssets), [assets]);
-  return { assets: sorted, balance, isLoading };
+  return { assets: sorted, ...status };
 }
