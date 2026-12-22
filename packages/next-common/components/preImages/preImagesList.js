@@ -45,7 +45,7 @@ function filterPreimages(data, searchValue, isMyDepositOn, realAddress) {
   );
 }
 
-function PreImagesListContent({ data, loading }) {
+function PreImagesListContent({ data, loading, error, retry }) {
   const [searchValue, setSearchValue] = useState("");
   const [isMyDepositOn, setIsMyDepositOn] = useState(false);
   const realAddress = useRealAddress();
@@ -75,19 +75,38 @@ function PreImagesListContent({ data, loading }) {
           placeholder="Search hash"
         />
       </div>
-      <div className="max-md:hidden">
-        <DesktopList data={filteredData} loading={loading} />
-      </div>
-      <div className="hidden max-md:block">
-        <MobileList data={filteredData} loading={loading} />
-      </div>
+      {error && (
+        <div role="status" className="text14Medium text-textTertiary">
+          Unable to load all preimages.
+          <button type="button" className="ml-2 text-textLink" onClick={retry}>
+            Retry now
+          </button>
+        </div>
+      )}
+      {(!error || filteredData.length > 0) && (
+        <>
+          <div className="max-md:hidden">
+            <DesktopList data={filteredData} loading={loading} />
+          </div>
+          <div className="hidden max-md:block">
+            <MobileList data={filteredData} loading={loading} />
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
 export function LegacyPreImagesList() {
-  const { hashes: data, loading } = useCombinedPreimageHashesLegacy();
-  return <PreImagesListContent data={data} loading={loading} />;
+  const { hashes, loading, error, retry } = useCombinedPreimageHashesLegacy();
+  return (
+    <PreImagesListContent
+      data={hashes}
+      loading={loading}
+      error={error}
+      retry={retry}
+    />
+  );
 }
 
 export function PapiPreImagesList() {
