@@ -1,6 +1,7 @@
 import { useContextApi } from "next-common/context/api";
 import { extractReferendumCall } from "next-common/utils/preimage";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useReducer, useState } from "react";
+import useAsyncQuery from "./useAsyncQuery";
 
 async function extractActiveReferenda(api, entries) {
   const referenda = await Promise.all(
@@ -65,4 +66,33 @@ export function useOnChainActiveReferenda(pallet) {
   }, [api, pallet, refreshId]);
 
   return { activeReferenda, isLoading, fetch };
+}
+
+function activeIndexes(entries) {
+  const indexes = [];
+  for (const [key, data] of entries) {
+    if (!data.isNone && data.unwrap()?.isOngoing)
+      indexes.push(key.args[0].toNumber());
+  }
+  return indexes;
+}
+
+// The OpenGov filter only needs ongoing indexes. Full providers keep their
+// call decoding and retain the previous result while refreshing.
+export function useActiveReferendaIndexes() {
+  const api = useContextApi();
+  const [refreshId, fetch] = useReducer((id) => id + 1, 0);
+  const read = useCallback(
+    () => api.query.referenda.referendumInfoFor.entries(),
+    // Retry with the same API after an RPC failure.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [api, refreshId],
+  );
+  const result = useAsyncQuery(api ? read : null, activeIndexes);
+  return {
+    value: result?.value,
+    isLoading: !result,
+    failed: !!result?.failed,
+    fetch,
+  };
 }

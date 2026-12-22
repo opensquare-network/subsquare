@@ -10,7 +10,6 @@ import { camelCase, upperFirst } from "lodash-es";
 import ReferendaLayout from "next-common/components/layout/referendaLayout";
 import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
 import useFetchMyReferendaVoting from "next-common/components/myvotes/referenda/useFetchMyReferendaVoting";
-import { ActiveReferendaProvider } from "next-common/context/activeReferenda";
 import { ReferendaList } from "next-common/components/referenda/list";
 import TrackPanel from "next-common/components/referenda/trackPanel";
 
@@ -26,9 +25,7 @@ export default function ReferendaPage({ title, gov2ReferendaSummary }) {
       summaryData={gov2ReferendaSummary}
     >
       <TrackPanel className="mb-4" />
-      <ActiveReferendaProvider pallet="referenda">
-        <ReferendaList />
-      </ActiveReferendaProvider>
+      <ReferendaList />
     </ReferendaLayout>
   );
 }

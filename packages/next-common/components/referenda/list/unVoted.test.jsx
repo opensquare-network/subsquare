@@ -16,6 +16,7 @@ import {
   useActiveReferendaContext,
 } from "next-common/context/activeReferenda";
 import { useUnVotedOnlyContext } from "./unVotedContext";
+import { useRouter } from "next/router";
 import ReferendaPage from "../../../../next/pages/referenda";
 
 vi.mock("next-common/context/api", () => ({ useContextApi: vi.fn() }));
@@ -44,7 +45,42 @@ vi.mock("./unVotedContext", () => ({
   UnVotedOnlyProvider: ({ children }) => children,
   useUnVotedOnlyContext: vi.fn(),
 }));
-vi.mock("./filter", () => ({ default: () => null }));
+vi.mock("next/router", () => ({ useRouter: vi.fn() }));
+vi.mock("@radix-ui/react-popover", () => {
+  const container = ({ children }) => children;
+  return {
+    Root: container,
+    Trigger: container,
+    Portal: container,
+    Content: container,
+  };
+});
+vi.mock("@osn/icons/subsquare", () => ({ SystemFilter: () => null }));
+vi.mock(
+  "next-common/components/popup/fields/referendaStatusSelectField",
+  () => ({ default: () => null }),
+);
+vi.mock("next-common/components/styled/containers/neutralPanel", () => ({
+  NeutralPanel: ({ children }) => children,
+}));
+vi.mock("next-common/lib/button/primary", () => ({
+  default: ({ onClick, children, loading }) => (
+    <button disabled={loading} onClick={onClick}>
+      {children}
+    </button>
+  ),
+}));
+vi.mock("next-common/lib/button/secondary", () => ({ default: () => null }));
+vi.mock("next-common/components/toggleOption", () => ({
+  default: ({ label, isOn, setIsOn }) => (
+    <button onClick={() => setIsOn(!isOn)}>{label}</button>
+  ),
+}));
+vi.mock("../unVotedOnlyOption", () => ({
+  default: ({ isOn, setIsOn }) => (
+    <button onClick={() => setIsOn(!isOn)}>Un-voted Only</button>
+  ),
+}));
 vi.mock("./sortButton", () => ({ default: () => null }));
 vi.mock("next-common/components/summary/newProposalButton", () => ({
   default: () => null,
@@ -75,7 +111,10 @@ const response = (...ids) => ({ result: { items: ids.map(item) } });
 const serverPosts = { items: [item(700)], total: 100, page: 3, pageSize: 25 };
 
 function show(unVotedOnly = true, address = "Alice") {
-  useUnVotedOnlyContext.mockReturnValue({ unVotedOnly });
+  useUnVotedOnlyContext.mockReturnValue({
+    unVotedOnly,
+    setUnVotedOnly: vi.fn(),
+  });
   useRealAddress.mockReturnValue(address);
   return act(async () =>
     root.render(
@@ -92,6 +131,7 @@ beforeEach(() => {
   node = document.createElement("div");
   root = createRoot(node);
   store = configureStore({ reducer: { myReferendaVoting } });
+  useRouter.mockReturnValue({ replace: vi.fn() });
   entries = vi.fn().mockResolvedValue([entry(0), entry(1, false), entry(2)]);
   votes = vi.fn().mockResolvedValue([]);
   const referendumInfoFor = Object.assign(
@@ -145,6 +185,28 @@ it("does not filter without an account even on a direct unvoted URL", async () =
   expect(list.items).toEqual(serverPosts.items);
 });
 
+function button(label) {
+  return [...node.querySelectorAll("button")].find(
+    (el) => el.textContent === label,
+  );
+}
+
+it("applies the unvoted toggle alone with a shallow update, or in the same navigation as other filters", async () => {
+  await show(false);
+  const { replace } = useRouter();
+  const { setUnVotedOnly } = useUnVotedOnlyContext();
+  await act(async () => button("Un-voted Only").click());
+  await act(async () => button("Apply").click());
+  expect(setUnVotedOnly).toHaveBeenCalledExactlyOnceWith(true);
+  expect(replace).not.toHaveBeenCalled();
+  await act(async () => button("Treasury related").click());
+  await act(async () => button("Apply").click());
+  expect(setUnVotedOnly).toHaveBeenCalledOnce();
+  expect(replace).toHaveBeenCalledExactlyOnceWith({
+    query: { status: "deciding", ongoing: true, unvoted: "true" },
+  });
+});
+
 it("keeps filtering until active entries arrive, then loads only unvoted ongoing ids including zero", async () => {
   const pending = Promise.withResolvers();
   entries.mockReturnValueOnce(pending.promise);
@@ -166,6 +228,7 @@ it("keeps filtering until active entries arrive, then loads only unvoted ongoing
     .mockResolvedValueOnce(response(0));
   await show();
   expect(list.titleCount).toBe("Filtering un-voted...");
+  expect(button("Apply").disabled).toBe(true);
   expect(backendApi.fetch).toHaveBeenCalledOnce();
   await act(async () => pending.resolve([entry(0), entry(1, false), entry(2)]));
   expect(backendApi.fetch.mock.calls[1].slice(0, 2)).toEqual([
@@ -179,6 +242,7 @@ it("keeps filtering until active entries arrive, then loads only unvoted ongoing
     },
   ]);
   expect(list.items).toEqual([item(0)]);
+  expect(button("Apply").disabled).toBe(false);
   expect(extractReferendumCall).not.toHaveBeenCalled();
 });
 
@@ -219,7 +283,7 @@ it("waits for votes, skips empty lookups and keeps the confirmed empty page vali
   expect(backendApi.fetch).not.toHaveBeenCalled();
 });
 
-it.each(["votes", "entries", "posts", "malformed page"])(
+it.each(["votes", "entries", "posts", "rejected request", "malformed page"])(
   "recovers from failed %s without treating failure as an empty result",
   async (source) => {
     if (source === "votes") votes.mockRejectedValueOnce(new Error("votes"));
@@ -227,13 +291,15 @@ it.each(["votes", "entries", "posts", "malformed page"])(
       entries.mockRejectedValueOnce(new Error("entries"));
     if (source === "posts")
       backendApi.fetch.mockResolvedValueOnce({ error: { status: 500 } });
+    if (source === "rejected request")
+      backendApi.fetch.mockRejectedValueOnce(new Error("offline"));
     if (source === "malformed page")
       backendApi.fetch.mockResolvedValueOnce({ result: {} });
     await show();
     expect(node.textContent).toContain("Retry");
     if (["votes", "entries"].includes(source))
       expect(backendApi.fetch).not.toHaveBeenCalled();
-    await act(async () => node.querySelector("button").click());
+    await act(async () => button("Filtering failed. Retry").click());
     expect(list.items).toEqual([item(0), item(2)]);
     expect(node.textContent).not.toContain("Retry");
     if (source !== "entries") expect(entries).toHaveBeenCalledOnce();
@@ -251,6 +317,49 @@ it("discards a delayed scan on API change and does not decode it", async () => {
   expect(unwrap).not.toHaveBeenCalled();
   expect(list.items).toEqual([item(0), item(2)]);
   expect(backendApi.fetch).toHaveBeenCalledOnce();
+});
+
+it("waits through disconnect and only shows new results after reconnect", async () => {
+  await show();
+  useContextApi.mockReturnValue(null);
+  await show();
+  expect(list.titleCount).toBe("Filtering un-voted...");
+  expect(list.items).toEqual(serverPosts.items);
+  useContextApi.mockReturnValue(api);
+  entries.mockResolvedValue([entry(8)]);
+  backendApi.fetch.mockResolvedValue(response(8));
+  await show();
+  expect(list.items).toEqual([item(8)]);
+  expect(entries).toHaveBeenCalledTimes(2);
+  expect(backendApi.fetch).toHaveBeenCalledTimes(2);
+});
+
+it("does not interpret missing voting storage as a vote-free account", async () => {
+  useContextApi.mockReturnValue({ query: { referenda: api.query.referenda } });
+  await show();
+  expect(node.textContent).toContain("Retry");
+  expect(backendApi.fetch).not.toHaveBeenCalled();
+  useContextApi.mockReturnValue(api);
+  await show();
+  expect(list.items).toEqual([item(0), item(2)]);
+});
+
+it("ignores late failures after the filter changes", async () => {
+  const old = Promise.withResolvers();
+  backendApi.fetch
+    .mockReturnValueOnce(old.promise)
+    .mockResolvedValueOnce(response(0));
+  await show();
+  usePageProps.mockReturnValue({ ...props, isTreasury: "", ongoing: "" });
+  await show();
+  await act(async () => old.reject(new Error("obsolete")));
+  expect(list.items).toEqual([item(0)]);
+  expect(backendApi.fetch.mock.calls[1][1]).toMatchObject({
+    is_treasury: false,
+    ongoing: false,
+  });
+  expect(node.textContent).not.toContain("Retry");
+  expect(entries).toHaveBeenCalledOnce();
 });
 
 it("aborts stale post reads across accounts and when leaving the filter", async () => {
@@ -280,6 +389,7 @@ it("clamps page three to the last valid page on shrink and retains it on growth"
     .mockResolvedValueOnce(response(...ids.slice(0, 26)))
     .mockResolvedValueOnce(response(...ids));
   await show();
+  expect(list.pagination.buttonMode).toBe(true);
   await act(async () => list.pagination.onPageChange(null, 3));
   expect(list.items).toEqual([item(50), item(51)]);
   usePageProps.mockReturnValue({ ...props, status: "Confirming" });
@@ -317,7 +427,11 @@ it("keeps full Fellowship referenda and tolerates a failed call lookup", async (
     { referendumIndex: 2, referendum: { id: 2 }, call: null },
   ]);
   expect(extractReferendumCall).toHaveBeenCalledTimes(2);
-  entries.mockResolvedValue([]);
+  const refresh = Promise.withResolvers();
+  entries.mockReturnValueOnce(refresh.promise);
+  const previous = state.activeReferenda;
   await act(async () => state.fetch());
+  expect(state.activeReferenda).toBe(previous);
+  await act(async () => refresh.resolve([]));
   expect(state.activeReferenda).toEqual([]);
 });
