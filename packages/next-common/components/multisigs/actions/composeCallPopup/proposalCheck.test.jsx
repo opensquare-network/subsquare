@@ -44,8 +44,11 @@ vi.mock("next-common/lib/input", () => ({
 }));
 vi.mock("next-common/components/popup/fields/extrinsicField", () => ({
   ExtrinsicFieldWithLoading: ({ setValue }) => {
-    edit = (value) =>
-      setValue({ isValid: !!value, data: { method: { toHex: () => value } } });
+    edit = (value, registry = api.registry) =>
+      setValue({
+        isValid: !!value,
+        data: { registry, method: { toHex: () => value } },
+      });
     return null;
   },
 }));
@@ -75,11 +78,26 @@ beforeEach(() => {
   root = createRoot(container);
   read = vi.fn().mockResolvedValue(none);
   address = "Alice";
-  api = { query: { multisig: { multisigs: read } }, tx: (call) => call };
+  api = {
+    registry: {},
+    query: { multisig: { multisigs: read } },
+    tx: (call) => call,
+  };
 });
 afterEach(() => {
   act(() => root.unmount());
   vi.unstubAllGlobals();
+});
+
+it("ignores stale extrinsics emitted by the previous registry after reconnect", async () => {
+  const registry = api.registry;
+  await update(() => root.render(<ProposeWithExtrinsic />));
+  await update(() => edit("0x0102"));
+  api = { ...api, registry: {} };
+  await update(() => root.render(<ProposeWithExtrinsic />));
+  await update(() => edit("0x0102", registry));
+  expect(current().disabled).toBeTruthy();
+  expect(read).toHaveBeenCalledOnce();
 });
 
 for (const Form of [ProposeWithInputHex, ProposeWithExtrinsic]) {
