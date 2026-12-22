@@ -112,12 +112,12 @@ it("invalidates the transaction on node changes and the estimate on account chan
   expect(current().tx).toBeNull();
 });
 it("sums native fees exactly and rounds each converted fee before summing", async () => {
-  const txs = [transaction("9007199254740995"), transaction(2)];
+  const txs = [transaction("9007199254740994"), transaction(1)];
   const build = vi.fn(() => txs);
   await show(build);
-  expect(current().gasFee.toString()).toBe("9007199254740997");
+  expect(current().gasFee.toString()).toBe("9007199254740995");
   expect((await show(build, "asset")).gasFee).toBeNull();
-  expect(current().gasFee).toBe((9007199254740995n * 2n) / 3n + 1n);
+  expect(current().gasFee).toBe((9007199254740994n * 2n) / 3n);
   expect(api.call.xcmPaymentApi.queryWeightToAssetFee).toHaveBeenCalledWith(
     9,
     location,
@@ -144,6 +144,14 @@ it("does not start payment queries for a build that resolves after unmount", asy
   await act(async () => pending.resolve(tx));
   expect(tx.paymentInfo).not.toHaveBeenCalled();
 });
+it("drops a delayed payment response after switching builders and preserves zero", async () => {
+  const pending = Promise.withResolvers();
+  const old = { paymentInfo: () => pending.promise };
+  await show(() => old);
+  await show(() => transaction(0));
+  await act(async () => pending.resolve({ partialFee: new BN(22) }));
+  expect(current().gasFee.toString()).toBe("0");
+});
 it.each([
   () => null,
   () => [],
@@ -151,6 +159,11 @@ it.each([
     throw Error("invalid");
   },
   () => ({ paymentInfo: () => Promise.reject(Error("offline")) }),
+  () => ({
+    paymentInfo: () => {
+      throw Error("missing payment API");
+    },
+  }),
 ])(
   "settles empty and failed reads without reusing an old fee %#",
   async (build) => {
