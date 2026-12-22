@@ -53,14 +53,17 @@ export async function queryPreimages() {
     throw new Error("Intime module is not supported");
   }
 
-  try {
-    const { data } = await preimageClient.query({
-      query: PREIMAGE_QUERY,
-      fetchPolicy: "no-cache",
-    });
-
-    return data?.preimages;
-  } catch {
-    return null;
+  const { data } = await preimageClient.query({
+    query: PREIMAGE_QUERY,
+    fetchPolicy: "no-cache",
+    // A refresh must not reuse an older request still in flight.
+    context: { queryDeduplication: false },
+  });
+  if (
+    !Array.isArray(data?.preimages) ||
+    data.preimages.some((item) => typeof item?.hash !== "string")
+  ) {
+    throw new Error("Invalid preimage list response");
   }
+  return data.preimages;
 }

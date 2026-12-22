@@ -1,6 +1,11 @@
-import React, { useContext, useMemo, useState } from "react";
+import React, {
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  useState,
+} from "react";
 import { RpcFailoverContext } from "next-common/context/api/rpcFailover";
-import { useAsync } from "react-use";
 import ListTitleBar from "next-common/components/listTitleBar";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import SearchBox from "../../searchBox";
@@ -46,75 +51,103 @@ function decodeWithLegacyApi(item, api) {
   return addLengthWarning(item, proposal, proposal.encodedLength);
 }
 
+async function decodePreimages(
+  preimages,
+  { enablePapi, client, loadRelayMetadata },
+) {
+  if (!preimages.length) {
+    return preimages;
+  }
+  if (!enablePapi) {
+    return decodeInSlices(preimages, (item) =>
+      decodeWithLegacyApi(item, client),
+    );
+  }
+
+  const metadata = await getPapiMetadata(client);
+  if (!metadata) {
+    return preimages.map((item) =>
+      addDecodeError(item, "Unable to load metadata for PAPI decode"),
+    );
+  }
+
+  const sources = [() => metadata];
+  // One attempt per list, including failures. A later refresh can try again.
+  if (loadRelayMetadata) {
+    let pending;
+    sources.push(() => (pending ??= loadRelayMetadata()));
+  }
+  const { decodePreimageCall } = await import(
+    "next-common/utils/preimage/decodeCall.mjs"
+  );
+  const decode = (bytes) => decodePreimageCall(bytes, sources);
+  return decodeInSlices(preimages, (item) => decodeWithPapi(item, decode));
+}
+
 function useServerPreimages() {
   const trigger = useSelector(preImagesTriggerSelector);
   const { enablePapi } = useChainSettings();
   const api = useContextApi();
   const { client } = useContextPapi();
   const loadRelayMetadata = useRelayChainMetadata(enablePapi);
+  // Connecting the unused legacy API must not restart PAPI decoding.
+  const activeClient = enablePapi ? client : api;
+  const source = useMemo(
+    () => ({ enablePapi, client: activeClient, loadRelayMetadata }),
+    [enablePapi, activeClient, loadRelayMetadata],
+  );
+  const [attempt, retry] = useReducer((value) => value + 1, 0);
+  const [result, setResult] = useState(null);
 
-  // The legacy api is not used while papi is enabled, and leaving it out of
-  // the dependencies avoids decoding every preimage again when it connects.
-  const dependencies = enablePapi
-    ? [trigger, enablePapi, client, loadRelayMetadata]
-    : [trigger, enablePapi, api];
-
-  // Nothing can be decoded before the api of the chain is ready. Waiting for
-  // it keeps the list from being fetched, rendered and decoded twice: once
-  // while the api connects, and once more when it is there.
-  const waitingForApi = enablePapi ? !client : !api;
-
-  const { value: parsedPreimages, loading } = useAsync(async () => {
-    if (waitingForApi) {
-      return null;
+  useEffect(() => {
+    if (!source.client) {
+      return;
     }
-
-    const preimages = await queryPreimages();
-    if (!preimages) {
-      return null;
+    let cancelled = false;
+    async function load() {
+      try {
+        const preimages = await queryPreimages();
+        if (cancelled) return;
+        const data = await decodePreimages(preimages, source);
+        if (!cancelled) setResult({ source, trigger, attempt, data });
+      } catch {
+        if (!cancelled) {
+          setResult((previous) => ({
+            source,
+            trigger,
+            attempt,
+            data: previous?.source === source ? previous.data : undefined,
+            failed: true,
+          }));
+        }
+      }
     }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [source, trigger, attempt]);
 
-    if (!enablePapi) {
-      return decodeInSlices(preimages, (item) =>
-        decodeWithLegacyApi(item, api),
-      );
-    }
-
-    const metadata = await getPapiMetadata(client);
-    if (!metadata) {
-      return preimages.map((item) =>
-        addDecodeError(item, "Unable to load metadata for PAPI decode"),
-      );
-    }
-
-    const sources = [() => metadata];
-    // One attempt per list, including failures. A later refresh can try again.
-    if (loadRelayMetadata) {
-      let pending;
-      sources.push(() => (pending ??= loadRelayMetadata()));
-    }
-    const { decodePreimageCall } = await import(
-      "next-common/utils/preimage/decodeCall.mjs"
-    );
-    const decode = (bytes) => decodePreimageCall(bytes, sources);
-    return decodeInSlices(preimages, (item) => decodeWithPapi(item, decode));
-  }, dependencies);
-
+  const current = result?.source === source ? result : null;
+  const loading =
+    !current || current.trigger !== trigger || current.attempt !== attempt;
   return {
-    value: parsedPreimages,
-    loading: loading || waitingForApi,
-    waitingForApi,
+    data: current?.data,
+    loading,
+    failed: !loading && current.failed,
+    retry,
+    waitingForApi: !activeClient,
   };
 }
 
 export default function PreImagesList() {
-  const { value: data, loading, waitingForApi } = useServerPreimages();
+  const { data, loading, failed, retry, waitingForApi } = useServerPreimages();
   const failover = useContext(RpcFailoverContext);
   const [searchValue, setSearchValue] = useState("");
   const [isMyDepositOn, setIsMyDepositOn] = useState(false);
   const realAddress = useRealAddress();
 
-  let filteredData = useMemo(
+  const filteredData = useMemo(
     () =>
       data?.filter((preimage) => {
         if (!preimage.hash.includes(searchValue.toLowerCase())) {
@@ -164,12 +197,24 @@ export default function PreImagesList() {
           placeholder="Search hash"
         />
       </div>
-      <div className="max-md:hidden">
-        <DesktopList data={filteredData} loading={loading} />
-      </div>
-      <div className="hidden max-md:block">
-        <MobileList data={filteredData} loading={loading} />
-      </div>
+      {failed && (
+        <div role="status" className="text14Medium text-textTertiary">
+          {data ? "Unable to refresh preimages." : "Unable to load preimages."}
+          <button type="button" className="ml-2 text-textLink" onClick={retry}>
+            Retry now
+          </button>
+        </div>
+      )}
+      {(!failed || filteredData?.length > 0) && (
+        <>
+          <div className="max-md:hidden">
+            <DesktopList data={filteredData} loading={loading} />
+          </div>
+          <div className="hidden max-md:block">
+            <MobileList data={filteredData} loading={loading} />
+          </div>
+        </>
+      )}
     </div>
   );
 }

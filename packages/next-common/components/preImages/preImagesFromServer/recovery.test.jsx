@@ -1,0 +1,241 @@
+// @vitest-environment jsdom
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { act } from "react-dom/test-utils";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { RpcFailoverContext } from "next-common/context/api/rpcFailover";
+import { queryPreimages } from "./gql";
+import PreImagesList from "./index";
+
+const { query } = vi.hoisted(() => ({ query: vi.fn() }));
+vi.mock("@apollo/client", () => ({
+  gql: String.raw,
+  InMemoryCache: class {},
+  ApolloClient: class {
+    query = query;
+  },
+}));
+vi.mock("next-common/utils/constants", () => ({ CHAIN: "test" }));
+vi.mock("next-common/utils/consts/settings", () => ({
+  default: () => ({ subsquareGraphql: { domain: "test" } }),
+}));
+vi.mock("next-common/utils/env/preimage", () => ({
+  hasPreimagesGraphQL: () => true,
+}));
+vi.mock("next-common/context/api/rpcFailover", () => ({
+  RpcFailoverContext: React.createContext(null),
+}));
+vi.mock("next-common/context/api", () => ({ useContextApi: () => api }));
+vi.mock("next-common/context/papi", () => ({
+  useContextPapi: () => ({ client }),
+}));
+vi.mock("next-common/context/chain", () => ({
+  useChainSettings: () => ({ enablePapi }),
+}));
+vi.mock("next-common/hooks/preimages/useRelayChainMetadata", () => ({
+  default: () => null,
+}));
+vi.mock("next-common/utils/papi/getCachedMetadata", () => ({
+  getCachedMetadata: async () => null,
+}));
+vi.mock("next-common/components/proposal/preImage", () => ({
+  parsePreImageCall: vi.fn(),
+}));
+vi.mock("next-common/store/reducers/preImagesSlice", () => ({
+  preImagesTriggerSelector: vi.fn(),
+}));
+vi.mock("react-redux", () => ({ useSelector: () => trigger }));
+vi.mock("next-common/utils/hooks/useRealAddress", () => ({
+  default: () => "me",
+}));
+vi.mock("next-common/utils", () => ({ isSameAddress: (a, b) => a === b }));
+vi.mock("next-common/components/listTitleBar", () => ({
+  default: ({ titleCount }) => <span>{titleCount}</span>,
+}));
+vi.mock("../../searchBox", () => ({
+  default: ({ value, setValue }) => (
+    <button id="search" onClick={() => setValue("AB")}>
+      {value}
+    </button>
+  ),
+}));
+vi.mock("../myDeposit", () => ({
+  default: ({ isOn, setIsOn }) => (
+    <button id="deposit" onClick={() => setIsOn(!isOn)}>
+      {String(isOn)}
+    </button>
+  ),
+}));
+vi.mock("./desktop", () => ({ default: List }));
+vi.mock("./mobile", () => ({ default: List }));
+
+function List({ data, loading }) {
+  return (
+    <output>
+      {loading && !data
+        ? "loading"
+        : data?.length
+        ? data.map(({ hash }) => hash).join(",")
+        : "empty"}
+    </output>
+  );
+}
+
+let container, root, trigger, api, client, enablePapi;
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  container = document.createElement("div");
+  root = createRoot(container);
+  trigger = 0;
+  api = { registry: {} };
+  client = {};
+  enablePapi = true;
+});
+afterEach(() => {
+  act(() => root.unmount());
+  query.mockReset();
+  vi.unstubAllGlobals();
+});
+
+async function render(failover = null) {
+  await act(async () =>
+    root.render(
+      <RpcFailoverContext.Provider value={failover}>
+        <PreImagesList />
+      </RpcFailoverContext.Provider>,
+    ),
+  );
+}
+
+function response(...hashes) {
+  return {
+    data: {
+      preimages: hashes.map((hash) => ({
+        hash,
+        unrequested: { ticket: { who: hash.endsWith("2") ? "other" : "me" } },
+      })),
+    },
+  };
+}
+
+function expectLists(text) {
+  expect(
+    Array.from(
+      container.querySelectorAll("output"),
+      (node) => node.textContent,
+    ),
+  ).toEqual([text, text]);
+}
+
+function retry() {
+  const button = Array.from(container.querySelectorAll("button")).find((item) =>
+    /retry/i.test(item.textContent),
+  );
+  expect(button).toBeDefined();
+  return act(async () => button.click());
+}
+
+it("propagates Apollo failures and makes independent no-cache requests", async () => {
+  const error = new Error("offline");
+  query.mockRejectedValueOnce(error);
+  await expect(queryPreimages()).rejects.toBe(error);
+  expect(query).toHaveBeenCalledWith(
+    expect.objectContaining({
+      fetchPolicy: "no-cache",
+      context: { queryDeduplication: false },
+    }),
+  );
+});
+
+it.each([{}, { preimages: null }, { preimages: {} }])(
+  "rejects an invalid response %j",
+  async (data) => {
+    query.mockResolvedValueOnce({ data });
+    await expect(queryPreimages()).rejects.toThrow();
+  },
+);
+
+it("offers retry on initial failure and shows empty only after success", async () => {
+  query
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(response());
+  await render();
+  expect(container.textContent).not.toMatch(/empty|loading/);
+  await retry();
+  expectLists("empty");
+  expect(container.textContent).not.toMatch(/retry/i);
+});
+
+it("keeps both filters and the last valid rows through refresh failure and retry", async () => {
+  query
+    .mockResolvedValueOnce(response("ab1", "ab2", "cd1"))
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(response("ab3", "ab2", "cd3"));
+  await render();
+  act(() => {
+    container.querySelector("#search").click();
+    container.querySelector("#deposit").click();
+  });
+  expectLists("ab1");
+  trigger++;
+  await render();
+  expectLists("ab1");
+  expect(container.querySelector("span").textContent).toBe("1");
+  await retry();
+  expectLists("ab3");
+  expect(container.textContent).not.toMatch(/retry/i);
+});
+
+it.each([true, false])(
+  "isolates pending and completed rows on client change (PAPI %s)",
+  async (papi) => {
+    enablePapi = papi;
+    const stale = Promise.withResolvers();
+    const current = Promise.withResolvers();
+    query
+      .mockResolvedValueOnce(response("first"))
+      .mockReturnValueOnce(stale.promise)
+      .mockReturnValueOnce(current.promise);
+    await render();
+    expectLists("first");
+    trigger++;
+    await render();
+    if (papi) client = {};
+    else api = { registry: {} };
+    await render();
+    expectLists("loading");
+    await act(async () => current.reject(new Error("offline")));
+    await act(async () => stale.resolve(response("obsolete")));
+    expect(container.textContent).not.toMatch(/first|obsolete|empty|loading/);
+    expect(container.textContent).toMatch(/retry/i);
+  },
+);
+
+it("keeps the latest refresh when an earlier request rejects late", async () => {
+  const stale = Promise.withResolvers();
+  query
+    .mockReturnValueOnce(stale.promise)
+    .mockResolvedValueOnce(response("latest"));
+  await render();
+  trigger++;
+  await render();
+  await act(async () => stale.reject(new Error("late")));
+  expectLists("latest");
+  expect(container.textContent).not.toMatch(/retry/i);
+});
+
+it("leaves retries to RPC failover until PAPI connects and ignores legacy connections", async () => {
+  const reconnect = vi.fn();
+  client = null;
+  await render({ exhausted: true, retry: reconnect });
+  await retry();
+  expect(reconnect).toHaveBeenCalledOnce();
+  expect(query).not.toHaveBeenCalled();
+  client = {};
+  query.mockResolvedValueOnce(response("connected"));
+  await render();
+  api = {};
+  await render();
+  expect(query).toHaveBeenCalledOnce();
+  expectLists("connected");
+});
