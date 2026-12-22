@@ -8,7 +8,6 @@ import SecondaryButton from "next-common/lib/button/secondary";
 import { useRouter } from "next/router";
 import { useState } from "react";
 import ToggleOption from "next-common/components/toggleOption";
-import { useIsTreasuryState, useIsOngoingState } from ".";
 import { useUnVotedOnlyContext } from "./unVotedContext";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import { usePageProps } from "next-common/context/page";
@@ -26,8 +25,8 @@ export default function ReferendaListFilter({ isUnVotedOnlyLoading }) {
 
   const address = useRealAddress();
   const { unVotedOnly, setUnVotedOnly } = useUnVotedOnlyContext();
-  const [isTreasury, setIsTreasury] = useIsTreasuryState();
-  const [ongoing, setOngoing] = useIsOngoingState();
+  const isTreasury = isTreasuryProp === "true";
+  const ongoing = ongoingProp === "true";
 
   const [stateOpen, setStateOpen] = useState(false);
   const [open, setOpen] = useState(false);
@@ -39,26 +38,14 @@ export default function ReferendaListFilter({ isUnVotedOnlyLoading }) {
   });
 
   useUpdateEffect(() => {
-    setIsTreasury(isTreasuryProp === "true");
-    setOngoing(ongoingProp === "true");
-  }, [isTreasuryProp, ongoingProp]);
-
-  useUpdateEffect(() => {
-    setValue((val) => {
-      return {
-        ...val,
-        isTreasury,
-        status,
-        ongoing,
-      };
-    });
-  }, [isTreasury, status, ongoing]);
+    setValue({ isTreasury, status, ongoing, unVotedOnly });
+  }, [isTreasury, status, ongoing, unVotedOnly]);
 
   const filterCount = Object.values({
     status,
     unVotedOnly,
-    isTreasury: isTreasuryProp === "true",
-    ongoing: ongoingProp === "true",
+    isTreasury,
+    ongoing,
   }).filter(Boolean).length;
 
   async function handleApply() {
@@ -73,32 +60,34 @@ export default function ReferendaListFilter({ isUnVotedOnlyLoading }) {
 
     const params = pickBy(
       {
-        status: statusProp,
-        is_treasury: isTreasuryProp === "true",
-        ongoing: ongoingProp === "true",
+        status,
+        is_treasury: isTreasury,
+        ongoing,
       },
       Boolean,
     );
 
-    setIsTreasury(value?.isTreasury);
-    setUnVotedOnly(value?.unVotedOnly);
-    setOngoing(value?.ongoing);
-
-    const shouldUpdateRoute = !isEqual(q, params);
-    if (shouldUpdateRoute) {
-      const query = q;
-      query.status = snakeCase(q.status);
-
+    if (!isEqual(q, params)) {
+      const query = {
+        ...q,
+        status: snakeCase(q.status),
+        unvoted: value.unVotedOnly && "true",
+      };
       await router.replace({ query: pickBy(query, Boolean) });
+    } else if (unVotedOnly !== value.unVotedOnly) {
+      setUnVotedOnly(value.unVotedOnly);
     }
 
     setOpen(false);
   }
 
   async function handleReset() {
-    setUnVotedOnly(false);
-    setIsTreasury(false);
-    setOngoing(false);
+    setValue({
+      status: "",
+      isTreasury: false,
+      ongoing: false,
+      unVotedOnly: false,
+    });
     setOpen(false);
 
     await router.replace("");
