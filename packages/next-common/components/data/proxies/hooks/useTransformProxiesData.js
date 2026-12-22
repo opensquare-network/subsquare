@@ -1,33 +1,20 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 
-export default function useTransformProxiesData(data = [], initialLoading) {
-  const [loading, setLoading] = useState(true);
-  const [result, setResult] = useState(null);
-
-  useEffect(() => {
-    if (initialLoading) {
-      return;
+function groupProxiesByDelegator(rows) {
+  const groups = new Map();
+  for (const { delegator, delegatee, proxyType, delay } of rows ?? []) {
+    if (!groups.has(delegator)) {
+      groups.set(delegator, { delegator, items: [] });
     }
+    groups.get(delegator).items.push({ delegatee, proxyType, delay });
+  }
+  return [...groups.values()];
+}
 
-    const transformedData = Object.values(
-      data?.reduce((acc, { delegator, delegatee, proxyType, delay }) => {
-        if (!acc[delegator]) {
-          acc[delegator] = { delegator, items: [] };
-        }
-
-        acc[delegator].items.push({
-          delegatee,
-          proxyType,
-          delay,
-        });
-
-        return acc;
-      }, {}) ?? [],
-    );
-
-    setResult(transformedData);
-    setLoading(false);
-  }, [data, initialLoading]);
-
+export default function useTransformProxiesData(data, loading) {
+  const result = useMemo(
+    () => (loading ? [] : groupProxiesByDelegator(data)),
+    [data, loading],
+  );
   return { result, loading };
 }
