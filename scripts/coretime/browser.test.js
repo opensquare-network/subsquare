@@ -45,3 +45,27 @@ it("rejects an uncaught page exception", async () => {
     "Missing reducer",
   );
 });
+
+it.each(["/coretime", "/coretime/sales"])(
+  "checks the empty state on %s",
+  async (path) => {
+    const page = peoplePage(() => {});
+    page.url = () => target.origin + path;
+    page.evaluate = async () => ({
+      page: path,
+      buildId: target.build,
+      props: {
+        pageProps: {
+          chain: target.chain,
+          pageProperties: { props: { coretimeSale: null } },
+        },
+      },
+    });
+    const find = vi.spyOn(page, "getByText");
+    await checkPage(page, target, path);
+    expect(find).toHaveBeenCalledWith("No active sale", { exact: true });
+    if (path === "/coretime/sales") {
+      expect(find).toHaveBeenCalledWith("History", { exact: true });
+    }
+  },
+);
