@@ -1,17 +1,20 @@
-import useAssetsTotal from "./useAssetsTotal";
-import usePositionsTotal from "./usePositionsTotal";
-import useXykTotal from "./useXykTotal";
+import useWallet from "./common/useWallet";
+import { useWalletAssetsTotal } from "./useAssetsTotal";
+import { usePositionsWithCatalog } from "./usePositionsTotal";
+import { useWalletXykTotal } from "./useXykTotal";
 import useBorrowsTotal from "./useBorrowsTotal";
 import BigNumber from "bignumber.js";
 import { useMemo } from "react";
 import { isNil } from "lodash-es";
 
 export default function useHydrationTotalAssetsBalance(address) {
+  const wallet = useWallet(address);
   const { balance: assetsTotal, isLoading: assetsIsLoading } =
-    useAssetsTotal(address);
+    useWalletAssetsTotal(wallet);
   const { balance: positionsTotal, isLoading: positionsIsLoading } =
-    usePositionsTotal(address);
-  const { balance: xykTotal, isLoading: xykIsLoading } = useXykTotal(address);
+    usePositionsWithCatalog(address, wallet.catalog);
+  const { balance: xykTotal, isLoading: xykIsLoading } =
+    useWalletXykTotal(wallet);
   const { balance: borrowsTotal, isLoading: borrowsIsLoading } =
     useBorrowsTotal(address);
 
