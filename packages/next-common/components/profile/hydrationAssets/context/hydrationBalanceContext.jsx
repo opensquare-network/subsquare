@@ -8,7 +8,10 @@ import { HydrationSDKProvider } from "next-common/hooks/ecoAssets/hydration/cont
 
 const HydrationBalanceContext = createContext(null);
 
-function HydrationBalanceContextProvider({ children, balance, isLoading }) {
+function HydrationTotalBalanceProviderImpl({ children }) {
+  const address = useProfileAddress();
+  const { balance, isLoading, error, retry } =
+    useHydrationTotalAssetsBalance(address);
   const hasBalance = useMemo(() => {
     if (isLoading || !balance) {
       return false;
@@ -23,21 +26,12 @@ function HydrationBalanceContextProvider({ children, balance, isLoading }) {
         balance,
         isLoading,
         hasBalance,
+        error,
+        retry,
       }}
     >
       {children}
     </HydrationBalanceContext.Provider>
-  );
-}
-
-function HydrationTotalBalanceProviderImpl({ children }) {
-  const address = useProfileAddress();
-  const { balance, isLoading } = useHydrationTotalAssetsBalance(address);
-
-  return (
-    <HydrationBalanceContextProvider balance={balance} isLoading={isLoading}>
-      {children}
-    </HydrationBalanceContextProvider>
   );
 }
 
