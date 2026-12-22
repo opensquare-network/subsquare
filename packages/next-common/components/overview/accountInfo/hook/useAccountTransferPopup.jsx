@@ -4,7 +4,8 @@ import { useSignerAccount } from "next-common/components/popupWithSigner/context
 import AddressComboWithContactsField from "next-common/components/addressComboWithContacts/field";
 import { useContextApi } from "next-common/context/api";
 import { newSuccessToast } from "next-common/store/reducers/toastSlice";
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useState } from "react";
+import useAsyncQuery from "next-common/hooks/useAsyncQuery";
 import { useDispatch } from "react-redux";
 import AdvanceSettings from "next-common/components/summary/newProposalQuickStart/common/advanceSettings";
 import ExistentialDeposit from "next-common/components/popup/fields/existentialDepositField";
@@ -22,39 +23,25 @@ import { useTxBuilder } from "next-common/hooks/useTxBuilder";
 import EstimatedGas from "next-common/components/estimatedGas";
 
 function useDestinationWarningCheck(amount, address) {
-  const [showDestinationWarning, setShowDestinationWarning] = useState(false);
   const { decimals } = useChainSettings();
   const api = useContextApi();
   const existentialDeposit = useQueryExistentialDeposit();
+  const load = useCallback(
+    () => querySystemAccountBalance(api, address),
+    [api, address],
+  );
+  const balance = useAsyncQuery(api && address ? load : null)?.value;
 
-  useEffect(() => {
-    if (
-      !amount ||
-      !address ||
-      !existentialDeposit ||
-      new BigNumber(amount).isZero() ||
-      !api
-    ) {
-      setShowDestinationWarning(false);
-      return;
-    }
+  if (balance == null || !amount || !existentialDeposit) {
+    return false;
+  }
 
-    querySystemAccountBalance(api, address).then((balance) => {
-      if (
-        new BigNumber(balance).isZero() &&
-        new BigNumber(amount).lt(
-          new BigNumber(toPrecision(existentialDeposit, decimals)),
-        )
-      ) {
-        setShowDestinationWarning(true);
-        return;
-      }
-
-      setShowDestinationWarning(false);
-    });
-  }, [api, decimals, existentialDeposit, amount, address]);
-
-  return showDestinationWarning;
+  const value = new BigNumber(amount);
+  return (
+    new BigNumber(balance).isZero() &&
+    !value.isZero() &&
+    value.lt(toPrecision(existentialDeposit, decimals))
+  );
 }
 
 function DestinationTransferWarning() {
