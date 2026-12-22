@@ -1,0 +1,208 @@
+// @vitest-environment jsdom
+import React from "react";
+import { act } from "react-dom/test-utils";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import BigNumber from "bignumber.js";
+import useNetBalance from "./index";
+import useAssetsTotal from "./useAssetsTotal";
+import usePositionsTotal from "./usePositionsTotal";
+import useXykTotal from "./useXykTotal";
+import useHydrationAssetsList from "./useHydrationAssetsList";
+
+const state = vi.hoisted(() => ({}));
+vi.mock("./context/hydrationSDKContext", () => ({
+  useHydrationSDK: () => state.sdk,
+  useHydrationApi: () => state.api,
+}));
+vi.mock("@galacticcouncil/sdk", () => ({ findNestedKey: vi.fn() }));
+vi.mock("@galacticcouncil/math-omnipool", () => ({
+  calculate_liquidity_out: (...args) => args[6],
+  calculate_liquidity_lrna_out: () => "1",
+}));
+vi.mock("./common/useAccountPosition", () => ({
+  default: () => ({ data: state.positions, isLoading: false }),
+}));
+
+function makeSdk() {
+  const assets = [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "11",
+    "12",
+  ].map((id) => ({
+    id,
+    symbol: id,
+    name: id,
+    decimals: 0,
+    type: id === "3" ? "Erc20" : id === "4" ? "Bond" : "Token",
+  }));
+  const read = async () => ({ total: "4", transferable: "1" });
+  return {
+    client: {
+      asset: { getOnChainAssets: vi.fn(async () => assets) },
+      balanceV2: {
+        getSystemBalance: vi.fn(read),
+        getTokenBalance: vi.fn(read),
+        getErc20Balance: vi.fn(read),
+      },
+    },
+    ctx: { pool: { syncRegistry: vi.fn() } },
+    api: {
+      aave: { getSummary: vi.fn(async () => ({ totalDebt: "300000000" })) },
+      router: {
+        getBestSpotPrice: vi.fn(async () => ({
+          amount: BigNumber(2),
+          decimals: 0,
+        })),
+        getPools: vi.fn(async () => [
+          {
+            type: "Omnipool",
+            tokens: [
+              { id: "2", balance: "50", shares: "100", hubReserves: "200" },
+            ],
+          },
+        ]),
+      },
+    },
+  };
+}
+
+let root, renders;
+function Probe({ address, useBalance }) {
+  renders.push(useBalance(address));
+  return null;
+}
+const render = (address = "A", useBalance = useNetBalance) =>
+  act(async () => {
+    root.render(<Probe address={address} useBalance={useBalance} />);
+  });
+const latest = () => renders.at(-1);
+function reads() {
+  const { asset, balanceV2 } = state.sdk.client;
+  const calls = Object.values(balanceV2).flatMap((method) => method.mock.calls);
+  return {
+    catalog: asset.getOnChainAssets.mock.calls.length,
+    shares: state.api.query.xyk.shareToken.entries.mock.calls.length,
+    pools: state.api.query.xyk.poolAssets.entries.mock.calls.length,
+    balances: calls.length,
+    unique: new Set(calls.map(([address, id = "0"]) => `${address}/${id}`))
+      .size,
+  };
+}
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  renders = [];
+  root = createRoot(document.createElement("div"));
+  state.sdk = makeSdk();
+  const overlap = { args: ["existing"] };
+  const synthetic = { args: ["synthetic"] };
+  const pair = { unwrap: () => ["1", "2"] };
+  state.api = {
+    query: {
+      xyk: {
+        shareToken: {
+          entries: vi.fn(async () => [
+            [overlap, "3"],
+            [synthetic, "13"],
+          ]),
+        },
+        poolAssets: {
+          entries: vi.fn(async () => [
+            [overlap, pair],
+            [synthetic, pair],
+          ]),
+        },
+      },
+    },
+  };
+  state.positions = {
+    liquidityPositions: [
+      { assetId: "2", price: ["1", "1"], shares: "2", amount: "50" },
+    ],
+    xykDeposits: [{ ammPoolId: "existing", shares: "5" }],
+  };
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+it("reads the catalog and each balance once across all net worth terms", async () => {
+  await render();
+  await render();
+  console.info("Hydration full wallet reads", JSON.stringify(reads()));
+  expect(reads()).toEqual({
+    catalog: 1,
+    shares: 1,
+    pools: 1,
+    balances: 13,
+    unique: 13,
+  });
+  expect(state.sdk.client.balanceV2.getErc20Balance.mock.calls).toEqual([
+    ["A", "3"],
+  ]);
+  expect(state.sdk.api.aave.getSummary).toHaveBeenCalledTimes(1);
+});
+
+// ID 3 is both on-chain ERC20 and a farm share. Its wallet entry uses the
+// on-chain type. Only synthetic ID 13 adds transferable XYK to the wallet sum.
+it.each([
+  ["wallet including bond and both shares", useAssetsTotal, "104"],
+  ["transferable XYK only", useXykTotal, "2"],
+  ["LP (6) plus farm (10)", usePositionsTotal, "16"],
+  ["tab without bond or synthetic share", useHydrationAssetsList, "88"],
+  ["net of debt (104 + 2 + 16 - 3)", useNetBalance, "119"],
+])("preserves zero-decimal %s", async (_, useBalance, expected) => {
+  await render("A", useBalance);
+  expect(latest()).toMatchObject({ balance: expected, isLoading: false });
+  if (useBalance === useHydrationAssetsList) {
+    expect(latest().assets.map((item) => item.assetId)).toContain("3");
+  }
+  if (useBalance === usePositionsTotal) expect(reads().balances).toBe(0);
+});
+
+it("isolates a failed balance but retains farm shares for that asset ID", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  state.sdk.client.balanceV2.getErc20Balance.mockRejectedValue(
+    new Error("ERC20"),
+  );
+  await render();
+  expect(latest()).toEqual({ balance: "111", isLoading: false });
+  expect(reads().balances).toBe(13);
+});
+
+it("reuses the catalog between addresses and drops late balances", async () => {
+  const late = Promise.withResolvers();
+  state.sdk.client.balanceV2.getSystemBalance.mockReturnValueOnce(late.promise);
+  await render();
+  expect(latest().isLoading).toBe(true);
+  await render("B");
+  await act(async () => late.resolve({ total: "70" }));
+  expect(latest()).toEqual({ balance: "119", isLoading: false });
+  expect(reads()).toMatchObject({ catalog: 1, balances: 26, unique: 26 });
+});
+
+it("waits for a new SDK's catalog without using the old share metadata", async () => {
+  await render();
+  const late = Promise.withResolvers();
+  state.sdk = makeSdk();
+  state.sdk.client.asset.getOnChainAssets.mockReturnValue(late.promise);
+  await render();
+  expect(latest().isLoading).toBe(true);
+  expect(reads().balances).toBe(0);
+  await act(async () =>
+    late.resolve([{ id: "0", type: "Token", decimals: 0 }]),
+  );
+  expect(latest()).toEqual({ balance: "5", isLoading: false });
+  expect(reads()).toMatchObject({ catalog: 1, balances: 1 });
+});
