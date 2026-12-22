@@ -6,6 +6,14 @@ localForage.config({
   version: 1.0,
 });
 
+async function readCachedMetadata(id) {
+  try {
+    return await localForage.getItem(id);
+  } catch {
+    return null;
+  }
+}
+
 export default async function getMetadata(provider) {
   await provider.isReady;
   const [genesisHash, runtimeVersion] = await Promise.all([
@@ -14,27 +22,18 @@ export default async function getMetadata(provider) {
   ]);
 
   const id = `${genesisHash}-${runtimeVersion.specVersion}`;
-  let metadata = await localForage.getItem(id);
-  if (!metadata) {
-    // We stored metadata to localstorage in the 1st version. This code branch can be removed after some time.
-    const metadataFromLocalStorage = safeLocalStorage.getItem(id);
-    if (metadataFromLocalStorage) {
-      metadata = metadataFromLocalStorage;
-      await localForage.setItem(id, metadataFromLocalStorage);
-    }
+  const cached = await readCachedMetadata(id);
+  if (cached) return { id, metadata: cached };
+
+  // Older clients stored metadata in localStorage.
+  const metadata =
+    safeLocalStorage.getItem(id) ||
+    (await provider.send("state_getMetadata", []));
+  try {
+    await localForage.setItem(id, metadata);
+  } catch {
+    // A failed cache write must not trigger RPC failover.
   }
 
-  if (!metadata) {
-    metadata = await provider.send("state_getMetadata", []);
-    try {
-      await localForage.setItem(id, metadata);
-    } catch (e) {
-      console.error(e);
-    }
-  }
-
-  return {
-    id,
-    metadata,
-  };
+  return { id, metadata };
 }
