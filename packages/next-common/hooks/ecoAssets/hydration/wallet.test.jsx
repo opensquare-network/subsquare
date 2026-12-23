@@ -273,3 +273,54 @@ it("waits for a new SDK's catalog without using the old share metadata", async (
   expect(latest()).toEqual({ balance: "5", isLoading: false });
   expect(reads()).toMatchObject({ catalog: 1, balances: 1 });
 });
+
+it("withholds net worth until registry sync succeeds without reloading holdings or debt", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const sync = state.sdk.ctx.pool.syncRegistry;
+  sync
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockRejectedValueOnce(new Error("still offline"));
+  await render();
+  const initial = reads();
+  for (const count of [1, 2]) {
+    expect(latest()).toMatchObject({
+      balance: null,
+      isLoading: false,
+      error: expect.stringMatching(/registry/i),
+      retry: expect.any(Function),
+    });
+    expect(sync).toHaveBeenCalledTimes(count);
+    await act(async () => latest().retry());
+  }
+  expect(latest()).toEqual({ balance: "119", isLoading: false });
+  expect(
+    renders.every(
+      ({ balance, isLoading }) =>
+        isLoading || balance === null || balance === "119",
+    ),
+  ).toBe(true);
+  expect(sync).toHaveBeenCalledTimes(3);
+  expect(reads()).toEqual(initial);
+  expect(state.sdk.api.aave.getSummary).toHaveBeenCalledTimes(1);
+  expect(state.sdk.api.router.getPools).toHaveBeenCalledTimes(1);
+});
+
+it.each(["address", "SDK"])(
+  "drops a late registry retry after switching %s",
+  async (source) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const late = Promise.withResolvers();
+    state.sdk.ctx.pool.syncRegistry
+      .mockRejectedValueOnce(new Error("registry"))
+      .mockReturnValueOnce(late.promise);
+    await render();
+    expect(latest().balance).toBeNull();
+    await act(async () => latest().retry());
+    expect(latest().isLoading).toBe(true);
+    if (source === "SDK") state.sdk = makeSdk();
+    await render(source === "address" ? "B" : "A");
+    expect(latest()).toEqual({ balance: "119", isLoading: false });
+    await act(async () => late.reject(new Error("stale")));
+    expect(latest()).toEqual({ balance: "119", isLoading: false });
+  },
+);

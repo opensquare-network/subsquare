@@ -187,15 +187,32 @@ it("waits for initial quotes before showing the ranked wallet rows", async () =>
   expect(summary()).toBe("9");
 });
 
-it("retains raw balances if registry synchronization fails", async () => {
+it("keeps raw balances through a registry failure and retries only pricing", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  state.sdk.ctx.pool.syncRegistry.mockRejectedValue(new Error("registry"));
+  const sync = state.sdk.ctx.pool.syncRegistry;
+  const pending = Promise.withResolvers();
+  sync
+    .mockRejectedValueOnce(new Error("registry"))
+    .mockReturnValueOnce(pending.promise);
   await render();
   expect(table().loading).toBe(false);
   expect(table().assets).toHaveLength(3);
   expect(table().assets[0]).toMatchObject({ balance: "200", fiatValue: null });
   expect(state.sdk.api.router.getBestSpotPrice).not.toHaveBeenCalled();
-  expect(summary()).toBe("0");
+  expect(state.summary).not.toHaveBeenCalled();
+  expect(container.querySelector("[role=alert]")?.textContent).toMatch(
+    /registry/i,
+  );
+  await act(async () => container.querySelector("button").click());
+  expect(table()).toMatchObject({ loading: false });
+  expect(table().assets).toHaveLength(3);
+  expect(state.summary).not.toHaveBeenCalled();
+  await act(async () => pending.resolve());
+  expect(summary()).toBe("9");
+  expect(sync).toHaveBeenCalledTimes(2);
+  expect(state.sdk.api.router.getBestSpotPrice).toHaveBeenCalledTimes(3);
+  expect(state.sdk.client.asset.getOnChainAssets).toHaveBeenCalledTimes(1);
+  expect(state.sdk.client.balanceV2.getTokenBalance).toHaveBeenCalledTimes(2);
 });
 
 it("keeps priced and unpriced rows visible while retrying a missing balance", async () => {
@@ -385,6 +402,40 @@ it("shows a genuine zero balance after successful metadata reads", async () => {
   expect(summary()).toBe("0");
   expect(table()).toMatchObject({ loading: false, assets: [] });
   expect(container.querySelector("button")).toBeNull();
+  expect(state.sdk.ctx.pool.syncRegistry).not.toHaveBeenCalled();
+});
+
+it("values a USDT-only wallet without the registry or spot prices", async () => {
+  state.sdk = usdtSdk();
+  await render();
+  expect(summary()).toBe("37");
+  expect(state.sdk.ctx.pool.syncRegistry).not.toHaveBeenCalled();
+  expect(state.sdk.api.router.getBestSpotPrice).not.toHaveBeenCalled();
+});
+
+it("keeps earlier quotes when synchronization for a recovered row fails", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  state.sdk.client.balanceV2.getErc20Balance.mockRejectedValueOnce(
+    new Error("balance"),
+  );
+  const sync = state.sdk.ctx.pool.syncRegistry;
+  sync.mockResolvedValueOnce().mockRejectedValueOnce(new Error("registry"));
+  await render();
+  await act(async () => container.querySelector("button").click());
+  expect(container.querySelector("[role=alert]")?.textContent).toMatch(
+    /registry/i,
+  );
+  expect(table().assets.map((item) => item.fiatValue)).toEqual([
+    "3",
+    "3",
+    null,
+  ]);
+  expect(state.summary).not.toHaveBeenCalled();
+  await act(async () => container.querySelector("button").click());
+  expect(summary()).toBe("9");
+  expect(
+    state.sdk.api.router.getBestSpotPrice.mock.calls.map(([id]) => id),
+  ).toEqual(["0", "2", "3"]);
 });
 
 it("ignores a late catalog failure and a superseded XYK retry after switching sources", async () => {
