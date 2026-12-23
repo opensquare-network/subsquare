@@ -8,8 +8,6 @@ import { discussionConfig } from "next-common/utils/discussion/detailConfig";
 import NotFoundDetail from "next-common/components/notFoundDetail";
 import OffChainDetail from "next-common/components/detail/common/offChainDetail";
 import ArticleContent from "next-common/components/articleContent";
-import { ArticleMenuProvider } from "next-common/components/articleMoreMenu/slot";
-import DiscussionArticleMoreMenu from "next-common/components/articleMoreMenu/discussionArticleMoreMenu";
 
 const SimaDiscussion = dynamic(() => import("./simaDiscussion"));
 
@@ -24,11 +22,7 @@ function DiscussionLayout() {
   }
   return (
     <OffChainDetail key={post.dataSource} state={status}>
-      {(setIsEdit) => (
-        <ArticleMenuProvider value={DiscussionArticleMoreMenu}>
-          <ArticleContent className="mt-6" setIsEdit={setIsEdit} />
-        </ArticleMenuProvider>
-      )}
+      {(setIsEdit) => <ArticleContent className="mt-6" setIsEdit={setIsEdit} />}
     </OffChainDetail>
   );
 }

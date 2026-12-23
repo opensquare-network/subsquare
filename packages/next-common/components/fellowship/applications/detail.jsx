@@ -6,18 +6,12 @@ import { applicationConfig } from "next-common/utils/fellowship/application/deta
 import NotFoundDetail from "next-common/components/notFoundDetail";
 import OffChainDetail from "next-common/components/detail/common/offChainDetail";
 import ArticleContent from "./articleContent";
-import { ArticleMenuProvider } from "next-common/components/articleMoreMenu/slot";
-import FellowshipApplicationArticleMoreMenu from "next-common/components/articleMoreMenu/fellowshipApplicationArticleMoreMenu";
 
 function ApplicationContent() {
   const state = usePostState();
   return (
     <OffChainDetail state={state && <FellowshipApplicationTag state={state} />}>
-      {(setIsEdit) => (
-        <ArticleMenuProvider value={FellowshipApplicationArticleMoreMenu}>
-          <ArticleContent setIsEdit={setIsEdit} />
-        </ArticleMenuProvider>
-      )}
+      {(setIsEdit) => <ArticleContent setIsEdit={setIsEdit} />}
     </OffChainDetail>
   );
 }
