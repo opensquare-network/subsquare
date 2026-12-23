@@ -1,71 +1,31 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useReducer } from "react";
 import { useContextPapiApi } from "next-common/context/papi";
 import useCoretimeSale from "next-common/context/coretime/sale/provider";
+import useBrokerList from "../../hooks/useBrokerList";
 import { buildAutoRenewalIndex, buildRenewalIndex } from "./renewalInfoUtils";
 
 export default function useCoretimeRenewalInfo() {
   const api = useContextPapiApi();
-  const sale = useCoretimeSale();
-  const renewalWhen = sale?.info?.regionBegin;
-  const [autoRenewals, setAutoRenewals] = useState([]);
-  const [potentialRenewals, setPotentialRenewals] = useState([]);
-  const [isAutoRenewalsLoaded, setAutoRenewalsLoaded] = useState(false);
-  const [isPotentialRenewalsLoaded, setPotentialRenewalsLoaded] =
-    useState(false);
+  const renewalWhen = useCoretimeSale()?.info?.regionBegin;
+  const [attempt, retry] = useReducer((n) => n + 1, 0);
+  const auto = useBrokerList(api, attempt, "AutoRenewals", "value");
+  const potential = useBrokerList(api, attempt, "PotentialRenewals");
+  const failed = Boolean(auto?.failed || potential?.failed);
 
-  useEffect(() => {
-    if (!api) {
-      return;
-    }
-
-    const subscription = api.query.Broker.AutoRenewals.watchValue().subscribe({
-      next: ({ value }) => {
-        setAutoRenewals(value ?? []);
-        setAutoRenewalsLoaded(true);
-      },
-      error: (error) => {
-        console.error("Failed to watch coretime auto renewals:", error);
-        setAutoRenewals([]);
-        setAutoRenewalsLoaded(true);
-      },
-    });
-
-    return () => subscription.unsubscribe();
-  }, [api]);
-
-  useEffect(() => {
-    if (!api) {
-      return;
-    }
-
-    const subscription =
-      api.query.Broker.PotentialRenewals.watchEntries().subscribe({
-        next: ({ entries }) => {
-          setPotentialRenewals(entries ?? []);
-          setPotentialRenewalsLoaded(true);
-        },
-        error: (error) => {
-          console.error("Failed to watch coretime potential renewals:", error);
-          setPotentialRenewals([]);
-          setPotentialRenewalsLoaded(true);
-        },
-      });
-
-    return () => subscription.unsubscribe();
-  }, [api]);
-
-  return useMemo(
-    () => ({
-      autoRenewByCore: buildAutoRenewalIndex(autoRenewals),
-      renewalByCore: buildRenewalIndex(potentialRenewals, renewalWhen),
-      loading: !isAutoRenewalsLoaded || !isPotentialRenewalsLoaded,
-    }),
-    [
-      autoRenewals,
-      potentialRenewals,
-      renewalWhen,
-      isAutoRenewalsLoaded,
-      isPotentialRenewalsLoaded,
-    ],
+  const autoRenewByCore = useMemo(
+    () => buildAutoRenewalIndex(auto?.items),
+    [auto],
   );
+  const renewalByCore = useMemo(
+    () => buildRenewalIndex(potential?.items, renewalWhen),
+    [potential, renewalWhen],
+  );
+
+  return {
+    autoRenewByCore,
+    renewalByCore,
+    loading: !failed && (!auto || !potential || renewalWhen == null),
+    failed,
+    retry,
+  };
 }

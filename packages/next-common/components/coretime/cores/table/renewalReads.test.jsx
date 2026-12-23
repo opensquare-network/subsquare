@@ -219,7 +219,7 @@ it.each(["AutoRenewals", "PotentialRenewals"])(
     });
     expect(container.textContent).toContain("Core #9");
     expect(container.textContent).not.toMatch(labels);
-    expect(container.querySelector('[role="alert"]').textContent).toContain(
+    expect(container.querySelector("[role=alert]").textContent).toContain(
       "Retry",
     );
     act(() => container.querySelector("button").click());

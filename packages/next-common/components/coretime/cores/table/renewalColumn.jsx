@@ -111,6 +111,10 @@ function ExpireItem({ timeslice }) {
 export default function RenewalColumn({ item }) {
   const coretimeSale = useCoretimeSale();
 
+  if (item.renewalUnknown) {
+    return <span className="text-textTertiary">-</span>;
+  }
+
   if (item.autoRenew) {
     return <AutoRenewItem autoRenew={item.autoRenew} />;
   }

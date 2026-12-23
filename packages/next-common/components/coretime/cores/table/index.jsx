@@ -8,6 +8,7 @@ import { useContextApi } from "next-common/context/api";
 import { useColumnsDef } from "../hooks/useColumnsDef";
 import useCoretimeRenewalInfo from "../hooks/useCoretimeRenewalInfo";
 import { SwitchTimeProvider } from "../context/switchTimeContext";
+import BrokerReadError from "../../brokerReadError";
 
 export default function CoretimeCoresTable() {
   const contextApi = useContextApi();
@@ -17,7 +18,14 @@ export default function CoretimeCoresTable() {
       ? null
       : sale;
   const { cores = [], loading, failed, retry } = useAllCoreBrokers();
-  const { autoRenewByCore, renewalByCore } = useCoretimeRenewalInfo();
+  const {
+    autoRenewByCore,
+    renewalByCore,
+    loading: renewalsLoading,
+    failed: renewalsFailed,
+    retry: retryRenewals,
+  } = useCoretimeRenewalInfo();
+  const renewalUnknown = renewalsLoading || renewalsFailed;
 
   const blocksPerTimesliceRelayChain = useMemo(() => {
     return contextApi?.consts.broker?.timeslicePeriod?.toNumber() ?? 0;
@@ -27,6 +35,7 @@ export default function CoretimeCoresTable() {
     return formartCores(cores, coretimeSale, blocksPerTimesliceRelayChain)
       .map((core) => ({
         ...core,
+        renewalUnknown,
         autoRenew: autoRenewByCore[core.coreIndex] ?? null,
         renewal: renewalByCore[core.coreIndex] ?? null,
         workplans: formatWorkplans(
@@ -42,6 +51,7 @@ export default function CoretimeCoresTable() {
     blocksPerTimesliceRelayChain,
     autoRenewByCore,
     renewalByCore,
+    renewalUnknown,
   ]);
 
   const columnsDef = useColumnsDef();
@@ -49,6 +59,12 @@ export default function CoretimeCoresTable() {
   return (
     <SwitchTimeProvider>
       <SecondaryCard>
+        {renewalsFailed && (
+          <BrokerReadError
+            subject="renewal information"
+            retry={retryRenewals}
+          />
+        )}
         <MapDataList
           columnsDef={columnsDef}
           data={formattedCores}
