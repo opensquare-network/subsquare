@@ -89,7 +89,7 @@ const categoryTagMap = {
   [businessCategory.fellowshipApplication]: FellowshipApplicationTag,
   [detailPageCategory.FELLOWSHIP_APPLICATION]: FellowshipApplicationTag,
 
-  [businessCategory.CORETIME_SALES]: CoretimeSaleTimelineTag,
+  [detailPageCategory.CORETIME_SALES]: CoretimeSaleTimelineTag,
 };
 
 export default function Tag({ category, state, link, args }) {
