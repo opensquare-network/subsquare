@@ -63,6 +63,12 @@ vi.mock("next-common/noSima/context/commentActionsProvider", () => ({
   OffChainCommentActionsProvider: "aside",
 }));
 vi.mock("../../articleContent", () => ({ default: () => null }));
+vi.mock("../../articleMoreMenu/discussionArticleMoreMenu", () => ({
+  default: () => null,
+}));
+vi.mock("../../articleMoreMenu/fellowshipApplicationArticleMoreMenu", () => ({
+  default: () => null,
+}));
 vi.mock("../../fellowship/applications/articleContent", () => ({
   default: () => null,
 }));
