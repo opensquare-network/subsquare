@@ -76,6 +76,26 @@ it("only aborts an outstanding RPC when its last reader cancels", async () => {
   expect(client._request).toHaveBeenCalledTimes(2);
 });
 
+it("releases a cancelled reader immediately while its sibling still waits", async () => {
+  const slow = Promise.withResolvers();
+  const client = { _request: vi.fn().mockReturnValueOnce(slow.promise) };
+  const first = new AbortController();
+  const cancelled = vi.fn();
+  const read = getCachedMetadata(client, first.signal).catch(cancelled);
+  const active = getCachedMetadata(client);
+  await vi.dynamicImportSettled();
+  first.abort();
+  await vi.waitFor(() =>
+    expect(cancelled).toHaveBeenCalledWith(first.signal.reason),
+  );
+  expect(client._request.mock.calls[0][2].aborted).toBe(false);
+  slow.resolve("ready");
+  await read;
+  expect(await active).toBe("ready");
+  expect(await getCachedMetadata(client)).toBe("ready");
+  expect(client._request).toHaveBeenCalledOnce();
+});
+
 it("does not evict initialized metadata when an earlier cache miss fails", async () => {
   const pending = Promise.withResolvers();
   const client = { _request: vi.fn().mockReturnValueOnce(pending.promise) };

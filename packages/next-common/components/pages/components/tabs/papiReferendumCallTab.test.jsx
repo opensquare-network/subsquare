@@ -201,7 +201,24 @@ it("clears the previous tree while loading and after a failed inline decode", as
   });
   await act(async () => pending.resolve("two"));
   expect(tree).toEqual({ callTreeData: null, isLoading: false });
-  expect(getMetadata).toHaveBeenCalledWith(parent.client);
+  expect(getMetadata).toHaveBeenCalledWith(
+    parent.client,
+    expect.any(AbortSignal),
+  );
+});
+
+it("cancels a pending latest metadata fallback on unmount", async () => {
+  const pending = Promise.withResolvers();
+  getBlockMetadata.mockRejectedValueOnce(Error("pruned"));
+  getMetadata.mockReturnValueOnce(pending.promise);
+  await show("old", "A", "0x01");
+  const signal = getMetadata.mock.lastCall[1];
+  expect(signal?.aborted).toBe(false);
+  await act(async () => root.render(null));
+  expect(signal.aborted).toBe(true);
+  await act(async () => pending.resolve("stale"));
+  expect(decodeCallTree).not.toHaveBeenCalled();
+  expect(parent.client.destroy).not.toHaveBeenCalled();
 });
 
 it("ignores old failures during A to B to A and does not retry metadata on a stale client", async () => {
