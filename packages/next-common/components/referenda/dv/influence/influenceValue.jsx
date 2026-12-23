@@ -62,7 +62,10 @@ export default function InfluenceValue({ referendum, referendumVotes = [] }) {
   }
 
   return (
-    <PostProvider post={referendum}>
+    <PostProvider
+      key={referendum._id ?? referendum.referendumIndex}
+      post={referendum}
+    >
       <InfluenceValueImpl referendumVotes={referendumVotes} />
     </PostProvider>
   );

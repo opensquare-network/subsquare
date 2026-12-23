@@ -2,7 +2,7 @@ import EvidenceLayout from "next-common/components/layout/evidenceLayout";
 import { usePageProps } from "next-common/context/page";
 import { WishBar } from "./fellowshipMember/wishBar";
 import ContentWithComment from "next-common/components/detail/common/contentWithComment";
-import { PostProvider } from "next-common/context/post";
+import EvidencePostProvider from "next-common/context/post/EvidencePostProvider";
 import ArticleActions from "next-common/components/actions/articleActions";
 import PostMetaBase from "next-common/components/detail/container/postMeta/metaBase";
 import { CommentsContent } from "next-common/components/detail/container/postMeta/comments";
@@ -21,7 +21,7 @@ export default function EvidencePage(props) {
   }
 
   return (
-    <PostProvider post={props.detail}>
+    <EvidencePostProvider post={props.detail}>
       <EvidenceLayout
         seoInfo={{
           title: props.detail?.title,
@@ -32,7 +32,7 @@ export default function EvidencePage(props) {
           <EvidencePageImpl />
         </ContentWithComment>
       </EvidenceLayout>
-    </PostProvider>
+    </EvidencePostProvider>
   );
 }
 
