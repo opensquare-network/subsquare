@@ -1,7 +1,6 @@
 import React, { useMemo } from "react";
 import formatTime from "next-common/utils/viewfuncs/formatDate";
-import { getTimelineStatus } from "next-common/utils/pages";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { MultiAssetBountyTag } from "next-common/components/tags/state/treasury";
 import sortTimeline from "next-common/utils/timeline/sort";
 import AddressUser from "next-common/components/user/addressUser";
 import { omit } from "lodash-es";
@@ -58,15 +57,13 @@ export default function useMultiAssetBountyTimelineData(bounty) {
 
   return useMemo(() => {
     const data = (bounty?.timeline || []).map((item) => {
+      const method = item.method ?? item.name;
       const indexer = item.extrinsicIndexer ?? item.indexer;
       return {
         indexer,
         time: formatTime(indexer?.blockTime),
-        status: getTimelineStatus(
-          detailPageCategory.MULTI_ASSET_BOUNTY,
-          item.method ?? item.name,
-        ),
-        data: getTimelineData(item.args, item.method ?? item.name, chain),
+        status: { Tag: MultiAssetBountyTag, value: method },
+        data: getTimelineData(item.args, method, chain),
       };
     });
 

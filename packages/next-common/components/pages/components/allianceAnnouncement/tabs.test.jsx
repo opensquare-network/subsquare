@@ -1,3 +1,4 @@
+import AnnouncementTag from "next-common/components/tags/state/announcement";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
@@ -48,7 +49,7 @@ it("combines announcement and linked motion rows without mutating source events"
   });
   expect(rows[1].status).toEqual({
     value: "Announced",
-    type: "alliance/announcements",
+    Tag: AnnouncementTag,
   });
   expect(rows[2].data.cid.props.cid).toBe("bafy1");
   expect(timeline[0].method).toBe("Removed");

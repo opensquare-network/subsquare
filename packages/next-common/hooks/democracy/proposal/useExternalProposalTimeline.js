@@ -1,5 +1,5 @@
-import { getTimelineStatus } from "next-common/utils/pages";
-import { useOnchainData, usePostResource } from "next-common/context/post";
+import { DemocracyExternalTag } from "next-common/components/tags/state/democracy";
+import { useOnchainData } from "next-common/context/post";
 import sortTimeline from "next-common/utils/timeline/sort";
 import formatTime from "next-common/utils/viewfuncs/formatDate";
 import { useMemo } from "react";
@@ -18,18 +18,16 @@ function makeSingleExternalTimelineData(args, method) {
   };
 }
 
-function makeExternalTimelineData(timeline, detailType) {
+function makeExternalTimelineData(timeline) {
   const rows = (timeline || [])
     .filter((item) => item?.indexer)
     .map((item) => {
+      const method = item.method ?? item.name;
       return {
         time: formatTime(item.indexer.blockTime),
         indexer: item.indexer,
-        status: getTimelineStatus(detailType, item.method ?? item.name),
-        data: makeSingleExternalTimelineData(
-          item.args,
-          item.method ?? item.name,
-        ),
+        status: { Tag: DemocracyExternalTag, value: method },
+        data: makeSingleExternalTimelineData(item.args, method),
       };
     });
   return sortTimeline(rows);
@@ -37,9 +35,5 @@ function makeExternalTimelineData(timeline, detailType) {
 
 export default function useExternalProposalTimeline() {
   const { timeline } = useOnchainData();
-  const { detailType } = usePostResource();
-  return useMemo(
-    () => makeExternalTimelineData(timeline, detailType),
-    [timeline, detailType],
-  );
+  return useMemo(() => makeExternalTimelineData(timeline), [timeline]);
 }

@@ -5,7 +5,7 @@ import formatTime from "next-common/utils/viewfuncs/formatDate";
 import AddressUser from "next-common/components/user/addressUser";
 import { getGov2ReferendumStateArgs } from "next-common/utils/gov2/result";
 import { useOnchainData, useTimelineData } from "next-common/context/post";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { Gov2ReferendaTag } from "next-common/components/tags/state/gov2";
 
 const getTimelineData = (args, method, trackInfo) => {
   switch (method) {
@@ -59,7 +59,7 @@ function makeReferendumTimelineData(timeline, trackInfo) {
       indexer: item.indexer,
       status: {
         value: item.method ?? item.name,
-        type: detailPageCategory.GOV2_REFERENDUM,
+        Tag: Gov2ReferendaTag,
         args: getGov2ReferendumStateArgs(item),
       },
       data: getTimelineData(item.args, item.method ?? item.name, trackInfo),
