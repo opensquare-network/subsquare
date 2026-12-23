@@ -24,6 +24,7 @@ export default defineConfig({
           id.endsWith("/next-common/components/myDeposits/democracy.js") ||
           id.endsWith("/next-common/components/myDeposits/treasury/tips.js") ||
           id.endsWith("/next-common/components/profile/treasury/column.js") ||
+          id.endsWith("/next-common/components/profile/posted/index.js") ||
           id.endsWith(
             "/next-common/components/overview/recentProposals/fellowshipTreasury.js",
           ) ||
