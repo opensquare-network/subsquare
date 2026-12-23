@@ -6,7 +6,19 @@ import { useChain } from "next-common/context/chain";
 import DetailUnavailable from "../../detail/common/detailUnavailable";
 import { loadPostList } from "./postListLoaders";
 
-export default function List({ id, listKey, secondCategory, postListLoaders }) {
+export default function List({ firstCategory, secondCategory, ...props }) {
+  const listKey = `${firstCategory.id}/${secondCategory.id}`;
+  return (
+    <PagedList
+      {...props}
+      key={listKey}
+      listKey={listKey}
+      secondCategory={secondCategory}
+    />
+  );
+}
+
+function PagedList({ id, listKey, secondCategory, postListLoaders }) {
   const [page, setPage] = useState(1);
   const [view, setView] = useState({ loading: true });
   const chain = useChain();

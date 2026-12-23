@@ -66,7 +66,6 @@ export default function Posted({ postListLoaders }) {
     return null;
   }
 
-  const listKey = `${firstCategory.id}/${secondCategory.id}`;
   const selectCategory = (_firstCategory, nextSecondCategory) => {
     if (!nextSecondCategory) {
       return;
@@ -89,9 +88,8 @@ export default function Posted({ postListLoaders }) {
         onSelectCategory={selectCategory}
       />
       <List
-        key={listKey}
-        listKey={listKey}
         id={id}
+        firstCategory={firstCategory}
         secondCategory={secondCategory}
         postListLoaders={postListLoaders}
       />

@@ -56,7 +56,7 @@ async function render(secondCategory, postListLoaders) {
     root.render(
       <List
         id="alice"
-        listKey={`discussions/${secondCategory.id}`}
+        firstCategory={{ id: "discussions" }}
         secondCategory={secondCategory}
         postListLoaders={postListLoaders}
       />,
