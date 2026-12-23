@@ -38,9 +38,12 @@ vi.mock("next-common/services/serverSide", () => ({}));
 vi.mock("next-common/components/layout/referendaLayout", () => ({
   default: ({ children }) => children,
 }));
-vi.mock("next-common/components/referenda/trackPanel", () => ({
-  default: () => null,
-}));
+vi.mock(
+  "next-common/components/referenda/trackPanel/referendaTrackPanel",
+  () => ({
+    default: () => null,
+  }),
+);
 vi.mock("./unVotedContext", () => ({
   UnVotedOnlyProvider: ({ children }) => children,
   useUnVotedOnlyContext: vi.fn(),

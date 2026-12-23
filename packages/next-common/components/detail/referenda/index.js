@@ -13,8 +13,10 @@ import ReferendaReferendumMultiAssetBountyNavigation from "next-common/component
 import MaybeSimaDiscussionArticleContent from "next-common/components/maybeSimaDiscussionArticleContent";
 import RelatedBountiesNavigation from "next-common/components/detail/navigation/relatedBountiesNavigation";
 import { useChainSettings } from "next-common/context/chain";
+import { usePageProps } from "next-common/context/page";
 
 export default function ReferendaDetail() {
+  const { tracksDetail } = usePageProps();
   const isEditing = useSelector(isEditingPostSelector);
   const {
     modules: {
@@ -42,7 +44,7 @@ export default function ReferendaDetail() {
         )
       }
       title={<PostTitle />}
-      meta={<ReferendaPostMeta />}
+      meta={<ReferendaPostMeta trackDetails={tracksDetail} />}
     >
       <MaybeSimaDiscussionArticleContent />
     </DetailContentBase>

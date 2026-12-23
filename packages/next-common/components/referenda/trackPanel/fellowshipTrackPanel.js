@@ -1,6 +1,5 @@
 import { memo, useMemo } from "react";
 import { useChain } from "next-common/context/chain";
-import { usePageProps } from "next-common/context/page";
 import Chains from "next-common/utils/consts/chains";
 import {
   fellowshipCategoryIconMap,
@@ -12,7 +11,7 @@ import { categorizeTracks, createTrackItems, toTrackCategories } from "./utils";
 const fellowshipTrackPath = "/fellowship/tracks";
 const emptyTrackPanelData = { categories: [], isFlattened: false };
 
-export function getFellowshipTrackPanelData(tracks, chain) {
+export function getFellowshipTrackPanelData(tracks, chain, trackDetails) {
   if (!tracks) {
     return emptyTrackPanelData;
   }
@@ -22,7 +21,7 @@ export function getFellowshipTrackPanelData(tracks, chain) {
       categories: [
         {
           category: "others",
-          items: createTrackItems(tracks, fellowshipTrackPath),
+          items: createTrackItems(tracks, fellowshipTrackPath, trackDetails),
         },
       ],
       isFlattened: true,
@@ -33,6 +32,7 @@ export function getFellowshipTrackPanelData(tracks, chain) {
     tracks,
     fellowshipTrackCategoryMap,
     fellowshipTrackPath,
+    trackDetails,
   );
   return {
     categories: toTrackCategories(categorizedTracks),
@@ -40,12 +40,11 @@ export function getFellowshipTrackPanelData(tracks, chain) {
   };
 }
 
-function FellowshipTrackPanel(props) {
+function FellowshipTrackPanel({ tracks, trackDetails, ...props }) {
   const chain = useChain();
-  const { fellowshipTracks } = usePageProps();
   const data = useMemo(
-    () => getFellowshipTrackPanelData(fellowshipTracks, chain),
-    [fellowshipTracks, chain],
+    () => getFellowshipTrackPanelData(tracks, chain, trackDetails),
+    [tracks, chain, trackDetails],
   );
 
   return (

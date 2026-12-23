@@ -1,5 +1,4 @@
 import { memo, useMemo } from "react";
-import { usePageProps } from "next-common/context/page";
 import {
   gov2CategoryIconMap,
   gov2TrackCategoryMap,
@@ -16,7 +15,7 @@ import {
 const referendaTrackPath = "/referenda/tracks";
 const emptyTrackPanelData = { categories: [], isFlattened: false };
 
-export function getReferendaTrackPanelData(tracks) {
+export function getReferendaTrackPanelData(tracks, trackDetails) {
   if (!tracks) {
     return emptyTrackPanelData;
   }
@@ -25,6 +24,7 @@ export function getReferendaTrackPanelData(tracks) {
     tracks,
     gov2TrackCategoryMap,
     referendaTrackPath,
+    trackDetails,
   );
   const isFlattened =
     isOthersExceedMax(categorizedTracks, otherCategoryMaxCount) ||
@@ -45,9 +45,11 @@ export function getReferendaTrackPanelData(tracks) {
   };
 }
 
-function ReferendaTrackPanel(props) {
-  const { tracks } = usePageProps();
-  const data = useMemo(() => getReferendaTrackPanelData(tracks), [tracks]);
+function ReferendaTrackPanel({ tracks, trackDetails, ...props }) {
+  const data = useMemo(
+    () => getReferendaTrackPanelData(tracks, trackDetails),
+    [tracks, trackDetails],
+  );
 
   return (
     <TrackPanel {...props} {...data} categoryIconMap={gov2CategoryIconMap} />

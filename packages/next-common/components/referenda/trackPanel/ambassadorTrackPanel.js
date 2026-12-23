@@ -1,12 +1,11 @@
 import { memo, useMemo } from "react";
-import { usePageProps } from "next-common/context/page";
 import TrackPanel from "./trackPanel";
 import { createTrackItems } from "./utils";
 
 const ambassadorTrackPath = "/ambassador/tracks";
 const emptyTrackPanelData = { categories: [], isFlattened: true };
 
-export function getAmbassadorTrackPanelData(tracks) {
+export function getAmbassadorTrackPanelData(tracks, trackDetails) {
   if (!tracks) {
     return emptyTrackPanelData;
   }
@@ -15,18 +14,17 @@ export function getAmbassadorTrackPanelData(tracks) {
     categories: [
       {
         category: "ambassador",
-        items: createTrackItems(tracks, ambassadorTrackPath),
+        items: createTrackItems(tracks, ambassadorTrackPath, trackDetails),
       },
     ],
     isFlattened: true,
   };
 }
 
-function AmbassadorTrackPanel(props) {
-  const { ambassadorTracks } = usePageProps();
+function AmbassadorTrackPanel({ tracks, trackDetails, ...props }) {
   const data = useMemo(
-    () => getAmbassadorTrackPanelData(ambassadorTracks),
-    [ambassadorTracks],
+    () => getAmbassadorTrackPanelData(tracks, trackDetails),
+    [tracks, trackDetails],
   );
 
   return <TrackPanel {...props} {...data} />;

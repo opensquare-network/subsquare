@@ -1,3 +1,4 @@
+import findTrack from "next-common/utils/gov2/findTrack";
 import React from "react";
 import { ListWrapper } from "next-common/components/postList/styled";
 import MaybeEmpty from "next-common/components/emptyList";
@@ -9,6 +10,7 @@ import PostItem from "./postItem";
 export default function ReferendaPostList({
   title = "List",
   items,
+  trackDetails,
   pagination,
   titleCount,
   titleExtra,
@@ -24,7 +26,11 @@ export default function ReferendaPostList({
       />
       <MaybeEmpty items={items} type={businessCategory.openGovReferenda}>
         {items.map((data, index) => (
-          <PostItem key={index} data={data} />
+          <PostItem
+            key={index}
+            data={data}
+            trackDescription={findTrack(trackDetails, data.track)?.description}
+          />
         ))}
       </MaybeEmpty>
       <Pagination {...pagination} />

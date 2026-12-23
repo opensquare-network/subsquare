@@ -22,6 +22,13 @@ export default defineConfig({
             "/next-common/components/overview/recentProposals/fellowshipTreasury.js",
           ) ||
           /\/next-common\/context\/coretime\/.*\.js$/.test(id) ||
+          /\/next-common\/components\/referenda\/trackPanel\/[^/]+\.js$/.test(
+            id,
+          ) ||
+          id.endsWith(
+            "/next-common/components/detail/common/openGov/track.js",
+          ) ||
+          id.endsWith("/next-common/components/gov2/trackTag.js") ||
           id.endsWith("/next-common/context/singleton.js") ||
           id.endsWith("/next-common/components/preImages/preImagesList.js")
         ) {

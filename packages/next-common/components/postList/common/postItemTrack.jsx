@@ -4,7 +4,7 @@ import { MobileHiddenInfo } from "../styled";
 import LinkInfo from "next-common/components/styled/linkInfo";
 import Gov2TrackTag from "next-common/components/gov2/trackTag";
 
-export default function PostItemTrack({ data, href }) {
+export default function PostItemTrack({ data, href, description }) {
   if (!data.trackName) {
     return null;
   }
@@ -13,7 +13,7 @@ export default function PostItemTrack({ data, href }) {
     <MobileHiddenInfo>
       <Link href={href} passHref>
         <LinkInfo>
-          <Gov2TrackTag name={data.trackName} id={data.track} />
+          <Gov2TrackTag name={data.trackName} description={description} />
         </LinkInfo>
       </Link>
     </MobileHiddenInfo>

@@ -21,7 +21,7 @@ import { EnactmentErrorIndicator } from "next-common/components/gov2/referendum/
 import ReferendumPostItemTitleValue from "next-common/components/postList/referendaPostList/titleValue";
 import PostItemVotesSummary from "./postItemVotesSummary";
 
-export default function PostItem({ data }) {
+export default function PostItem({ data, trackDescription }) {
   const elapseIcon = useMemo(() => {
     if (data?.status === gov2State.Preparing) {
       return <FellowshipPreparingCountdown detail={data} />;
@@ -59,6 +59,7 @@ export default function PostItem({ data }) {
         <>
           <PostItemUser data={data} />
           <PostItemTrack
+            description={trackDescription}
             data={data}
             href={`/fellowship/tracks/${data.track}`}
           />

@@ -1,5 +1,4 @@
 import React, { memo } from "react";
-import useTrackDetail from "next-common/components/summary/newProposalPopup/useTrackDetail";
 import { startCase } from "lodash-es";
 import { Wrapper, LineBox, LineTitle, LineValue, Divider } from "./lineItem";
 import { isNil } from "lodash-es";
@@ -10,8 +9,7 @@ import { estimateBlocksTime, toPrecision } from "next-common/utils";
 import ValueDisplay from "next-common/components/valueDisplay";
 import { SummaryGreyText } from "next-common/components/summary/styled";
 
-function TrackStreamlinedDetails({ trackId, activeCount }) {
-  const trackDetails = useTrackDetail(trackId);
+function TrackStreamlinedDetails({ trackDetails, activeCount }) {
   const { decimals, symbol } = useChainSettings();
   const blockTime = useSelector(blockTimeSelector);
 

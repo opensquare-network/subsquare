@@ -24,17 +24,22 @@ import { usePageProps } from "next-common/context/page";
 import ReferendaTrackNotFoundLayout from "next-common/components/layout/referendaLayout/trackNotFound";
 
 function TrackNotFound() {
-  const { id } = usePageProps();
+  const { id, fellowshipTracks, fellowshipTracksDetail } = usePageProps();
   return (
     <ReferendaTrackNotFoundLayout id={id}>
-      <TrackPanel className="mb-4" />
+      <TrackPanel
+        className="mb-4"
+        tracks={fellowshipTracks}
+        trackDetails={fellowshipTracksDetail}
+      />
       <FellowshipReferendaPostList items={[]} />
     </ReferendaTrackNotFoundLayout>
   );
 }
 
 const TrackPanel = dynamic(
-  () => import("next-common/components/referenda/trackPanel"),
+  () =>
+    import("next-common/components/referenda/trackPanel/fellowshipTrackPanel"),
   {
     ssr: false,
   },
@@ -44,6 +49,7 @@ export default function TrackPage({
   posts,
   title,
   fellowshipTracks,
+  fellowshipTracksDetail,
   trackReferendaSummary,
   period,
 }) {
@@ -73,8 +79,13 @@ export default function TrackPage({
           />
         }
       >
-        <TrackPanel className="mb-4" />
+        <TrackPanel
+          className="mb-4"
+          tracks={fellowshipTracks}
+          trackDetails={fellowshipTracksDetail}
+        />
         <FellowshipReferendaPostList
+          trackDetails={fellowshipTracksDetail}
           titleCount={posts.total}
           items={items}
           titleExtra={<NewFellowshipProposalButton />}

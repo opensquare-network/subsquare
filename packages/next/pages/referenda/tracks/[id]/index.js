@@ -27,7 +27,7 @@ import { usePageProps } from "next-common/context/page";
 import ReferendaTrackNotFoundLayout from "next-common/components/layout/referendaLayout/trackNotFound";
 
 function TrackNotFound() {
-  const { id } = usePageProps();
+  const { id, tracks, tracksDetail } = usePageProps();
   return (
     <ReferendaTrackNotFoundLayout
       tabs={[
@@ -44,14 +44,19 @@ function TrackNotFound() {
       ]}
       id={id}
     >
-      <TrackPanel className="mb-4" />
+      <TrackPanel
+        className="mb-4"
+        tracks={tracks}
+        trackDetails={tracksDetail}
+      />
       <ReferendaPostList items={[]} />
     </ReferendaTrackNotFoundLayout>
   );
 }
 
 const TrackPanel = dynamic(
-  () => import("next-common/components/referenda/trackPanel"),
+  () =>
+    import("next-common/components/referenda/trackPanel/referendaTrackPanel"),
   {
     ssr: false,
   },
@@ -61,6 +66,7 @@ export default function TrackPage({
   posts,
   title,
   tracks,
+  tracksDetail,
   trackReferendaSummary,
   period,
   status,
@@ -99,8 +105,13 @@ export default function TrackPage({
       periodData={period}
       summaryData={trackReferendaSummary}
     >
-      <TrackPanel className="mb-4" />
+      <TrackPanel
+        className="mb-4"
+        tracks={tracks}
+        trackDetails={tracksDetail}
+      />
       <ReferendaPostList
+        trackDetails={tracksDetail}
         titleCount={posts.total}
         titleExtra={
           <div className="flex gap-[12px] items-center">

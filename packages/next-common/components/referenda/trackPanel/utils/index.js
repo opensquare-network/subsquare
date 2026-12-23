@@ -1,3 +1,4 @@
+import findTrack from "next-common/utils/gov2/findTrack";
 import { startCase } from "lodash-es";
 
 export function isOnlyOthersCategory(data) {
@@ -14,21 +15,27 @@ export function isOthersExceedMax(data, maxCount) {
   return (data?.others?.length ?? 0) > maxCount;
 }
 
-export function createTrackItems(tracks, pathPrefix) {
+export function createTrackItems(tracks, pathPrefix, trackDetails) {
   return tracks.map(({ id, name, activeCount }) => ({
     id,
     name: startCase(name),
     activeCount,
+    detail: findTrack(trackDetails, id),
     path: `${pathPrefix}/${id}`,
   }));
 }
 
-export function categorizeTracks(tracks, categoryMap, pathPrefix) {
+export function categorizeTracks(
+  tracks,
+  categoryMap,
+  pathPrefix,
+  trackDetails,
+) {
   const result = Object.fromEntries(
     Object.keys(categoryMap).map((category) => [category, []]),
   );
 
-  for (const item of createTrackItems(tracks, pathPrefix)) {
+  for (const item of createTrackItems(tracks, pathPrefix, trackDetails)) {
     const category = Object.keys(categoryMap).find((key) =>
       categoryMap[key].includes(item.name),
     );
