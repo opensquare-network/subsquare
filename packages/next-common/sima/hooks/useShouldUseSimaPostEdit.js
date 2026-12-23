@@ -1,8 +1,6 @@
-const { usePost } = require("next-common/context/post");
-const { useArticleActions } = require("../context/articleActions");
-const {
-  detailPageCategory,
-} = require("next-common/utils/consts/business/category");
+import { usePost } from "next-common/context/post";
+import { useArticleActions } from "../context/articleActions";
+import { detailPageCategory } from "next-common/utils/consts/business/category";
 
 export default function useShouldUseSimaPostEdit() {
   const post = usePost();
