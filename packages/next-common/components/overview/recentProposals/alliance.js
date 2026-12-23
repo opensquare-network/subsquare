@@ -4,6 +4,7 @@ import {
   getStatusTagColumn,
   getVoteSummaryColumnPlaceholder,
 } from "./columns";
+import getMotionStatusColumn from "./columns/motionStatus";
 import normalizeAllianceMotion from "next-common/utils/viewfuncs/alliance/allianceMotion";
 import normalizeAllianceAnnouncement from "next-common/utils/viewfuncs/alliance/allianceAnnouncement";
 import businessCategory from "next-common/utils/consts/business/category";
@@ -16,14 +17,15 @@ const itemOptions = {
       path: overviewApi.allianceMotions,
     },
     formatter: normalizeAllianceMotion,
-    category: businessCategory.allianceMotions,
+    statusColumn: getMotionStatusColumn,
   },
   allianceAnnouncements: {
     api: {
       path: overviewApi.allianceAnnouncements,
     },
     formatter: normalizeAllianceAnnouncement,
-    category: businessCategory.allianceAnnouncements,
+    statusColumn: () =>
+      getStatusTagColumn({ category: businessCategory.allianceAnnouncements }),
   },
 };
 
@@ -49,7 +51,7 @@ export function useRecentProposalAlliance() {
             getProposalPostTitleColumn(),
             { className: "w-40" },
             getVoteSummaryColumnPlaceholder(),
-            getStatusTagColumn({ category: options?.category }),
+            options.statusColumn(),
           ],
         };
       }
