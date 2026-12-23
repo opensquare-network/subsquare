@@ -1,13 +1,15 @@
+import { getPostStatusColumn } from "next-common/components/postList/columns/status";
+import {
+  DemocracyProposalTag,
+  DemocracyExternalTag,
+  DemocracyReferendumTag,
+} from "next-common/components/tags/state/democracy";
 import { CHAIN } from "next-common/utils/constants";
 import { getDemocracyMenu } from "next-common/utils/consts/menu/democracy";
 import normalizeProposalListItem from "next-common/utils/viewfuncs/democracy/normalizeProposalListItem";
 import normalizeReferendaListItem from "next-common/utils/viewfuncs/democracy/normalizeReferendaListItem";
 import normalizeExternalListItem from "next-common/utils/viewfuncs/democracy/normliazeExternalListItem";
-import {
-  getProposalPostTitleColumn,
-  getStatusTagColumn,
-  getVoteSummaryColumn,
-} from "./columns";
+import { getProposalPostTitleColumn, getVoteSummaryColumn } from "./columns";
 import businessCategory from "next-common/utils/consts/business/category";
 import { overviewApi } from "next-common/services/url";
 import { usePageProps } from "next-common/context/page";
@@ -20,7 +22,7 @@ const itemOptions = {
     formatter(data) {
       return normalizeReferendaListItem(CHAIN, data);
     },
-    category: businessCategory.democracyReferenda,
+    StatusTag: DemocracyReferendumTag,
   },
   democracyProposals: {
     api: {
@@ -29,7 +31,7 @@ const itemOptions = {
     formatter(data) {
       return normalizeProposalListItem(CHAIN, data);
     },
-    category: businessCategory.democracyProposals,
+    StatusTag: DemocracyProposalTag,
   },
   democracyExternals: {
     api: {
@@ -38,7 +40,7 @@ const itemOptions = {
     formatter(data) {
       return normalizeExternalListItem(CHAIN, data);
     },
-    category: businessCategory.democracyExternals,
+    StatusTag: DemocracyExternalTag,
   },
 };
 
@@ -65,7 +67,7 @@ export function useRecentProposalDemocracy() {
             getVoteSummaryColumn({
               type: businessCategory.democracyReferenda,
             }),
-            getStatusTagColumn({ category: options.category }),
+            getPostStatusColumn(options.StatusTag),
           ].filter(Boolean),
         };
       }

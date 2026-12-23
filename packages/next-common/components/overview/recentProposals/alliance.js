@@ -1,13 +1,13 @@
+import { getPostStatusColumn } from "next-common/components/postList/columns/status";
+import AnnouncementTag from "next-common/components/tags/state/announcement";
 import { getAllianceMenu, Names } from "next-common/utils/consts/menu/alliance";
 import {
   getProposalPostTitleColumn,
-  getStatusTagColumn,
   getVoteSummaryColumnPlaceholder,
 } from "./columns";
 import getMotionStatusColumn from "./columns/motionStatus";
 import normalizeAllianceMotion from "next-common/utils/viewfuncs/alliance/allianceMotion";
 import normalizeAllianceAnnouncement from "next-common/utils/viewfuncs/alliance/allianceAnnouncement";
-import businessCategory from "next-common/utils/consts/business/category";
 import { overviewApi } from "next-common/services/url";
 import { usePageProps } from "next-common/context/page";
 
@@ -24,8 +24,7 @@ const itemOptions = {
       path: overviewApi.allianceAnnouncements,
     },
     formatter: normalizeAllianceAnnouncement,
-    statusColumn: () =>
-      getStatusTagColumn({ category: businessCategory.allianceAnnouncements }),
+    statusColumn: () => getPostStatusColumn(AnnouncementTag),
   },
 };
 

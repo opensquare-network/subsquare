@@ -1,9 +1,7 @@
+import { getPostStatusColumn } from "next-common/components/postList/columns/status";
+import { BountyTag } from "next-common/components/tags/state/treasury";
 import { useChain } from "next-common/context/chain";
-import {
-  getProposalPostTitleColumn,
-  getStatusTagColumn,
-} from "next-common/components/overview/recentProposals/columns";
-import businessCategory from "next-common/utils/consts/business/category";
+import { getProposalPostTitleColumn } from "next-common/components/postList/columns/title";
 import { getBondBalanceColumn } from "../columns";
 import normalizeBountyListItem from "next-common/utils/viewfuncs/treasury/normalizeBountyListItem";
 import { useEffect, useState } from "react";
@@ -110,7 +108,7 @@ export function useDepositTreasuryBountiesTab(
     columns: [
       getProposalPostTitleColumn(),
       getBondBalanceColumn(),
-      getStatusTagColumn({ category: businessCategory.treasuryBounties }),
+      getPostStatusColumn(BountyTag),
     ],
     api: {
       async fetchData() {

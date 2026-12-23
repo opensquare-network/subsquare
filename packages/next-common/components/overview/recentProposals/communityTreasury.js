@@ -1,11 +1,11 @@
+import { getPostStatusColumn } from "next-common/components/postList/columns/status";
+import { TreasuryTag } from "next-common/components/tags/state/treasury";
 import { CHAIN } from "next-common/utils/constants";
 import {
   getProposalPostTitleColumn,
   getRequestColumn,
-  getStatusTagColumn,
   getVoteSummaryColumnPlaceholder,
 } from "./columns";
-import businessCategory from "next-common/utils/consts/business/category";
 import { overviewApi } from "next-common/services/url";
 import { usePageProps } from "next-common/context/page";
 import {
@@ -22,7 +22,7 @@ const itemOptions = {
     formatter(data) {
       return normalizeCommunityTreasuryProposalListItem(CHAIN, data);
     },
-    category: businessCategory.communityTreasuryProposals,
+    StatusTag: TreasuryTag,
   },
 };
 
@@ -50,7 +50,7 @@ export function useRecentProposalCommunityTreasury() {
             getProposalPostTitleColumn(),
             getRequestColumn(),
             getVoteSummaryColumnPlaceholder(),
-            getStatusTagColumn({ category: options.category }),
+            getPostStatusColumn(options.StatusTag),
           ],
         };
       }

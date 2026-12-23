@@ -1,6 +1,6 @@
 import { CollectiveTag } from "next-common/components/tags/state/collective";
 import { getMotionStateArgs } from "next-common/utils/collective/result";
-import { getStatusColumn } from ".";
+import { getStatusColumn } from "next-common/components/postList/columns/status";
 
 export default function getMotionStatusColumn() {
   return getStatusColumn(({ status, onchainData, state }) => {

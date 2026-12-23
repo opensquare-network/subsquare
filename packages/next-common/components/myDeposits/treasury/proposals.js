@@ -1,10 +1,8 @@
+import { getPostStatusColumn } from "next-common/components/postList/columns/status";
+import { TreasuryTag } from "next-common/components/tags/state/treasury";
 import normalizeTreasuryProposalListItem from "next-common/utils/viewfuncs/treasury/normalizeProposalListItem";
 import { useChain } from "next-common/context/chain";
-import {
-  getProposalPostTitleColumn,
-  getStatusTagColumn,
-} from "next-common/components/overview/recentProposals/columns";
-import businessCategory from "next-common/utils/consts/business/category";
+import { getProposalPostTitleColumn } from "next-common/components/postList/columns/title";
 import { getBondBalanceColumn } from "../columns";
 import { isNil } from "lodash-es";
 import { fetchAndPopulateDetail } from "next-common/components/myDeposits/referenda/fetchAndPopulateDetail";
@@ -22,7 +20,7 @@ export function useDepositTreasuryProposalsTab(deposits = []) {
     columns: [
       getProposalPostTitleColumn(),
       getBondBalanceColumn(),
-      getStatusTagColumn({ category: businessCategory.treasuryProposals }),
+      getPostStatusColumn(TreasuryTag),
     ],
     api: {
       fetchData: fetchAndPopulateDetail.bind(

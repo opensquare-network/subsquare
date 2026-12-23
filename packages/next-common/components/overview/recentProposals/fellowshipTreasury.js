@@ -1,12 +1,12 @@
+import { getPostStatusColumn } from "next-common/components/postList/columns/status";
+import { SpendTag } from "next-common/components/tags/state/treasury";
 import { CHAIN } from "next-common/utils/constants";
 import {
   getProposalPostTitleColumn,
   getRequestColumn,
   getSpendRequestColumn,
-  getStatusTagColumn,
   getVoteSummaryColumnPlaceholder,
 } from "./columns";
-import businessCategory from "next-common/utils/consts/business/category";
 import { overviewApi } from "next-common/services/url";
 import { usePageProps } from "next-common/context/page";
 import { normalizeFellowshipTreasurySpendListItem } from "next-common/utils/viewfuncs/treasury/normalizeTreasurySpendListItem";
@@ -20,7 +20,7 @@ const itemOptions = {
     formatter(data) {
       return normalizeFellowshipTreasurySpendListItem(CHAIN, data);
     },
-    category: businessCategory.fellowshipTreasurySpends,
+    StatusTag: SpendTag,
   },
 };
 
@@ -66,7 +66,7 @@ export function useRecentProposalFellowshipTreasury() {
             getProposalPostTitleColumn(),
             requestColumn,
             getVoteSummaryColumnPlaceholder(),
-            getStatusTagColumn({ category: options.category }),
+            getPostStatusColumn(options.StatusTag),
           ],
         };
       }

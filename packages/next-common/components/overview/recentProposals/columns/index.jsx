@@ -1,45 +1,21 @@
-import { isNil } from "lodash-es";
 import Gov2TrackTag from "next-common/components/gov2/trackTag";
-import ListPostTitle from "next-common/components/postList/postTitle";
 import PostListCardVotesSummaryBar from "next-common/components/postList/votesSummaryBar";
 import Flex from "next-common/components/styled/flex";
-import Tag from "next-common/components/tags/state/tag";
 import ValueDisplay from "next-common/components/valueDisplay";
 import { toPrecision } from "next-common/utils";
 import { CHAIN } from "next-common/utils/constants";
 import getChainSettings from "next-common/utils/consts/settings";
 import Link from "next-common/components/link";
-import { getGov2ReferendumStateArgs } from "next-common/utils/gov2/result";
-import businessCategory from "next-common/utils/consts/business/category";
 import { useEffect, useState } from "react";
 import { formatTimeAgo } from "next-common/utils/viewfuncs/formatTimeAgo";
-import { useChainSettings } from "next-common/context/chain";
 import PostListTreasuryAllSpends from "next-common/components/postList/treasuryAllSpends";
-import { SYMBOL_DECIMALS } from "next-common/utils/consts/asset";
 import getProposalAmount from "next-common/utils/post/getProposalAmount";
+import { SpendRequestAmount } from "next-common/components/postList/columns/spendRequestAmount";
 
-export function getReferendumPostTitleColumn() {
-  return {
-    name: "Referendum",
-    className: "text-left",
-    cellRender(data) {
-      return (
-        <ListPostTitle
-          className="line-clamp-1 mr-4 text14Medium"
-          data={data}
-          href={data.detailLink}
-          ellipsis
-        />
-      );
-    },
-  };
-}
-export function getProposalPostTitleColumn() {
-  return {
-    ...getReferendumPostTitleColumn(),
-    name: "Proposal",
-  };
-}
+export {
+  getProposalPostTitleColumn,
+  getReferendumPostTitleColumn,
+} from "next-common/components/postList/columns/title";
 
 export function getVoteSummaryColumn(props) {
   return {
@@ -64,29 +40,6 @@ export function getVoteSummaryColumnPlaceholder(props) {
   return {
     className,
   };
-}
-
-export function getStatusColumn(cellRender) {
-  return {
-    name: "Status",
-    className: "text-right w-[120px]",
-    cellRender,
-  };
-}
-
-export function getStatusTagColumn(props) {
-  const isReferendum = [
-    businessCategory.fellowship,
-    businessCategory.openGovReferenda,
-  ].includes(props?.category);
-  return getStatusColumn((data) => {
-    if (!data.status) return null;
-    const stateName = isReferendum && (data.state?.state || data.state?.name);
-    const args = isReferendum
-      ? getGov2ReferendumStateArgs(data.state)
-      : undefined;
-    return <Tag state={stateName || data.status} args={args} {...props} />;
-  });
 }
 
 export function getTrackColumn({ hrefPrefix = "", ...props }) {
@@ -132,43 +85,6 @@ export function getRequestColumn() {
       return "--";
     },
   };
-}
-
-export function SpendRequestAmount({
-  extractedTreasuryInfo,
-  fiatValue,
-  showFiatValue = false,
-}) {
-  let { decimals } = useChainSettings();
-  let tooltipOtherContent;
-
-  if (!extractedTreasuryInfo) {
-    return "--";
-  }
-
-  const { assetKind, amount } = extractedTreasuryInfo;
-  const type = assetKind?.type;
-  const symbol = assetKind?.symbol;
-  if (type !== "native") {
-    decimals = SYMBOL_DECIMALS[symbol];
-  } else {
-    if (showFiatValue && !isNil(fiatValue)) {
-      tooltipOtherContent = (
-        <>
-          <br />${Number(fiatValue).toLocaleString()}
-        </>
-      );
-    }
-  }
-
-  return (
-    <ValueDisplay
-      className="text14Medium text-textPrimary"
-      value={toPrecision(amount, decimals)}
-      symbol={symbol}
-      tooltipOtherContent={tooltipOtherContent}
-    />
-  );
 }
 
 export function getSpendRequestColumn() {

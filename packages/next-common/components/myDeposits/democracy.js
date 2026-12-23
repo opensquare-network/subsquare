@@ -1,11 +1,9 @@
-import {
-  getProposalPostTitleColumn,
-  getStatusTagColumn,
-} from "next-common/components/overview/recentProposals/columns";
+import { getPostStatusColumn } from "next-common/components/postList/columns/status";
+import { DemocracyProposalTag } from "next-common/components/tags/state/democracy";
+import { getProposalPostTitleColumn } from "next-common/components/postList/columns/title";
 import ValueDisplay from "next-common/components/valueDisplay";
 import { useChain, useChainSettings } from "next-common/context/chain";
 import { toPrecision } from "next-common/utils";
-import businessCategory from "next-common/utils/consts/business/category";
 import normalizeProposalListItem from "next-common/utils/viewfuncs/democracy/normalizeProposalListItem";
 import { fetchAndPopulateDetail } from "next-common/components/myDeposits/referenda/fetchAndPopulateDetail";
 
@@ -34,7 +32,7 @@ export function useDemocracyTableItems(deposits = []) {
             );
           },
         },
-        getStatusTagColumn({ category: businessCategory.democracyProposals }),
+        getPostStatusColumn(DemocracyProposalTag),
       ],
       formatter: (item) => normalizeProposalListItem(chain, item),
       api: {

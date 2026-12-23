@@ -1,8 +1,9 @@
+import { getStatusColumn } from "next-common/components/postList/columns/status";
+import { ClosedTag } from "next-common/components/tags/state/styled";
 import { discussionsMenu } from "next-common/utils/consts/menu/common";
 import {
   getLastActivityColumn,
   getProposalPostTitleColumn,
-  getStatusTagColumn,
   getVoteSummaryColumnPlaceholder,
 } from "./columns";
 import normalizeDiscussionListItem from "next-common/utils/viewfuncs/discussion/normalizeDiscussionListItem";
@@ -21,7 +22,12 @@ const discussionsColumns = [
   getProposalPostTitleColumn(),
   getLastActivityColumn(),
   getVoteSummaryColumnPlaceholder(),
-  { ...getStatusTagColumn(), name: "" },
+  {
+    ...getStatusColumn(({ status }) =>
+      status ? <ClosedTag>{status}</ClosedTag> : null,
+    ),
+    name: "",
+  },
 ];
 
 export function useRecentProposalDiscussions() {

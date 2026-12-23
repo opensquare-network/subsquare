@@ -1,3 +1,11 @@
+import { getPostStatusColumn } from "next-common/components/postList/columns/status";
+import {
+  TreasuryTag,
+  SpendTag,
+  BountyTag,
+  ChildBountyTag,
+  TipTag,
+} from "next-common/components/tags/state/treasury";
 import { CHAIN } from "next-common/utils/constants";
 import { getTreasuryMenu } from "next-common/utils/consts/menu/treasury";
 import normalizeTreasuryProposalListItem from "next-common/utils/viewfuncs/treasury/normalizeProposalListItem";
@@ -5,10 +13,8 @@ import {
   getProposalPostTitleColumn,
   getRequestColumn,
   getSpendRequestColumn,
-  getStatusTagColumn,
   getVoteSummaryColumnPlaceholder,
 } from "./columns";
-import businessCategory from "next-common/utils/consts/business/category";
 import normalizeBountyListItem from "next-common/utils/viewfuncs/treasury/normalizeBountyListItem";
 import normalizeTipListItem from "next-common/utils/viewfuncs/treasury/normalizeTipListItem";
 import { overviewApi } from "next-common/services/url";
@@ -24,7 +30,7 @@ const itemOptions = {
     formatter(data) {
       return normalizeTreasuryProposalListItem(CHAIN, data);
     },
-    category: businessCategory.treasuryProposals,
+    StatusTag: TreasuryTag,
   },
   spends: {
     api: {
@@ -33,7 +39,7 @@ const itemOptions = {
     formatter(data) {
       return normalizeTreasurySpendListItem(CHAIN, data);
     },
-    category: businessCategory.treasurySpends,
+    StatusTag: SpendTag,
   },
   bounties: {
     api: {
@@ -42,7 +48,7 @@ const itemOptions = {
     formatter(data) {
       return normalizeBountyListItem(CHAIN, data);
     },
-    category: businessCategory.treasuryBounties,
+    StatusTag: BountyTag,
   },
   "child-bounties": {
     api: {
@@ -51,7 +57,7 @@ const itemOptions = {
     formatter(data) {
       return normalizeChildBountyListItem(CHAIN, data);
     },
-    category: businessCategory.treasuryChildBounties,
+    StatusTag: ChildBountyTag,
   },
   tips: {
     api: {
@@ -60,7 +66,7 @@ const itemOptions = {
     formatter(data) {
       return normalizeTipListItem(CHAIN, data);
     },
-    category: businessCategory.treasuryTips,
+    StatusTag: TipTag,
   },
 };
 
@@ -103,7 +109,7 @@ export function useRecentProposalTreasury() {
             getProposalPostTitleColumn(),
             requestColumn,
             getVoteSummaryColumnPlaceholder(),
-            getStatusTagColumn({ category: options.category }),
+            getPostStatusColumn(options.StatusTag),
           ],
         };
       }

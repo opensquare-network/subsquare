@@ -1,6 +1,6 @@
+import { getPostStatusColumn } from "next-common/components/postList/columns/status";
+import { TipTag } from "next-common/components/tags/state/treasury";
 import { useChain, useChainSettings } from "next-common/context/chain";
-import { getStatusTagColumn } from "next-common/components/overview/recentProposals/columns";
-import businessCategory from "next-common/utils/consts/business/category";
 import { backendApi } from "next-common/services/nextApi";
 import { EmptyList } from "next-common/utils/constants";
 import { getReasonPostTitleColumn } from "../columns";
@@ -36,7 +36,7 @@ export function useDepositTreasuryTipsTab(deposits = []) {
           );
         },
       },
-      getStatusTagColumn({ category: businessCategory.treasuryTips }),
+      getPostStatusColumn(TipTag),
     ],
     api: {
       async fetchData() {
