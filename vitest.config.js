@@ -10,6 +10,10 @@ export default defineConfig({
         // Next also handles JSX in these .js files.
         if (
           /\/next-common\/context\/coretime\/.*\.js$/.test(id) ||
+          /\/next-common\/components\/referenda\/trackPanel\/[^/]+\.js$/.test(
+            id,
+          ) ||
+          id.endsWith("/next-common/components/gov2/trackTag.js") ||
           id.endsWith("/next-common/context/singleton.js") ||
           id.endsWith("/next-common/components/preImages/preImagesList.js")
         ) {

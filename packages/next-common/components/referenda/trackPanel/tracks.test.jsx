@@ -1,0 +1,168 @@
+// @vitest-environment jsdom
+import { act } from "react-dom/test-utils";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { expect, it, vi } from "vitest";
+import PageProvider from "next-common/context/page";
+import getListPageProperties from "next-common/lib/pages/list";
+import Gov2TrackTag from "../../gov2/trackTag";
+import PostItemTrack from "../../postList/common/postItemTrack";
+import ReferendaPanel from "./referendaTrackPanel";
+import FellowshipPanel from "./fellowshipTrackPanel";
+import AmbassadorPanel from "./ambassadorTrackPanel";
+
+vi.mock("next-common/context/chain", () => ({
+  useChain: () => "collectives",
+  useChainSettings: () => ({ decimals: 10, symbol: "DOT" }),
+}));
+vi.mock("next-common/components/link", () => ({
+  default: ({ href, children }) => <a href={href}>{children}</a>,
+}));
+vi.mock("next-common/components/tooltip", () => ({
+  default: ({ content, children }) => <span title={content}>{children}</span>,
+}));
+vi.mock("../../postList/styled", () => ({ MobileHiddenInfo: "span" }));
+vi.mock("next-common/components/styled/linkInfo", () => ({ default: "span" }));
+vi.mock("next-common/components/styled/containers/accordionCard", () => ({
+  default: ({ children }) => children,
+}));
+vi.mock("next-common/hooks/useIsMobileDevice", () => ({
+  useIsMobileDevice: () => false,
+}));
+vi.mock("@radix-ui/react-hover-card", () => {
+  const wrap = ({ children }) => children;
+  return { Root: wrap, Trigger: wrap, Portal: wrap, Content: wrap };
+});
+vi.mock("next-common/utils", () => ({
+  cn: () => "",
+  estimateBlocksTime: () => "1 s",
+  toPrecision: () => 0,
+}));
+vi.mock("react-redux", () => ({ useSelector: () => 6000 }));
+vi.mock("next-common/store/reducers/chainSlice", () => ({
+  blockTimeSelector: vi.fn(),
+}));
+vi.mock("next-common/components/summary/styled", () => ({
+  SummaryGreyText: "span",
+}));
+vi.mock("next-common/components/valueDisplay", () => ({ default: () => null }));
+vi.mock("@osn/icons/subsquare", () => ({
+  TrackTreasury: "i",
+  TrackGovernance: "i",
+  TrackSystem: "i",
+  TrackFellowship: "i",
+  TrackOthers: "i",
+  TrackRetention: "i",
+  TrackPromotion: "i",
+  TrackFastPromotion: "i",
+}));
+
+const tracks = [{ id: 0, name: "fellows", activeCount: 2 }];
+const details = (description) => [
+  { ...tracks[0], description, maxDeciding: 4 },
+];
+const props = {
+  tracks,
+  fellowshipTracks: tracks,
+  ambassadorTracks: tracks,
+  tracksDetail: details("OpenGov description"),
+  fellowshipTracksDetail: details("Fellowship description"),
+  ambassadorTracksDetail: details("Ambassador description"),
+};
+
+it.each([
+  ["/referenda", "/referenda/tracks/0", ReferendaPanel, props.tracksDetail],
+  [
+    "/fellowship",
+    "/fellowship/tracks/0",
+    FellowshipPanel,
+    props.fellowshipTracksDetail,
+  ],
+  [
+    "/fellowship/referenda",
+    "/fellowship/tracks/0",
+    FellowshipPanel,
+    props.fellowshipTracksDetail,
+  ],
+  [
+    "/ambassador/referenda",
+    "/ambassador/tracks/0",
+    AmbassadorPanel,
+    props.ambassadorTracksDetail,
+  ],
+  [
+    "/ambassador/tracks/fellows?page=2",
+    "/ambassador/tracks/0",
+    AmbassadorPanel,
+    props.ambassadorTracksDetail,
+  ],
+])(
+  "renders the list and hover details for track zero on %s",
+  (resolvedUrl, href, Panel, trackDetails) => {
+    const { description } = trackDetails[0];
+    const html = renderToString(
+      <PageProvider
+        pageProperties={{ ...getListPageProperties({ resolvedUrl }), props }}
+      >
+        <Panel tracks={tracks} trackDetails={trackDetails} />
+        <PostItemTrack
+          data={{ track: 0, trackName: "fellows" }}
+          href={href}
+          description={description}
+        />
+      </PageProvider>,
+    );
+    expect(html.split(`href="${href}"`)).toHaveLength(3);
+    expect(html).toContain(`title="${description}"`);
+    expect(html).toContain(`>${description}</p>`);
+  },
+);
+
+it.each(["profile", "overview", "detail"])(
+  "shows a bare tag on %s without a supplied description",
+  (type) => {
+    const html = renderToString(
+      <PageProvider pageProperties={{ type, props }}>
+        <Gov2TrackTag name="root" id={0} />
+      </PageProvider>,
+    );
+    expect(html).toContain(">Root</span>");
+    expect(html).not.toContain("title=");
+  },
+);
+
+it("never borrows a description from another list with the same id", () => {
+  const html = renderToString(
+    <PageProvider pageProperties={{ listPageType: "referenda", props }}>
+      <Gov2TrackTag id={0} name="root" />
+      <Gov2TrackTag id={0} name="fellows" description="Explicit" />
+    </PageProvider>,
+  );
+  expect(html).not.toContain("OpenGov description");
+  expect(html).toContain('title="Explicit"');
+});
+
+it("hydrates explicit descriptions without a page provider", async () => {
+  const view = (
+    <>
+      <Gov2TrackTag name="root" description="Root description" />
+      <Gov2TrackTag name="root" />
+    </>
+  );
+  const container = document.createElement("div");
+  container.innerHTML = renderToString(view);
+  expect(container.querySelectorAll("[title]")).toHaveLength(1);
+  const onRecoverableError = vi.fn();
+  let root;
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  try {
+    await act(async () => {
+      root = hydrateRoot(container, view, { onRecoverableError });
+    });
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(container.querySelector("[title]").title).toBe("Root description");
+  } finally {
+    act(() => root?.unmount());
+    vi.unstubAllGlobals();
+  }
+});
