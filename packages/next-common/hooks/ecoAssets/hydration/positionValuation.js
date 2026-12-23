@@ -15,16 +15,12 @@ import { getTargetTypePools } from "./utils/assetUtils";
 
 export async function fetchOmnipoolTokens(sdk) {
   const tokens = new Map();
-  try {
-    const pools = await getTargetTypePools(sdk.api, TYPE_MAPPING.omnipool);
-    for (const pool of pools) {
-      for (const token of pool.tokens ?? []) {
-        const id = token?.id?.toString();
-        if (id && id !== HUB_ID) tokens.set(id, token);
-      }
+  const pools = await getTargetTypePools(sdk.api, TYPE_MAPPING.omnipool);
+  for (const pool of pools) {
+    for (const token of pool.tokens ?? []) {
+      const id = token?.id?.toString();
+      if (id && id !== HUB_ID) tokens.set(id, token);
     }
-  } catch (error) {
-    console.error("Error fetching Hydration Omnipool tokens:", error);
   }
   return tokens;
 }

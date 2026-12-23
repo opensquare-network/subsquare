@@ -33,7 +33,7 @@ export function usePositionsWithCatalog(address, { allAssets, loading }) {
     load().catch((error) => {
       if (!cancelled) {
         console.error("Error valuing Hydration positions:", error);
-        setResult({ request, balance: "0" });
+        setResult({ request, error: true });
       }
     });
     return () => {
@@ -41,11 +41,11 @@ export function usePositionsWithCatalog(address, { allAssets, loading }) {
     };
   }, [request]);
 
-  if (error) {
+  if (error || (result?.request === request && result.error)) {
     return {
       balance: null,
       isLoading: false,
-      error: "Unable to connect to Hydration to load your positions.",
+      error: "Unable to load your Hydration positions.",
       retry,
     };
   }
