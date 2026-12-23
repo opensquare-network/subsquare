@@ -95,6 +95,32 @@ it.each([TreasuryBountiesDetailMultiTabs, MultiAssetBountiesDetailMultiTabs])(
   },
 );
 
+it.each([
+  [TreasuryBountiesDetailMultiTabs, "Propose Bounty"],
+  [MultiAssetBountiesDetailMultiTabs, "proposeBounty"],
+  [TreasuryChildBountiesDetailMultiTabs, "proposeBounty"],
+  [MultiAssetChildBountiesDetailMultiTabs, "proposeBounty"],
+])(
+  "only renames proposeBounty for a standard bounty in %s",
+  (Component, label) => {
+    usePost.mockReturnValue({
+      onchainData: {
+        timeline: [
+          {
+            name: "proposeBounty",
+            args: { value: 0 },
+            indexer: { blockTime: 1 },
+          },
+        ],
+      },
+    });
+    renderToStaticMarkup(<Component />);
+    const { tabs } = Tabs.mock.calls[0][0];
+    const [row] = tabs[1].content.props.children[1].props.data;
+    expect(row.status.value).toBe(label);
+  },
+);
+
 it("defaults to metadata and excludes empty motion timelines", () => {
   usePost.mockReturnValue({
     bountyIndex: 0,

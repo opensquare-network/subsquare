@@ -454,6 +454,24 @@ it("preserves external Business and Call tabs, compact timeline arguments and th
   );
 });
 
+it("labels cleared public proposals and preserves unknown event names", () => {
+  render(publicProposalConfig, {
+    ...publicPost,
+    onchainData: {
+      timeline: [
+        { name: "clearPublicProposals", indexer: { blockTime: 1 } },
+        { method: "OtherEvent", indexer: { blockTime: 2 } },
+      ],
+    },
+  });
+  const { tabs } = Tabs.mock.calls[0][0];
+  const rows = tabs[1].content.props.children[1].props.data;
+  expect(rows.map(({ status }) => status.value)).toEqual([
+    "Cleared",
+    "OtherEvent",
+  ]);
+});
+
 it("defaults to metadata when a public proposal has no call", () => {
   render(publicProposalConfig, publicPost);
   const { tabs, activeTabValue } = Tabs.mock.calls[0][0];

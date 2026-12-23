@@ -226,6 +226,19 @@ describe.each([
     expect(backendApi.fetch).not.toHaveBeenCalled();
   });
 
+  it("labels spend approvals without adding a referendum for legacy proposals", () => {
+    render(
+      pallet,
+      proposal("Approved", {
+        timeline: [{ indexer: { blockTime: 1 }, name: "SpendApproved" }],
+      }),
+    );
+    const { timeline } = container.querySelector("section").dataset;
+    expect(JSON.parse(timeline).map(({ status }) => status.value)).toEqual([
+      "Approved",
+    ]);
+  });
+
   it("uses the correct council for folded motions and skips empty timelines", () => {
     const indexer = { blockTime: 1 };
     render(

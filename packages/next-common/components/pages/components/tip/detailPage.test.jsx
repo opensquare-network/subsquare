@@ -367,6 +367,24 @@ it("never sends a MongoDB ID to the Tips pallet", async () => {
   expect(checkPallet).not.toHaveBeenCalled();
 });
 
+it("labels retracted tips and leaves the opening call unchanged", () => {
+  const indexer = { blockTime: 1 };
+  render(
+    tip("Retracted", {
+      timeline: [
+        { name: "tipNew", indexer },
+        { name: "TipRetracted", indexer },
+      ],
+    }),
+  );
+  const { tabs } = Tabs.mock.calls[0][0];
+  const rows = tabs[1].content.props.children[1].props.data;
+  expect(rows.map(({ status }) => status.value)).toEqual([
+    "tipNew",
+    "Tip Retracted",
+  ]);
+});
+
 it("keeps closed tip votes folded, including zero-value awards", () => {
   const indexer = { blockTime: 1 };
   render(
@@ -382,6 +400,10 @@ it("keeps closed tip votes folded, including zero-value awards", () => {
   expect(tabs.map((tab) => tab.value)).toEqual(["metadata", "timeline"]);
   const rows = tabs[1].content.props.children[1].props.data;
   expect(rows).toHaveLength(2);
+  expect(rows[0].map(({ status }) => status.value)).toEqual([
+    "Report Awesome",
+    "Tip",
+  ]);
   expect(rows[0][1].data.Value.props.value).toBe(0);
   expect(rows[1].status).toEqual({
     type: "treasury/tips",
