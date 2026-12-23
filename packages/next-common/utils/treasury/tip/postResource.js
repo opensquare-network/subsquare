@@ -6,11 +6,10 @@ import { tipDetailConfig } from "./detailConfig";
 import normalizeTipPost from "./normalizePost";
 import createPolkassemblyLink from "next-common/utils/polkassembly/link";
 
-const { apiPath, detailType, listPath } = tipDetailConfig;
+const { apiPath, listPath } = tipDetailConfig;
 
 export const tipPostResource = {
   apiPath,
-  detailType,
   capabilities: {
     normalizePost: normalizeTipPost,
     getPolkassemblyLink: createPolkassemblyLink(

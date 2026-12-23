@@ -4,7 +4,6 @@ import { getShare2SNStext } from "next-common/utils/post/share";
 export default function createBountyPostResource(config) {
   return {
     apiPath: config.apiPath,
-    detailType: config.detailType,
     capabilities: {
       getPolkassemblyLink: config.getPolkassemblyLink,
       getBreadcrumbs(post, { id } = {}) {

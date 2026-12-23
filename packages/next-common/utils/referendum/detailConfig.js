@@ -1,6 +1,5 @@
 import referendaPallets from "next-common/utils/referendum/pallets";
 import createPolkassemblyLink from "next-common/utils/polkassembly/link";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
 
 const referendumDetailConfigMap = {
   [referendaPallets.openGov]: {
@@ -19,7 +18,6 @@ const referendumDetailConfigMap = {
       };
     },
     showTranslations: (translations) => !!translations?.referenda,
-    detailType: detailPageCategory.GOV2_REFERENDUM,
     section: "referenda",
     shareLabel: "Referendum",
     breadcrumb: {
@@ -39,7 +37,6 @@ const referendumDetailConfigMap = {
   },
   [referendaPallets.fellowship]: {
     apiPath: "fellowship/referenda",
-    detailType: detailPageCategory.FELLOWSHIP_REFERENDUM,
     section: "fellowship",
     shareLabel: "Fellowship referendum",
     breadcrumb: {
@@ -59,7 +56,6 @@ const referendumDetailConfigMap = {
   },
   [referendaPallets.ambassador]: {
     apiPath: "ambassador/referenda",
-    detailType: detailPageCategory.AMBASSADOR_REFERENDUM,
     section: "ambassador",
     shareLabel: "Ambassador referendum",
     breadcrumb: {
