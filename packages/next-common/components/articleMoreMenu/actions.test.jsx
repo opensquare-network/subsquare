@@ -2,6 +2,8 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { PostProvider } from "next-common/context/post";
+import DiscussionPostProvider from "next-common/context/post/DiscussionPostProvider";
+import FellowshipApplicationPostProvider from "next-common/context/post/FellowshipApplicationPostProvider";
 import { useIsPostAuthor } from "next-common/context/post/useIsPostAuthor";
 import useCanEditPost from "next-common/hooks/useCanEditPost";
 import { discussionResource } from "next-common/utils/discussion/postResource";
@@ -143,6 +145,21 @@ it("keeps the default menu when an unrelated resource supports deletion", () => 
   );
   expect(canDelete).not.toHaveBeenCalled();
 });
+
+it.each([
+  ["discussion", DiscussionPostProvider, "editdeletehidereport"],
+  ["application", FellowshipApplicationPostProvider, "editClosereport"],
+])(
+  "provides the %s menu independently of the detail layout",
+  (_, Provider, expected) => {
+    const html = renderToStaticMarkup(
+      <Provider post={{ ...post, _id: "1", status: "new" }}>
+        <ArticleMoreMenu editable isAuthor />
+      </Provider>,
+    );
+    expect(html.replace(/<[^>]+>/g, "")).toBe(expected);
+  },
+);
 
 function menuFor(Menu, props = { editable: true, isAuthor: true }) {
   return (
