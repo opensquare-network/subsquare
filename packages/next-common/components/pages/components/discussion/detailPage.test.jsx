@@ -24,7 +24,6 @@ vi.mock("next-common/components/loading", () => ({ default: () => "Loading" }));
 vi.mock("next-common/context/page", () => ({
   usePageProps: () => ({ id: "99" }),
   usePageProperties: () => ({ type: "posts" }),
-  useDetailType: () => "posts",
 }));
 vi.mock("next-common/context/user", () => ({ useUser: vi.fn() }));
 vi.mock("next-common/utils", () => ({

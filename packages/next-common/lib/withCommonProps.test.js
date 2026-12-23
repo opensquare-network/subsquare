@@ -84,8 +84,6 @@ it("starts all public and viewer reads alongside the page and keeps route and pa
     id: "0",
     isList: true,
     listPageType: "referenda",
-    isDetail: true,
-    type: "referenda",
   };
   expect((await result).props).toEqual({
     ...route,
