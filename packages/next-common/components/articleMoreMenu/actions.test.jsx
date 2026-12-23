@@ -107,6 +107,15 @@ beforeEach(() => {
   provideContext.mockClear();
 });
 
+it("keeps the default menu when an unrelated resource supports deletion", () => {
+  const canDelete = vi.fn(() => true);
+  const resource = { capabilities: { editing: { canDelete } } };
+  expect(render(resource, <ArticleMoreMenu editable isAuthor />)).toBe(
+    "editbindreport",
+  );
+  expect(canDelete).not.toHaveBeenCalled();
+});
+
 it.each([
   [proposal, "referendum"],
   [referendum("fellowshipReferenda"), "editbindreport"],
