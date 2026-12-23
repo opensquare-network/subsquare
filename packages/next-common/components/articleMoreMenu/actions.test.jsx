@@ -15,8 +15,13 @@ import PostEditedMarker from "next-common/sima/components/postEditedMarker";
 import { PostContextMenu } from "next-common/sima/components/contentMenu";
 import PostEdit from "../post/postEdit";
 import ArticleMoreMenu from "./index";
+import { ArticleMenuProvider } from "./slot";
+import DiscussionMenu from "./discussionArticleMoreMenu";
+import ApplicationMenu from "./fellowshipApplicationArticleMoreMenu";
+import ReferendaMenu from "./referendaArticleMoreMenu";
+import BountyMenu from "./treasuryBountyArticleMoreMenu";
 
-let user, isAdmin, proxies, sima, input;
+let user, isAdmin, proxies, sima, input, appendants;
 const provideContext = vi.fn();
 vi.mock("next-common/context/page", () => ({}));
 vi.mock("next-common/context/user", () => ({ useUser: () => user }));
@@ -60,8 +65,30 @@ vi.mock("next-common/hooks/useEnsureLogin", () => ({}));
 vi.mock("next-common/lib/dynamic/popup", () => ({ default: () => () => null }));
 vi.mock("next-common/components/internalDropdown/styled", () => ({
   OptionWrapper: ({ children }) => children,
+  OptionItem: ({ children, onClick }) => (onClick ? children : null),
 }));
-vi.mock("@osn/icons/subsquare", () => ({ SystemMore: () => null }));
+vi.mock("next-common/components/tooltip", () => ({
+  default: ({ children }) => children,
+}));
+vi.mock("@osn/icons/subsquare", () => ({
+  SystemMore: () => null,
+  SystemCancel: () => null,
+  SystemInvalid: () => null,
+  SystemTimeout: () => null,
+  SystemClose: () => null,
+}));
+vi.mock("next-common/context/chain", () => ({
+  useChain: () => "polkadot",
+  useChainSettings: () => ({
+    newProposalQuickStart: { cancelReferendum: true, killReferendum: true },
+  }),
+}));
+vi.mock("next-common/context/bountyAppendants", () => ({
+  useBountyAppendantsContext: () => ({ appendants }),
+}));
+vi.mock("next-common/context/referendaAppendants", () => ({
+  useReferendaAppendantsContext: () => ({ appendants }),
+}));
 vi.mock("./common", () => ({
   EditMenuItem: () => "edit",
   ReportMenu: () => "report",
@@ -71,11 +98,11 @@ vi.mock("./common", () => ({
   UnlinkMenuItem: () => "unlink",
   PostHideMenu: () => "hide",
   PostDeleteMenu: () => "delete",
-}));
-vi.mock("./referendaArticleMoreMenu", () => ({ default: () => "referendum" }));
-vi.mock("./treasuryBountyArticleMoreMenu", () => ({ default: () => "bounty" }));
-vi.mock("./fellowshipApplicationArticleMoreMenu", () => ({
-  default: () => "application",
+  AppendReferendaMenu: () => "referendum",
+  AppendBountyMenu: () => "bounty",
+  CancelReferendumMenu: () => "cancel",
+  KillReferendumMenu: () => "kill",
+  SetRuntimeReleaseLinkMenu: () => "release",
 }));
 
 const referendum = (pallet) =>
@@ -102,6 +129,7 @@ function render(resource, child, detail = post) {
 beforeEach(() => {
   user = author;
   proxies = [];
+  appendants = [];
   isAdmin = false;
   sima = false;
   provideContext.mockClear();
@@ -116,23 +144,57 @@ it("keeps the default menu when an unrelated resource supports deletion", () => 
   expect(canDelete).not.toHaveBeenCalled();
 });
 
+function menuFor(Menu, props = { editable: true, isAuthor: true }) {
+  return (
+    <ArticleMenuProvider value={Menu}>
+      <ArticleMoreMenu {...props} />
+    </ArticleMenuProvider>
+  );
+}
+
 it.each([
-  [proposal, "referendum"],
-  [referendum("fellowshipReferenda"), "editbindreport"],
-  [referendum("ambassadorReferenda"), "editbindreport"],
-  [bounty("bounties"), "bounty"],
-  [bounty("multiAssetBounties"), "editbindreport"],
-  [applicationResource, "application"],
-  [discussionResource, "editdeletehidereport"],
-])("renders the actions for %s", (resource, expected) => {
-  expect(render(resource, <ArticleMoreMenu editable isAuthor />)).toContain(
-    expected,
+  [proposal, ReferendaMenu, "editreferendumbindreportcancelkill"],
+  [referendum("fellowshipReferenda"), null, "editbindreport"],
+  [referendum("ambassadorReferenda"), null, "editbindreport"],
+  [bounty("bounties"), BountyMenu, "editbountybindreport"],
+  [bounty("multiAssetBounties"), null, "editbindreport"],
+  [discussionResource, DiscussionMenu, "editdeletehidereport"],
+])("renders the supplied menu for %s", (resource, Menu, expected) => {
+  expect(render(resource, menuFor(Menu))).toBe(expected);
+});
+
+it("respects application status and author and admin termination permissions", () => {
+  const menu = menuFor(ApplicationMenu, {});
+  const active = { ...post, status: "new" };
+  expect(render(applicationResource, menu, active)).toBe("Closereport");
+  user = { address: "bob" };
+  expect(render(applicationResource, menu, active)).toBe("report");
+  isAdmin = true;
+  expect(render(applicationResource, menu, active)).toBe(
+    "RejectInvalidClosereport",
+  );
+  expect(render(applicationResource, menu, { ...post, status: "closed" })).toBe(
+    "report",
+  );
+});
+
+it("keeps release management for admins and hides linking after appendants", () => {
+  appendants = [{}];
+  isAdmin = true;
+  expect(
+    render(proposal, menuFor(ReferendaMenu), {
+      ...post,
+      trackInfo: { name: "whitelisted_caller" },
+    }),
+  ).toBe("editreferendumreleasereportcancelkill");
+  expect(render(bounty("bounties"), menuFor(BountyMenu))).toBe(
+    "editbountyreport",
   );
 });
 
 it("keeps delete off Sima discussions and limits hiding to authors and admins", () => {
   user = { username: "Bob" };
-  const menu = <ArticleMoreMenu />;
+  const menu = menuFor(DiscussionMenu, {});
   expect(render(discussionResource, menu)).not.toContain("hide");
   isAdmin = true;
   expect(render(discussionResource, menu)).toContain("deletehide");

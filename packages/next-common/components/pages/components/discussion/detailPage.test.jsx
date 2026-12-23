@@ -17,6 +17,7 @@ import useBreadcrumbs from "next-common/components/layout/DetailLayout/useBreadc
 import { useUser } from "next-common/context/user";
 import { useIsPostAuthor } from "next-common/context/post/useIsPostAuthor";
 import DiscussionDetailPage from "./detailPage";
+import { useArticleMenu } from "next-common/components/articleMoreMenu/slot";
 
 vi.mock("next-common/context/chain", () => ({ useChainSettings: vi.fn() }));
 vi.mock("next-common/components/loading", () => ({ default: () => "Loading" }));
@@ -66,10 +67,19 @@ vi.mock("next-common/components/post/postEdit", () => ({
     <button onClick={() => setIsEdit(false)}>Cancel</button>
   ),
 }));
+vi.mock(
+  "next-common/components/articleMoreMenu/discussionArticleMoreMenu",
+  () => ({
+    default: ({ setIsEdit }) => (
+      <button onClick={() => setIsEdit(true)}>Edit</button>
+    ),
+  }),
+);
 vi.mock("next-common/components/articleContent", () => ({
-  default: ({ setIsEdit }) => (
-    <button onClick={() => setIsEdit(true)}>Edit</button>
-  ),
+  default: function Article({ setIsEdit }) {
+    const Menu = useArticleMenu();
+    return <Menu setIsEdit={setIsEdit} />;
+  },
 }));
 vi.mock("next-common/sima/components/post/detailItem/articleContent", () => ({
   default: () => "Append",

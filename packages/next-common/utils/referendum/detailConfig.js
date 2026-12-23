@@ -21,7 +21,6 @@ const referendumDetailConfigMap = {
     showTranslations: (translations) => !!translations?.referenda,
     detailType: detailPageCategory.GOV2_REFERENDUM,
     section: "referenda",
-    editing: { supportsReferendumAppendants: true },
     shareLabel: "Referendum",
     breadcrumb: {
       listLabel: "Referenda",

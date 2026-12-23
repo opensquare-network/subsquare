@@ -14,8 +14,6 @@ export const discussionResource = {
       supportsLabels: true,
       allowDiscussionLink: false,
       showProposalHistory: false,
-      canDelete: (post, { editable, isAdmin }) =>
-        (editable || isAdmin) && !post.sima,
     },
     getBreadcrumbs(post, { id } = {}) {
       return [list, { content: `#${post?.postUid ?? id}` }];

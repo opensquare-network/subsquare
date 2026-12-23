@@ -1,12 +1,8 @@
 import React, { useRef, useState } from "react";
 import { useClickAway } from "react-use";
-import { usePostResource } from "next-common/context/post";
+import { useArticleMenu } from "./slot";
 import { OptionWrapper } from "next-common/components/internalDropdown/styled";
 import { SystemMore } from "@osn/icons/subsquare";
-import ReferendaArticleMoreMenu from "next-common/components/articleMoreMenu/referendaArticleMoreMenu";
-import DiscussionArticleMoreMenu from "next-common/components/articleMoreMenu/discussionArticleMoreMenu";
-import TreasuryBountyArticleMoreMenu from "next-common/components/articleMoreMenu/treasuryBountyArticleMoreMenu";
-import FellowshipApplicationArticleMoreMenu from "next-common/components/articleMoreMenu/fellowshipApplicationArticleMoreMenu";
 import {
   EditMenuItem,
   ReportMenu,
@@ -14,27 +10,8 @@ import {
 } from "next-common/components/articleMoreMenu/common";
 
 export default function ArticleMoreMenu(props) {
-  const { editing, bounty } = usePostResource()?.capabilities ?? {};
-  if (editing?.supportsReferendumAppendants) {
-    return <ReferendaArticleMoreMenu {...props} />;
-  }
-  if (editing?.canDelete) {
-    return (
-      <DiscussionArticleMoreMenu {...props} canDelete={editing.canDelete} />
-    );
-  }
-  if (bounty?.hasAppendants) {
-    return <TreasuryBountyArticleMoreMenu {...props} />;
-  }
-  if (editing?.getTerminationActions) {
-    return (
-      <FellowshipApplicationArticleMoreMenu
-        {...props}
-        getTerminationActions={editing.getTerminationActions}
-      />
-    );
-  }
-  return <CommonArticleMoreMenu {...props} />;
+  const Menu = useArticleMenu() ?? CommonArticleMoreMenu;
+  return <Menu {...props} />;
 }
 
 function CommonArticleMoreMenu({ isAuthor, editable, setIsEdit }) {

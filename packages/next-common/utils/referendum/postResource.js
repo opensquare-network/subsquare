@@ -11,7 +11,6 @@ export default function createReferendumPostResource(config) {
     detailType: config.detailType,
     capabilities: {
       comments: config.comments,
-      editing: config.editing,
       getBreadcrumbs(post, options) {
         return getReferendumBreadcrumbs(config, post, options);
       },
