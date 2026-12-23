@@ -12,7 +12,7 @@ import {
   useOffChainPostCancelUpVote,
 } from "next-common/noSima/actions/cancelUpVote";
 import getProposalIndexer from "../utils/getProposalIndexer";
-import getDetailPageCategory from "../utils/getDetailPageCategoryFromPostType";
+import getSimaProposalApiPath from "../utils/getSimaProposalApiPath";
 
 function getCancelUpVoteEntity(reactionCid) {
   return {
@@ -76,8 +76,11 @@ export function useProposalCancelUpVote() {
       const indexer = getProposalIndexer(post);
       const entity = getCancelUpVoteEntity(myUpVote.cid);
       const data = await signSimaMessage(entity);
-      const type = getDetailPageCategory(post);
-      return await nextApi.post(`sima/${type}/${indexer.id}/reactions`, data);
+      const apiPath = getSimaProposalApiPath(post);
+      return await nextApi.post(
+        `sima/${apiPath}/${indexer.id}/reactions`,
+        data,
+      );
     },
     [
       signSimaMessage,
@@ -146,9 +149,9 @@ export function useProposalCommentCancelUpVote() {
       const indexer = getProposalIndexer(post);
       const entity = getCancelUpVoteEntity(myUpVote.cid);
       const data = await signSimaMessage(entity);
-      const type = getDetailPageCategory(post);
+      const apiPath = getSimaProposalApiPath(post);
       return await nextApi.post(
-        `sima/${type}/${indexer.id}/comments/${comment.cid}/reactions`,
+        `sima/${apiPath}/${indexer.id}/comments/${comment.cid}/reactions`,
         data,
       );
     },

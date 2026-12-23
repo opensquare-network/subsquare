@@ -13,7 +13,7 @@ import {
   useUpdateOffChainComment,
 } from "next-common/noSima/actions/comment";
 import getProposalIndexer from "../utils/getProposalIndexer";
-import getDetailPageCategory from "../utils/getDetailPageCategoryFromPostType";
+import getSimaProposalApiPath from "../utils/getSimaProposalApiPath";
 
 export function useCreateDiscussionComment() {
   const signSimaMessage = useSignSimaMessage();
@@ -66,8 +66,8 @@ export function useCreateProposalComment() {
       };
       const data = await signSimaMessage(entity);
 
-      const type = getDetailPageCategory(post);
-      return await nextApi.post(`sima/${type}/${indexer.id}/comments`, data);
+      const apiPath = getSimaProposalApiPath(post);
+      return await nextApi.post(`sima/${apiPath}/${indexer.id}/comments`, data);
     },
     [signSimaMessage, createDiscussionComment, createOffChainComment],
   );
@@ -142,10 +142,10 @@ export function useCreateProposalCommentReply() {
       };
       const data = await signSimaMessage(entity);
 
-      const type = getDetailPageCategory(post);
+      const apiPath = getSimaProposalApiPath(post);
 
       return await nextApi.post(
-        `sima/${type}/${indexer.id}/comments/${comment.cid}/replies`,
+        `sima/${apiPath}/${indexer.id}/comments/${comment.cid}/replies`,
         data,
       );
     },
@@ -164,7 +164,15 @@ function useReplaceComment() {
   const updateOffChainComment = useUpdateOffChainComment();
 
   return useCallback(
-    async (type, post, replyToComment, comment, content, contentType, real) => {
+    async (
+      apiPath,
+      post,
+      replyToComment,
+      comment,
+      content,
+      contentType,
+      real,
+    ) => {
       if (comment.dataSource !== "sima") {
         return await updateOffChainComment(
           post,
@@ -186,7 +194,7 @@ function useReplaceComment() {
       const data = await signSimaMessage(entity);
 
       return await nextApi.patch(
-        `sima/${type}/${post.cid}/comments/${comment.cid}`,
+        `sima/${apiPath}/${post.cid}/comments/${comment.cid}`,
         data,
       );
     },
@@ -230,7 +238,7 @@ export function useReplaceProposalComment() {
       }
 
       return replaceComment(
-        getDetailPageCategory(post),
+        getSimaProposalApiPath(post),
         post,
         replyToComment,
         comment,

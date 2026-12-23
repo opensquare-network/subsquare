@@ -3,7 +3,7 @@ import useSignSimaMessage from "next-common/utils/sima/useSignSimaMessage";
 import { useCallback } from "react";
 import { checkSimaDataSource, isLinkedToOffChainDiscussion } from "./common";
 import { useOffChainCommentDownVote } from "next-common/noSima/actions/downVote";
-import getDetailPageCategory from "../utils/getDetailPageCategoryFromPostType";
+import getSimaProposalApiPath from "../utils/getSimaProposalApiPath";
 import getProposalIndexer from "../utils/getProposalIndexer";
 
 function getDownVoteEntity(cid) {
@@ -49,9 +49,9 @@ export function useProposalCommentDownVote() {
       const indexer = getProposalIndexer(post);
       const entity = getDownVoteEntity(comment.cid);
       const data = await signSimaMessage(entity);
-      const type = getDetailPageCategory(post);
+      const apiPath = getSimaProposalApiPath(post);
       return await nextApi.post(
-        `sima/${type}/${indexer.id}/comments/${comment.cid}/reactions`,
+        `sima/${apiPath}/${indexer.id}/comments/${comment.cid}/reactions`,
         data,
       );
     },
