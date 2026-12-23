@@ -1,6 +1,3 @@
-import { referendumCommentsByType } from "next-common/utils/referendum/detailConfig";
-import { democracyReferendumConfig } from "next-common/utils/democracy/referendum/detailConfig";
-
 const defaultBehavior = Object.freeze({
   canSaveDefaultFilter: false,
   detailType: null,
@@ -14,16 +11,11 @@ const defaultBehavior = Object.freeze({
   voteTagKind: null,
 });
 
-const legacyBehaviorMap = {
-  ...referendumCommentsByType,
-  [democracyReferendumConfig.detailType]: democracyReferendumConfig.comments,
-};
-
-export function getCommentBehavior(detailType, resourceComments) {
+export function getCommentBehavior(resource) {
+  if (!resource) return defaultBehavior;
   return {
     ...defaultBehavior,
-    detailType,
-    ...legacyBehaviorMap[detailType],
-    ...resourceComments,
+    detailType: resource.detailType ?? null,
+    ...resource.capabilities?.comments,
   };
 }

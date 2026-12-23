@@ -6,7 +6,6 @@ import React, {
   useReducer,
 } from "react";
 import { isEqual } from "lodash-es";
-import { usePageProperties } from "../page";
 import { CommentBehaviorProvider } from "./commentBehavior";
 import { getCommentBehavior } from "next-common/utils/comment/behavior";
 import sortTimeline from "next-common/utils/timeline/sort";
@@ -23,14 +22,7 @@ export function PostProvider({ children, post, resource = null }) {
     () => (normalizePost ? normalizePost(currentPost) : currentPost),
     [currentPost, normalizePost],
   );
-  // Embedded posts can be rendered outside a detail page.
-  const { type } = usePageProperties();
-  const detailType = resource?.detailType ?? type;
-  const comments = resource?.capabilities?.comments;
-  const behavior = useMemo(
-    () => getCommentBehavior(detailType, comments),
-    [detailType, comments],
-  );
+  const behavior = useMemo(() => getCommentBehavior(resource), [resource]);
 
   useEffect(() => {
     dispatch({
