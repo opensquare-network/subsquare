@@ -4,10 +4,9 @@ import {
 } from "next-common/utils/consts/menu/financialCouncil";
 import {
   getProposalPostTitleColumn,
-  getStatusTagColumn,
   getVoteSummaryColumnPlaceholder,
 } from "./columns";
-import businessCategory from "next-common/utils/consts/business/category";
+import getMotionStatusColumn from "./columns/motionStatus";
 import { overviewApi } from "next-common/services/url";
 import { toFinancialMotionsListItem } from "next-common/utils/viewfuncs";
 import { usePageProps } from "next-common/context/page";
@@ -43,7 +42,7 @@ export function useRecentProposalFinancialCouncil() {
             getProposalPostTitleColumn(),
             { className: "w-40" },
             getVoteSummaryColumnPlaceholder(),
-            getStatusTagColumn({ type: businessCategory.financialMotions }),
+            getMotionStatusColumn(),
           ],
         };
       }

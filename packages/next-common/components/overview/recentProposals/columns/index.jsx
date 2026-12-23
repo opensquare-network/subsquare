@@ -11,7 +11,6 @@ import getChainSettings from "next-common/utils/consts/settings";
 import Link from "next-common/components/link";
 import { getGov2ReferendumStateArgs } from "next-common/utils/gov2/result";
 import businessCategory from "next-common/utils/consts/business/category";
-import { getMotionStateArgs } from "next-common/utils/collective/result";
 import { useEffect, useState } from "react";
 import { formatTimeAgo } from "next-common/utils/viewfuncs/formatTimeAgo";
 import { useChainSettings } from "next-common/context/chain";
@@ -67,41 +66,27 @@ export function getVoteSummaryColumnPlaceholder(props) {
   };
 }
 
-export function getStatusTagColumn(props) {
+export function getStatusColumn(cellRender) {
   return {
     name: "Status",
     className: "text-right w-[120px]",
-    cellRender(data) {
-      const { category } = props || {};
-      let args, stateName;
-      if (
-        [
-          businessCategory.fellowship,
-          businessCategory.openGovReferenda,
-        ].includes(category)
-      ) {
-        stateName = data.state?.state || data?.state?.name;
-        args = getGov2ReferendumStateArgs(data?.state);
-      } else if (
-        [
-          businessCategory.councilMotions,
-          businessCategory.tcProposals,
-          businessCategory.allianceMotions,
-          businessCategory.financialMotions,
-          businessCategory.communityMotions,
-          businessCategory.collective,
-        ].includes(category)
-      ) {
-        args = getMotionStateArgs(data?.state);
-      }
-
-      return (
-        data.status && (
-          <Tag state={stateName || data.status} args={args} {...props} />
-        )
-      );
-    },
+    cellRender,
   };
+}
+
+export function getStatusTagColumn(props) {
+  const isReferendum = [
+    businessCategory.fellowship,
+    businessCategory.openGovReferenda,
+  ].includes(props?.category);
+  return getStatusColumn((data) => {
+    if (!data.status) return null;
+    const stateName = isReferendum && (data.state?.state || data.state?.name);
+    const args = isReferendum
+      ? getGov2ReferendumStateArgs(data.state)
+      : undefined;
+    return <Tag state={stateName || data.status} args={args} {...props} />;
+  });
 }
 
 export function getTrackColumn({ hrefPrefix = "", ...props }) {

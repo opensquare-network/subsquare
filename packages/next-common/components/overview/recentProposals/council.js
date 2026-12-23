@@ -2,10 +2,9 @@ import { CHAIN } from "next-common/utils/constants";
 import { getCouncilMenu, Names } from "next-common/utils/consts/menu/council";
 import {
   getProposalPostTitleColumn,
-  getStatusTagColumn,
   getVoteSummaryColumnPlaceholder,
 } from "./columns";
-import businessCategory from "next-common/utils/consts/business/category";
+import getMotionStatusColumn from "./columns/motionStatus";
 import { overviewApi } from "next-common/services/url";
 import normalizeCouncilMotionListItem from "next-common/utils/viewfuncs/collective/normalizeCouncilMotionListItem";
 import { usePageProps } from "next-common/context/page";
@@ -41,7 +40,7 @@ export function useRecentProposalCouncil() {
             getProposalPostTitleColumn(),
             { className: "w-40" },
             getVoteSummaryColumnPlaceholder(),
-            getStatusTagColumn({ category: businessCategory.councilMotions }),
+            getMotionStatusColumn(),
           ],
         };
       }

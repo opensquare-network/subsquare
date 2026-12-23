@@ -2,10 +2,9 @@ import { CHAIN } from "next-common/utils/constants";
 import { getTechCommMenu, Names } from "next-common/utils/consts/menu/tc";
 import {
   getProposalPostTitleColumn,
-  getStatusTagColumn,
   getVoteSummaryColumnPlaceholder,
 } from "./columns";
-import businessCategory from "next-common/utils/consts/business/category";
+import getMotionStatusColumn from "./columns/motionStatus";
 import normalizeTechCommMotionListItem from "next-common/utils/viewfuncs/collective/normalizeTechCommMotionListItem";
 import { overviewApi } from "next-common/services/url";
 import { usePageProps } from "next-common/context/page";
@@ -16,7 +15,6 @@ const itemOptions = {
       path: overviewApi.tcMotions,
     },
     formatter: (data) => normalizeTechCommMotionListItem(CHAIN, data),
-    category: businessCategory.tcProposals,
   },
 };
 
@@ -42,7 +40,7 @@ export function useRecentProposalTechComm() {
             getProposalPostTitleColumn(),
             { className: "w-40" },
             getVoteSummaryColumnPlaceholder(),
-            getStatusTagColumn({ category: options.category }),
+            getMotionStatusColumn(),
           ],
         };
       }
