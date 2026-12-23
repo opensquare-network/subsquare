@@ -3,6 +3,7 @@ import BigNumber from "bignumber.js";
 import useWallet, { getWalletError } from "./common/useWallet";
 import { useHydrationSDK } from "./context/hydrationSDKContext";
 import { external } from "./utils/assetUtils";
+import { USDT_ASSET_ID } from "./utils/constants";
 import {
   fetchAssetPrices,
   getPrice,
@@ -58,12 +59,28 @@ function useWalletPrices(request, tokensOnly, items) {
   // A retry can supply more balances while earlier quotes are still pending.
   // Finish that batch first and only request prices for the new rows.
   useEffect(() => {
-    if (!items.length || batch?.pending || batch?.items === items) return;
+    if (
+      !items.length ||
+      batch?.pending ||
+      batch?.failure ||
+      batch?.items === items
+    )
+      return;
     const existing = new Set(batch?.items);
     const pending = items
       .filter((item) => !existing.has(item) && hasValidDecimals(item.asset))
-      .map(({ asset }) => asset.id);
-    setResult({ request, tokensOnly, items, pending, prices: batch?.prices });
+      .map(({ asset }) => asset.id)
+      .filter((id) => id !== USDT_ASSET_ID);
+    const prices = batch?.prices ?? new Map([[USDT_ASSET_ID, BigNumber(1)]]);
+    setResult({
+      request,
+      tokensOnly,
+      items,
+      previousItems: batch?.items,
+      pending,
+      prices,
+      retried: batch?.retried,
+    });
   }, [batch, items, request, tokensOnly]);
 
   useEffect(() => {
@@ -79,7 +96,26 @@ function useWalletPrices(request, tokensOnly, items) {
           for (const [id, price] of quotes) prices.set(id, price);
         }
       } catch (error) {
-        console.error("Error fetching Hydration asset prices:", error);
+        if (cancelled) return;
+        console.error("Error syncing Hydration asset registry:", error);
+        // Rebuild the pending IDs from the last completed batch. More balances
+        // may have arrived while synchronization was unavailable.
+        const failure = {
+          error: "Unable to sync the Hydration asset registry.",
+          retry: () =>
+            setResult((current) =>
+              current?.failure === failure
+                ? {
+                    ...batch,
+                    items: batch.previousItems,
+                    pending: null,
+                    retried: true,
+                  }
+                : current,
+            ),
+        };
+        setResult({ ...batch, pending: null, failure });
+        return;
       }
       if (!cancelled) setResult({ ...batch, prices, pending: null });
     }
@@ -109,14 +145,21 @@ export function useWalletAssetsTotal(wallet, { tokensOnly = false } = {}) {
     () => valueAssets(items, batch?.prices ?? new Map()),
     [items, batch?.prices],
   );
-  if (failure) return { balance: null, assets, isLoading: false, ...failure };
+  if (failure || batch?.failure) {
+    return {
+      balance: null,
+      assets,
+      isLoading: false,
+      ...(failure ?? batch.failure),
+    };
+  }
   const loading =
     isLoading ||
     (items.length > 0 && (batch?.items !== items || !!batch.pending));
   return {
     balance: loading ? null : balance,
     // Wait for the first ranking, but keep existing rows during a balance retry.
-    assets: loading && !retried ? [] : assets,
+    assets: loading && !retried && !batch?.retried ? [] : assets,
     isLoading: loading,
   };
 }

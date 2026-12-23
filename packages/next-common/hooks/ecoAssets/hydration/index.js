@@ -43,6 +43,7 @@ function useHoldingsTotal(address) {
   const isLoading = assets.isLoading || positions.isLoading || xyk.isLoading;
   const values = [assets.balance, positions.balance, xyk.balance];
   if (positions.error) return positions;
+  if (assets.error) return assets;
   if (isLoading || values.some(isNil)) return { balance: null, isLoading };
 
   const balance = BigNumber(assets.balance || 0)
