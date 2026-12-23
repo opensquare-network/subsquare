@@ -4,23 +4,13 @@ import { useContextPapiApi } from "next-common/context/papi";
 import { useContextApi } from "next-common/context/api";
 import useCoretimeStatus from "next-common/context/coretime/status";
 import useRelayChainBlockTime from "next-common/context/coretime/hooks/useRelayChainBlockTime";
+import usePoolContributions from "../hooks/usePoolContributions";
 import {
   aggregatePoolHistory,
   buildHistoryTimeslices,
   formatPoolSize,
   getContributionStatus,
 } from "./utils";
-
-function formatContributionEntry({ args, value }) {
-  const [regionId] = args ?? [];
-  return {
-    begin: Number(regionId?.begin),
-    core: Number(regionId?.core),
-    mask: regionId?.mask,
-    length: Number(value?.length ?? 0),
-    payee: value?.payee,
-  };
-}
 
 export default function usePoolData({ days = 7 } = {}) {
   const api = useContextPapiApi();
@@ -30,34 +20,15 @@ export default function usePoolData({ days = 7 } = {}) {
   const timeslicePeriod =
     contextApi?.consts.broker?.timeslicePeriod?.toNumber();
 
-  const [contributions, setContributions] = useState([]);
-  const [isContributionsLoading, setContributionsLoading] = useState(true);
+  const {
+    contributions,
+    loading: isContributionsLoading,
+    failed: contributionsFailed,
+    retry: retryContributions,
+  } = usePoolContributions(api);
   const [history, setHistory] = useState([]);
   const [historyStep, setHistoryStep] = useState(1);
   const [isHistoryLoading, setHistoryLoading] = useState(true);
-
-  useEffect(() => {
-    if (!api) {
-      return;
-    }
-
-    const contributionsSubscription =
-      api.query.Broker.InstaPoolContribution.watchEntries().subscribe({
-        next: ({ entries }) => {
-          setContributionsLoading(false);
-          setContributions((entries ?? []).map(formatContributionEntry));
-        },
-        error: (error) => {
-          console.error("Failed to watch coretime pool contributions:", error);
-          setContributions([]);
-          setContributionsLoading(false);
-        },
-      });
-
-    return () => {
-      contributionsSubscription.unsubscribe();
-    };
-  }, [api]);
 
   const { timeslices, step, perDay } = useMemo(
     () =>
@@ -109,7 +80,7 @@ export default function usePoolData({ days = 7 } = {}) {
 
   const formattedContributions = useMemo(
     () =>
-      contributions
+      (contributions ?? [])
         .map((contribution) => ({
           ...contribution,
           status: getContributionStatus(contribution, lastTimeslice),
@@ -127,6 +98,8 @@ export default function usePoolData({ days = 7 } = {}) {
     systemPool: formatPoolSize(status?.systemPoolSize),
     privatePool: formatPoolSize(status?.privatePoolSize),
     contributions: formattedContributions,
+    contributionsFailed,
+    retryContributions,
     historyDays,
     historyStep,
     lastTimeslice,

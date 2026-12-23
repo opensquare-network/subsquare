@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { isNil } from "lodash-es";
 import { useCoretimeQuery } from "next-common/hooks/apollo";
 import { GET_MY_CORETIME_PAID_CORES } from "next-common/services/gql/coretime/consts";
@@ -8,18 +8,11 @@ import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import useRegions from "next-common/components/coretime/regions/useRegions";
 import useCoretimeRenewalInfo from "next-common/components/coretime/cores/hooks/useCoretimeRenewalInfo";
 import { buildMyCoretimeSummary, collectPaidCores } from "./utils";
+import usePoolContributions from "../hooks/usePoolContributions";
 
 // The indexer caps the page size at 100, which is far above the amount of
 // purchases (max. ~20) and renewals (max. ~40) of a single sale.
 const SALE_CORES_LIMIT = 100;
-
-function formatContributionEntry({ args, value }) {
-  const [regionId] = args ?? [];
-  return {
-    core: Number(regionId?.core),
-    payee: value?.payee,
-  };
-}
 
 export default function useMyCoretime() {
   const api = useContextPapiApi();
@@ -38,8 +31,12 @@ export default function useMyCoretime() {
     retry: retryRenewals,
     loading: isRenewalInfoLoading,
   } = useCoretimeRenewalInfo();
-  const [contributions, setContributions] = useState([]);
-  const [isContributionsLoading, setContributionsLoading] = useState(true);
+  const {
+    contributions,
+    loading: isContributionsLoading,
+    failed: contributionsFailed,
+    retry: retryContributions,
+  } = usePoolContributions(api);
 
   // Renewed cores leave no region behind, so cores paid for are collected from
   // the sale events of the current and of the previous sale.
@@ -55,27 +52,6 @@ export default function useMyCoretime() {
       },
     },
   );
-
-  useEffect(() => {
-    if (!api) {
-      return;
-    }
-
-    const subscription =
-      api.query.Broker.InstaPoolContribution.watchEntries().subscribe({
-        next: ({ entries }) => {
-          setContributionsLoading(false);
-          setContributions((entries ?? []).map(formatContributionEntry));
-        },
-        error: (error) => {
-          console.error("Failed to watch coretime pool contributions:", error);
-          setContributions([]);
-          setContributionsLoading(false);
-        },
-      });
-
-    return () => subscription.unsubscribe();
-  }, [api]);
 
   const paidCores = useMemo(() => {
     if (isNil(regionBegin) || isNil(regionLength)) {
@@ -128,5 +104,7 @@ export default function useMyCoretime() {
       isRenewalInfoLoading ||
       isContributionsLoading ||
       isSaleCoresLoading,
+    contributionsFailed,
+    retryContributions,
   };
 }

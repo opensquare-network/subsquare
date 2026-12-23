@@ -6,6 +6,7 @@ import PoolSummaryItems from "./summaryItems";
 import PoolContributions from "./contributions";
 import PoolSizeChart from "./poolSizeChart";
 import usePoolData from "./usePoolData";
+import BrokerReadError from "../brokerReadError";
 
 export default function CoretimePool() {
   const [days, setDays] = useState(7);
@@ -15,6 +16,8 @@ export default function CoretimePool() {
     systemPool,
     privatePool,
     contributions,
+    contributionsFailed,
+    retryContributions,
     historyDays,
     historyStep,
     loading,
@@ -23,9 +26,17 @@ export default function CoretimePool() {
 
   const tabs = [
     {
-      label: `Contributions${loading ? "" : ` (${contributions.length})`}`,
+      label:
+        loading || contributionsFailed
+          ? "Contributions"
+          : `Contributions (${contributions.length})`,
       value: "contributions",
-      content: (
+      content: contributionsFailed ? (
+        <BrokerReadError
+          subject="pool contributions"
+          retry={retryContributions}
+        />
+      ) : (
         <PoolContributions contributions={contributions} loading={loading} />
       ),
     },

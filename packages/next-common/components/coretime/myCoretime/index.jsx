@@ -12,6 +12,12 @@ function MyCoretimeContent() {
     <NeutralPanel className="p-6 text-textPrimary">
       <h3 className="text16Bold">My Coretime</h3>
       <Divider className="my-4" />
+      {status.contributionsFailed && (
+        <BrokerReadError
+          subject="pool contributions"
+          retry={status.retryContributions}
+        />
+      )}
       <MyCoretimeSummaryItems summary={summary} loading={loading} />
       {status.renewalsFailed && (
         <BrokerReadError

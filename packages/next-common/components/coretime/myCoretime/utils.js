@@ -75,6 +75,18 @@ export function buildMyCoretimeSummary({
     )
     .sort((a, b) => a.core - b.core || a.begin - b.begin);
 
+  // A missing contribution snapshot leaves the whole set of owned cores unknown.
+  if (contributions === null) {
+    return {
+      ...EMPTY_MY_CORETIME_SUMMARY,
+      regions: myRegions.length,
+      regionList: myRegions,
+      cores: null,
+      pendingRenewals: null,
+      autoRenew: null,
+    };
+  }
+
   const coreIndexes = new Set();
   const addCore = (core) => {
     if (!isNil(core)) {
