@@ -2,7 +2,6 @@ import React from "react";
 import { useSelector } from "react-redux";
 import { blockTimeSelector } from "next-common/store/reducers/chainSlice";
 import { usePageProps } from "next-common/context/page";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
 import {
   usePost,
   usePostResource,
@@ -19,8 +18,6 @@ import PostTitle from "next-common/components/detail/common/Title";
 import PostMeta from "next-common/components/detail/container/Meta";
 import { DemocracyTag } from "next-common/components/tags/business";
 import MaybeSimaDiscussionArticleContent from "next-common/components/maybeSimaDiscussionArticleContent";
-import PublicProposalPending from "next-common/components/democracy/publicProposal/checkUnFinalized";
-import ExternalProposalPending from "../external/checkUnFinalized";
 import Second from "next-common/components/publicProposal/second";
 import {
   getSecondSnapshot,
@@ -72,16 +69,11 @@ function ProposalContent({ navigation, StatusTag, children }) {
   );
 }
 
-function ProposalLayout({ children }) {
+function ProposalLayout({ Pending, children }) {
   const { id } = usePageProps();
   const post = usePost();
   const seoInfo = useDetailPageSeoInfo();
-  const { detailType, capabilities } = usePostResource();
-  const { hasSeconds } = capabilities.democracyProposal;
-  const Pending =
-    detailType === detailPageCategory.DEMOCRACY_PROPOSAL
-      ? PublicProposalPending
-      : ExternalProposalPending;
+  const { hasSeconds } = usePostResource().capabilities.democracyProposal;
   return (
     <DetailLayout seoInfo={seoInfo} hasSidebar={hasSeconds}>
       {post ? children : <Pending key={id} id={id} />}
@@ -94,11 +86,12 @@ export default function DemocracyProposalDetailPage({
   detail,
   navigation,
   StatusTag,
+  Pending,
   children,
 }) {
   return (
     <DemocracyProposalPostProvider config={config} post={detail}>
-      <ProposalLayout>
+      <ProposalLayout Pending={Pending}>
         <ProposalContent navigation={navigation} StatusTag={StatusTag}>
           {children}
         </ProposalContent>
