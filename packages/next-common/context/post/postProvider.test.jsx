@@ -154,18 +154,52 @@ describe("detail provider integration", () => {
     expect(detail.breadcrumbs.at(-1).content).toBe("#4");
   });
 
-  it("supports embedded posts without a detail page and honors resource overrides", () => {
+  it("does not inherit the surrounding page's comments in an embedded post", () => {
+    page = { type: "referenda" };
+    function Probe() {
+      expect(useCommentBehavior()).toMatchObject({
+        detailType: null,
+        mode: "discussion",
+        voteTagKind: null,
+      });
+      return null;
+    }
+    renderToStaticMarkup(
+      <PostProvider>
+        <Probe />
+      </PostProvider>,
+    );
+  });
+
+  it.each([null, {}, { apiPath: "" }])(
+    "requires an API path even on a legacy page with resource %j",
+    (resource) => {
+      page = { type: "fellowship/members" };
+      function Probe() {
+        return usePostApiPath();
+      }
+      expect(() =>
+        renderToStaticMarkup(
+          <PostProvider resource={resource}>
+            <Probe />
+          </PostProvider>,
+        ),
+      ).toThrow(/post resource/i);
+    },
+  );
+
+  it("uses only explicit comment options even when a resource has a known detail type", () => {
     page = {};
     const resource = {
       detailType: "referenda",
-      capabilities: { comments: { showDownVote: false } },
+      capabilities: { comments: { showDownVote: true } },
     };
     function Comment() {
       const behavior = useCommentBehavior();
       expect(behavior).toMatchObject({
         detailType: "referenda",
-        showDownVote: false,
-        voteTagKind: "openGov",
+        showDownVote: true,
+        voteTagKind: null,
       });
       return null;
     }
@@ -250,7 +284,15 @@ describe("detail provider integration", () => {
       const read = (detail, track) =>
         readDetail(ReferendumPostProvider, `/${type}/7`, detail, track);
       const { behavior, breadcrumbs, stateArgs } = read(post);
-      expect(behavior).toMatchObject({ detailType: type, mode, voteTagKind });
+      const openGov = pallet === referendaPallets.openGov;
+      expect(behavior).toMatchObject({
+        detailType: type,
+        mode,
+        voteTagKind,
+        canSaveDefaultFilter: openGov,
+        showDvTag: openGov,
+        showDownVote: openGov,
+      });
       expect(stateArgs).toEqual({ isOk: true });
       expect(breadcrumbs[1].path).toMatch(/\/tracks\/1$/);
       expect(breadcrumbs.at(-1).content).toBe("#0");
