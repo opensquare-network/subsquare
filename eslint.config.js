@@ -89,6 +89,28 @@ module.exports = [
     },
     ignores,
   },
+  {
+    files: [
+      "packages/next-common/components/{dataList,table,postList,tags}/**/*.{js,jsx}",
+      "packages/next-common/components/overview/recentProposals/columns/**/*.{js,jsx}",
+      "packages/next-common/utils/gov2/tally/**/*.{js,jsx}",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)context/page(/index(\\.jsx?)?)?$",
+              importNames: ["useDetailType", "useListPageType"],
+              message:
+                "Pass business data or a renderer from the owning feature.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // eslint-plugin-react-hooks 7.1 的 recommended 新增了一批 compiler 规则
   // （7.0.1 只有 rules-of-hooks + exhaustive-deps）。这里保持升级前的规则集，
   // 是否启用这些新规则单独评估，避免和依赖升级混在一起。
