@@ -14,6 +14,12 @@ export default defineConfig({
           ) ||
           id.endsWith("/next-common/components/detail/common/labels.js") ||
           id.endsWith("/next-common/components/tags/business/index.js") ||
+          /\/next-common\/components\/treasury\/(bounty|multiAssetBounty)\/bountyCardSection\/cardHeaderLabel\.js$/.test(
+            id,
+          ) ||
+          id.endsWith(
+            "/next-common/components/pages/components/bounty/childBountiesTable.js",
+          ) ||
           /\/next-common\/components\/tags\/state\/.*\.js$/.test(id) ||
           /\/next-common\/(components|utils\/pages)\/timeline\/[^/]+\.js$/.test(
             id,
