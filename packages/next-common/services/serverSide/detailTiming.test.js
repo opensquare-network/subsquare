@@ -52,6 +52,24 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
+it.each([
+  ["/referenda/0", openGov, "referenda"],
+  ["/fellowship/referenda/0", fellowship, "fellowship"],
+])(
+  "keeps the ID and list metadata without classifying %s as a detail route",
+  async (resolvedUrl, load, listPageType) => {
+    backendApi.fetch.mockResolvedValueOnce({ result: post });
+    const { props } = await load({ ...request(), resolvedUrl });
+    for (const route of [props, props.pageProperties]) {
+      expect(route).toMatchObject({ id: "0", isList: true, listPageType });
+      expect(route).not.toHaveProperty("type");
+      expect(route).not.toHaveProperty("isDetail");
+    }
+    expect(props.pageProperties.referenceTime).toBe(Date.now());
+    expect(props.pageProperties.props).toMatchObject({ id: "0", detail: post });
+  },
+);
+
 it("starts route reads with the detail on navigation and starts comments without waiting for statistics", async () => {
   const detail = Promise.withResolvers();
   const votes = Promise.withResolvers();
