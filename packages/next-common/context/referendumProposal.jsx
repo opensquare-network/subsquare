@@ -12,9 +12,17 @@ import pallets from "next-common/utils/referendum/pallets";
 
 const ProposalContext = createContext(null);
 
+// Treasury auto-selection follows the chain even if the proposal section differs.
+function useTreasuryTracks() {
+  const chain = useChain();
+  const { tracks, fellowshipTracks } = usePageProps();
+  return isCollectivesChain(chain) ? fellowshipTracks : tracks;
+}
+
 export function OpenGovProposalProvider({ children }) {
   const chain = useChain();
-  const { tracks, tracksDetail, fellowshipTracks, period } = usePageProps();
+  const { tracks, tracksDetail, period } = usePageProps();
+  const treasuryTracks = useTreasuryTracks();
   const value = {
     tracks,
     trackDetails: tracksDetail,
@@ -22,7 +30,7 @@ export function OpenGovProposalProvider({ children }) {
     defaultTrackId: [Chains.polkadot, Chains.kusama].includes(chain)
       ? 2 // Wish for Change
       : tracks?.[0]?.id,
-    treasuryTracks: isCollectivesChain(chain) ? fellowshipTracks : tracks,
+    treasuryTracks,
     pallet: pallets.openGov,
     originType: "Origins",
     referendaUrl: "/referenda",
@@ -37,9 +45,8 @@ export function OpenGovProposalProvider({ children }) {
 export function CollectivesProposalProvider({ children }) {
   const section = useCollectivesSection();
   const pallet = useReferendaFellowshipPallet();
-  const chain = useChain();
+  const treasuryTracks = useTreasuryTracks();
   const {
-    tracks,
     fellowshipTracks,
     fellowshipTracksDetail,
     ambassadorTracks,
@@ -52,7 +59,7 @@ export function CollectivesProposalProvider({ children }) {
     trackDetails: ambassador ? ambassadorTracksDetail : fellowshipTracksDetail,
     period,
     defaultTrackId: ambassador ? ambassadorTracks?.[0]?.id : 3,
-    treasuryTracks: isCollectivesChain(chain) ? fellowshipTracks : tracks,
+    treasuryTracks,
     pallet,
     originType: ambassador ? "AmbassadorOrigins" : "FellowshipOrigins",
     referendaUrl: `/${section}/referenda`,
@@ -75,4 +82,9 @@ export function useReferendumProposal() {
 export function useProposalTrack(trackId) {
   const { trackDetails } = useReferendumProposal();
   return findTrack(trackDetails, trackId);
+}
+
+export function useSubmissionDeposit(api) {
+  const { pallet } = useReferendumProposal();
+  return api?.consts?.[pallet]?.submissionDeposit;
 }

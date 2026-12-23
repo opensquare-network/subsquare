@@ -23,15 +23,21 @@ export default function useReferendumSubmission(
   trackId,
   { explicitOriginOnly = false } = {},
 ) {
-  const { pallet, originType, referendaUrl } = useReferendumProposal();
+  const { pallet, originType } = useReferendumProposal();
   const track = useProposalTrack(trackId);
   const proposalOrigin = getProposalOrigin(
     track,
     originType,
     explicitOriginOnly,
   );
+  const onInBlock = useReferendumSubmitted();
+  return { track, proposalOrigin, pallet, onInBlock };
+}
+
+export function useReferendumSubmitted() {
+  const { pallet, referendaUrl } = useReferendumProposal();
   const router = useRouter();
-  const onInBlock = useCallback(
+  return useCallback(
     ({ events }) => {
       const data = getEventData(events, pallet, "Submitted");
       if (data) {
@@ -41,6 +47,4 @@ export default function useReferendumSubmission(
     },
     [pallet, referendaUrl, router],
   );
-
-  return { track, proposalOrigin, pallet, onInBlock };
 }
