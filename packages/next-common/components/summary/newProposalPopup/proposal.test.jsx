@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react-dom/test-utils";
 import { createRoot } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PageProvider from "next-common/context/page";
 import CollectivesProvider from "next-common/context/collectives/collectives";
 import { NewProposalInnerPopup, useNewProposalInnerPopupContent } from ".";
@@ -12,8 +12,12 @@ import {
 } from "../newProposalQuickStart/createSystemRemarkProposalPopup";
 import SubmitProposalPopup from "../newProposalButton/submitProposalPopup";
 import SubmitFellowshipProposalPopup from "../newFellowshipProposalButton/submitProposalPopup";
-import Cancel from "../newProposalQuickStart/cancelReferendumInnerPopup";
-import Kill from "../newProposalQuickStart/killReferendumInnerPopup";
+import Cancel, {
+  CancelReferendumInnerPopupContent,
+} from "../newProposalQuickStart/cancelReferendumInnerPopup";
+import Kill, {
+  KillReferendumInnerPopupContent,
+} from "../newProposalQuickStart/killReferendumInnerPopup";
 import Bounty from "../../treasury/bounty/proposeCurator/popup";
 import MemberSubmitButton from "../newProposalQuickStart/createFellowshipCoreMemberProposalPopup/createFellowshipCoreMemberProposalSubmitButton";
 import InsufficientBalanceTips from "../newProposalQuickStart/common/insufficientBalanceTips";
@@ -136,6 +140,10 @@ vi.mock("next-common/components/common/tx/txSubmissionButton", () => ({
     submit = props;
     return null;
   },
+  useTxSubmissionButton: (props) => {
+    submit = props;
+    return { component: null, isLoading: false };
+  },
 }));
 vi.mock("next-common/lib/dynamic/popup", () => ({
   default: () => (props) => {
@@ -163,7 +171,7 @@ vi.mock(
 vi.mock(
   "next-common/components/preImages/createPreimagePopup/fields/useReferendumIndexField",
   () => ({
-    default: ({ defaultReferendumIndex }) => ({
+    default: ({ defaultReferendumIndex = "34" }) => ({
       value: defaultReferendumIndex,
     }),
   }),
@@ -197,7 +205,11 @@ const settings = {
 const inline = { method: { toHex: () => "0x1234" } };
 const api = {
   tx: {
-    referenda: { submit: vi.fn(), cancel: vi.fn(() => inline) },
+    referenda: {
+      submit: vi.fn(),
+      cancel: vi.fn(() => inline),
+      kill: vi.fn(() => ({ method: { toHex: () => "0x5678" } })),
+    },
     fellowshipReferenda: {
       submit: vi.fn(() => "submitted"),
       placeDecisionDeposit: vi.fn(() => "deposit"),
@@ -494,20 +506,47 @@ it("proposes a curator inline on the auto-selected OpenGov track", () => {
   checkEvents(submit, "referenda", "/referenda");
 });
 
-it.each([
-  [Cancel, "ReferendumCanceller", 13],
-  [Kill, "ReferendumKiller", 14],
+describe.each([
+  {
+    action: "cancel",
+    Popup: Cancel,
+    QuickStart: CancelReferendumInnerPopupContent,
+    origin: "ReferendumCanceller",
+    encoded: "0x1234",
+    after: 13,
+  },
+  {
+    action: "kill",
+    Popup: Kill,
+    QuickStart: KillReferendumInnerPopupContent,
+    origin: "ReferendumKiller",
+    encoded: "0x5678",
+    after: 14,
+  },
 ])(
-  "preserves the current inline cancel call for %s",
-  async (Component, origin, after) => {
-    render(<Component referendumIndex={34} />);
-    await submit.getTxFunc();
-    expect(api.tx.referenda.cancel).toHaveBeenCalledExactlyOnceWith(34);
-    expect(api.tx.referenda.submit).toHaveBeenCalledExactlyOnceWith(
-      { Origins: origin },
-      { Inline: "0x1234" },
-      { after },
-    );
-    checkEvents(submit, "referenda", "/referenda");
+  "referenda.$action",
+  ({ action, Popup, QuickStart, origin, encoded, after }) => {
+    async function checkSubmission(index) {
+      await submit.getTxFunc();
+      expect(api.tx.referenda[action]).toHaveBeenCalledExactlyOnceWith(index);
+      const other = action === "kill" ? "cancel" : "kill";
+      expect(api.tx.referenda[other]).not.toHaveBeenCalled();
+      expect(api.tx.referenda.submit).toHaveBeenCalledExactlyOnceWith(
+        { Origins: origin },
+        { Inline: encoded },
+        { after },
+      );
+      checkEvents(submit, "referenda", "/referenda");
+    }
+
+    it("submits the matching inline call from referendum #0", async () => {
+      render(<Popup referendumIndex={0} />);
+      await checkSubmission(0);
+    });
+
+    it("submits the matching inline call from Quick Start", async () => {
+      renderProposal(<QuickStart />);
+      await checkSubmission("34");
+    });
   },
 );
