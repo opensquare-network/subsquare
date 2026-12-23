@@ -80,10 +80,10 @@ vi.mock("next-common/components/detail/common/Title", () => ({
   default: function Title() {
     const post = usePost();
     const { capabilities } = usePostResource();
-    const { detailType } = useCommentBehavior();
+    const { mode } = useCommentBehavior();
     const title = usePostTitle();
     return (
-      <h1 data-type={detailType} data-share={capabilities.getShareText(post)}>
+      <h1 data-comment-mode={mode} data-share={capabilities.getShareText(post)}>
         {title}
       </h1>
     );
@@ -223,7 +223,7 @@ describe.each([
       index: "#0",
     });
     expect(container.querySelector("h1").dataset).toMatchObject({
-      type: path,
+      commentMode: "discussion",
       share: "[polkadot] Grant",
     });
     expect(container.querySelector("nav a").getAttribute("href")).toBe(link);

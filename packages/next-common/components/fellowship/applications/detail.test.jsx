@@ -172,7 +172,7 @@ it("uses the applicant in the breadcrumb and the proposer for authorship", () =>
     apiPath: "fellowship/applications",
     share: "[polkadot] Application",
     behavior: {
-      detailType: "fellowship/applications",
+      isUniversal: true,
       mode: "discussion",
       directPostType: "fellowshipApplication",
     },

@@ -153,7 +153,6 @@ it("uses the resource for title, sharing, comment behavior, API and UID zero", (
     api: "posts",
     share: "[polkadot] Title",
     behavior: {
-      detailType: "posts",
       mode: "discussion",
       directPostType: "post",
       isUniversal: false,

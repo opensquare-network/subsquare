@@ -158,7 +158,8 @@ describe("detail provider integration", () => {
     page = { type: "referenda" };
     function Probe() {
       expect(useCommentBehavior()).toMatchObject({
-        detailType: null,
+        showDownVote: false,
+        canSaveDefaultFilter: false,
         mode: "discussion",
         voteTagKind: null,
       });
@@ -188,16 +189,17 @@ describe("detail provider integration", () => {
     },
   );
 
-  it("uses only explicit comment options even when a resource has a known detail type", () => {
+  it("uses explicit comment options and defaults independently of the API path", () => {
     page = {};
     const resource = {
-      detailType: "referenda",
+      apiPath: "gov2/referendums",
       capabilities: { comments: { showDownVote: true } },
     };
     function Comment() {
       const behavior = useCommentBehavior();
       expect(behavior).toMatchObject({
-        detailType: "referenda",
+        mode: "discussion",
+        canSaveDefaultFilter: false,
         showDownVote: true,
         voteTagKind: null,
       });
@@ -286,7 +288,6 @@ describe("detail provider integration", () => {
       const { behavior, breadcrumbs, stateArgs } = read(post);
       const openGov = pallet === referendaPallets.openGov;
       expect(behavior).toMatchObject({
-        detailType: type,
         mode,
         voteTagKind,
         canSaveDefaultFilter: openGov,

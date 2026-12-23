@@ -42,7 +42,9 @@ it("derives the display state without writing to a shared snapshot", () => {
     }),
   });
   expect(getMotionStatus(post)).toBe("Executed");
-  expect(resource.detailType).toBe("council/motions");
+  expect(resource.capabilities.getBreadcrumbs(post)[1].path).toBe(
+    "/council/motions",
+  );
   expect(resource.capabilities.getStateArgs(post)).toEqual({ isOk: false });
   expect(resource.capabilities.getTitle(post)).toBe("--");
   expect(resource.capabilities.getShareText(post)).toBe(

@@ -57,7 +57,7 @@ function Detail() {
   const api = useContextPapiApi();
   const post = usePost();
   const { capabilities } = usePostResource();
-  const { detailType } = useCommentBehavior();
+  const { mode } = useCommentBehavior();
   const breadcrumbs = useBreadcrumbs();
   const curator = useCurator();
   const params = useCuratorParams();
@@ -65,7 +65,7 @@ function Detail() {
   return (
     <section
       data-node={api?.name}
-      data-type={detailType}
+      data-comment-mode={mode}
       data-share={capabilities.getShareText(post)}
       data-path={breadcrumbs[1].path}
       data-label={breadcrumbs[1].content}
@@ -154,7 +154,7 @@ describe.each([
       "main[data-sidebar=true] article section",
     );
     expect(section.dataset).toMatchObject({
-      type: path,
+      commentMode: "discussion",
       share,
       path: `/${path}`,
       label: pallet === "bounties" ? "Bounties" : "Multi-Asset Bounties",

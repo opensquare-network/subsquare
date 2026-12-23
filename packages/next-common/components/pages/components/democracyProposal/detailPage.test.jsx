@@ -91,10 +91,10 @@ vi.mock("next-common/components/detail/common/Title", () => ({
   default: function Title() {
     const post = usePost();
     const { capabilities } = usePostResource();
-    const { detailType } = useCommentBehavior();
+    const { mode } = useCommentBehavior();
     const title = usePostTitle();
     return (
-      <h1 data-share={capabilities.getShareText(post)} data-type={detailType}>
+      <h1 data-share={capabilities.getShareText(post)} data-comment-mode={mode}>
         {title}
       </h1>
     );
@@ -270,7 +270,7 @@ it.each([
       sidebar: String(config === publicProposalConfig),
     });
     expect(main.querySelector("article section h1").dataset).toMatchObject({
-      type: path,
+      commentMode: "discussion",
       share,
     });
     expect(main.querySelector("nav").textContent).toBe("Links");
