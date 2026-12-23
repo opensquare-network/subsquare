@@ -60,10 +60,11 @@ vi.mock("next-common/components/detail/common/contentWithComment", () => ({
   default: "section",
 }));
 vi.mock("next-common/components/detail/common/detailBase", () => ({
-  default: ({ head, title }) => (
+  default: ({ head, title, meta }) => (
     <>
       {head}
       {title}
+      {meta}
     </>
   ),
 }));
@@ -81,7 +82,7 @@ vi.mock("next-common/components/detail/common/Title", () => ({
   },
 }));
 vi.mock("next-common/components/detail/container/Meta", () => ({
-  default: () => null,
+  default: ({ state }) => state ?? null,
 }));
 vi.mock("next-common/components/maybeSimaDiscussionArticleContent", () => ({
   default: () => null,
@@ -183,6 +184,7 @@ function render(config, detail) {
       <DemocracyProposalDetailPage
         config={config}
         detail={detail}
+        StatusTag={({ state }) => <output>{state}</output>}
         navigation={<nav>Links</nav>}
       >
         {config === publicProposalConfig ? (
@@ -257,6 +259,7 @@ it("switches Second to the block before tabling and stops polling even if cancel
     historical: "true",
     block: "19",
   });
+  expect(main.querySelector("output").textContent).toBe("Canceled");
   expect(main.querySelector("button")).toBeNull();
   await vi.advanceTimersByTimeAsync(12000);
   expect(backendApi.fetch).toHaveBeenCalledOnce();
@@ -288,6 +291,7 @@ it("keeps the external creation height when polling a reused hash and stops on v
   expect(backendApi.fetch.mock.calls[0][0]).toBe(
     `democracy/externals/0_${hash}`,
   );
+  expect(main.querySelector("output").textContent).toBe("Vetoed");
   await vi.advanceTimersByTimeAsync(12000);
   expect(backendApi.fetch).toHaveBeenCalledOnce();
 });

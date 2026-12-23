@@ -3,7 +3,11 @@ import { useSelector } from "react-redux";
 import { blockTimeSelector } from "next-common/store/reducers/chainSlice";
 import { usePageProps } from "next-common/context/page";
 import { detailPageCategory } from "next-common/utils/consts/business/category";
-import { usePost, usePostResource } from "next-common/context/post";
+import {
+  usePost,
+  usePostResource,
+  usePostState,
+} from "next-common/context/post";
 import DemocracyProposalPostProvider from "next-common/context/post/DemocracyProposalPostProvider";
 import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
 import DetailLayout from "next-common/components/layout/DetailLayout";
@@ -13,6 +17,7 @@ import ContentWithComment from "next-common/components/detail/common/contentWith
 import DetailContentBase from "next-common/components/detail/common/detailBase";
 import PostTitle from "next-common/components/detail/common/Title";
 import PostMeta from "next-common/components/detail/container/Meta";
+import { DemocracyTag } from "next-common/components/tags/business";
 import MaybeSimaDiscussionArticleContent from "next-common/components/maybeSimaDiscussionArticleContent";
 import PublicProposalPending from "next-common/components/democracy/publicProposal/checkUnFinalized";
 import ExternalProposalPending from "../external/checkUnFinalized";
@@ -39,8 +44,9 @@ function SecondSidebar({ finished }) {
   );
 }
 
-function ProposalContent({ navigation, children }) {
+function ProposalContent({ navigation, StatusTag, children }) {
   const post = usePost();
+  const state = usePostState();
   const { democracyProposal } = usePostResource().capabilities;
   const finished = isDemocracyProposalFinished(post, democracyProposal);
   useSubscribeDemocracyProposal(finished);
@@ -50,7 +56,12 @@ function ProposalContent({ navigation, children }) {
         <DetailContentBase
           head={navigation}
           title={<PostTitle />}
-          meta={<PostMeta />}
+          meta={
+            <PostMeta
+              typeTag={<DemocracyTag />}
+              state={state && <StatusTag state={state} />}
+            />
+          }
         >
           <MaybeSimaDiscussionArticleContent />
         </DetailContentBase>
@@ -82,12 +93,15 @@ export default function DemocracyProposalDetailPage({
   config,
   detail,
   navigation,
+  StatusTag,
   children,
 }) {
   return (
     <DemocracyProposalPostProvider config={config} post={detail}>
       <ProposalLayout>
-        <ProposalContent navigation={navigation}>{children}</ProposalContent>
+        <ProposalContent navigation={navigation} StatusTag={StatusTag}>
+          {children}
+        </ProposalContent>
       </ProposalLayout>
     </DemocracyProposalPostProvider>
   );

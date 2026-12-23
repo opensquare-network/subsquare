@@ -11,6 +11,7 @@ import PostMeta from "../container/Meta";
 // Keep editing and comments inside the provider keyed to this post.
 export default function OffChainDetail({
   children,
+  state,
   ActionsProvider = OffChainPostActionsProvider,
 }) {
   const [isEditing, setIsEdit] = useState(false);
@@ -22,7 +23,7 @@ export default function OffChainDetail({
         <ContentWithComment>
           <DetailContent
             title={<PostTitle />}
-            meta={<PostMeta />}
+            meta={<PostMeta state={state} />}
             isEditing={isEditing}
             setIsEdit={setIsEdit}
           >

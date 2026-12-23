@@ -51,9 +51,6 @@ vi.mock("../../tags/state/styled", () => ({
 vi.mock("../../tooltip", () => ({
   default: ({ children, content }) => <span title={content}>{children}</span>,
 }));
-vi.mock("../../gov2/trackTag", () => ({}));
-vi.mock("../../link", () => ({}));
-vi.mock("../../styled/linkInfo", () => ({}));
 vi.mock("../../notFound", () => ({}));
 vi.mock("../../notFoundDetail", () => ({}));
 vi.mock("../../maybeSimaDiscussionArticleContent", () => ({

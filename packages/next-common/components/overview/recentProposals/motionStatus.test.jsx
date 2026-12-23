@@ -45,7 +45,6 @@ vi.mock("next-common/components/tags/state/collective", () => ({
 }));
 vi.mock("next-common/components/gov2/trackTag", () => ({}));
 vi.mock("next-common/components/postList/postTitle", () => ({}));
-vi.mock("next-common/components/postList/votesSummaryBar", () => ({}));
 vi.mock("next-common/components/postList/treasuryAllSpends", () => ({}));
 vi.mock("next-common/components/styled/flex", () => ({}));
 vi.mock("next-common/components/valueDisplay", () => ({}));
