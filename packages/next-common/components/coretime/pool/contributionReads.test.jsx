@@ -195,7 +195,7 @@ for (const [name, Component, ready, empty] of [
     expect(container.textContent).toContain(
       Component === MyCoretime ? "My Regions=0" : "System pool=1 cores",
     );
-    const retry = container.querySelector('[role="alert"] button');
+    const retry = container.querySelector("[role=alert] button");
     expect(retry.textContent).toBe("Retry");
     act(() => retry.click());
     expect(old.unsubscribe).toHaveBeenCalledOnce();
@@ -221,7 +221,7 @@ it("handles synchronous setup failure and missing entries without claiming an em
     },
   );
   await render(CoretimePool);
-  act(() => container.querySelector('[role="alert"] button').click());
+  act(() => container.querySelector("[role=alert] button").click());
   act(() => api.listeners[0].next({}));
   expect(container.textContent).toContain("Retry");
   expect(container.textContent).not.toContain("Contributions (0)");

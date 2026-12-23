@@ -122,6 +122,8 @@ export default function MyCoretimeSummaryItems({ summary, loading }) {
         >
           {loading ? (
             <SystemLoadingDots width={20} height={20} />
+          ) : summary[key] === null ? (
+            <span className="text-textTertiary">-</span>
           ) : (
             <ValueWithTooltip value={summary[key]} content={tooltips[key]} />
           )}
