@@ -2,7 +2,6 @@ import React from "react";
 import Pagination from "next-common/components/pagination/index.js";
 import ListTitleBar from "../../listTitleBar";
 import MaybeEmpty from "next-common/components/emptyList";
-import businessCategory from "next-common/utils/consts/business/category";
 import { ListWrapper } from "../styled";
 import PostItem from "./postItem";
 import useHasTips from "next-common/hooks/treasury/useHasTips";
@@ -37,7 +36,7 @@ export default function TreasuryTipsPostList({
           titleCount={titleCount}
           titleExtra={titleExtra}
         />
-        <MaybeEmpty items={items} type={businessCategory.treasuryTips}>
+        <MaybeEmpty items={items} type="Tips">
           {items.map((data, index) => (
             <PostItem key={index} data={data} />
           ))}

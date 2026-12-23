@@ -2,7 +2,6 @@ import PolkassemblyDiscussionPostList from "next-common/components/postList/polk
 import { defaultPageSize, EmptyList } from "next-common/utils/constants";
 import { withCommonProps } from "next-common/lib";
 import { backendApi } from "next-common/services/nextApi";
-import businessCategory from "next-common/utils/consts/business/category";
 import normalizePolkassemblyDiscussionListItem from "next-common/utils/viewfuncs/discussion/normalizePaListItem";
 import { fetchMenuActiveCountsProps } from "next-common/services/serverSide";
 import DiscussionsLayout from "next-common/components/layout/DiscussionsLayout";
@@ -12,11 +11,11 @@ export default function DiscussionsPage({ posts, chain }) {
     normalizePolkassemblyDiscussionListItem(chain, item),
   );
 
-  const category = businessCategory.polkassemblyDiscussions;
-  const seoInfo = { title: category, desc: category };
+  const title = "Polkassembly Discussions";
+  const seoInfo = { title, desc: title };
 
   return (
-    <DiscussionsLayout seoInfo={seoInfo} title={category}>
+    <DiscussionsLayout seoInfo={seoInfo} title={title}>
       <PolkassemblyDiscussionPostList
         titleCount={posts.total}
         items={items}

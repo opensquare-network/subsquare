@@ -1,6 +1,5 @@
 import DemocracyReferendaPostList from "next-common/components/postList/democracyReferendaPostList";
 import { withCommonProps } from "next-common/lib";
-import businessCategory from "next-common/utils/consts/business/category";
 import normalizeReferendaListItem from "next-common/utils/viewfuncs/democracy/normalizeReferendaListItem";
 import DemocracyReferendaLayout from "next-common/components/layout/democracyLayout/referenda";
 import { fetchListWithOverviewSummary } from "next-common/services/list";
@@ -12,15 +11,12 @@ export default function DemocracyReferendaPage({ posts, chain, summary }) {
   const items = (posts.items || []).map((item) =>
     normalizeReferendaListItem(chain, item),
   );
-  const category = businessCategory.democracyReferenda;
-  const seoInfo = {
-    title: category,
-    desc: category,
-  };
+  const title = "Democracy Referenda";
+  const seoInfo = { title, desc: title };
 
   return (
     <DemocracyReferendaLayout
-      title={category}
+      title={title}
       seoInfo={seoInfo}
       summaryData={summary}
     >

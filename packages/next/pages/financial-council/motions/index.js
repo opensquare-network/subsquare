@@ -1,7 +1,6 @@
 import FinancialCouncilMotionPostList from "next-common/components/postList/financialCouncilMotionPostList";
 import { withCommonProps } from "next-common/lib";
 import { toFinancialMotionsListItem } from "next-common/utils/viewfuncs";
-import businessCategory from "next-common/utils/consts/business/category";
 import ListLayout from "next-common/components/layout/ListLayout";
 import { fetchListWithMenuActiveCounts } from "next-common/services/list";
 
@@ -9,13 +8,13 @@ export default function MotionsPage({ motions }) {
   const items = (motions.items || []).map((item) =>
     toFinancialMotionsListItem(item),
   );
-  const category = businessCategory.financialMotions;
-  const seoInfo = { title: category, desc: category };
+  const title = "Financial Motions";
+  const seoInfo = { title, desc: title };
 
   return (
     <ListLayout
       seoInfo={seoInfo}
-      title={category}
+      title={title}
       description="Financial council motions"
     >
       <FinancialCouncilMotionPostList

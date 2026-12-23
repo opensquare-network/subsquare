@@ -36,7 +36,7 @@ it.each([
   (List, label, row) => {
     const render = (props) =>
       renderToStaticMarkup(
-        <List category="Other posts" items={[]} {...props} />,
+        <List emptyLabel="Other posts" items={[]} {...props} />,
       );
     const empty = render({});
     expect(empty).toContain("<header>List</header>");

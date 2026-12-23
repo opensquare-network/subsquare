@@ -7,7 +7,6 @@ import TreasurySpendsSummary from "next-common/components/summary/treasurySpends
 import TreasurySpendsPendingNotice from "next-common/components/treasury/spends/treasurySpendsPendingNotice";
 import { SelfContainedScheduledTreasurySpendPrompt } from "next-common/components/pages/components/scheduler/scheduledTreasurySpendPrompt";
 import { CACHE_KEY } from "next-common/utils/constants";
-import businessCategory from "next-common/utils/consts/business/category";
 import normalizeTreasurySpendListItem from "next-common/utils/viewfuncs/treasury/normalizeTreasurySpendListItem";
 
 function SummaryFooter() {
@@ -34,13 +33,13 @@ export default function TreasurySpendsPageContent({ chain }) {
   const spends = (items || []).map((item) =>
     normalizeTreasurySpendListItem(chain, item),
   );
-  const category = businessCategory.treasurySpends;
-  const seoInfo = { title: category, desc: category };
+  const title = "Treasury Spends";
+  const seoInfo = { title, desc: title };
 
   return (
     <ListLayout
       seoInfo={seoInfo}
-      title={category}
+      title={title}
       summary={<TreasurySpendsSummary />}
       summaryFooter={<SummaryFooter />}
     >

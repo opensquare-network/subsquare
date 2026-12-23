@@ -18,7 +18,7 @@ export default function PostList({
   title = "List",
   titleCount = null,
   titleExtra = null,
-  category,
+  emptyLabel,
   link,
   items,
   pagination,
@@ -29,7 +29,7 @@ export default function PostList({
   return (
     <Wrapper>
       <ListTitleBar
-        title={title ?? category}
+        title={title ?? emptyLabel}
         titleCount={titleCount}
         titleExtra={titleExtra ?? topRightCorner}
         link={link}
@@ -37,7 +37,7 @@ export default function PostList({
 
       {summary}
 
-      <MaybeEmpty items={items} type={category}>
+      <MaybeEmpty items={items} type={emptyLabel}>
         {items.map((item, index) => (
           <PostItemComponent key={item.id ?? item.index ?? index} data={item} />
         ))}

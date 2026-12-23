@@ -4,7 +4,6 @@ import { ListWrapper } from "next-common/components/postList/styled";
 import MaybeEmpty from "next-common/components/emptyList";
 import ListTitleBar from "next-common/components/listTitleBar";
 import Pagination from "next-common/components/pagination/index.js";
-import businessCategory from "next-common/utils/consts/business/category";
 import PostItem from "./postItem";
 
 export default function FellowshipReferendaPostList({
@@ -23,7 +22,7 @@ export default function FellowshipReferendaPostList({
         titleExtra={titleExtra}
         link="/fellowship"
       />
-      <MaybeEmpty items={items} type={businessCategory.fellowship}>
+      <MaybeEmpty items={items} type="Fellowship">
         {items.map((data, index) => (
           <PostItem
             key={index}

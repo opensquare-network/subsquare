@@ -4,7 +4,6 @@ import TreasurySpendFilter from "next-common/components/treasury/spends/treasury
 import PolkadotTreasurySpendFilter from "next-common/components/treasury/spends/polkadotTreasurySpendFilter";
 import MaybeEmpty from "next-common/components/emptyList";
 import Loading from "next-common/components/loading";
-import businessCategory from "next-common/utils/consts/business/category";
 import { ListWrapper } from "../styled";
 import PostItem from "./postItem";
 import { useChain } from "next-common/context/chain";
@@ -39,7 +38,7 @@ export default function PostList({
         </div>
       ) : (
         <>
-          <MaybeEmpty items={items} type={businessCategory.treasurySpends}>
+          <MaybeEmpty items={items} type="Treasury Spends">
             {items.map((data, index) => (
               <PostItem key={index} data={data} />
             ))}

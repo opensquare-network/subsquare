@@ -1,5 +1,4 @@
 import { withCommonProps } from "next-common/lib";
-import businessCategory from "next-common/utils/consts/business/category";
 import normalizeCouncilMotionListItem from "next-common/utils/viewfuncs/collective/normalizeCouncilMotionListItem";
 import ListLayout from "next-common/components/layout/ListLayout";
 import { fetchListWithMenuActiveCounts } from "next-common/services/list";
@@ -20,8 +19,8 @@ export default function MotionsPage({ motions, chain }) {
   const items = (motions.items || []).map((item) =>
     normalizeCouncilMotionListItem(chain, item),
   );
-  const category = businessCategory.councilMotions;
-  const seoInfo = { title: category, desc: category };
+  const title = "Council Motions";
+  const seoInfo = { title, desc: title };
 
   const pallet = useCouncilPallet();
 
@@ -30,7 +29,7 @@ export default function MotionsPage({ motions, chain }) {
       <CollectiveProvider pallet={pallet}>
         <ListLayout
           seoInfo={seoInfo}
-          title={category}
+          title={title}
           description="Council motions"
         >
           <CouncilMotionsPostList
