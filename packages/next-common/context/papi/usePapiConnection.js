@@ -36,7 +36,7 @@ export default function usePapiConnection(
       const session = getPapi(request.endpoint);
       client = session.client;
       const pallets = request.withPallets
-        ? await withRpcTimeout(getPapiPallets(client), signal)
+        ? await withRpcTimeout(getPapiPallets(client, signal), signal)
         : [];
       if (signal.aborted) return;
       setConnection({ request, session: { ...session, pallets } });
@@ -59,7 +59,12 @@ export default function usePapiConnection(
     return dispose;
   }, [request]);
 
-  if (!request) return empty;
   const current = connection?.request === request ? connection : null;
-  return current?.session ?? { ...empty, error: current?.error, retry };
+  if (current?.session) return { ...current.session, status: "ready" };
+  return {
+    ...empty,
+    status: current?.error ? "error" : "connecting",
+    error: current?.error,
+    retry,
+  };
 }

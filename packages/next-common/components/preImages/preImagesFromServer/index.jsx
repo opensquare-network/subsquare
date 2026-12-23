@@ -55,6 +55,7 @@ function decodeWithLegacyApi(item, api) {
 async function decodePreimages(
   preimages,
   { enablePapi, client, loadRelayMetadata },
+  signal,
 ) {
   if (!preimages.length) {
     return preimages;
@@ -65,7 +66,8 @@ async function decodePreimages(
     );
   }
 
-  const metadata = await getPapiMetadata(client);
+  const metadata = await getPapiMetadata(client, signal);
+  signal.throwIfAborted();
   if (!metadata) {
     return preimages.map((item) =>
       addDecodeError(item, "Unable to load metadata for PAPI decode"),
@@ -81,15 +83,19 @@ async function decodePreimages(
   const { decodePreimageCall } = await import(
     "next-common/utils/preimage/decodeCall.mjs"
   );
-  const decode = (bytes) => decodePreimageCall(bytes, sources);
-  return decodeInSlices(preimages, (item) => decodeWithPapi(item, decode));
+  const decode = (bytes) => decodePreimageCall(bytes, sources, signal);
+  return decodeInSlices(preimages, (item) => {
+    signal.throwIfAborted();
+    return decodeWithPapi(item, decode);
+  });
 }
 
 function useServerPreimages() {
   const trigger = useSelector(preImagesTriggerSelector);
   const { enablePapi } = useChainSettings();
   const api = useContextApi();
-  const { client } = useContextPapi();
+  const { client, connectionStatus, connectionError, retryConnection } =
+    useContextPapi();
   const loadRelayMetadata = useRelayChainMetadata(enablePapi);
   // Connecting the unused legacy API must not restart PAPI decoding.
   const activeClient = enablePapi ? client : api;
@@ -104,15 +110,16 @@ function useServerPreimages() {
     if (!source.client) {
       return;
     }
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     async function load() {
       try {
         const preimages = await queryPreimages();
-        if (cancelled) return;
-        const data = await decodePreimages(preimages, source);
-        if (!cancelled) setResult({ source, trigger, attempt, data });
+        if (signal.aborted) return;
+        const data = await decodePreimages(preimages, source, signal);
+        if (!signal.aborted) setResult({ source, trigger, attempt, data });
       } catch {
-        if (!cancelled) {
+        if (!signal.aborted) {
           setResult((previous) => ({
             source,
             trigger,
@@ -124,9 +131,7 @@ function useServerPreimages() {
       }
     }
     load();
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, [source, trigger, attempt]);
 
   const current = result?.source === source ? result : null;
@@ -138,11 +143,22 @@ function useServerPreimages() {
     failed: !loading && current.failed,
     retry,
     waitingForApi: !activeClient,
+    connectionFailed:
+      enablePapi && (connectionStatus === "error" || !!connectionError),
+    retryConnection,
   };
 }
 
 export default function PreImagesList() {
-  const { data, loading, failed, retry, waitingForApi } = useServerPreimages();
+  const {
+    data,
+    loading,
+    failed,
+    retry,
+    waitingForApi,
+    connectionFailed,
+    retryConnection,
+  } = useServerPreimages();
   const failover = useContext(RpcFailoverContext);
   const [searchValue, setSearchValue] = useState("");
   const [isMyDepositOn, setIsMyDepositOn] = useState(false);
@@ -163,14 +179,16 @@ export default function PreImagesList() {
     [data, searchValue, isMyDepositOn, realAddress],
   );
 
-  if (waitingForApi && failover?.exhausted) {
+  if (waitingForApi && (failover?.exhausted || connectionFailed)) {
     return (
       <div role="status" className="text14Medium text-textTertiary">
-        Unable to connect to any RPC node. Retrying automatically.
+        {failover?.exhausted
+          ? "Unable to connect to any RPC node. Retrying automatically."
+          : "Unable to connect to the RPC node."}
         <button
           type="button"
           className="ml-2 text-textLink"
-          onClick={failover.retry}
+          onClick={failover?.exhausted ? failover.retry : retryConnection}
         >
           Retry now
         </button>

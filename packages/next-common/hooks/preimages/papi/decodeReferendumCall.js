@@ -19,7 +19,7 @@ export async function decodeReferendumCall(
   const tryRelay = Boolean(blockMetadata && loadRelayMetadata);
   const fallback = tryRelay
     ? loadRelayMetadata
-    : () => getCachedMetadata(client);
+    : () => getCachedMetadata(client, signal);
   const sources = [() => blockMetadata, fallback];
   const decoded = await decodePreimageCall(bytes, sources, signal);
   if (!decoded) return null;

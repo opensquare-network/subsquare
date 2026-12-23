@@ -27,8 +27,9 @@ export function getPapi(endpoint, options = {}) {
   }
 }
 
-export async function getPapiPallets(client) {
-  const metadataRaw = await client._request("state_getMetadata", []);
+export async function getPapiPallets(client, signal) {
+  const metadataRaw = await client._request("state_getMetadata", [], signal);
+  signal?.throwIfAborted();
   const metadata = unifyMetadata(metadataCodec.dec(metadataRaw));
   cacheMetadata(client, metadata);
   return metadata?.pallets ?? [];
