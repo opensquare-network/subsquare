@@ -5,7 +5,7 @@ import SalesHistoryRenewals from "./renewals";
 import { useEffect, useState } from "react";
 import useCoretimeSaleIsInterlude from "next-common/context/coretime/hooks/useCoretimeSaleIsInterlude";
 import useCoretimeSale from "next-common/context/coretime/sale/provider";
-import businessCategory from "next-common/utils/consts/business/category";
+import { detailPageCategory } from "next-common/utils/consts/business/category";
 import { cn } from "next-common/utils";
 import Timeline from "next-common/components/timeline";
 import { usePageProps } from "next-common/context/page";
@@ -66,7 +66,7 @@ function makeSaleTimelineData({
       indexer,
       status: {
         value: status,
-        type: businessCategory.CORETIME_SALES,
+        type: detailPageCategory.CORETIME_SALES,
       },
     };
   }
