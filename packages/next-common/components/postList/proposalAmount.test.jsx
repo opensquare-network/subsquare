@@ -40,7 +40,6 @@ vi.mock("next-common/utils/collective/result", () => ({}));
 vi.mock("next-common/utils/viewfuncs/formatTimeAgo", () => ({}));
 vi.mock("../gov2/trackTag", () => ({}));
 vi.mock("./postTitle", () => ({}));
-vi.mock("./votesSummaryBar", () => ({}));
 vi.mock("../styled/flex", () => ({}));
 vi.mock("../tags/state/tag", () => ({}));
 vi.mock("../tags/state/styled", () => ({}));

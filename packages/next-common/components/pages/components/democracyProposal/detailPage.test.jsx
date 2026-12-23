@@ -21,9 +21,24 @@ import Tabs from "next-common/components/tabs";
 import { useRouter } from "next/router";
 import useDepositOf from "next-common/utils/hooks/useDepositOf";
 import DemocracyProposalDetailPage from "./detailPage";
-import StandardPublicProposalTabs from "./publicTabs";
-import ExternalProposalTabs from "./externalTabs";
+import PublicProposalPage from "../../../../../next/pages/democracy/proposals/[id]";
+import ExternalProposalPage from "../../../../../next/pages/democracy/externals/[id]";
+import PublicProposalPending from "next-common/components/democracy/publicProposal/checkUnFinalized";
+import ExternalProposalPending from "../external/checkUnFinalized";
 
+vi.mock("next-common/services/serverSide/postDetail", () => ({
+  getPostDetailServerSideProps: vi.fn(),
+}));
+vi.mock("next-common/components/detail/navigation/democracyProposal", () => ({
+  default: () => <nav>Links</nav>,
+}));
+vi.mock("next-common/components/detail/navigation/external", () => ({
+  default: () => <nav>Links</nav>,
+}));
+vi.mock("next-common/components/tags/state/democracy", () => ({
+  DemocracyProposalTag: ({ state }) => <output>{state}</output>,
+  DemocracyExternalTag: ({ state }) => <output>{state}</output>,
+}));
 vi.mock("next-common/context/page", () => ({
   usePageProps: vi.fn(),
   usePageProperties: () => ({}),
@@ -60,10 +75,11 @@ vi.mock("next-common/components/detail/common/contentWithComment", () => ({
   default: "section",
 }));
 vi.mock("next-common/components/detail/common/detailBase", () => ({
-  default: ({ head, title }) => (
+  default: ({ head, title, meta }) => (
     <>
       {head}
       {title}
+      {meta}
     </>
   ),
 }));
@@ -81,7 +97,7 @@ vi.mock("next-common/components/detail/common/Title", () => ({
   },
 }));
 vi.mock("next-common/components/detail/container/Meta", () => ({
-  default: () => null,
+  default: ({ state }) => state ?? null,
 }));
 vi.mock("next-common/components/maybeSimaDiscussionArticleContent", () => ({
   default: () => null,
@@ -178,23 +194,51 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 function render(config, detail) {
-  act(() =>
-    root.render(
-      <DemocracyProposalDetailPage
-        config={config}
-        detail={detail}
-        navigation={<nav>Links</nav>}
-      >
-        {config === publicProposalConfig ? (
-          <StandardPublicProposalTabs />
-        ) : (
-          <ExternalProposalTabs />
-        )}
-      </DemocracyProposalDetailPage>,
-    ),
-  );
+  const Page =
+    config === publicProposalConfig ? PublicProposalPage : ExternalProposalPage;
+  act(() => root.render(<Page detail={detail} />));
   return container.querySelector("main");
 }
+
+it.each([
+  { name: "public", Page: PublicProposalPage, Pending: PublicProposalPending },
+  {
+    name: "external",
+    Page: ExternalProposalPage,
+    Pending: ExternalProposalPending,
+  },
+])("passes the $name pending check from the route", ({ Page, Pending }) => {
+  expect(Page({ detail: null }).props.Pending).toBe(Pending);
+});
+
+it.each([publicProposalConfig, externalProposalConfig])(
+  "uses the supplied pending view for missing $listLabel and resets it on ID change",
+  (config) => {
+    const unmount = vi.fn();
+    function Pending({ id }) {
+      React.useEffect(() => unmount, []);
+      return <output>{id}</output>;
+    }
+    function show(id) {
+      usePageProps.mockReturnValue({ id });
+      act(() =>
+        root.render(
+          <DemocracyProposalDetailPage
+            config={config}
+            detail={null}
+            Pending={Pending}
+          />,
+        ),
+      );
+      expect(container.querySelector("output")?.textContent).toBe(id);
+    }
+    show("0");
+    show(objectId);
+    expect(unmount).toHaveBeenCalledOnce();
+    expect(CheckUnFinalizedBase).not.toHaveBeenCalled();
+    expect(useDepositOf).not.toHaveBeenCalled();
+  },
+);
 
 it.each([
   [
@@ -215,6 +259,7 @@ it.each([
   "provides the right links, share text and comments for $listLabel",
   (config, post, path, index, share) => {
     const main = render(config, post);
+    expect(CheckUnFinalizedBase).not.toHaveBeenCalled();
     expect(main.dataset).toMatchObject({
       list: `/${path}`,
       index,
@@ -257,6 +302,7 @@ it("switches Second to the block before tabling and stops polling even if cancel
     historical: "true",
     block: "19",
   });
+  expect(main.querySelector("output").textContent).toBe("Canceled");
   expect(main.querySelector("button")).toBeNull();
   await vi.advanceTimersByTimeAsync(12000);
   expect(backendApi.fetch).toHaveBeenCalledOnce();
@@ -288,6 +334,7 @@ it("keeps the external creation height when polling a reused hash and stops on v
   expect(backendApi.fetch.mock.calls[0][0]).toBe(
     `democracy/externals/0_${hash}`,
   );
+  expect(main.querySelector("output").textContent).toBe("Vetoed");
   await vi.advanceTimersByTimeAsync(12000);
   expect(backendApi.fetch).toHaveBeenCalledOnce();
 });
@@ -348,7 +395,9 @@ it.each([publicProposalConfig, externalProposalConfig])(
   async (config) => {
     usePageProps.mockReturnValue({ id: objectId });
     render(config, null);
-    const { onChainDataFetcher } = CheckUnFinalizedBase.mock.calls[0][0];
+    const { canCheck, onChainDataFetcher } =
+      CheckUnFinalizedBase.mock.calls[0][0];
+    expect(canCheck).toBe(false);
     const checkPallet = vi.fn(() => true);
     await onChainDataFetcher({}, checkPallet);
     expect(checkPallet).not.toHaveBeenCalled();

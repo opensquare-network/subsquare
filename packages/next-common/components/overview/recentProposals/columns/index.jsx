@@ -1,5 +1,4 @@
 import Gov2TrackTag from "next-common/components/gov2/trackTag";
-import PostListCardVotesSummaryBar from "next-common/components/postList/votesSummaryBar";
 import Flex from "next-common/components/styled/flex";
 import ValueDisplay from "next-common/components/valueDisplay";
 import { toPrecision } from "next-common/utils";
@@ -17,29 +16,28 @@ export {
   getReferendumPostTitleColumn,
 } from "next-common/components/postList/columns/title";
 
-export function getVoteSummaryColumn(props) {
+const voteSummaryClassName = "w-6";
+
+export function getVoteSummaryColumn(Summary) {
   return {
     name: "Vote Summary",
     headClassName: "sm:opacity-0 whitespace-nowrap",
-    className: "w-6",
+    className: voteSummaryClassName,
     cellRender(data) {
-      const hasTally = data.onchainData?.tally || data.onchainData?.info?.tally;
+      const tally = data.onchainData?.tally ?? data.onchainData?.info?.tally;
       return (
-        hasTally && (
+        tally && (
           <Flex>
-            <PostListCardVotesSummaryBar data={data} {...props} />
+            <Summary tally={tally} blockHeight={data.indexer?.blockHeight} />
           </Flex>
         )
       );
     },
   };
 }
-export function getVoteSummaryColumnPlaceholder(props) {
-  const { className } = getVoteSummaryColumn(props);
 
-  return {
-    className,
-  };
+export function getVoteSummaryColumnPlaceholder() {
+  return { className: voteSummaryClassName };
 }
 
 export function getTrackColumn({ hrefPrefix = "", ...props }) {

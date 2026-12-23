@@ -31,7 +31,12 @@ const GroupValue = styled(Flex)`
   gap: 4px;
 `;
 
-export default function PostVotesSummary({ tally, symbol, decimals }) {
+export default function PostVotesSummary({
+  tally,
+  symbol,
+  decimals,
+  formatValue = toPrecision,
+}) {
   const ayes = tally?.ayes ?? 0;
   const nays = tally?.nays ?? 0;
   const { ayesPercent, naysPercent } = getTallyVotesBarPercent(tally);
@@ -43,7 +48,7 @@ export default function PostVotesSummary({ tally, symbol, decimals }) {
           <GroupTitle>Aye</GroupTitle>
           <GroupValue>
             <ValueDisplay
-              value={toPrecision(ayes, decimals)}
+              value={formatValue(ayes, decimals)}
               symbol={symbol}
               showTooltip={false}
             />
@@ -52,7 +57,7 @@ export default function PostVotesSummary({ tally, symbol, decimals }) {
           <GroupTitle>Nay</GroupTitle>
           <GroupValue>
             <ValueDisplay
-              value={toPrecision(nays, decimals)}
+              value={formatValue(nays, decimals)}
               symbol={symbol}
               showTooltip={false}
             />

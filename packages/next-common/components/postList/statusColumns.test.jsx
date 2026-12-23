@@ -78,7 +78,10 @@ vi.mock("../dataList", () => ({}));
 vi.mock("../pagination", () => ({}));
 vi.mock("../gov2/trackTag", () => ({}));
 vi.mock("./postTitle", () => ({ default: "a" }));
-vi.mock("./votesSummaryBar", () => ({}));
+vi.mock("./votesSummaryBar", () => ({
+  TokenVotesSummary: () => null,
+  VoteCountSummary: () => null,
+}));
 vi.mock("./treasuryAllSpends", () => ({}));
 vi.mock("../styled/flex", () => ({}));
 vi.mock("../valueDisplay", () => ({}));

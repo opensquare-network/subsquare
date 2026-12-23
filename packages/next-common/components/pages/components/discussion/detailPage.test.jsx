@@ -56,7 +56,7 @@ vi.mock("next-common/components/detail/common/Title", () => ({
   },
 }));
 vi.mock("next-common/components/detail/container/Meta", () => ({
-  default: () => null,
+  default: ({ state }) => state ?? null,
 }));
 vi.mock("next-common/components/detail/maliciousHead", () => ({
   default: () => "Warning",
@@ -193,7 +193,11 @@ it.each([
   "selects the right providers for chain setting %s and source %s",
   async (sima, dataSource, expected) => {
     useChainSettings.mockReturnValue({ sima });
-    render({ ...post, dataSource });
+    render({
+      ...post,
+      dataSource,
+      onchainData: { state: { name: "Archived" } },
+    });
     await act(async () => vi.dynamicImportSettled());
     expect(!!container.querySelector("aside nav [data-comments]")).toBe(
       expected,
@@ -202,6 +206,7 @@ it.each([
       !expected,
     );
     expect(container.textContent).toContain(expected ? "Append" : "Edit");
+    expect(container.textContent).toContain("Archived");
   },
 );
 it.each([

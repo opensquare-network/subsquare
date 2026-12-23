@@ -10,7 +10,7 @@ import normalizeProposalListItem from "next-common/utils/viewfuncs/democracy/nor
 import normalizeReferendaListItem from "next-common/utils/viewfuncs/democracy/normalizeReferendaListItem";
 import normalizeExternalListItem from "next-common/utils/viewfuncs/democracy/normliazeExternalListItem";
 import { getProposalPostTitleColumn, getVoteSummaryColumn } from "./columns";
-import businessCategory from "next-common/utils/consts/business/category";
+import { TokenVotesSummary } from "next-common/components/postList/votesSummaryBar";
 import { overviewApi } from "next-common/services/url";
 import { usePageProps } from "next-common/context/page";
 
@@ -64,9 +64,7 @@ export function useRecentProposalDemocracy() {
           columns: [
             getProposalPostTitleColumn(),
             { className: "w-40" },
-            getVoteSummaryColumn({
-              type: businessCategory.democracyReferenda,
-            }),
+            getVoteSummaryColumn(TokenVotesSummary),
             getPostStatusColumn(options.StatusTag),
           ].filter(Boolean),
         };

@@ -9,6 +9,11 @@ export default defineConfig({
       transform(code, id) {
         // Next also handles JSX in these .js files.
         if (
+          /\/next\/pages\/democracy\/(proposals|externals)\/\[id\]\.js$/.test(
+            id,
+          ) ||
+          id.endsWith("/next-common/components/detail/common/labels.js") ||
+          id.endsWith("/next-common/components/tags/business/index.js") ||
           /\/next-common\/components\/tags\/state\/.*\.js$/.test(id) ||
           id.endsWith("/next-common/components/myDeposits/democracy.js") ||
           id.endsWith("/next-common/components/myDeposits/treasury/tips.js") ||

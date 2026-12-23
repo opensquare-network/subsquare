@@ -1,7 +1,7 @@
 import getReferendumStatusColumn from "next-common/components/postList/columns/referendumStatus";
 import { getReferendaMenu } from "next-common/utils/consts/menu/referenda";
 import normalizeGov2ReferendaListItem from "next-common/utils/gov2/list/normalizeReferendaListItem";
-import businessCategory from "next-common/utils/consts/business/category";
+import { TokenVotesSummary } from "next-common/components/postList/votesSummaryBar";
 import {
   getReferendumPostTitleColumn,
   getRequestColumn,
@@ -44,7 +44,7 @@ export function useRecentProposalReferenda() {
         getReferendumPostTitleColumn(),
         track === "all" && trackColumn,
         track !== "all" && track !== 0 && getRequestColumn(),
-        getVoteSummaryColumn({ type: businessCategory.openGovReferenda }),
+        getVoteSummaryColumn(TokenVotesSummary),
         getReferendumStatusColumn(),
       ].filter(Boolean),
     };
