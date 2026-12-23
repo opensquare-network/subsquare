@@ -11,6 +11,7 @@ import {
   isObjectId,
 } from "next-common/utils/routeParams";
 import hashEllipsis from "next-common/utils/hashEllipsis";
+import createPolkassemblyLink from "next-common/utils/polkassembly/link";
 import { publicProposalFinalStates } from "./state";
 import {
   getPublicProposalIndex,
@@ -22,6 +23,10 @@ import {
 export const publicProposalConfig = {
   detailType: detailPageCategory.DEMOCRACY_PROPOSAL,
   apiPath: "democracy/proposals",
+  getPolkassemblyLink: createPolkassemblyLink(
+    "proposal",
+    getPublicProposalIndex,
+  ),
   listPath: democracyProposalBaseUrl,
   listLabel: "Proposals",
   shareLabel: "Public proposal",

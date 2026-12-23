@@ -68,7 +68,7 @@ export default function CoretimeSaleDetailPage({ coretimeSale }) {
 }
 
 function CoretimeSalesDetailPageImpl() {
-  const { coretimeSale } = usePageProps();
+  const { coretimeSale, id } = usePageProps();
 
   const seoInfo = {
     title: generateLayoutRawTitle(`Coretime Sale #${coretimeSale?.id}`),
@@ -79,7 +79,12 @@ function CoretimeSalesDetailPageImpl() {
     <BaseLayout seoInfo={seoInfo}>
       <div className="flex-1">
         <div className={cn("px-6 py-6 mx-auto max-w-[1200px]", "max-sm:px-0")}>
-          <Breadcrumbs />
+          <Breadcrumbs
+            breadcrumbs={[
+              { content: "Sales", path: "/coretime/sales" },
+              { content: `#${id}` },
+            ]}
+          />
           <CoretimeSalesDetail />
         </div>
       </div>

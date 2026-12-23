@@ -1,4 +1,5 @@
 import { getDemocracyStateArgs } from "next-common/utils/democracy/result";
+import createPolkassemblyLink from "next-common/utils/polkassembly/link";
 import getPostTitleText from "next-common/utils/post/getPostTitleText";
 import { getShare2SNStext } from "next-common/utils/post/share";
 import {
@@ -15,6 +16,18 @@ export const democracyReferendumResource = {
   capabilities: {
     comments,
     votesPath,
+    getPolkassemblyLink: createPolkassemblyLink(
+      "referendum",
+      getDemocracyReferendumIndex,
+    ),
+    getExplorerPaths(post) {
+      const index = getDemocracyReferendumIndex(post);
+      if (index == null) return null;
+      return {
+        subscan: `/referenda/${index}`,
+        neckwork: `/referendum/democracy/${index}`,
+      };
+    },
     getBreadcrumbs(post, { id } = {}) {
       return [
         { content: "Democracy" },

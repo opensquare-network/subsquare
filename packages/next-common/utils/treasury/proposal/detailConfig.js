@@ -1,5 +1,6 @@
 import { detailPageCategory } from "next-common/utils/consts/business/category";
 import treasuryPallets from "../pallets";
+import createPolkassemblyLink from "next-common/utils/polkassembly/link";
 import {
   communityMotionBaseUrl,
   communityTreasuryProposalBaseUrl,
@@ -11,6 +12,10 @@ const configs = {
   [treasuryPallets.standard]: {
     detailType: detailPageCategory.TREASURY_PROPOSAL,
     apiPath: "treasury/proposals",
+    getPolkassemblyLink: createPolkassemblyLink(
+      "treasury",
+      (post) => post.proposalIndex,
+    ),
     sectionLabel: "Treasury",
     listPath: treasuryProposalBaseUrl,
     motionBasePath: councilMotionBaseUrl,

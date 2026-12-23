@@ -1,9 +1,14 @@
 import { collectivePallets } from "next-common/context/collective";
+import createPolkassemblyLink from "next-common/utils/polkassembly/link";
 import { detailPageCategory } from "next-common/utils/consts/business/category";
 
 const councilConfig = {
   detailType: detailPageCategory.COUNCIL_MOTION,
   apiPath: "motions",
+  getPolkassemblyLink: createPolkassemblyLink(
+    "motion",
+    (post) => post.motionIndex,
+  ),
   breadcrumb: {
     sectionLabel: "Council",
     listLabel: "Motions",
@@ -19,6 +24,10 @@ const councilConfig = {
 const techCommConfig = {
   detailType: detailPageCategory.TECH_COMM_MOTION,
   apiPath: "tech-comm/motions",
+  getPolkassemblyLink: createPolkassemblyLink(
+    "tech",
+    (post) => post.motionIndex,
+  ),
   breadcrumb: {
     sectionLabel: "Tech.Comm.",
     listLabel: "Proposals",

@@ -1,18 +1,17 @@
-import { usePost } from "../../../../context/post";
+import { usePost, usePostResource } from "../../../../context/post";
 import { useScreenSize } from "next-common/utils/hooks/useScreenSize";
 import SystemUser from "next-common/components/user/systemUser";
 import AddressUser from "next-common/components/user/addressUser";
 import PolkassemblyUser from "next-common/components/user/polkassemblyUser";
-import { useDetailType } from "next-common/context/page";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
 
 export default function PostUser() {
   const post = usePost();
-  const detailType = useDetailType();
+  const usesPolkassemblyAuthor =
+    usePostResource()?.capabilities?.usesPolkassemblyAuthor;
   const { sm } = useScreenSize();
   const userMaxWidth = sm ? 236 : 370;
 
-  if (detailType === detailPageCategory.PA_POST) {
+  if (usesPolkassemblyAuthor) {
     return (
       <PolkassemblyUser
         user={post?.author}

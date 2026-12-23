@@ -1,9 +1,24 @@
 import referendaPallets from "next-common/utils/referendum/pallets";
+import createPolkassemblyLink from "next-common/utils/polkassembly/link";
 import { detailPageCategory } from "next-common/utils/consts/business/category";
 
 const referendumDetailConfigMap = {
   [referendaPallets.openGov]: {
     apiPath: "gov2/referendums",
+    getPolkassemblyLink: createPolkassemblyLink(
+      "referenda",
+      (post) => post.referendumIndex,
+    ),
+    getExplorerPaths(post) {
+      const index = post?.referendumIndex;
+      if (index == null) return null;
+      return {
+        subscan: `/referenda_v2/${index}`,
+        neckwork: `/referendum/opengov/${index}`,
+        varaExplorer: `/referenda/${index}`,
+      };
+    },
+    showTranslations: (translations) => !!translations?.referenda,
     detailType: detailPageCategory.GOV2_REFERENDUM,
     section: "referenda",
     shareLabel: "Referendum",

@@ -6,6 +6,7 @@ export default function createDemocracyProposalPostResource(config) {
     apiPath: config.apiPath,
     detailType: config.detailType,
     capabilities: {
+      getPolkassemblyLink: config.getPolkassemblyLink,
       getTitle: (post) => getPostTitleText(post?.title) || "--",
       getBreadcrumbs(post, { id } = {}) {
         return [

@@ -70,7 +70,8 @@ vi.mock("next-common/components/layout/baseLayout", () => ({
   default: Wrapper,
 }));
 vi.mock("next-common/components/layout/DetailLayout/breadcrumbs", () => ({
-  default: () => null,
+  default: ({ breadcrumbs }) =>
+    breadcrumbs?.map((item) => item.path ?? item.content).join(" "),
 }));
 vi.mock("next-common/components/notFoundDetail", () => ({
   default: () => "missing detail",
@@ -185,6 +186,7 @@ it.each([
       </PageProvider>,
     );
     expect(html).toContain(id ? "sale detail" : "sale panel");
+    if (id) expect(html).toContain("/coretime/sales #030");
     expect(calls).toHaveLength(7);
     expect(calls).toEqual(
       expect.arrayContaining([

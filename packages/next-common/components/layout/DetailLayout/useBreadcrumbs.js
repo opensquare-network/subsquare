@@ -1,55 +1,9 @@
-import { useDetailType, usePageProps } from "next-common/context/page";
+import { usePageProps } from "next-common/context/page";
 import { usePost, usePostResource } from "next-common/context/post";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
 
 export default function useBreadcrumbs({ track } = {}) {
-  const type = useDetailType();
   const post = usePost();
-  const resource = usePostResource();
   const { id } = usePageProps();
-  const getResourceBreadcrumbs = resource?.capabilities?.getBreadcrumbs;
-
-  if (getResourceBreadcrumbs) {
-    return getResourceBreadcrumbs(post, { id, track });
-  }
-
-  if (detailPageCategory.FELLOWSHIP_SALARY_CYCLES === type) {
-    return [
-      {
-        content: "Fellowship",
-      },
-      {
-        content: "Salary Cycles",
-        path: "/fellowship/salary",
-      },
-      {
-        content: `#${id}`,
-      },
-    ];
-  } else if (detailPageCategory.SECRETARY_SALARY_CYCLES === type) {
-    return [
-      {
-        content: "Secretary",
-      },
-      {
-        content: "Salary Cycles",
-        path: "/secretary/salary",
-      },
-      {
-        content: `#${id}`,
-      },
-    ];
-  } else if (detailPageCategory.CORETIME_SALES === type) {
-    return [
-      {
-        content: "Sales",
-        path: "/coretime/sales",
-      },
-      {
-        content: `#${id}`,
-      },
-    ];
-  }
-
-  return null;
+  const getBreadcrumbs = usePostResource()?.capabilities?.getBreadcrumbs;
+  return getBreadcrumbs?.(post, { id, track }) ?? null;
 }

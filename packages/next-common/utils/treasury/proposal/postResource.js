@@ -8,6 +8,7 @@ export default function createTreasuryProposalPostResource(config) {
     apiPath: config.apiPath,
     detailType: config.detailType,
     capabilities: {
+      getPolkassemblyLink: config.getPolkassemblyLink,
       getBreadcrumbs(post, options) {
         return getTreasuryProposalBreadcrumbs(config, post, options);
       },

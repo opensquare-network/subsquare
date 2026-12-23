@@ -1,10 +1,9 @@
-import { usePost } from "../context/post";
+import { usePost, usePostResource } from "../context/post";
 import { useChain, useChainSettings } from "../context/chain";
-import { useDetailType } from "../context/page";
 import ExternalLink from "./externalLink";
-import { getSubscanLink } from "next-common/utils/subscan";
-import { getNeckworkPostLink } from "next-common/utils/neckwork";
-import { getVaraExplorerPostLink } from "next-common/utils/varaExplorer";
+import { getSubscanDomain } from "./links/subscanLink";
+import { getNeckworkBaseUrl } from "next-common/utils/neckwork";
+import { getVaraExplorerBaseUrl } from "next-common/utils/varaExplorer";
 import {
   LinkSubscan,
   LinkNeckwork,
@@ -14,28 +13,36 @@ import { cn } from "next-common/utils";
 
 export default function PostDataSource() {
   const post = usePost();
-  const type = useDetailType();
+  const getExplorerPaths = usePostResource()?.capabilities?.getExplorerPaths;
   const chain = useChain();
   const chainSettings = useChainSettings();
   const { subscan, neckwork, varaExplorer } = chainSettings.integrations || {};
+  const paths = getExplorerPaths?.(post);
+  if (!paths) return null;
+
+  const domain = subscan && getSubscanDomain(post.indexer, chain);
+  const neckworkBase = neckwork && getNeckworkBaseUrl(chain);
+  const varaBase = varaExplorer && getVaraExplorerBaseUrl(chain);
 
   const sources = [
     {
       label: <LinkSubscan />,
-      when: subscan,
-      link: getSubscanLink(chain, type, post),
+      link:
+        domain &&
+        paths.subscan &&
+        `https://${domain}.subscan.io${paths.subscan}`,
     },
     {
       label: <LinkNeckwork />,
-      when: neckwork,
-      link: getNeckworkPostLink(chain, type, post),
+      link:
+        neckworkBase && paths.neckwork && `${neckworkBase}${paths.neckwork}`,
     },
     {
       label: <ProjectIconVaraLight />,
-      when: varaExplorer,
-      link: getVaraExplorerPostLink(chain, type, post),
+      link:
+        varaBase && paths.varaExplorer && `${varaBase}${paths.varaExplorer}`,
     },
-  ].filter((source) => source && source.when && source.link);
+  ].filter((source) => source.link);
 
   return (
     !!sources.length && (
