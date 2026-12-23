@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import BigNumber from "bignumber.js";
-import useWallet from "./common/useWallet";
+import useWallet, { getWalletError } from "./common/useWallet";
 import { useHydrationSDK } from "./context/hydrationSDKContext";
 import { external } from "./utils/assetUtils";
 import {
@@ -43,58 +43,80 @@ export default function useAssetsTotal(address, options) {
   return useWalletAssetsTotal(useWallet(address), options);
 }
 
-export function useWalletAssetsTotal(
-  { account, isLoading, catalog },
-  { tokensOnly = false } = {},
-) {
+function isToken(asset) {
+  return asset.isToken || asset.isErc20;
+}
+
+function useWalletPrices(request, tokensOnly, items) {
   const sdk = useHydrationSDK();
-  const items = useMemo(
-    () =>
-      [...account.values()].filter(
-        ({ asset }) => !tokensOnly || asset.isToken || asset.isErc20,
-      ),
-    [account, tokensOnly],
-  );
   const [result, setResult] = useState(null);
+  const batch =
+    result?.request === request && result?.tokensOnly === tokensOnly
+      ? result
+      : null;
+
+  // A retry can supply more balances while earlier quotes are still pending.
+  // Finish that batch first and only request prices for the new rows.
+  useEffect(() => {
+    if (!items.length || batch?.pending || batch?.items === items) return;
+    const existing = new Set(batch?.items);
+    const pending = items
+      .filter((item) => !existing.has(item) && hasValidDecimals(item.asset))
+      .map(({ asset }) => asset.id);
+    setResult({ request, tokensOnly, items, pending, prices: batch?.prices });
+  }, [batch, items, request, tokensOnly]);
 
   useEffect(() => {
-    if (!items.length || !sdk) return;
+    if (!sdk || !batch?.pending) return;
     let cancelled = false;
     async function load() {
-      const ids = items
-        .filter(({ asset }) => hasValidDecimals(asset))
-        .map(({ asset }) => asset.id);
-      let prices = new Map();
+      const prices = new Map(batch.prices);
       try {
-        await sdk.ctx.pool.syncRegistry(external);
-        if (cancelled) return;
-        prices = await fetchAssetPrices(sdk, ids);
+        if (batch.pending.length) {
+          await sdk.ctx.pool.syncRegistry(external);
+          if (cancelled) return;
+          const quotes = await fetchAssetPrices(sdk, batch.pending);
+          for (const [id, price] of quotes) prices.set(id, price);
+        }
       } catch (error) {
         console.error("Error fetching Hydration asset prices:", error);
       }
-      if (!cancelled) setResult({ items, ...valueAssets(items, prices) });
+      if (!cancelled) setResult({ ...batch, prices, pending: null });
     }
     load();
     return () => {
       cancelled = true;
     };
-  }, [items, sdk]);
+  }, [batch, sdk]);
+  return batch;
+}
 
-  if (catalog.error) {
-    return {
-      balance: null,
-      assets: [],
-      isLoading: false,
-      error: catalog.error,
-      retry: catalog.retry,
-    };
-  }
-  if (result?.items !== items) {
-    return {
-      balance: "0",
-      assets: [],
-      isLoading: isLoading || items.length > 0,
-    };
-  }
-  return { balance: result.balance, assets: result.assets, isLoading: false };
+export function useWalletAssetsTotal(wallet, { tokensOnly = false } = {}) {
+  const { account, isLoading, request, retried } = wallet;
+  const items = useMemo(
+    () =>
+      [...account.values()].filter(
+        ({ asset }) => !tokensOnly || isToken(asset),
+      ),
+    [account, tokensOnly],
+  );
+  const batch = useWalletPrices(request, tokensOnly, items);
+  const failure = getWalletError(
+    wallet,
+    (asset) => !tokensOnly || isToken(asset),
+  );
+  const { assets, balance } = useMemo(
+    () => valueAssets(items, batch?.prices ?? new Map()),
+    [items, batch?.prices],
+  );
+  if (failure) return { balance: null, assets, isLoading: false, ...failure };
+  const loading =
+    isLoading ||
+    (items.length > 0 && (batch?.items !== items || !!batch.pending));
+  return {
+    balance: loading ? null : balance,
+    // Wait for the first ranking, but keep existing rows during a balance retry.
+    assets: loading && !retried ? [] : assets,
+    isLoading: loading,
+  };
 }

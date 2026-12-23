@@ -80,19 +80,24 @@ function ProfileHydrationAssetsTabContent() {
   const address = useProfileAddress();
   const { assets, balance, isLoading, error, retry } =
     useHydrationAssetsList(address);
-  if (error) return <HydrationStatus error={error} retry={retry} />;
+  if (error && !assets.length)
+    return <HydrationStatus error={error} retry={retry} />;
 
   return (
     <div className="flex flex-col gap-[16px]">
       <TitleContainer className="justify-start">Summary</TitleContainer>
       <SecondaryCard>
-        <SummaryLayout>
-          <SummaryItem title="Assets Balance">
-            <LoadableContent isLoading={isLoading}>
-              <ValueDisplay value={balance || 0} symbol="" prefix="$" />
-            </LoadableContent>
-          </SummaryItem>
-        </SummaryLayout>
+        {error ? (
+          <HydrationStatus error={error} retry={retry} />
+        ) : (
+          <SummaryLayout>
+            <SummaryItem title="Assets Balance">
+              <LoadableContent isLoading={isLoading}>
+                <ValueDisplay value={balance || 0} symbol="" prefix="$" />
+              </LoadableContent>
+            </SummaryItem>
+          </SummaryLayout>
+        )}
       </SecondaryCard>
 
       <TitleContainer className="justify-start">Assets</TitleContainer>
@@ -100,7 +105,7 @@ function ProfileHydrationAssetsTabContent() {
         <DynamicAssetsTable
           assets={assets.slice(0, 10)}
           columnsDef={columnsDef}
-          loading={isLoading}
+          loading={isLoading && !assets.length}
           noDataText="No current assets on Hydration"
         />
         {!isLoading && assets.length > 0 && (

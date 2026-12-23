@@ -171,15 +171,82 @@ it.each([
   if (useBalance === usePositionsTotal) expect(reads().balances).toBe(0);
 });
 
-it("isolates a failed balance but retains farm shares for that asset ID", async () => {
+it("withholds net worth and retries only the balances still missing", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
-  state.sdk.client.balanceV2.getErc20Balance.mockRejectedValue(
-    new Error("ERC20"),
-  );
+  const { getErc20Balance, getSystemBalance } = state.sdk.client.balanceV2;
+  getSystemBalance.mockRejectedValueOnce(new Error("native"));
+  getErc20Balance
+    .mockRejectedValueOnce(new Error("ERC20"))
+    .mockResolvedValueOnce({ total: "NaN" });
   await render();
-  expect(latest()).toEqual({ balance: "111", isLoading: false });
-  expect(reads().balances).toBe(13);
+  for (const count of [13, 15]) {
+    expect(latest()).toMatchObject({
+      balance: null,
+      isLoading: false,
+      error: expect.stringMatching(/balance/i),
+      retry: expect.any(Function),
+    });
+    expect(reads().balances).toBe(count);
+    await act(async () => latest().retry());
+  }
+  expect(latest()).toEqual({ balance: "119", isLoading: false });
+  expect(
+    renders.every(
+      ({ balance, isLoading }) =>
+        isLoading || balance === null || balance === "119",
+    ),
+  ).toBe(true);
+  expect(reads()).toEqual({
+    catalog: 1,
+    shares: 1,
+    pools: 1,
+    balances: 16,
+    unique: 13,
+  });
+  expect(getSystemBalance).toHaveBeenCalledTimes(2);
+  expect(getErc20Balance).toHaveBeenCalledTimes(3);
+  expect(state.sdk.api.aave.getSummary).toHaveBeenCalledTimes(1);
 });
+
+it.each([undefined, null, "NaN", Infinity, "-1"])(
+  "rejects total %s but accepts a zero balance on retry",
+  async (total) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    state.sdk.client.balanceV2.getTokenBalance
+      .mockResolvedValueOnce({ total })
+      .mockResolvedValue({ total: 0 });
+    await render("A", useAssetsTotal);
+    expect(latest()).toMatchObject({
+      balance: null,
+      isLoading: false,
+      retry: expect.any(Function),
+    });
+    expect(latest().assets.map(({ assetId }) => assetId)).toEqual(["0", "3"]);
+    await act(async () => latest().retry());
+    expect(latest()).toMatchObject({ balance: "16", isLoading: false });
+    expect(reads().balances).toBe(14);
+  },
+);
+
+it.each(["address", "SDK"])(
+  "drops late retry failures after switching %s",
+  async (source) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const late = Promise.withResolvers();
+    state.sdk.client.balanceV2.getErc20Balance
+      .mockRejectedValueOnce(new Error("ERC20"))
+      .mockReturnValueOnce(late.promise);
+    await render();
+    expect(latest().balance).toBeNull();
+    await act(async () => latest().retry());
+    expect(latest().isLoading).toBe(true);
+    if (source === "SDK") state.sdk = makeSdk();
+    await render(source === "address" ? "B" : "A");
+    expect(latest()).toEqual({ balance: "119", isLoading: false });
+    await act(async () => late.reject(new Error("old account")));
+    expect(latest()).toEqual({ balance: "119", isLoading: false });
+  },
+);
 
 it("reuses the catalog between addresses and drops late balances", async () => {
   const late = Promise.withResolvers();
