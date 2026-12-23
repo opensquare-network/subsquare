@@ -262,6 +262,26 @@ it("reuses the catalog between addresses and drops late balances", async () => {
   expect(reads()).toMatchObject({ catalog: 1, balances: 26, unique: 26 });
 });
 
+it("waits for all quote consumers before offering a shared retry", async () => {
+  const late = Promise.withResolvers();
+  const price = { amount: BigNumber(2), decimals: 0 };
+  const { getBestSpotPrice } = state.sdk.api.router;
+  getBestSpotPrice.mockImplementation(async (id) => {
+    if (id === "2") return undefined;
+    if (id === "0") return late.promise;
+    return price;
+  });
+  await render();
+  expect(latest().isLoading).toBe(true);
+  expect(latest().retry).toBeUndefined();
+  await act(async () => late.resolve(price));
+  expect(latest().balance).toBeNull();
+  getBestSpotPrice.mockResolvedValue(price);
+  await act(async () => latest().retry());
+  expect(latest()).toEqual({ balance: "119", isLoading: false });
+  expect(getBestSpotPrice.mock.calls.slice(13)).toEqual([["2", "10"]]);
+});
+
 it("bounds concurrent wallet, LP and XYK quotes and retries only missing IDs", async () => {
   const { getBestSpotPrice, getPools } = state.sdk.api.router;
   let active = 0,

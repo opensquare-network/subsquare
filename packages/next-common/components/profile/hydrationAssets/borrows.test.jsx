@@ -136,7 +136,7 @@ it.each(["0", "300000000"])(
     await render("A", <ProfileHydrationAssets />);
     expect(container.textContent).toMatch(/unpriced.*DOT/i);
     expect(container.textContent).toContain(debt === "0" ? "$0" : "$-3");
-    expect(container.querySelector('[title*="Subtotal"]')).toBeTruthy();
+    expect(container.querySelector("[title*=Subtotal]")).toBeTruthy();
     expect(container.querySelector("button")).toBeNull();
   },
 );

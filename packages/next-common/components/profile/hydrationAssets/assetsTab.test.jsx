@@ -309,7 +309,7 @@ it("keeps unroutable assets in the table and retries only a transient failure", 
   expect(state.summary).not.toHaveBeenCalled();
   await act(async () => late.resolve(price));
   expect(summary()).toBe("6");
-  expect(container.querySelector('[title*="Subtotal"]')).toBeTruthy();
+  expect(container.querySelector("[title*=Subtotal]")).toBeTruthy();
   expect(container.textContent).toMatch(/unpriced.*T2/i);
   expect(container.querySelector("button")).toBeNull();
   expect(table().assets.at(-1)).toMatchObject({
