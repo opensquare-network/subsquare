@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import BigNumber from "bignumber.js";
+import { RouteNotFound } from "@galacticcouncil/sdk";
 import useBorrowsTotal from "next-common/hooks/ecoAssets/hydration/useBorrowsTotal";
 import ProfileHydrationAssets from "./index";
 
@@ -22,7 +23,10 @@ vi.mock(
     default: () => ({ data: null, isLoading: false }),
   }),
 );
-vi.mock("@galacticcouncil/sdk", () => ({ findNestedKey: vi.fn() }));
+vi.mock("@galacticcouncil/sdk", async (importOriginal) => ({
+  findNestedKey: vi.fn(),
+  RouteNotFound: (await importOriginal()).RouteNotFound,
+}));
 vi.mock("./useSupportHydrationAssets", () => ({ default: () => true }));
 vi.mock("next-common/components/profile/useProfileAddress", () => ({
   default: () => state.address,
@@ -115,6 +119,27 @@ it("hides the previous debt until the next account settles", async () => {
   await act(async () => late.resolve(summary(0)));
   expect(current).toMatchObject({ isLoading: false, balance: "0" });
 });
+
+it.each(["0", "300000000"])(
+  "shows a labeled net subtotal for an unroutable balance with debt %s",
+  async (debt) => {
+    getSummary.mockResolvedValue(summary(debt));
+    state.sdk.client.asset.getOnChainAssets = async () => [
+      { id: "2", symbol: "DOT", type: "Token", decimals: 0 },
+    ];
+    state.sdk.api.router = {
+      getBestSpotPrice: async () => undefined,
+      getMostLiquidRoute: async (id, out) => {
+        throw new RouteNotFound(id, out);
+      },
+    };
+    await render("A", <ProfileHydrationAssets />);
+    expect(container.textContent).toMatch(/unpriced.*DOT/i);
+    expect(container.textContent).toContain(debt === "0" ? "$0" : "$-3");
+    expect(container.querySelector('[title*="Subtotal"]')).toBeTruthy();
+    expect(container.querySelector("button")).toBeNull();
+  },
+);
 
 it("ignores a superseded A failure after A → B → A", async () => {
   const late = Promise.withResolvers();

@@ -4,6 +4,7 @@ import React from "react";
 import { act } from "react-dom/test-utils";
 import { createRoot } from "react-dom/client";
 import BigNumber from "bignumber.js";
+import { RouteNotFound } from "@galacticcouncil/sdk";
 import ProfileHydrationAssetsTab from "./assetsTab";
 import useAssetsTotal from "next-common/hooks/ecoAssets/hydration/useAssetsTotal";
 
@@ -20,7 +21,10 @@ vi.mock(
     useHydrationApi: () => state.api,
   }),
 );
-vi.mock("@galacticcouncil/sdk", () => ({ findNestedKey: vi.fn() }));
+vi.mock("@galacticcouncil/sdk", async (importOriginal) => ({
+  findNestedKey: vi.fn(),
+  RouteNotFound: (await importOriginal()).RouteNotFound,
+}));
 vi.mock("next-common/utils", () => ({}));
 vi.mock("next-common/components/icons/assetIcon", () => ({
   default: () => null,
@@ -245,7 +249,20 @@ it("keeps priced and unpriced rows visible while retrying a missing balance", as
   ]);
   expect(state.summary).not.toHaveBeenCalled();
   await act(async () => pending.resolve(balance));
-  expect(summary()).toBe("306");
+  expect(container.querySelector("[role=alert]")?.textContent).toMatch(
+    /price/i,
+  );
+  expect(state.summary).not.toHaveBeenCalled();
+  const quote = state.sdk.api.router.getBestSpotPrice;
+  quote.mockResolvedValue({ amount: BigNumber(15), decimals: 1 });
+  await act(async () => container.querySelector("button").click());
+  expect(
+    quote.mock.calls
+      .slice(5)
+      .map(([id]) => id)
+      .sort(),
+  ).toEqual(["3", "5"]);
+  expect(summary()).toBe("312");
   expect(container.querySelector("[role=alert]")).toBeNull();
   expect(getErc20Balance).toHaveBeenCalledTimes(2);
   expect(getTokenBalance).toHaveBeenCalledTimes(3);
@@ -267,6 +284,41 @@ it("keeps successful rows when the balance retry finishes before quotes", async 
   await act(async () => quote.resolve({ amount: BigNumber(15), decimals: 1 }));
   expect(summary()).toBe("9");
   expect(state.sdk.api.router.getBestSpotPrice).toHaveBeenCalledTimes(3);
+});
+
+it("keeps unroutable assets in the table and retries only a transient failure", async () => {
+  const { router } = state.sdk.api;
+  const price = { amount: BigNumber(15), decimals: 1 };
+  router.getBestSpotPrice.mockImplementation(async (id) =>
+    id === "0" ? price : undefined,
+  );
+  router.getMostLiquidRoute = vi.fn(async (id, out) => {
+    if (id === "2") throw new RouteNotFound(id, out);
+    throw new Error("offline");
+  });
+  await render();
+  expect(state.summary).not.toHaveBeenCalled();
+  expect(container.querySelector("[role=alert]")?.textContent).toMatch(
+    /price/i,
+  );
+  expect(table().assets).toHaveLength(3);
+  const late = Promise.withResolvers();
+  router.getBestSpotPrice.mockReturnValueOnce(late.promise);
+  await act(async () => container.querySelector("button").click());
+  expect(table().assets).toHaveLength(3);
+  expect(state.summary).not.toHaveBeenCalled();
+  await act(async () => late.resolve(price));
+  expect(summary()).toBe("6");
+  expect(container.querySelector('[title*="Subtotal"]')).toBeTruthy();
+  expect(container.textContent).toMatch(/unpriced.*T2/i);
+  expect(container.querySelector("button")).toBeNull();
+  expect(table().assets.at(-1)).toMatchObject({
+    assetId: "2",
+    fiatValue: null,
+    unpriced: true,
+  });
+  expect(router.getBestSpotPrice.mock.calls.slice(3)).toEqual([["3", "10"]]);
+  expect(state.sdk.ctx.pool.syncRegistry).toHaveBeenCalledTimes(1);
 });
 
 it("does not show an empty table or zero when all balance reads fail", async () => {

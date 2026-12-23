@@ -15,7 +15,10 @@ vi.mock("./context/hydrationSDKContext", () => ({
   useHydrationSDK: () => state.sdk,
   useHydrationApi: () => state.api,
 }));
-vi.mock("@galacticcouncil/sdk", () => ({ findNestedKey: vi.fn() }));
+vi.mock("@galacticcouncil/sdk", async (importOriginal) => ({
+  findNestedKey: vi.fn(),
+  RouteNotFound: (await importOriginal()).RouteNotFound,
+}));
 vi.mock("@galacticcouncil/math-omnipool", () => ({
   calculate_liquidity_out: (...args) => args[6],
   calculate_liquidity_lrna_out: () => "1",
@@ -258,6 +261,74 @@ it("reuses the catalog between addresses and drops late balances", async () => {
   expect(latest()).toEqual({ balance: "119", isLoading: false });
   expect(reads()).toMatchObject({ catalog: 1, balances: 26, unique: 26 });
 });
+
+it("bounds concurrent wallet, LP and XYK quotes and retries only missing IDs", async () => {
+  const { getBestSpotPrice, getPools } = state.sdk.api.router;
+  let active = 0,
+    peak = 0;
+  const missing = new Set(["2", "13"]);
+  getBestSpotPrice.mockImplementation(async (id) => {
+    peak = Math.max(++active, peak);
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    active--;
+    return missing.has(id) ? undefined : { amount: BigNumber(2), decimals: 0 };
+  });
+  state.sdk.api.router.getMostLiquidRoute = vi.fn(async () => [{}]);
+  await render();
+  const settle = async () => {
+    await act(async () => {
+      await vi.waitFor(() => expect(active).toBe(0));
+    });
+  };
+  await settle();
+  expect(latest()).toMatchObject({
+    balance: null,
+    error: expect.stringMatching(/price/i),
+    retry: expect.any(Function),
+  });
+  expect(peak).toBeLessThanOrEqual(4);
+  expect(getBestSpotPrice).toHaveBeenCalledTimes(13);
+  const initial = reads();
+  missing.delete("2");
+  await act(async () => latest().retry());
+  await settle();
+  expect(latest().balance).toBeNull();
+  expect(
+    getBestSpotPrice.mock.calls
+      .slice(13)
+      .map(([id]) => id)
+      .sort(),
+  ).toEqual(["13", "2"]);
+  missing.clear();
+  await act(async () => latest().retry());
+  await settle();
+  expect(latest()).toEqual({ balance: "119", isLoading: false });
+  expect(getBestSpotPrice).toHaveBeenCalledTimes(16);
+  expect(getBestSpotPrice.mock.lastCall).toEqual(["13", "10"]);
+  expect(reads()).toEqual(initial);
+  expect(state.sdk.api.aave.getSummary).toHaveBeenCalledTimes(1);
+  expect(state.sdk.ctx.pool.syncRegistry).toHaveBeenCalledTimes(1);
+  expect(getPools).toHaveBeenCalledTimes(1);
+});
+
+it.each(["address", "SDK"])(
+  "drops a late quote retry when switching %s",
+  async (source) => {
+    const late = Promise.withResolvers();
+    const price = state.sdk.api.router.getBestSpotPrice;
+    price.mockResolvedValueOnce(undefined);
+    await render();
+    expect(latest().balance).toBeNull();
+    price.mockReturnValueOnce(late.promise);
+    await act(async () => latest().retry());
+    expect(latest().isLoading).toBe(true);
+    if (source === "SDK") state.sdk = makeSdk();
+    await render(source === "address" ? "B" : "A");
+    expect(latest()).toEqual({ balance: "119", isLoading: false });
+    await act(async () => late.resolve(undefined));
+    expect(latest()).toEqual({ balance: "119", isLoading: false });
+  },
+);
 
 it("waits for a new SDK's catalog without using the old share metadata", async () => {
   await render();
