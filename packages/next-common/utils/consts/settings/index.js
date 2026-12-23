@@ -5,11 +5,9 @@ import basilisk from "./basilisk";
 import bifrost from "./bifrost";
 import calamari from "./calamari";
 import crab from "./crab";
-import interlay from "./interlay";
 import karura from "./karura";
 import khala from "./khala";
 import phala from "./phala";
-import kintsugi from "./kintsugi";
 import polkadex from "./polkadex";
 import turing from "./turing";
 import crust from "./crust";
@@ -63,10 +61,8 @@ const settingsMap = {
   hydradx,
   [hyperBridge.value]: hyperBridge,
   [hydradxTestnet.value]: hydradxTestnet,
-  interlay,
   karura,
   khala,
-  kintsugi,
   acurast,
   laos,
   [laosTestnet.value]: laosTestnet,
@@ -98,7 +94,7 @@ const settingsMap = {
 };
 
 /**
- * @returns {typeof kusama & typeof polkadot & typeof kintsugi & typeof collectives & typeof hydradx & typeof zkverifyTestnet}
+ * @returns {typeof kusama & typeof polkadot & typeof collectives & typeof hydradx & typeof zkverifyTestnet}
  */
 export default function getChainSettings(chain, blockHeight = null) {
   let settings = settingsMap[chain];

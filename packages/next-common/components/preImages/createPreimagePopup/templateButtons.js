@@ -21,16 +21,6 @@ export function FellowshipUSDxTreasurySpendButton({ onClick }) {
   );
 }
 
-export function SpendLocalTreasuryButton({ onClick }) {
-  return (
-    <ChoiceButton
-      name="Treasury proposal local"
-      description="Create a treasury spend of native token that is locally available"
-      onClick={onClick}
-    />
-  );
-}
-
 export function SpendUSDxTreasuryButton({ onClick }) {
   return (
     <ChoiceButton

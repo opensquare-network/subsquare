@@ -70,6 +70,7 @@ it("ignores slow identity and balance lookups after a new comment list arrives",
     .mockResolvedValueOnce({ bob: "Bob" });
   await render("alice");
   await render("bob");
+  expect(getAddressVotingBalance).toHaveBeenLastCalledWith(api, "bob");
   expect(items).toMatchObject([{ id: "bob", balance: 7 }]);
   await act(async () => balance.resolve(3));
   expect(items).toMatchObject([{ id: "bob", balance: 7 }]);

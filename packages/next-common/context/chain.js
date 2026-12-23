@@ -1,6 +1,5 @@
 import { createContext, useContext, useMemo } from "react";
 import getChainSettings from "../utils/consts/settings";
-import Chains from "next-common/utils/consts/chains";
 
 const ChainContext = createContext(process.env.NEXT_PUBLIC_CHAIN);
 
@@ -14,11 +13,6 @@ export function useChain() {
   return useContext(ChainContext);
 }
 
-export function useIsKintsugi() {
-  const chain = useChain();
-  return [Chains.kintsugi, Chains.interlay].includes(chain);
-}
-
 export function useChainSettings(blockHeight = null) {
   const chain = useChain();
   return useMemo(
@@ -30,11 +24,6 @@ export function useChainSettings(blockHeight = null) {
 export function useDecimals() {
   const node = useChainSettings();
   return node.decimals;
-}
-
-export function useSymbol() {
-  const node = useChainSettings();
-  return node.symbol;
 }
 
 // vote token symbol is different with system token symbol in some chains

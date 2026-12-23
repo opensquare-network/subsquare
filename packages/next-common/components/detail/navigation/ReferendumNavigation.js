@@ -66,26 +66,3 @@ export default function ReferendumNavigation() {
     </NavigationWrapper>
   );
 }
-
-export function KintsugiReferendumNavigation() {
-  const post = usePost();
-  const onchainData = post?.onchainData;
-  const proposalIndex = onchainData?.publicProposalIndex ?? post?.proposalIndex;
-
-  if (isNil(proposalIndex)) {
-    return null;
-  }
-
-  return (
-    <NavigationWrapper>
-      <DemocracyProposalNavigator proposalIndex={proposalIndex} />
-      {onchainData?.techCommMotions?.map((techCommMotion, key) => (
-        <TechCommMotionNavigator motion={techCommMotion} key={key} />
-      ))}
-      <DemocracyReferendumNavigator
-        referendumIndex={onchainData?.referendumIndex ?? post?.referendumIndex}
-        isLink={false}
-      />
-    </NavigationWrapper>
-  );
-}

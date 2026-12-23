@@ -41,10 +41,8 @@ describe("getTreasurySpendForm", () => {
       Chains.crust,
       Chains.collectives,
       Chains.polkadotPeople,
-      Chains.interlay,
       // not classified yet, so no popup is better than a broken call
       Chains.phala,
-      Chains.kintsugi,
       Chains.polkadotAssetHub,
     ]) {
       expect(getTreasurySpendForm(chain, approvalsOff)).toBe(

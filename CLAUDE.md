@@ -10,7 +10,6 @@ Workspaces:
 
 - `packages/next` — main multi-chain application.
 - `packages/collectives-next` — Collectives application.
-- `packages/kintsugi-next` — Kintsugi application.
 - `packages/next-common` — all shared code: components, contexts, services, Redux store, hooks, utils.
 - `packages/deepmerge` — small workspace override.
 
@@ -22,9 +21,8 @@ Run from the repo root:
 yarn install
 yarn next            # start packages/next (node server.mjs)
 yarn collectives     # start packages/collectives-next
-yarn kintsugi        # start packages/kintsugi-next
 yarn workspace @subsquare/next build   # next build --turbopack
-yarn lint            # ESLint across kintsugi-next, next, next-common, collectives-next
+yarn lint            # ESLint across next, next-common, collectives-next
 yarn test            # vitest in watch mode
 yarn vitest run packages/next-common/utils/foo.test.js   # single test run
 ```
@@ -32,7 +30,7 @@ yarn vitest run packages/next-common/utils/foo.test.js   # single test run
 - Yarn 4 is provided by Corepack (`packageManager` field).
 - Each app's `server.mjs` loads `.env`, requires `PORT`, and starts Next with Turbopack. `NODE_ENV` decides dev vs production; production requires a prior build.
 - `.env` is gitignored. `CHAIN` / `NEXT_PUBLIC_CHAIN` select the chain. `NEXT_PUBLIC_*` values are **inlined at build time**, so every build is chain-specific and changing an endpoint requires rebuilding.
-- CI builds all three apps with its own environment values; do not copy those into a local `.env`.
+- CI builds both apps with its own environment values. Keep those values out of local `.env` files.
 
 ## Architecture
 
@@ -48,7 +46,7 @@ yarn vitest run packages/next-common/utils/foo.test.js   # single test run
 
 - Vitest tests are colocated as `*.test.js` and mostly cover pure utils/services. The Vitest config pins `CHAIN=polkadot` and `NEXT_PUBLIC_CHAIN=polkadot`.
 - Vitest/esbuild does not transform JSX inside `.js` files, which is how most components are written. Prefer testing plain modules, or mock JSX-bearing imports. The `cn` helper lives in `next-common/utils/clsx`.
-- `yarn lint` runs ESLint over the four main workspaces.
+- `yarn lint` runs ESLint over the three main workspaces.
 - Husky + lint-staged run prettier/eslint on staged JS/JSX files.
 
 ## Conventions

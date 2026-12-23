@@ -2,14 +2,11 @@ import VoteLabel from "next-common/components/democracy/flattenedVotesPopup/vote
 import { useVotesBubbleView } from "next-common/components/detail/detailMultiTabs/votesBubbleViewTabs";
 import AddressUser from "next-common/components/user/addressUser";
 import ValueDisplay from "next-common/components/valueDisplay";
-import { useChain, useChainSettings } from "next-common/context/chain";
+import { useChainSettings } from "next-common/context/chain";
 import { toPrecision } from "next-common/utils";
-import Chains from "next-common/utils/consts/chains";
 
 export default function VoteBubbleHoverContent({ node, sizeField }) {
   const chainSettings = useChainSettings();
-  const chain = useChain();
-  const hasLabel = ![Chains.kintsugi, Chains.interlay].includes(chain);
   const [view] = useVotesBubbleView();
 
   return (
@@ -29,11 +26,7 @@ export default function VoteBubbleHoverContent({ node, sizeField }) {
             value={toPrecision(node.data.balance, chainSettings.decimals)}
             symbol={chainSettings.symbol}
           />
-          {hasLabel && (
-            <>
-              (<VoteLabel {...node.data} />)
-            </>
-          )}
+          (<VoteLabel {...node.data} />)
         </li>
       )}
       <li>

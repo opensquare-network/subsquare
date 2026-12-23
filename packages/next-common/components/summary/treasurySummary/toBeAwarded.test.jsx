@@ -22,7 +22,6 @@ vi.mock("next-common/context/treasury/kusamaTreasury", () => ({
   useKusamaTreasuryContext: () => ({}),
 }));
 vi.mock("next-common/utils", () => ({ toPrecision: String }));
-vi.mock("next-common/utils/chain", () => ({}));
 vi.mock("next-common/hooks/useFiatPrice", () => ({}));
 vi.mock("next-common/utils/hooks/useTreasuryFree", () => ({}));
 vi.mock("next-common/utils/hooks/useTreasuryFreeWithPapi", () => ({}));

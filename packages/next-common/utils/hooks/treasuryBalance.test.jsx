@@ -19,12 +19,11 @@ vi.mock("next-common/services/address", () => ({
 function createApi(id = "py/trsry") {
   const toU8a = vi.fn(() => Uint8Array.from(new TextEncoder().encode(id)));
   const system = vi.fn().mockResolvedValue({ data: { free: 21n } });
-  const tokens = vi.fn().mockResolvedValue({ free: 42n });
   const api = {
     consts: { treasury: { palletId: { toU8a } } },
-    query: { system: { account: system }, tokens: { accounts: tokens } },
+    query: { system: { account: system } },
   };
-  return { api, system, tokens, toU8a };
+  return { api, system, toU8a };
 }
 
 function Balance({ api }) {
@@ -127,26 +126,11 @@ it("isolates equal addresses across pallet changes and ignores late reads after 
   expect(renders.at(-1)).toEqual(latest);
 });
 
-it("switches fixed accounts immediately and uses legacy Tokens arguments only for KINT and INTR", async () => {
-  const { api, tokens, system, toU8a } = createApi();
-  for (const [name, token, address] of [
-    ["kintsugi", "KINT", "a3cgeH7D28bBsHY4hGLzxkMFUcFQmjGgDa2kmxg3D9Z6AyhtL"],
-    ["interlay", "INTR", "wd9yNSwR7YL4Y4PEtY4pUxYR2jeVdsgwyoN8fwVc9196VMAt4"],
-  ]) {
-    chain = name;
-    expect(await render(<Balance api={api} />)).toEqual({
-      treasuryAccount: address,
-      free: "42",
-      isLoading: false,
-    });
-    expect(renders[0]).toEqual({
-      treasuryAccount: address,
-      free: 0,
-      isLoading: true,
-    });
-    expect(tokens).toHaveBeenCalledExactlyOnceWith(address, { token });
-    tokens.mockClear();
-  }
+it("switches immediately to the fixed Collectives account without deriving it", async () => {
+  const { api, system, toU8a } = createApi();
+  await render(<Balance api={api} />);
+  system.mockClear();
+  toU8a.mockClear();
   chain = "collectives";
   const address = "16VcQSRcMFy6ZHVjBvosKmo7FKqTb8ZATChDYo8ibutzLnos";
   system.mockResolvedValue(undefined);
@@ -155,8 +139,12 @@ it("switches fixed accounts immediately and uses legacy Tokens arguments only fo
     free: "0",
     isLoading: false,
   });
+  expect(renders[0]).toEqual({
+    treasuryAccount: address,
+    free: 0,
+    isLoading: true,
+  });
   expect(system).toHaveBeenCalledExactlyOnceWith(address);
-  expect(tokens).not.toHaveBeenCalled();
   expect(toU8a).not.toHaveBeenCalled();
   expect(await render(<Account api={null} />)).toBe(address);
 });
@@ -181,13 +169,14 @@ it("keeps the default raw EVM account stable and large balances exact", async ()
 });
 
 it("settles missing and rejected reads as unavailable, distinct from zero and loading", async () => {
-  const { api, tokens } = createApi();
+  const { api, system } = createApi();
   delete api.query.system.account;
   const failed = { free: null, isLoading: false };
   expect(await render(<Balance api={api} />)).toMatchObject(failed);
-  chain = "interlay";
-  tokens.mockRejectedValue(new Error("offline"));
+  chain = "collectives";
+  api.query.system.account = system.mockRejectedValue(new Error("offline"));
   expect(await render(<Balance api={api} />)).toMatchObject(failed);
+  expect(system).toHaveBeenCalledOnce();
 });
 
 it("does not query a guessed address when pallet ID decoding fails", async () => {

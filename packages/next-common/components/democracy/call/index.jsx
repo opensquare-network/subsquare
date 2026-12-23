@@ -1,8 +1,6 @@
 import KvList from "../../listInfo/kvList";
 import Proposal from "../../proposal";
-import { useChain } from "next-common/context/chain";
 import React from "react";
-import extractKintsugiFields from "next-common/components/democracy/common/kintsugiCallFields";
 import extractTreasuryFields from "next-common/components/democracy/call/treasury";
 import Copyable from "next-common/components/copyable";
 import extractRemarkMetaFields from "next-common/components/common/call/remarks";
@@ -13,7 +11,6 @@ export default function ReferendumCall({
   onchainData = {},
   hash,
 }) {
-  const chain = useChain();
   const preImageHash = onchainData.preImage?.hash;
 
   const data = [["Hash", hash ? <Copyable key="hash">{hash}</Copyable> : "--"]];
@@ -29,7 +26,6 @@ export default function ReferendumCall({
     ]);
   }
   data.push(
-    ...extractKintsugiFields(chain, call),
     ...extractTreasuryFields(call),
     ...extractRemarkMetaFields(call?.remarks || []),
   );

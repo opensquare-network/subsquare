@@ -11,8 +11,6 @@ const Chains = {
   hydradxTestnet: "hydradx-testnet",
   kabocha: "kabocha",
   bifrost: "bifrost",
-  kintsugi: "kintsugi",
-  interlay: "interlay",
   polkadex: "polkadex",
   crust: "crust",
   calamari: "calamari",

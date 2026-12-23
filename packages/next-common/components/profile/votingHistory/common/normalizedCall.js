@@ -1,20 +1,7 @@
 import BigNumber from "bignumber.js";
-import { isKintsugiChain } from "next-common/utils/chain";
 import { convictionToLockXNumber } from "next-common/utils/referendumCommon";
 
-export function normalizeCall(vote, chain) {
-  const isKintsugi = isKintsugiChain(chain);
-  if (isKintsugi) {
-    const { balance, isAye } = vote.vote;
-    return {
-      ...vote,
-      isStandard: true,
-      balance,
-      aye: isAye,
-      votes: balance,
-    };
-  }
-
+export function normalizeCall(vote) {
   if (vote.isStandard) {
     const {
       balance,

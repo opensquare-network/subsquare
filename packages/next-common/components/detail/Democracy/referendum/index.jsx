@@ -8,7 +8,7 @@ import useDemocracyReferendum from "next-common/context/democracy/referenda/stat
 import DemocracyPreimageWarning from "next-common/components/detail/Democracy/referendum/preimageWraning";
 import MaybeSimaDiscussionArticleContent from "next-common/components/maybeSimaDiscussionArticleContent";
 
-export default function DemocracyReferendaDetail({ navigation, kintsugi }) {
+export default function DemocracyReferendaDetail({ navigation }) {
   const { voteFinished } = useDemocracyReferendum();
 
   return (
@@ -16,7 +16,7 @@ export default function DemocracyReferendaDetail({ navigation, kintsugi }) {
       head={
         <>
           {!voteFinished && <DemocracyPreimageWarning />}
-          {!kintsugi && <ExecutionCountdown />}
+          <ExecutionCountdown />
           {!voteFinished && <ReferendumVoteEndCountDown />}
           {navigation}
         </>

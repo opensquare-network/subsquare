@@ -112,10 +112,8 @@ const post = {
   author: { username: "Alice" },
 };
 let container, root, snapshot;
-function render(detail, allowSima) {
-  act(() =>
-    root.render(<DiscussionDetailPage detail={detail} allowSima={allowSima} />),
-  );
+function render(detail) {
+  act(() => root.render(<DiscussionDetailPage detail={detail} />));
 }
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -187,16 +185,15 @@ it("resets the editor and ignores a late reload after changing discussions", asy
   expect(container.textContent).toBe("NewEdit");
 });
 it.each([
-  [true, undefined, "sima", true],
-  [false, undefined, "sima", false],
-  [false, true, "sima", true],
-  [true, false, "sima", false],
-  [true, true, undefined, false],
+  [true, "sima", true],
+  [false, "sima", false],
+  [true, undefined, false],
+  [false, undefined, false],
 ])(
-  "selects the right providers for chain %s, override %s, source %s",
-  async (sima, override, dataSource, expected) => {
+  "selects the right providers for chain setting %s and source %s",
+  async (sima, dataSource, expected) => {
     useChainSettings.mockReturnValue({ sima });
-    render({ ...post, dataSource }, override);
+    render({ ...post, dataSource });
     await act(async () => vi.dynamicImportSettled());
     expect(!!container.querySelector("aside nav [data-comments]")).toBe(
       expected,

@@ -1,6 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { backendApi } from "next-common/services/nextApi";
-import { isKintsugiChain } from "next-common/utils/chain";
 import { emptyVotes } from "next-common/utils/democracy/votes/passed/common";
 
 const democracyVoteCallsSlice = createSlice({
@@ -43,14 +42,6 @@ function normalizeCall(voteExtrinsic, balance) {
 }
 
 function extractVoteElementsFromOneCall(voteExtrinsic) {
-  if (isKintsugiChain(process.env.NEXT_PUBLIC_CHAIN)) {
-    const isAye = voteExtrinsic.vote.isAye;
-    if (isAye) {
-      return { aye: voteExtrinsic };
-    }
-    return { nay: voteExtrinsic };
-  }
-
   if (voteExtrinsic.isStandard) {
     if (voteExtrinsic.vote.vote.isAye) {
       return { aye: voteExtrinsic };

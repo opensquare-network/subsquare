@@ -3,7 +3,7 @@ import { backendApi } from "next-common/services/nextApi";
 import { getBountyServerSideProps } from "./bounty";
 import { getChildBountyServerSideProps } from "./childBounty";
 import { getTreasurySpendServerSideProps } from "./treasurySpend";
-import { getKintsugiReferendumServerSideProps } from "./democracyReferendum";
+import { getDemocracyReferendumServerSideProps } from "./democracyReferendum";
 import {
   getOpenGovReferendumServerSideProps as openGov,
   getFellowshipReferendumServerSideProps as fellowship,
@@ -144,12 +144,7 @@ it.each([
     nav,
     "treasury/multi-asset-bounties/0",
   ],
-  [
-    "democracy/referendums",
-    getKintsugiReferendumServerSideProps,
-    ["overview/summary"],
-    "democracy/proposals/0",
-  ],
+  ["democracy/referendums", getDemocracyReferendumServerSideProps, nav],
 ])(
   "%s waits for the post only for dependent reads",
   async (path, load, early, linked) => {
@@ -163,7 +158,6 @@ it.each([
       result: {
         ...post,
         parentBountyId: 0,
-        proposalIndex: 0,
         onchainData: {
           memberships: [{ who: "alice", evidence: { cid: "proof" } }],
         },

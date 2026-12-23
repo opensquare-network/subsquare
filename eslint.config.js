@@ -13,7 +13,6 @@ const compat = new FlatCompat({
 const nextAppFiles = [
   "packages/next/**/*.{js,jsx}",
   "packages/collectives-next/**/*.{js,jsx}",
-  "packages/kintsugi-next/**/*.{js,jsx}",
 ];
 
 const nextCommonFiles = ["packages/next-common/**/*.{js,jsx}"];

@@ -1,8 +1,6 @@
 import styled from "styled-components";
 import ListLayout from "next-common/components/layout/ListLayout";
 import { useIsWeb3User } from "next-common/context/user";
-import Chains from "next-common/utils/consts/chains";
-import { useChain } from "next-common/context/chain";
 
 const Wrapper = styled.div`
   display: flex;
@@ -20,8 +18,6 @@ const Wrapper = styled.div`
 
 export default function SettingLayout(props) {
   const isWeb3User = useIsWeb3User();
-  const chain = useChain();
-  const isKintsugi = [Chains.kintsugi, Chains.interlay].includes(chain);
 
   const accountTab = {
     label: "Account",
@@ -40,7 +36,7 @@ export default function SettingLayout(props) {
       value: "link_address",
       url: "/settings/linked-address",
     });
-  } else if (!isKintsugi) {
+  } else {
     tabs.splice(1, 0, {
       label: "Proxy",
       value: "proxy",

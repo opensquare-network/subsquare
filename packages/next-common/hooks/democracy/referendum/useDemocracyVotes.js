@@ -10,7 +10,6 @@ import {
   setLoading,
 } from "next-common/store/reducers/democracy/votes";
 import getReferendumVotes from "next-common/utils/democracy/votes";
-import getKintsugiReferendumVotes from "next-common/utils/democracy/votes/kintsugi";
 import { sortVotes } from "next-common/utils/democracy/votes/passed/common";
 
 function normalizeVotes(votes) {
@@ -46,7 +45,6 @@ export default function useDemocracyVotes({
   index,
   finished,
   ongoing,
-  kintsugi,
   indexedFinished,
 }) {
   const dispatch = useDispatch();
@@ -93,7 +91,6 @@ export default function useDemocracyVotes({
     let timer;
     let pending = false;
     let inFlight = false;
-    const load = kintsugi ? getKintsugiReferendumVotes : getReferendumVotes;
     async function refresh() {
       if (cancelled) return;
       if (inFlight) {
@@ -104,7 +101,7 @@ export default function useDemocracyVotes({
       inFlight = true;
       pending = false;
       try {
-        const votes = await load(liveApi, index);
+        const votes = await getReferendumVotes(liveApi, index);
         if (!cancelled && Array.isArray(votes)) dispatch(setAllVotes(votes));
       } catch (error) {
         if (!cancelled) console.error(error);
@@ -121,9 +118,9 @@ export default function useDemocracyVotes({
       clearTimeout(timer);
       requestRefresh.current = null;
     };
-  }, [dispatch, liveApi, index, kintsugi, blockTime]);
+  }, [dispatch, liveApi, index, blockTime]);
 
   useEffect(() => {
     requestRefresh.current?.();
-  }, [dispatch, liveApi, index, ongoing, kintsugi, blockTime]);
+  }, [dispatch, liveApi, index, ongoing, blockTime]);
 }

@@ -30,15 +30,13 @@ function createApi() {
   const PalletId = vi.fn().mockResolvedValue(id("py/trsry"));
   const Burn = vi.fn().mockResolvedValue(50000);
   const system = vi.fn().mockResolvedValue({ data: { free: 21n } });
-  const tokens = vi.fn().mockResolvedValue({ free: 42n });
   const api = {
     constants: { Treasury: { PalletId, Burn } },
     query: {
       System: { Account: { getValue: system } },
-      Tokens: { Accounts: { getValue: tokens } },
     },
   };
-  return { api, PalletId, Burn, system, tokens };
+  return { api, PalletId, Burn, system };
 }
 
 function Balance({ api }) {
@@ -125,24 +123,11 @@ it("ignores an obsolete pallet ID and a late balance after chain and pallet chan
   expect(renders.at(-1)).toEqual(latest);
 });
 
-it("switches fixed addresses synchronously and keeps Tokens and System distinct", async () => {
-  const { api, tokens, system, PalletId } = createApi();
-  for (const [name, ticker, address] of [
-    ["kintsugi", "KINT", "a3cgeH7D28bBsHY4hGLzxkMFUcFQmjGgDa2kmxg3D9Z6AyhtL"],
-    ["interlay", "INTR", "wd9yNSwR7YL4Y4PEtY4pUxYR2jeVdsgwyoN8fwVc9196VMAt4"],
-  ]) {
-    chain = name;
-    expect(await render(<Balance api={api} />)).toEqual({
-      treasuryAccount: address,
-      free: "42",
-      isLoading: false,
-    });
-    expect(tokens).toHaveBeenCalledExactlyOnceWith(address, {
-      type: "Token",
-      value: { type: ticker },
-    });
-    tokens.mockClear();
-  }
+it("switches immediately to the fixed Collectives account without deriving it", async () => {
+  const { api, system, PalletId } = createApi();
+  await render(<Balance api={api} />);
+  system.mockClear();
+  PalletId.mockClear();
   chain = "collectives";
   const address = "16VcQSRcMFy6ZHVjBvosKmo7FKqTb8ZATChDYo8ibutzLnos";
   system.mockResolvedValue(undefined);
@@ -151,6 +136,7 @@ it("switches fixed addresses synchronously and keeps Tokens and System distinct"
     free: "0",
     isLoading: false,
   });
+  expect(renders[0]).toEqual({ ...pending, treasuryAccount: address });
   expect(system).toHaveBeenCalledExactlyOnceWith(address);
   expect(PalletId).not.toHaveBeenCalled();
 });
@@ -196,8 +182,8 @@ it("keeps loading after a stale rejection and settles the current failure", asyn
   await act(async () => current.reject(new Error("current")));
   expect(renders.at(-1)).toMatchObject({ free: null, isLoading: false });
 
-  chain = "interlay";
-  delete api.query.Tokens;
+  chain = "collectives";
+  delete api.query.System;
   expect(await render(<Balance api={api} />)).toMatchObject({
     free: null,
     isLoading: false,

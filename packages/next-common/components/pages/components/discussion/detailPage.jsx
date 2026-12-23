@@ -10,10 +10,10 @@ import ArticleContent from "next-common/components/articleContent";
 
 const SimaDiscussion = dynamic(() => import("./simaDiscussion"));
 
-function DiscussionLayout({ allowSima }) {
+function DiscussionLayout() {
   const post = usePost();
   const { sima } = useChainSettings();
-  const isSima = (allowSima ?? sima) && post.dataSource === "sima";
+  const isSima = sima && post.dataSource === "sima";
   if (isSima) {
     return <SimaDiscussion />;
   }
@@ -24,13 +24,13 @@ function DiscussionLayout({ allowSima }) {
   );
 }
 
-export default function DiscussionDetailPage({ detail, allowSima }) {
+export default function DiscussionDetailPage({ detail }) {
   if (!detail) {
     return <NotFoundDetail breadcrumbItems={[discussionConfig.list]} />;
   }
   return (
     <DiscussionPostProvider post={detail}>
-      <DiscussionLayout allowSima={allowSima} />
+      <DiscussionLayout />
     </DiscussionPostProvider>
   );
 }

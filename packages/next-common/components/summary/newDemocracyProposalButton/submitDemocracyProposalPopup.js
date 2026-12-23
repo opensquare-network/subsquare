@@ -45,7 +45,7 @@ function NewProposalFromPreImage() {
   );
 }
 
-export function SubmitDemocracyProposalInnerPopup({ children }) {
+function SubmitDemocracyProposalInnerPopup() {
   const { onClose } = usePopupParams();
   return (
     <Popup title="Submit Proposal" onClose={onClose}>
@@ -53,7 +53,6 @@ export function SubmitDemocracyProposalInnerPopup({ children }) {
         <NewPreimage />
         <NewProposalFromPreImage />
       </div>
-      {children}
     </Popup>
   );
 }

@@ -3,7 +3,7 @@ import { toPrecision } from "next-common/utils";
 import { GreyPanel } from "./styled/containers/greyPanel";
 import { isNil } from "lodash-es";
 import LoadableContent from "./common/loadableContent";
-import { useChainSettings, useIsKintsugi } from "next-common/context/chain";
+import { useChainSettings } from "next-common/context/chain";
 import { useFeeAssetConfig } from "./popupWithSigner/context/feeAsset";
 import FeeAssetTypeSwitcher from "./popup/fields/feeAssetTypeSwitcher";
 import InsufficientFeeWarning from "./estimatedGas/insufficientFeeWarning";
@@ -62,19 +62,11 @@ function InnerEstimatedGas({ getTxFunc }) {
   );
 
   return (
-    <EstimatedGasContent
-      gasFee={gasFee}
-      isGasFeeLoading={isGasFeeLoading}
-    />
+    <EstimatedGasContent gasFee={gasFee} isGasFeeLoading={isGasFeeLoading} />
   );
 }
 
 export default function EstimatedGas({ getTxFunc, gasFeeState }) {
-  const isKintsugi = useIsKintsugi();
-  if (isKintsugi) {
-    return null;
-  }
-
   if (gasFeeState) {
     return <EstimatedGasContent {...gasFeeState} />;
   }

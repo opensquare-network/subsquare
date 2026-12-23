@@ -2,10 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { backendApi } from "next-common/services/nextApi";
 import { EmptyList } from "next-common/utils/constants";
 import { fetchOpenGovTracksProps } from "./tracks";
-import {
-  getDemocracyReferendumServerSideProps as load,
-  getKintsugiReferendumServerSideProps as loadKintsugi,
-} from "./democracyReferendum";
+import { getDemocracyReferendumServerSideProps as load } from "./democracyReferendum";
 
 vi.mock("next-common/lib", () => ({
   withCommonProps:
@@ -53,60 +50,10 @@ it.each(["summary", objectId, "1_2"])(
   },
 );
 
-it.each(["0", objectId])(
-  "loads Kintsugi %s and public proposal zero with its summary",
-  async (id) => {
-    const detail = {
-      _id: objectId,
-      referendumIndex: 2,
-      onchainData: { publicProposalIndex: 0 },
-    };
-    const publicProposal = { proposalIndex: 0 };
-    const summary = { count: 2 };
-    const records = {
-      [`democracy/referendums/${id}`]: detail,
-      "democracy/proposals/0": publicProposal,
-      "overview/summary": summary,
-    };
-    backendApi.fetch.mockImplementation(async (url) => ({
-      result: records[url],
-    }));
-    const { props } = await loadKintsugi({ query: { id } });
-    expect(props).toEqual({
-      id,
-      detail,
-      publicProposal,
-      summary,
-      comments: EmptyList,
-    });
-    expect(fetchOpenGovTracksProps).not.toHaveBeenCalled();
-  },
-);
-
-it("skips the Kintsugi proposal request for an unlinked referendum", async () => {
-  backendApi.fetch
-    .mockResolvedValueOnce({ result: { _id: objectId } })
-    .mockResolvedValue({});
-  const { props } = await loadKintsugi({ query: { id: "1" } });
-  expect(props.publicProposal).toBeNull();
-  expect(props.summary).toEqual({});
-  expect(backendApi.fetch).toHaveBeenCalledTimes(3);
+it("keeps pending props without extra requests", async () => {
+  backendApi.fetch.mockResolvedValue({});
+  const { props } = await load({ query: { id: "42" } });
+  expect(props).toEqual({ id: "42", detail: null, comments: EmptyList });
+  expect(backendApi.fetch).toHaveBeenCalledOnce();
+  expect(fetchOpenGovTracksProps).not.toHaveBeenCalled();
 });
-
-it.each([false, true])(
-  "keeps pending props without extra requests (Kintsugi %s)",
-  async (kintsugi) => {
-    backendApi.fetch.mockResolvedValue({});
-    const { props } = await (kintsugi ? loadKintsugi : load)({
-      query: { id: "42" },
-    });
-    expect(props).toEqual({
-      id: "42",
-      detail: null,
-      comments: EmptyList,
-      ...(kintsugi && { publicProposal: null }),
-    });
-    expect(backendApi.fetch).toHaveBeenCalledOnce();
-    expect(fetchOpenGovTracksProps).not.toHaveBeenCalled();
-  },
-);

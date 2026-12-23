@@ -56,11 +56,6 @@
   },
   {
     "relay": "polkadot",
-    "paraId": 2032,
-    "name": "Interlay"
-  },
-  {
-    "relay": "polkadot",
     "paraId": 2043,
     "name": "Zeitgeist"
   },

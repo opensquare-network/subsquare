@@ -11,9 +11,7 @@ import { useConditionalContextApi } from "next-common/context/migration/conditio
 import { useScanHeight } from "next-common/hooks/scanHeight";
 import useSubscribePost from "next-common/hooks/useSubscribePost";
 import getVotes from "next-common/utils/democracy/votes";
-import getKintVotes from "next-common/utils/democracy/votes/kintsugi";
 import getElectorate from "next-common/utils/democracy/electorate";
-import getKintElectorate from "next-common/utils/democracy/electorate/kintsugi";
 import reducer from "next-common/store/reducers/democracy/votes";
 import useDemocracyReferendum, {
   DemocracyReferendumStatusProvider,
@@ -45,13 +43,7 @@ vi.mock("next-common/services/nextApi", () => ({
   backendApi: { fetch: vi.fn() },
 }));
 vi.mock("next-common/utils/democracy/votes", () => ({ default: vi.fn() }));
-vi.mock("next-common/utils/democracy/votes/kintsugi", () => ({
-  default: vi.fn(),
-}));
 vi.mock("next-common/utils/democracy/electorate", () => ({ default: vi.fn() }));
-vi.mock("next-common/utils/democracy/electorate/kintsugi", () => ({
-  default: vi.fn(),
-}));
 
 let root, store, status, api, subscribe, stop;
 function Probe() {
@@ -59,12 +51,12 @@ function Probe() {
   return null;
 }
 
-async function render(index, data = {}, kintsugi = false) {
+async function render(index, data = {}) {
   usePost.mockReturnValue({ referendumIndex: index, onchainData: data });
   await act(async () =>
     root.render(
       <Provider store={store}>
-        <DemocracyReferendumStatusProvider key={index} kintsugi={kintsugi}>
+        <DemocracyReferendumStatusProvider key={index}>
           <Probe />
         </DemocracyReferendumStatusProvider>
       </Provider>,
@@ -239,18 +231,6 @@ it("ends live voting before the scanner catches up and then reloads archived vot
     "democracy/referendums/2",
     true,
   );
-});
-
-it("uses Kintsugi escrow supply and voting records", async () => {
-  getKintElectorate.mockResolvedValue("77");
-  getKintVotes.mockResolvedValue([{ account: "KINT" }]);
-  await render(3, {}, true);
-  expect(getKintElectorate).toHaveBeenCalledWith(api, 50);
-  expect(getKintVotes).toHaveBeenCalledWith(api, 3);
-  expect(status.electorate).toBe("77");
-  expect(store.getState().allVotes).toEqual([{ account: "KINT" }]);
-  expect(getVotes).not.toHaveBeenCalled();
-  expect(getElectorate).not.toHaveBeenCalled();
 });
 
 it.each([

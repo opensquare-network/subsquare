@@ -4,7 +4,6 @@ import { useIsMobile } from "next-common/components/overview/accountInfo/compone
 import { cn } from "next-common/utils";
 import dynamic from "next/dynamic";
 import { VerticalDivider } from "next-common/components/styled/layout/divider";
-import { useIsKintsugi } from "next-common/context/chain";
 
 const Relatives = dynamic(
   () => import("next-common/components/profile/relatives"),
@@ -16,7 +15,6 @@ const Relatives = dynamic(
 export default function AccountInfoPanel({ address, id }) {
   const isMobile = useIsMobile();
   const shouldAlignCenter = isMobile;
-  const isKintsugi = useIsKintsugi();
 
   return (
     <div
@@ -47,7 +45,7 @@ export default function AccountInfoPanel({ address, id }) {
               : "flex-1 !items-start",
           )}
         >
-          {!isMobile && !isKintsugi ? (
+          {!isMobile && (
             <AccountAdditional address={address}>
               <VerticalDivider height={13} margin={16} />
               <Relatives />
@@ -58,7 +56,7 @@ export default function AccountInfoPanel({ address, id }) {
                 type="ambassador"
               />
             </AccountAdditional>
-          ) : null}
+          )}
         </DisplayUserAddress>
         {isMobile && address && (
           <div className="mt-4 mb-1">

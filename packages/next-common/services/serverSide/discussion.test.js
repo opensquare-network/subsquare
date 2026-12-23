@@ -3,10 +3,7 @@ import { backendApi } from "next-common/services/nextApi";
 import { EmptyList } from "next-common/utils/constants";
 import { matchesRouteParams } from "next-common/utils/routeParams";
 import { fetchOpenGovTracksProps } from "./tracks";
-import {
-  getDiscussionServerSideProps as load,
-  getKintsugiDiscussionServerSideProps as loadKintsugi,
-} from "./discussion";
+import { getDiscussionServerSideProps as load } from "./discussion";
 
 vi.mock("next-common/lib", () => ({
   withCommonProps:
@@ -72,8 +69,7 @@ it.each(["0", objectId])(
 it.each(["create", "-1", "3_4", "0x1234", "a/b", undefined])(
   "rejects %j before fetching any page data",
   async (id) => {
-    for (const handler of [load, loadKintsugi])
-      expect(await handler(context(id))).toEqual({ notFound: true });
+    expect(await load(context(id))).toEqual({ notFound: true });
     expect(backendApi.fetch).not.toHaveBeenCalled();
     expect(fetchOpenGovTracksProps).not.toHaveBeenCalled();
   },
@@ -113,26 +109,6 @@ it.each([
       myVote: null,
     });
     expect(backendApi.fetch).toHaveBeenCalledOnce();
-  },
-);
-
-it.each([null, detail])(
-  "keeps the Kintsugi summary and chain without track requests for %j",
-  async (post) => {
-    backendApi.fetch.mockImplementation(async (url) => ({
-      result: { "posts/0": post, "overview/summary": extras.summary }[url],
-    }));
-    const { props } = await loadKintsugi(context("0"));
-    expect(props).toEqual({
-      chain: process.env.CHAIN,
-      detail: post,
-      summary: extras.summary,
-      comments: EmptyList,
-      votes: null,
-      myVote: null,
-    });
-    expect(fetchOpenGovTracksProps).not.toHaveBeenCalled();
-    expect(backendApi.fetch).toHaveBeenCalledTimes(post ? 3 : 2);
   },
 );
 
@@ -178,11 +154,9 @@ it("keeps failed optional requests serializable", async () => {
   backendApi.fetch
     .mockResolvedValueOnce({ result: { ...detail, poll } })
     .mockResolvedValue({ error: { status: 500 } });
-  const { props } = await loadKintsugi(
-    context("0", {}, "auth-token=test-only"),
-  );
+  const { props } = await load(context("0", {}, "auth-token=test-only"));
   expect(props).toMatchObject({
-    summary: {},
+    ...extras,
     comments: EmptyList,
     votes: null,
     myVote: null,

@@ -165,11 +165,6 @@ function getEventTitle(event) {
         event.motionHash,
       )} disapproved`;
     }
-    case EventType.TcMotionExecuted: {
-      return `Technical committee motion ${hashEllipsis(
-        event.motionHash,
-      )} executed`;
-    }
     case EventType.DemocracyProposalProposed: {
       return `Democracy proposal #${event.proposalIndex} proposed`;
     }
@@ -193,9 +188,6 @@ function getEventTitle(event) {
     }
     case EventType.DemocracyReferendumNotExecuted: {
       return `Democracy referendum #${event.referendumIndex} not executed`;
-    }
-    case EventType.DemocracyReferendumFastTrack: {
-      return `Democracy referendum #${event.referendumIndex} fast tracked`;
     }
     case EventType.ReferendaSubmitted: {
       return `Referenda #${event.index} submitted`;

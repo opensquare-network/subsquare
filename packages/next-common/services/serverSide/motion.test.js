@@ -73,23 +73,21 @@ it("keeps the pending ID and skips comments and extras for an unindexed motion",
   expect(fetchOpenGovTracksProps).not.toHaveBeenCalled();
 });
 
-it("loads summary-only extras alongside comments for Kintsugi", async () => {
+it("loads tracks alongside motion comments", async () => {
   const comments = Promise.withResolvers();
   backendApi.fetch
     .mockResolvedValueOnce({ result: detail })
     .mockReturnValueOnce(comments.promise);
-  const extras = vi.fn(async () => ({ summary: { count: 1 } }));
-  const result = getMotionServerSideProps(
-    "technicalCommittee",
-    extras,
-  )({ query: { id: "0" } });
+  fetchOpenGovTracksProps.mockResolvedValue({ tracks: [1] });
+  const result = getMotionServerSideProps("technicalCommittee")({
+    query: { id: "0" },
+  });
   await Promise.resolve();
-  expect(extras).toHaveBeenCalledOnce();
+  expect(fetchOpenGovTracksProps).toHaveBeenCalledOnce();
   comments.resolve({});
   expect((await result).props).toEqual({
     detail,
-    summary: { count: 1 },
+    tracks: [1],
     comments: EmptyList,
   });
-  expect(fetchOpenGovTracksProps).not.toHaveBeenCalled();
 });

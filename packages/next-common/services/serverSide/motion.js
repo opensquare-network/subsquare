@@ -2,10 +2,7 @@ import { getMotionDetailConfig } from "next-common/utils/motion/detailConfig";
 import { isMotionId } from "next-common/utils/motion/id";
 import { getPostDetailServerSideProps } from "./postDetail";
 
-export function getMotionServerSideProps(pallet, fetchRouteProps) {
+export function getMotionServerSideProps(pallet) {
   const { apiPath } = getMotionDetailConfig(pallet);
-  return getPostDetailServerSideProps(
-    { apiPath, validateId: isMotionId },
-    { fetchRouteProps },
-  );
+  return getPostDetailServerSideProps({ apiPath, validateId: isMotionId });
 }

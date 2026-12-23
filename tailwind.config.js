@@ -17,7 +17,6 @@ module.exports = {
       "./packages/next/**/*.{html,js,ts,jsx,tsx}",
       "./packages/next-common/**/*.{html,js,ts,jsx,tsx}",
       "./packages/collectives-next/**/*.{html,js,ts,jsx,tsx}",
-      "./packages/kintsugi-next/**/*.{html,js,ts,jsx,tsx}",
       "!**/node_modules/**",
       "!**/.next/**",
     ],

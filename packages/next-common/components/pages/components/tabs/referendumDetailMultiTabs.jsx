@@ -6,8 +6,7 @@ import { useReferendumInfo } from "next-common/hooks/referenda/useReferendumInfo
 import VotesBubbleViewTabs from "next-common/components/detail/detailMultiTabs/votesBubbleViewTabs";
 import Tabs from "next-common/components/tabs";
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
-import { useChain, useChainSettings } from "next-common/context/chain";
-import Chains from "next-common/utils/consts/chains";
+import { useChainSettings } from "next-common/context/chain";
 import { useRouter } from "next/router";
 import { useTimelineTabSwitch } from "next-common/hooks/useTabSwitch";
 import { useReferendumTimelineData } from "next-common/hooks/pages/timelineData";
@@ -31,9 +30,7 @@ const CurvesChartTab = dynamicClientOnly(() =>
 );
 
 export default function ReferendumDetailMultiTabs() {
-  const chain = useChain();
   const { enablePapi } = useChainSettings();
-  const hasVotesViewTabs = ![Chains.kintsugi, Chains.interlay].includes(chain);
   const router = useRouter();
 
   const info = useReferendumInfo();
@@ -97,7 +94,7 @@ export default function ReferendumDetailMultiTabs() {
       tooltip: tabsTooltipContentMap.votesBubble,
       content: votesError || (
         <div className="space-y-4">
-          {hasVotesViewTabs && <VotesBubbleViewTabs />}
+          <VotesBubbleViewTabs />
           <Gov2ReferendaVotesBubble />
         </div>
       ),

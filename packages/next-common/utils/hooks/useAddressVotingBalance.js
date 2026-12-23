@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useMountedState } from "react-use";
 import { getAddressVotingBalance } from "next-common/utils/democracy/getAddressVotingBalance";
-import { useChain } from "next-common/context/chain";
 
 export function useAddressVotingBalance(api, address) {
-  const chain = useChain();
   const [balance, setBalance] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const isMounted = useMountedState();
@@ -15,7 +13,7 @@ export function useAddressVotingBalance(api, address) {
     }
 
     setIsLoading(true);
-    getAddressVotingBalance(chain, api, address)
+    getAddressVotingBalance(api, address)
       .then((value) => {
         if (isMounted()) {
           setBalance(value);
@@ -26,7 +24,7 @@ export function useAddressVotingBalance(api, address) {
           setIsLoading(false);
         }
       });
-  }, [chain, api, address, isMounted]);
+  }, [api, address, isMounted]);
 
   useEffect(() => {
     refresh();

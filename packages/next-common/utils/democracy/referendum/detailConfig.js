@@ -1,6 +1,6 @@
 import { detailPageCategory } from "next-common/utils/consts/business/category";
 import { democracyReferendumBaseUrl } from "next-common/utils/postBaseUrl";
-import { anyOf, isNumericId, isObjectId } from "next-common/utils/routeParams";
+import { isNumericId } from "next-common/utils/routeParams";
 
 export const democracyReferendumConfig = {
   detailType: detailPageCategory.DEMOCRACY_REFERENDUM,
@@ -9,11 +9,6 @@ export const democracyReferendumConfig = {
   listPath: democracyReferendumBaseUrl,
   validateId: isNumericId,
   comments: { mode: "referendum", voteTagKind: "democracy" },
-};
-
-export const kintsugiReferendumConfig = {
-  ...democracyReferendumConfig,
-  validateId: anyOf(isNumericId, isObjectId),
 };
 
 export function getDemocracyReferendumIndex(post) {

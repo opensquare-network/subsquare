@@ -1,7 +1,6 @@
 import { backendApi } from "next-common/services/nextApi";
 import { isAssetHubChain } from "next-common/utils/chain";
 import { fetchForumCategories, fetchForumLatestTopics } from "./forum";
-import { fetchOverviewSummaryProps } from "./overviewSummary";
 import { fetchRecentProposalsProps } from "./recentProposals";
 import { fetchOpenGovTracksProps } from "./tracks";
 
@@ -38,27 +37,6 @@ export async function fetchHomePageProps() {
       forumLatestTopics,
       forumCategories,
       ...tracksProps,
-    },
-  };
-}
-
-export async function fetchKintsugiHomePageProps() {
-  // Kintsugi selects proposal tabs using the full overview counts.
-  const overviewPromise = fetchOverviewSummaryProps().then(
-    ({ summary }) => summary,
-  );
-  const [overviewSummary, recentSummary, recentProposals] = await Promise.all([
-    overviewPromise,
-    fetchRecentSummary(),
-    fetchRecentProposalsProps(overviewPromise),
-  ]);
-
-  return {
-    props: {
-      summary: overviewSummary,
-      overviewSummary,
-      recentSummary: recentSummary ?? {},
-      recentProposals,
     },
   };
 }

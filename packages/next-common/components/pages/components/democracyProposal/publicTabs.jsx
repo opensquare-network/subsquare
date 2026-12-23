@@ -11,12 +11,12 @@ const Call = dynamicClientOnly(() =>
   import("next-common/components/publicProposal/call"),
 );
 
-export function PublicProposalTabs({ business, timelineData }) {
+export default function StandardPublicProposalTabs() {
+  const timelineData = usePublicProposalTimeline();
   const proposal = useOnchainData();
   const call = proposal.preImage?.call ?? proposal.call;
   return (
     <DemocracyProposalTabs
-      business={business}
       call={
         call && (
           <Call
@@ -31,9 +31,4 @@ export function PublicProposalTabs({ business, timelineData }) {
       timelineData={timelineData}
     />
   );
-}
-
-export default function StandardPublicProposalTabs() {
-  const timelineData = usePublicProposalTimeline();
-  return <PublicProposalTabs timelineData={timelineData} />;
 }
