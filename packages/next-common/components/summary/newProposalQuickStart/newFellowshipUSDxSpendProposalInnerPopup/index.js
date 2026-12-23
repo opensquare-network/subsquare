@@ -13,8 +13,8 @@ import useAutoSelectTreasuryTrackField, {
 } from "../common/useAutoSelectTreasuryTrackField";
 import useValidFromField from "next-common/components/preImages/createPreimagePopup/fields/useValidFromField";
 import useUSDxBalanceField from "next-common/components/preImages/createPreimagePopup/fields/useUSDxBalanceField";
-import { useDefaultTrackId } from "../../newProposalPopup/useTrackDetail";
-import { useSubmissionDeposit } from "../common/useSubmissionDeposit";
+import { useReferendumProposal } from "next-common/context/referendumProposal";
+import SubmissionDeposit from "../../newProposalPopup/submissionDeposit";
 import { useFellowshipCollectiveMembers } from "next-common/hooks/fellowship/core/useFellowshipCollectiveMembers";
 import Tooltip from "next-common/components/tooltip";
 import { useFellowshipUSDxTreasuryNotePreimageTx } from "next-common/components/preImages/createPreimagePopup/templates/newFellowshipUSDxTreasuryProposalPopup";
@@ -62,7 +62,7 @@ function CreateProposalSubmitButtonWithRankCheck({
 }
 
 export function NewFellowshipUSDxSpendProposalInnerPopup() {
-  const defaultTrackId = useDefaultTrackId();
+  const { defaultTrackId } = useReferendumProposal();
   const chain = useChain();
   const { onClose } = usePopupParams();
   const {
@@ -82,7 +82,6 @@ export function NewFellowshipUSDxSpendProposalInnerPopup() {
   const { value: enactment, component: enactmentField } =
     useEnactmentBlocksField(trackId);
   const { value: validFrom, component: validFromField } = useValidFromField();
-  const { component: submissionDepositField } = useSubmissionDeposit();
 
   const { encodedHash, encodedLength, notePreimageTx } =
     useFellowshipUSDxTreasuryNotePreimageTx(
@@ -107,7 +106,7 @@ export function NewFellowshipUSDxSpendProposalInnerPopup() {
       <AdvanceSettings>
         {validFromField}
         {enactmentField}
-        {submissionDepositField}
+        <SubmissionDeposit />
       </AdvanceSettings>
       {overMax && (
         <ErrorMessage>

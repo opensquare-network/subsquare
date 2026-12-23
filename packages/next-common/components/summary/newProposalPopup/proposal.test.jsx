@@ -1,0 +1,513 @@
+// @vitest-environment jsdom
+import { act } from "react-dom/test-utils";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import PageProvider from "next-common/context/page";
+import CollectivesProvider from "next-common/context/collectives/collectives";
+import { NewProposalInnerPopup, useNewProposalInnerPopupContent } from ".";
+import { NewFellowshipProposalInnerPopup } from "../newFellowshipProposalPopup";
+import {
+  NewRemarkReferendumInnerPopup,
+  NewRemarkReferendumInnerPopupContent,
+} from "../newProposalQuickStart/createSystemRemarkProposalPopup";
+import SubmitProposalPopup from "../newProposalButton/submitProposalPopup";
+import SubmitFellowshipProposalPopup from "../newFellowshipProposalButton/submitProposalPopup";
+import Cancel from "../newProposalQuickStart/cancelReferendumInnerPopup";
+import Kill from "../newProposalQuickStart/killReferendumInnerPopup";
+import Bounty from "../../treasury/bounty/proposeCurator/popup";
+import MemberSubmitButton from "../newProposalQuickStart/createFellowshipCoreMemberProposalPopup/createFellowshipCoreMemberProposalSubmitButton";
+import InsufficientBalanceTips from "../newProposalQuickStart/common/insufficientBalanceTips";
+
+const { pass, empty } = vi.hoisted(() => ({
+  pass: () => ({ default: ({ children }) => children }),
+  empty: () => ({ default: () => null }),
+}));
+vi.mock("next-common/utils/viewfuncs", () => ({}));
+vi.mock("next-common/utils/constants", () => ({}));
+vi.mock("next-common/utils/consts/settings", () => ({}));
+vi.mock("next-common/utils/extension/origin", empty);
+vi.mock("next-common/utils/sendTransaction/wrap", () => ({
+  wrapWithMultisig: vi.fn(),
+  wrapWithProxy: vi.fn(),
+}));
+vi.mock("next-common/utils/sendTransaction/sendSubstrateTx", () => ({}));
+vi.mock("next-common/utils/sendTransaction/sendSignetTx", () => ({}));
+vi.mock("next-common/context/api", () => ({ useContextApi: () => api }));
+vi.mock("next-common/context/chain", () => ({
+  useChain: () => chain,
+  useChainSettings: () => settings,
+}));
+vi.mock("next-common/context/post", () => ({
+  useOnchainData: () => ({ bountyIndex: 81, meta: { value: 500 } }),
+}));
+vi.mock("../newProposalButton/createFromPreImage", empty);
+vi.mock("../newProposalButton/referendaProposalQuickStart", empty);
+vi.mock("../newProposalButton/common", () => ({}));
+vi.mock("../newFellowshipProposalButton/collectivesQuickStart", empty);
+vi.mock("next-common/components/preImages/newPreimagePopup", () => ({}));
+vi.mock("next-common/context/forwardPopup", () => ({
+  default: () => popupContent,
+}));
+vi.mock("next-common/context/stepContainer", () => ({
+  StepContainerProvider: ({ children }) => children,
+  useStepContainer: () => ({ currentStep: { component: CurrentStep } }),
+}));
+vi.mock("next-common/context/popup", () => ({ usePopupOnClose: () => close }));
+vi.mock("next/router", () => ({ useRouter: () => ({ push }) }));
+vi.mock("react-redux", () => ({ useDispatch: () => dispatch }));
+vi.mock("next-common/store/reducers/preImagesSlice", () => ({
+  incPreImagesTrigger: () => "refresh",
+}));
+vi.mock("next-common/store/reducers/toastSlice", () => ({
+  newSuccessToast: (message) => message,
+}));
+vi.mock("next-common/hooks/usePreimageHashes", () => ({
+  useCombinedPreimageHashes: () => ({ hashes: [{ data: [hash] }] }),
+  usePreimageWithHash: () => [],
+}));
+vi.mock("next-common/hooks/usePreimageLength", () => ({
+  default: () => undefined,
+}));
+vi.mock("next-common/hooks/useBestNumber", () => ({ default: () => 555 }));
+vi.mock("next-common/hooks/useCheckApiConnected", () => ({
+  useCheckApiConnected: () => ({
+    isConnected: true,
+    component: ({ children }) => children,
+  }),
+}));
+vi.mock("next-common/components/popupWithSigner/context", () => ({
+  usePopupParams: () => ({}),
+  useSignerAccount: () => ({ realAddress: "me" }),
+}));
+vi.mock("next-common/components/popupWithSigner", pass);
+vi.mock("next-common/components/popupWithSigner/signerPopupWrapper", pass);
+vi.mock("next-common/components/popup/wrapper/Popup", pass);
+vi.mock("../newProposalQuickStart/common/advanceSettings", pass);
+vi.mock("next-common/components/common/withApi", pass);
+vi.mock("next-common/components/styled/layout/divider", empty);
+vi.mock("next-common/components/tooltip", pass);
+vi.mock("@osn/icons/subsquare", () => ({
+  SystemNo: () => null,
+  SystemYes: () => null,
+}));
+vi.mock("next-common/hooks/useChainPreimageDeposit", () => ({
+  default: () => ({}),
+  usePreimageDeposit: () => 50,
+}));
+vi.mock("next-common/hooks/useAccountTransferrable", () => ({
+  default: () => ({ transferrable: 150 }),
+}));
+vi.mock(
+  "next-common/hooks/fellowship/core/useFellowshipCollectiveMembers",
+  () => ({
+    useFellowshipCollectiveMembers: () => ({
+      members: [{ address: "me", rank: 3 }],
+    }),
+  }),
+);
+vi.mock("../newProposalQuickStart/common/signingTip", empty);
+vi.mock("../newProposalButton/previousButton", empty);
+vi.mock("../styled/errorInfoPanel", empty);
+vi.mock("next-common/components/step", empty);
+vi.mock("next-common/components/signerPopup/signerWithBalance", empty);
+vi.mock("next-common/components/proposal/callTree", empty);
+vi.mock("next-common/components/loading", empty);
+vi.mock("next-common/components/estimatedGas", empty);
+vi.mock("next-common/components/popup/label", empty);
+vi.mock("next-common/lib/input/number", empty);
+vi.mock("./preimageField", empty);
+vi.mock("./blocknumberTips", empty);
+vi.mock("next-common/components/tab", () => ({
+  default: ({ setSelectedTabId }) => (
+    <button id="at" onClick={() => setSelectedTabId("at")} />
+  ),
+}));
+vi.mock("next-common/components/currencyInput", () => ({
+  default: ({ value }) => <output>{value}</output>,
+}));
+vi.mock("next-common/components/popup/fields/commonDetailedTrack", () => ({
+  default: (props) => {
+    field = props;
+    return null;
+  },
+}));
+vi.mock("next-common/components/common/tx/txSubmissionButton", () => ({
+  default: (props) => {
+    submit = props;
+    return null;
+  },
+}));
+vi.mock("next-common/lib/dynamic/popup", () => ({
+  default: () => (props) => {
+    cells = props.cells;
+    return null;
+  },
+}));
+vi.mock("next-common/lib/button/loadingPrimary", () => ({
+  default: ({ onClick }) => <button id="submit" onClick={onClick} />,
+}));
+vi.mock(
+  "next-common/components/preImages/createPreimagePopup/templates/newRemarkProposalPopup",
+  () => ({
+    useRemarkNotePreimageTx: () => ({
+      encodedHash: hash,
+      encodedLength: 23,
+      notePreimageTx: note,
+    }),
+  }),
+);
+vi.mock(
+  "next-common/components/preImages/createPreimagePopup/fields/useRemarkField",
+  () => ({ default: () => ({ value: "remark" }) }),
+);
+vi.mock(
+  "next-common/components/preImages/createPreimagePopup/fields/useReferendumIndexField",
+  () => ({
+    default: ({ defaultReferendumIndex }) => ({
+      value: defaultReferendumIndex,
+    }),
+  }),
+);
+vi.mock(
+  "next-common/components/preImages/createPreimagePopup/fields/useAddressComboField",
+  () => ({ default: () => ({ value: "curator" }) }),
+);
+vi.mock(
+  "next-common/components/treasury/childBounty/proposeCurator/useFeeAmount",
+  () => ({ default: () => ({ getCheckedValue: () => "123" }) }),
+);
+vi.mock("next-common/utils/hooks/useSubAddressBalance", () => ({
+  default: () => ({}),
+}));
+vi.mock("next-common/assets/imgs/icons/warning.svg", empty);
+vi.mock("next-common/components/setting/styled", () => ({
+  WarningMessage: "div",
+}));
+
+const hash = `0x${"42".repeat(32)}`;
+const note = { method: "notePreimage" };
+const push = vi.fn(),
+  close = vi.fn(),
+  dispatch = vi.fn();
+const settings = {
+  symbol: "DOT",
+  decimals: 2,
+  treasuryProposalTracks: [{ id: 2, max: 10 }],
+};
+const inline = { method: { toHex: () => "0x1234" } };
+const api = {
+  tx: {
+    referenda: { submit: vi.fn(), cancel: vi.fn(() => inline) },
+    fellowshipReferenda: {
+      submit: vi.fn(() => "submitted"),
+      placeDecisionDeposit: vi.fn(() => "deposit"),
+    },
+    fellowshipCore: {
+      promote: vi.fn(() => inline),
+      approve: vi.fn(() => inline),
+    },
+    fellowshipCollective: { vote: vi.fn(() => "vote") },
+    utility: { batch: vi.fn() },
+    ambassadorReferenda: { submit: vi.fn() },
+    bounties: { proposeCurator: vi.fn(() => inline) },
+  },
+  query: {
+    fellowshipReferenda: {
+      referendumCount: async () => ({ toNumber: () => 81 }),
+    },
+  },
+  consts: {
+    referenda: { submissionDeposit: 100 },
+    fellowshipReferenda: { submissionDeposit: 200 },
+    ambassadorReferenda: { submissionDeposit: 300 },
+  },
+};
+let root, container, chain, props, field, submit, cells, popupContent;
+function CurrentStep() {
+  return popupContent;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  container = document.createElement("div");
+  root = createRoot(container);
+  field = submit = cells = null;
+  chain = "polkadot";
+  const tracksDetail = [
+    { id: 0, name: "root", minEnactmentPeriod: 7 },
+    { id: 2, name: "wish_for_change", minEnactmentPeriod: 12 },
+    { id: 3, name: "referendum_canceller", minEnactmentPeriod: 13 },
+    { id: 4, name: "referendum_killer", minEnactmentPeriod: 14 },
+  ];
+  const fellowshipTracksDetail = [
+    { id: 3, name: "fellows", minEnactmentPeriod: 33 },
+  ];
+  const ambassadorTracksDetail = [
+    { id: 6, name: "head_ambassadors", minEnactmentPeriod: 43 },
+  ];
+  props = {
+    tracksDetail,
+    tracks: tracksDetail,
+    fellowshipTracksDetail,
+    fellowshipTracks: [{ id: 1, name: "members" }, ...fellowshipTracksDetail],
+    ambassadorTracksDetail,
+    ambassadorTracks: ambassadorTracksDetail,
+  };
+});
+afterEach(() => {
+  act(() => root.unmount());
+  vi.unstubAllGlobals();
+});
+
+function render(view) {
+  act(() =>
+    root.render(<PageProvider pageProperties={{ props }}>{view}</PageProvider>),
+  );
+}
+
+// Exercise the real popup boundaries, replacing just the selected step.
+function renderProposal(view, section) {
+  popupContent = view;
+  render(
+    section ? (
+      <CollectivesProvider section={section}>
+        <SubmitFellowshipProposalPopup />
+      </CollectivesProvider>
+    ) : (
+      <SubmitProposalPopup />
+    ),
+  );
+}
+
+function checkEvents(button, pallet, path) {
+  const event = (section, method, index) => ({
+    event: { section, method, data: { toJSON: () => [index] } },
+  });
+  const unrelated = [
+    event("other", "Submitted", 1),
+    event(pallet, "Approved", 2),
+  ];
+  button.onInBlock({ events: unrelated });
+  expect(push).not.toHaveBeenCalled();
+  button.onInBlock({
+    events: [
+      ...unrelated,
+      event(pallet, "Submitted", 0),
+      event(pallet, "Submitted", 9),
+    ],
+  });
+  expect(push).toHaveBeenCalledExactlyOnceWith(`${path}/0`);
+}
+
+function DirectContent(props) {
+  submit = useNewProposalInnerPopupContent(props);
+  return submit.component;
+}
+
+it.each([NewProposalInnerPopup, DirectContent])(
+  "submits an existing OpenGov preimage with Root then explicit origins in %s",
+  (Component) => {
+    const origin = { custom: "explicit" };
+    props.tracksDetail[1].origins = [origin, { other: 1 }];
+    renderProposal(
+      <Component track={{ id: 0 }} preimageHash={hash} preimageLength="0023" />,
+    );
+    expect(submit.disabled).toBe(false);
+    expect(container.querySelector("output").textContent).toBe("1");
+    submit.getTxFunc();
+    expect(api.tx.referenda.submit).toHaveBeenCalledExactlyOnceWith(
+      { system: "Root" },
+      { Lookup: { hash, len: 23 } },
+      { after: 7 },
+    );
+    act(() => field.setTrackId(2));
+    act(() => container.querySelector("#at").click());
+    submit.getTxFunc();
+    expect(api.tx.referenda.submit).toHaveBeenLastCalledWith(
+      origin,
+      { Lookup: { hash, len: 23 } },
+      { at: 1555 },
+    );
+    checkEvents(submit, "referenda", "/referenda");
+  },
+);
+
+it.each([
+  ["fellowship", "fellowshipReferenda", "2"],
+  ["ambassador", "ambassadorReferenda", "3"],
+])(
+  "requires explicit direct %s origin and keeps its default delay",
+  (section, pallet, deposit) => {
+    const track = props[`${section}TracksDetail`][0];
+    const popup = (
+      <NewFellowshipProposalInnerPopup
+        track={track}
+        preimageHash={hash}
+        preimageLength="23"
+      />
+    );
+    renderProposal(popup, section);
+    expect(submit.getTxFunc).toThrow("Proposal origin is not set correctly");
+    expect(field.trackList).toBe(props[`${section}TracksDetail`]);
+    expect(container.querySelector("output").textContent).toBe(deposit);
+    const origin = { custom: section };
+    track.origins = origin;
+    renderProposal(popup, section);
+    submit.getTxFunc();
+    expect(api.tx[pallet].submit).toHaveBeenCalledExactlyOnceWith(
+      origin,
+      { Lookup: { hash, len: 23 } },
+      { after: 100 },
+    );
+    checkEvents(submit, pallet, `/${section}/referenda`);
+  },
+);
+
+it.each([
+  ["polkadot", undefined, 2, { Origins: "WishForChange" }, 12, "1"],
+  ["kusama", undefined, 2, { Origins: "WishForChange" }, 12, "1"],
+  ["bifrost", undefined, 0, { system: "Root" }, 7, "1"],
+  ["collectives", "fellowship", 3, { FellowshipOrigins: "Fellows" }, 33, "2"],
+  [
+    "collectives",
+    "ambassador",
+    6,
+    { AmbassadorOrigins: "HeadAmbassadors" },
+    43,
+    "3",
+  ],
+])(
+  "preserves quick start on %s / %s",
+  (network, section, id, origin, after, deposit) => {
+    chain = network;
+    const pallet = section ? `${section}Referenda` : "referenda";
+    renderProposal(
+      section ? (
+        <NewRemarkReferendumInnerPopup />
+      ) : (
+        <NewRemarkReferendumInnerPopupContent />
+      ),
+      section,
+    );
+    expect(field.trackId).toBe(id);
+    expect(container.querySelector("output").textContent).toBe(deposit);
+    act(() => container.querySelector("#submit").click());
+    const [preimage, referendum] = cells;
+    expect(preimage.preimageExists).toBe(true);
+    expect(preimage.label).toBe("Signing to create a preimage");
+    expect(preimage.getTxFunc()).toBe(note);
+    preimage.onInBlock();
+    expect(dispatch.mock.calls).toEqual([["Preimage created"], ["refresh"]]);
+    expect(referendum.label).toBe("Signing to submit a OpenGov referendum");
+    referendum.getTxFunc();
+    expect(api.tx[pallet].submit).toHaveBeenCalledExactlyOnceWith(
+      origin,
+      { Lookup: { hash, len: 23 } },
+      { after },
+    );
+    referendum.onSubmitted();
+    expect(close).toHaveBeenCalledOnce();
+    checkEvents(
+      referendum,
+      pallet,
+      section ? `/${section}/referenda` : "/referenda",
+    );
+  },
+);
+
+it("keeps summary tracks only as selector fallback when details are absent", () => {
+  props.tracksDetail = null;
+  renderProposal(<NewProposalInnerPopup />);
+  expect(field.trackList).toBe(props.tracks);
+  expect(submit.disabled).toBe(true);
+});
+
+it("keeps standalone preimage checks independent of a proposal", () => {
+  render(<InsufficientBalanceTips preimageOnly byteLength={23} />);
+  expect(container.textContent).toContain("0.5 DOT");
+  expect(container.textContent).not.toContain("Submission Deposit");
+});
+
+it("requires strictly more than the combined deposits", () => {
+  renderProposal(<InsufficientBalanceTips byteLength={23} />);
+  expect(container.textContent).toContain("not enough");
+  renderProposal(<InsufficientBalanceTips submissionOnly byteLength={23} />);
+  expect(container.textContent).toContain("is enough");
+});
+
+it.each(["promote", "approve"])(
+  "keeps Fellowship %s inline with the optional deposit and vote",
+  async (action) => {
+    renderProposal(
+      <MemberSubmitButton
+        who="member"
+        rank={4}
+        action={action}
+        trackName="Fellows"
+        enactment={{ after: 100 }}
+        checkDecisionDeposit
+        checkVoteAye
+      />,
+      "fellowship",
+    );
+    await submit.getTxFunc();
+    expect(api.tx.fellowshipCore[action]).toHaveBeenCalledExactlyOnceWith(
+      "member",
+      4,
+    );
+    expect(api.tx.fellowshipReferenda.submit).toHaveBeenCalledExactlyOnceWith(
+      { FellowshipOrigins: "Fellows" },
+      { Inline: "0x1234" },
+      { after: 100 },
+    );
+    expect(
+      api.tx.fellowshipReferenda.placeDecisionDeposit,
+    ).toHaveBeenCalledExactlyOnceWith(81);
+    expect(api.tx.fellowshipCollective.vote).toHaveBeenCalledExactlyOnceWith(
+      81,
+      true,
+    );
+    expect(api.tx.utility.batch).toHaveBeenCalledExactlyOnceWith([
+      "submitted",
+      "deposit",
+      "vote",
+    ]);
+    checkEvents(submit, "fellowshipReferenda", "/fellowship/referenda");
+  },
+);
+
+it("proposes a curator inline on the auto-selected OpenGov track", () => {
+  render(<Bounty />);
+  expect(field.trackId).toBe(2);
+  submit.getTxFunc();
+  expect(api.tx.bounties.proposeCurator).toHaveBeenCalledExactlyOnceWith(
+    81,
+    "curator",
+    "123",
+  );
+  expect(api.tx.referenda.submit).toHaveBeenCalledExactlyOnceWith(
+    { Origins: "WishForChange" },
+    { Inline: "0x1234" },
+    { after: 12 },
+  );
+  checkEvents(submit, "referenda", "/referenda");
+});
+
+it.each([
+  [Cancel, "ReferendumCanceller", 13],
+  [Kill, "ReferendumKiller", 14],
+])(
+  "preserves the current inline cancel call for %s",
+  async (Component, origin, after) => {
+    render(<Component referendumIndex={34} />);
+    await submit.getTxFunc();
+    expect(api.tx.referenda.cancel).toHaveBeenCalledExactlyOnceWith(34);
+    expect(api.tx.referenda.submit).toHaveBeenCalledExactlyOnceWith(
+      { Origins: origin },
+      { Inline: "0x1234" },
+      { after },
+    );
+    checkEvents(submit, "referenda", "/referenda");
+  },
+);

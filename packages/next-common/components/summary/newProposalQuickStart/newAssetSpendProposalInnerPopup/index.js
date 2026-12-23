@@ -13,8 +13,8 @@ import useAutoSelectTreasuryTrackField, {
 } from "../common/useAutoSelectTreasuryTrackField";
 import useValidFromField from "next-common/components/preImages/createPreimagePopup/fields/useValidFromField";
 import useBalanceField from "next-common/components/preImages/createPreimagePopup/fields/useBalanceField";
-import { useDefaultTrackId } from "../../newProposalPopup/useTrackDetail";
-import { useSubmissionDeposit } from "../common/useSubmissionDeposit";
+import { useReferendumProposal } from "next-common/context/referendumProposal";
+import SubmissionDeposit from "../../newProposalPopup/submissionDeposit";
 import { useFellowshipCollectiveMembers } from "next-common/hooks/fellowship/core/useFellowshipCollectiveMembers";
 import Tooltip from "next-common/components/tooltip";
 import { useAssetHubNativeTreasuryNotePreimageTx } from "next-common/components/preImages/createPreimagePopup/templates/newFellowshipTreasuryProposalPopup";
@@ -61,7 +61,7 @@ function CreateProposalSubmitButtonWithRankCheck({
 }
 
 export function NewAssetSpendProposalInnerPopup() {
-  const defaultTrackId = useDefaultTrackId();
+  const { defaultTrackId } = useReferendumProposal();
   const chain = useChain();
   const { onClose } = usePopupParams();
   const { value: inputBalance, component: balanceField } = useBalanceField();
@@ -75,7 +75,6 @@ export function NewAssetSpendProposalInnerPopup() {
   const { value: enactment, component: enactmentField } =
     useEnactmentBlocksField(trackId);
   const { value: validFrom, component: validFromField } = useValidFromField();
-  const { component: submissionDepositField } = useSubmissionDeposit();
 
   const { encodedHash, encodedLength, notePreimageTx } =
     useAssetHubNativeTreasuryNotePreimageTx(
@@ -97,7 +96,7 @@ export function NewAssetSpendProposalInnerPopup() {
       <AdvanceSettings>
         {validFromField}
         {enactmentField}
-        {submissionDepositField}
+        <SubmissionDeposit />
       </AdvanceSettings>
       {overMax && (
         <ErrorMessage>

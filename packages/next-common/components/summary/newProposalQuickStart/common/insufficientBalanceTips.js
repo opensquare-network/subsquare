@@ -1,7 +1,7 @@
 import { useContextApi } from "next-common/context/api";
 import { useSignerAccount } from "next-common/components/popupWithSigner/context";
 import { SystemNo, SystemYes } from "@osn/icons/subsquare";
-import { useMemo } from "react";
+import { useSubmissionDeposit } from "next-common/context/referendumProposal";
 import { toPrecision } from "next-common/utils";
 import { useChainSettings } from "next-common/context/chain";
 import useChainPreimageDepositSettings, {
@@ -78,10 +78,7 @@ export function PreImageBalanceTips({ preimageDeposit, transferrable }) {
 }
 
 export function SubmissionBalanceTips({ api, transferrable }) {
-  const submissionDeposit = useMemo(
-    () => api?.consts?.referenda?.submissionDeposit?.toString() || 0,
-    [api],
-  );
+  const submissionDeposit = useSubmissionDeposit(api)?.toString() || 0;
   const isSubmissionDepositSufficient =
     BigInt(submissionDeposit) < BigInt(transferrable);
 
@@ -105,10 +102,7 @@ export function CreatePreimageAndSubmissionBalanceTips({
   preimageDeposit,
   transferrable,
 }) {
-  const submissionDeposit = useMemo(
-    () => api?.consts?.referenda?.submissionDeposit?.toString() || 0,
-    [api],
-  );
+  const submissionDeposit = useSubmissionDeposit(api)?.toString() || 0;
   const isPreimageDepositSufficient =
     BigInt(preimageDeposit) < BigInt(transferrable);
   const isSubmissionDepositSufficient =

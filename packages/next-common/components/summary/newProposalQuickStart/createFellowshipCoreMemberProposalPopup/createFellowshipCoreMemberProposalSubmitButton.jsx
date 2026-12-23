@@ -1,14 +1,9 @@
 import TxSubmissionButton from "next-common/components/common/tx/txSubmissionButton";
-import { getEventData } from "next-common/utils/sendTransaction";
-import { useRouter } from "next/router";
+import { useReferendumSubmitted } from "next-common/hooks/useReferendumSubmission";
 import { useFellowshipCollectiveMembers } from "next-common/hooks/fellowship/core/useFellowshipCollectiveMembers";
 import { useSignerAccount } from "next-common/components/popupWithSigner/context";
 import { find } from "lodash-es";
 import Tooltip from "next-common/components/tooltip";
-import {
-  useCollectivesSection,
-  useReferendaFellowshipPallet,
-} from "next-common/context/collectives/collectives";
 import { useFellowshipProposalSubmissionTxFunc } from "next-common/hooks/fellowship/core/useFellowshipCoreMemberProposalSubmitTx";
 
 export default function CreateFellowshipCoreMemberProposalSubmitButton({
@@ -28,9 +23,7 @@ export default function CreateFellowshipCoreMemberProposalSubmitButton({
 
   const myRankOk = me && me.rank >= 3;
 
-  const router = useRouter();
-  const section = useCollectivesSection();
-  const referendaPallet = useReferendaFellowshipPallet();
+  const onInBlock = useReferendumSubmitted();
 
   const buttonDisabled = disabled || !myRankOk || !who || !rank;
 
@@ -51,14 +44,7 @@ export default function CreateFellowshipCoreMemberProposalSubmitButton({
       <TxSubmissionButton
         disabled={buttonDisabled}
         getTxFunc={getTxFunc}
-        onInBlock={({ events }) => {
-          const eventData = getEventData(events, referendaPallet, "Submitted");
-          if (!eventData) {
-            return;
-          }
-          const [referendumIndex] = eventData;
-          router.push(`/${section}/referenda/${referendumIndex}`);
-        }}
+        onInBlock={onInBlock}
       />
     </Tooltip>
   );

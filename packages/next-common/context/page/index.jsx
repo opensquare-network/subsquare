@@ -1,8 +1,5 @@
 import React, { createContext, useContext } from "react";
-import {
-  detailPageCategory,
-  listPageCategory,
-} from "../../utils/consts/business/category";
+import { detailPageCategory } from "../../utils/consts/business/category";
 
 const PageContext = createContext({});
 
@@ -16,24 +13,6 @@ export default function PageProvider({ pageProperties = {}, children }) {
 
 export function usePageProperties() {
   return useContext(PageContext);
-}
-
-/**
- * @returns {listPageCategory[keyof typeof listPageCategory]}>
- */
-export function useListPageType() {
-  let { listPageType } = usePageProperties();
-
-  // treat page `/fellowship` as `fellowship/referenda`
-  if (listPageType === "fellowship") {
-    listPageType = listPageCategory.FELLOWSHIP_REFERENDA;
-  }
-
-  if (!Object.values(listPageCategory).includes(listPageType)) {
-    throw new Error(`Unknown list page type: ${listPageType}`);
-  }
-
-  return listPageType;
 }
 
 export function useDetailType() {

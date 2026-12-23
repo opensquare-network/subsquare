@@ -1,10 +1,10 @@
 import { useState } from "react";
 import EnactmentBlocks from "../../newProposalPopup/enactmentBlocks";
-import useTrackDetail from "../../newProposalPopup/useTrackDetail";
+import { useProposalTrack } from "next-common/context/referendumProposal";
 
 export default function useEnactmentBlocksField(trackId) {
   const [enactment, setEnactment] = useState();
-  const track = useTrackDetail(trackId);
+  const track = useProposalTrack(trackId);
 
   return {
     value: enactment,

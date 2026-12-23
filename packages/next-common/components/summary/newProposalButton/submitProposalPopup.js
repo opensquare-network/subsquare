@@ -1,3 +1,4 @@
+import { OpenGovProposalProvider } from "next-common/context/referendumProposal";
 import {
   useStepContainer,
   StepContainerProvider,
@@ -9,18 +10,20 @@ import SignerPopupWrapper from "next-common/components/popupWithSigner/signerPop
 
 export default function SubmitProposalPopup({ onClose }) {
   return (
-    <SignerPopupWrapper onClose={onClose}>
-      <StepContainerProvider
-        list={[
-          {
-            title: "Submit Proposal",
-            component: SubmitProposal,
-          },
-        ]}
-      >
-        <PopupContent onClose={onClose} />
-      </StepContainerProvider>
-    </SignerPopupWrapper>
+    <OpenGovProposalProvider>
+      <SignerPopupWrapper onClose={onClose}>
+        <StepContainerProvider
+          list={[
+            {
+              title: "Submit Proposal",
+              component: SubmitProposal,
+            },
+          ]}
+        >
+          <PopupContent onClose={onClose} />
+        </StepContainerProvider>
+      </SignerPopupWrapper>
+    </OpenGovProposalProvider>
   );
 }
 const PopupContent = ({ onClose }) => {

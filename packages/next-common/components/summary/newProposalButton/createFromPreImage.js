@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { usePageProps } from "next-common/context/page";
+import { useReferendumProposal } from "next-common/context/referendumProposal";
 import { NewPreimageButton, NewProposalFromPreimageButton } from "./common";
 import { useNewPreimageForm } from "next-common/components/preImages/newPreimagePopup";
 import { useStepContainer } from "next-common/context/stepContainer";
@@ -70,7 +70,7 @@ const useCreateProposal = ({
 };
 
 function NewPreimageContent() {
-  const { period } = usePageProps();
+  const { period } = useReferendumProposal();
   const { goBack } = useStepContainer();
   const { isLoading, preimageData, form, button, clearPreimageData } =
     useCreatePrimage();
@@ -113,7 +113,7 @@ function NewPreimageContent() {
 }
 
 const NewProposalContent = () => {
-  const { period } = usePageProps();
+  const { period } = useReferendumProposal();
   const { goBack } = useStepContainer();
   const {
     isLoading: proposalLoading,

@@ -1,3 +1,4 @@
+import useReferendumSubmission from "./useReferendumSubmission";
 import { useEffect, useState } from "react";
 import useNewReferendumCells from "next-common/hooks/useNewReferendumCells";
 import LoadingPrimaryButton from "next-common/lib/button/loadingPrimary";
@@ -26,9 +27,13 @@ export function useNewReferendumMultiStepButton({
   const { isConnected, component: CheckApiConnectedComponent } =
     useCheckApiConnected();
 
+  const { pallet, proposalOrigin, onInBlock } =
+    useReferendumSubmission(trackId);
   const { cells } = useNewReferendumCells({
     notePreimageTx,
-    trackId,
+    pallet,
+    proposalOrigin,
+    onInBlock,
     encodedHash,
     encodedLength,
     enactment,

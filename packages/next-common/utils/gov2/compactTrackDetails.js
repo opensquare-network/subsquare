@@ -1,4 +1,4 @@
-// Fields read from tracksDetail through useTrackDetail, track popups,
+// Fields read from tracksDetail by proposal forms,
 // track tooltips and track selectors in SSR pages.
 const TRACK_DETAIL_FIELDS = [
   "id",

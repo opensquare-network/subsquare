@@ -1,3 +1,5 @@
+import { OpenGovProposalProvider } from "next-common/context/referendumProposal";
+import useReferendumSubmission from "next-common/hooks/useReferendumSubmission";
 import TxSubmissionButton from "next-common/components/common/tx/txSubmissionButton";
 import PopupWithSigner from "next-common/components/popupWithSigner";
 import useAddressComboField from "next-common/components/preImages/createPreimagePopup/fields/useAddressComboField";
@@ -11,10 +13,7 @@ import useAutoSelectTreasuryTrackField from "next-common/components/summary/newP
 import useEnactmentBlocksField from "next-common/components/summary/newProposalQuickStart/common/useEnactmentBlocksField";
 import AdvanceSettings from "next-common/components/summary/newProposalQuickStart/common/advanceSettings";
 import SubmissionDeposit from "next-common/components/summary/newProposalPopup/submissionDeposit";
-import { useReferendaProposalOrigin } from "next-common/components/summary/newProposalPopup";
 import { toPrecision } from "next-common/utils";
-import { getEventData } from "next-common/utils/sendTransaction";
-import { useRouter } from "next/router";
 import WarningIcon from "next-common/assets/imgs/icons/warning.svg";
 import { WarningMessage } from "next-common/components/setting/styled";
 import SignerWithBalance from "next-common/components/signerPopup/signerWithBalance";
@@ -22,7 +21,6 @@ import { useContextApi } from "next-common/context/api";
 import EstimatedGas from "next-common/components/estimatedGas";
 
 function PopupContent() {
-  const router = useRouter();
   const { decimals, symbol } = useChainSettings();
   const api = useContextApi();
 
@@ -36,7 +34,8 @@ function PopupContent() {
     useAutoSelectTreasuryTrackField(bountyValueWithDecimals);
   const { value: enactment, component: enactmentField } =
     useEnactmentBlocksField(trackId);
-  const proposalOrigin = useReferendaProposalOrigin(trackId);
+  const { proposalOrigin, pallet, onInBlock } =
+    useReferendumSubmission(trackId);
 
   const { bountyIndex, address: bountyAddress } = useOnchainData();
   const { balance: bountyBalance, isLoading: bountyBalanceLoading } =
@@ -62,12 +61,20 @@ function PopupContent() {
     const fee = getCheckedFee();
 
     const proposal = api.tx.bounties?.proposeCurator(bountyIndex, curator, fee);
-    return api.tx.referenda.submit(
+    return api.tx[pallet].submit(
       proposalOrigin,
       { Inline: proposal.method.toHex() },
       enactment,
     );
-  }, [curator, getCheckedFee, bountyIndex, api, proposalOrigin, enactment]);
+  }, [
+    pallet,
+    curator,
+    getCheckedFee,
+    bountyIndex,
+    api,
+    proposalOrigin,
+    enactment,
+  ]);
 
   return (
     <>
@@ -88,14 +95,7 @@ function PopupContent() {
         <TxSubmissionButton
           title="Confirm"
           getTxFunc={getTxFunc}
-          onInBlock={({ events }) => {
-            const eventData = getEventData(events, "referenda", "Submitted");
-            if (!eventData) {
-              return;
-            }
-            const [referendumIndex] = eventData;
-            router.push(`/referenda/${referendumIndex}`);
-          }}
+          onInBlock={onInBlock}
         />
       </div>
     </>
@@ -105,7 +105,9 @@ function PopupContent() {
 export default function BountyProposeCuratorPopup({ onClose }) {
   return (
     <PopupWithSigner title="Propose Curator" onClose={onClose}>
-      <PopupContent />
+      <OpenGovProposalProvider>
+        <PopupContent />
+      </OpenGovProposalProvider>
     </PopupWithSigner>
   );
 }

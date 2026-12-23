@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { usePageProps } from "next-common/context/page";
+import { useReferendumProposal } from "next-common/context/referendumProposal";
 import AutoSelectTreasuryTrack from "next-common/components/popup/fields/autoSelectTreasuryTrack";
-import { isCollectivesChain, isBifrostChain } from "next-common/utils/chain";
+import { isBifrostChain } from "next-common/utils/chain";
 import { useChain, useChainSettings } from "next-common/context/chain";
 import BigNumber from "bignumber.js";
 import ErrorInfoPanel from "next-common/components/summary/styled/errorInfoPanel";
@@ -15,13 +15,9 @@ export default function useAutoSelectTreasuryTrackField(
   defaultValue = null,
 ) {
   const chain = useChain();
-  const { tracks: referendaTracks, fellowshipTracks } = usePageProps();
+  const { treasuryTracks } = useReferendumProposal();
   const { treasuryProposalTracks } = useChainSettings();
-  let tracks = referendaTracks;
-  if (isCollectivesChain(chain)) {
-    tracks = fellowshipTracks;
-  }
-  const defaultTrackId = defaultValue || tracks[0]?.id;
+  const defaultTrackId = defaultValue || treasuryTracks[0]?.id;
   const [trackId, setTrackId] = useState(defaultTrackId);
   const [showTrackError, setShowTrackError] = useState(false);
 
