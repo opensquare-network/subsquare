@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { createRoot } from "react-dom/client";
+import WindowSizeProvider from "next-common/context/windowSize";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { RpcFailoverContext } from "next-common/context/api/rpcFailover";
@@ -101,7 +102,9 @@ async function render(failover = null) {
   await act(async () =>
     root.render(
       <RpcFailoverContext.Provider value={failover}>
-        <PreImagesList />
+        <WindowSizeProvider>
+          <PreImagesList />
+        </WindowSizeProvider>
       </RpcFailoverContext.Provider>,
     ),
   );
@@ -124,8 +127,22 @@ function expectLists(text) {
       container.querySelectorAll("output"),
       (node) => node.textContent,
     ),
-  ).toEqual([text, text]);
+  ).toEqual([text]);
 }
+
+it("keeps one server list and reuses the decoded rows across breakpoints", async () => {
+  query.mockResolvedValueOnce(response("ab1", "ab2", "cd1"));
+  vi.stubGlobal("innerWidth", 390);
+  await render();
+  expectLists("ab1,ab2,cd1");
+  act(() => container.querySelector("#deposit").click());
+  vi.stubGlobal("innerWidth", 1024);
+  act(() => {
+    window.dispatchEvent(new Event("resize"));
+  });
+  expectLists("ab1,cd1");
+  expect(query).toHaveBeenCalledOnce();
+});
 
 function retry() {
   const button = Array.from(container.querySelectorAll("button")).find((item) =>

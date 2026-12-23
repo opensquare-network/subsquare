@@ -14,6 +14,7 @@ import { queryPreimages } from "./gql";
 import { isSameAddress } from "next-common/utils";
 import DesktopList from "./desktop";
 import MobileList from "./mobile";
+import ResponsiveList from "../responsiveList";
 import { getPreimageTicket } from "./common";
 import { preImagesTriggerSelector } from "next-common/store/reducers/preImagesSlice";
 import { useSelector } from "react-redux";
@@ -206,14 +207,12 @@ export default function PreImagesList() {
         </div>
       )}
       {(!failed || filteredData?.length > 0) && (
-        <>
-          <div className="max-md:hidden">
-            <DesktopList data={filteredData} loading={loading} />
-          </div>
-          <div className="hidden max-md:block">
-            <MobileList data={filteredData} loading={loading} />
-          </div>
-        </>
+        <ResponsiveList
+          desktop={DesktopList}
+          mobile={MobileList}
+          data={filteredData}
+          loading={loading}
+        />
       )}
     </div>
   );

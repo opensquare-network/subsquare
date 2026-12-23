@@ -2,6 +2,7 @@ import { sortBy } from "lodash-es";
 import ListTitleBar from "next-common/components/listTitleBar";
 import DesktopList from "./desktop";
 import MobileList from "./mobile";
+import ResponsiveList from "./responsiveList";
 import SearchBox from "../searchBox";
 import { useMemo, useState } from "react";
 import MyDeposit from "./myDeposit";
@@ -84,14 +85,12 @@ function PreImagesListContent({ data, loading, error, retry }) {
         </div>
       )}
       {(!error || filteredData.length > 0) && (
-        <>
-          <div className="max-md:hidden">
-            <DesktopList data={filteredData} loading={loading} />
-          </div>
-          <div className="hidden max-md:block">
-            <MobileList data={filteredData} loading={loading} />
-          </div>
-        </>
+        <ResponsiveList
+          desktop={DesktopList}
+          mobile={MobileList}
+          data={filteredData}
+          loading={loading}
+        />
       )}
     </div>
   );

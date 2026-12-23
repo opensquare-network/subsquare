@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import React from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import WindowSizeProvider from "next-common/context/windowSize";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { usePapiPreimageHashesCommon } from "next-common/hooks/usePreimageHashesPapi";
@@ -8,9 +10,11 @@ import PreImagesList from "./preImagesList";
 
 vi.mock("next-common/context/papi", () => ({ useContextPapiApi: () => api }));
 vi.mock("next-common/context/chain", () => ({
-  useChainSettings: () => ({ enablePapi: true }),
+  useChainSettings: () => ({ enablePapi }),
 }));
-vi.mock("next-common/hooks/usePreimageHashes", () => ({}));
+vi.mock("next-common/hooks/usePreimageHashes", () => ({
+  useCombinedPreimageHashesLegacy: () => ({ hashes: legacy }),
+}));
 vi.mock("next-common/store/reducers/preImagesSlice", () => ({
   preImagesTriggerSelector: vi.fn(),
 }));
@@ -30,12 +34,20 @@ vi.mock("./myDeposit", () => ({
     <button id="deposit" onClick={() => setIsOn(true)} />
   ),
 }));
-vi.mock("./desktop", () => ({ default: List }));
-vi.mock("./mobile", () => ({ default: List }));
+vi.mock("./desktop", () => ({
+  default: (props) => <List {...props} layout="desktop" />,
+}));
+vi.mock("./mobile", () => ({
+  default: (props) => <List {...props} layout="mobile" />,
+}));
 
-function List({ data, loading }) {
+function List({ data, loading, layout }) {
+  React.useEffect(() => {
+    mounts.push(layout);
+    return () => released.push(layout);
+  }, [layout]);
   return (
-    <output>
+    <output data-layout={layout}>
       {loading
         ? "loading"
         : data.map(({ data: [hash] }) => hash).join(",") || "empty"}
@@ -44,7 +56,18 @@ function List({ data, loading }) {
 }
 
 let api, trigger, root, container;
+let enablePapi, mounts, released;
+const legacy = ["ab1", "ab2", "cd1"].map((hash) => ({
+  method: "statusFor",
+  data: [
+    hash,
+    { unrequested: { deposit: [hash === "ab2" ? "other" : "me", 12] } },
+  ],
+}));
 beforeEach(() => {
+  enablePapi = true;
+  mounts = [];
+  released = [];
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
   root = createRoot(container);
@@ -71,14 +94,63 @@ function row(hash, who = "me") {
 }
 
 async function render(element = <PreImagesList />) {
-  await act(async () => root.render(element));
+  await act(async () =>
+    root.render(<WindowSizeProvider>{element}</WindowSizeProvider>),
+  );
 }
 
 function expectLists(text) {
   expect(
     Array.from(container.querySelectorAll("output"), (el) => el.textContent),
-  ).toEqual([text, text]);
+  ).toEqual([text]);
 }
+
+it.each([true, false])(
+  "hydrates only the visible layout and retains filters on resize (PAPI %s)",
+  async (papi) => {
+    enablePapi = papi;
+    const getEntries = vi.fn(async () => [
+      row("ab1"),
+      row("ab2", "other"),
+      row("cd1"),
+    ]);
+    api = node({ RequestStatusFor: { getEntries } });
+    const page = (
+      <WindowSizeProvider>
+        <PreImagesList />
+      </WindowSizeProvider>
+    );
+    vi.stubGlobal("innerWidth", 390);
+    const html = renderToString(page);
+    expect(html).not.toContain("<output");
+    act(() => root.unmount());
+    container.innerHTML = html;
+    const onRecoverableError = vi.fn();
+    await act(async () => {
+      root = hydrateRoot(container, page, { onRecoverableError });
+    });
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(mounts).toEqual(["mobile"]);
+    expectLists("ab1,ab2,cd1");
+    act(() => {
+      container.querySelector("#search").click();
+      container.querySelector("#deposit").click();
+    });
+    for (const width of [1023, 1024, 1440, 390]) {
+      vi.stubGlobal("innerWidth", width);
+      act(() => {
+        window.dispatchEvent(new Event("resize"));
+      });
+      expectLists("ab1");
+      expect(container.querySelector("output").dataset.layout).toBe(
+        width < 1024 ? "mobile" : "desktop",
+      );
+    }
+    expect(mounts).toEqual(["mobile", "desktop", "mobile"]);
+    expect(released).toEqual(["mobile", "desktop"]);
+    expect(getEntries).toHaveBeenCalledTimes(papi ? 1 : 0);
+  },
+);
 
 async function retry() {
   const button = container.querySelector("[role=status] button");
