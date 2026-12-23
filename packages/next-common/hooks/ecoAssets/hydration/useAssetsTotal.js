@@ -76,6 +76,7 @@ function useWalletPrices(request, tokensOnly, items) {
       request,
       tokensOnly,
       items,
+      previousItems: batch?.items,
       pending,
       prices,
       retried: batch?.retried,
@@ -97,12 +98,19 @@ function useWalletPrices(request, tokensOnly, items) {
       } catch (error) {
         if (cancelled) return;
         console.error("Error syncing Hydration asset registry:", error);
+        // Rebuild the pending IDs from the last completed batch. More balances
+        // may have arrived while synchronization was unavailable.
         const failure = {
           error: "Unable to sync the Hydration asset registry.",
           retry: () =>
             setResult((current) =>
               current?.failure === failure
-                ? { ...batch, retried: true }
+                ? {
+                    ...batch,
+                    items: batch.previousItems,
+                    pending: null,
+                    retried: true,
+                  }
                 : current,
             ),
         };
@@ -129,14 +137,22 @@ export function useWalletAssetsTotal(wallet, { tokensOnly = false } = {}) {
     [account, tokensOnly],
   );
   const batch = useWalletPrices(request, tokensOnly, items);
-  const failure =
-    getWalletError(wallet, (asset) => !tokensOnly || isToken(asset)) ??
-    batch?.failure;
+  const failure = getWalletError(
+    wallet,
+    (asset) => !tokensOnly || isToken(asset),
+  );
   const { assets, balance } = useMemo(
     () => valueAssets(items, batch?.prices ?? new Map()),
     [items, batch?.prices],
   );
-  if (failure) return { balance: null, assets, isLoading: false, ...failure };
+  if (failure || batch?.failure) {
+    return {
+      balance: null,
+      assets,
+      isLoading: false,
+      ...(failure ?? batch.failure),
+    };
+  }
   const loading =
     isLoading ||
     (items.length > 0 && (batch?.items !== items || !!batch.pending));
