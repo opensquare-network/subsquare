@@ -10,6 +10,11 @@ export const discussionResource = {
   detailType,
   capabilities: {
     comments,
+    editing: {
+      supportsLabels: true,
+      allowDiscussionLink: false,
+      showProposalHistory: false,
+    },
     getBreadcrumbs(post, { id } = {}) {
       return [list, { content: `#${post?.postUid ?? id}` }];
     },

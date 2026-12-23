@@ -1,13 +1,8 @@
 import React, { useRef, useState } from "react";
 import { useClickAway } from "react-use";
-import { useDetailType } from "next-common/context/page";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { useArticleMenu } from "./slot";
 import { OptionWrapper } from "next-common/components/internalDropdown/styled";
 import { SystemMore } from "@osn/icons/subsquare";
-import ReferendaArticleMoreMenu from "next-common/components/articleMoreMenu/referendaArticleMoreMenu";
-import DiscussionArticleMoreMenu from "next-common/components/articleMoreMenu/discussionArticleMoreMenu";
-import TreasuryBountyArticleMoreMenu from "next-common/components/articleMoreMenu/treasuryBountyArticleMoreMenu";
-import FellowshipApplicationArticleMoreMenu from "next-common/components/articleMoreMenu/fellowshipApplicationArticleMoreMenu";
 import {
   EditMenuItem,
   ReportMenu,
@@ -15,20 +10,8 @@ import {
 } from "next-common/components/articleMoreMenu/common";
 
 export default function ArticleMoreMenu(props) {
-  const postType = useDetailType();
-  if (postType === detailPageCategory.GOV2_REFERENDUM) {
-    return <ReferendaArticleMoreMenu {...props} />;
-  }
-  if (postType === detailPageCategory.POST) {
-    return <DiscussionArticleMoreMenu {...props} />;
-  }
-  if (postType === detailPageCategory.TREASURY_BOUNTY) {
-    return <TreasuryBountyArticleMoreMenu {...props} />;
-  }
-  if (postType === detailPageCategory.FELLOWSHIP_APPLICATION) {
-    return <FellowshipApplicationArticleMoreMenu {...props} />;
-  }
-  return <CommonArticleMoreMenu {...props} />;
+  const Menu = useArticleMenu() ?? CommonArticleMoreMenu;
+  return <Menu {...props} />;
 }
 
 function CommonArticleMoreMenu({ isAuthor, editable, setIsEdit }) {

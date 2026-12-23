@@ -2,6 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { ReferendumContent } from "./referendaContent";
+import { useArticleMenu } from "next-common/components/articleMoreMenu/slot";
 
 const mocks = vi.hoisted(() => ({
   dispatch: vi.fn(),
@@ -37,8 +38,17 @@ vi.mock("next-common/components/pages/components/gov2/sidebar", async () => {
       React.createElement("div", { "data-testid": "gov2-sidebar" }),
   };
 });
+vi.mock(
+  "next-common/components/articleMoreMenu/referendaArticleMoreMenu",
+  () => ({
+    default: () => "OpenGov actions",
+  }),
+);
 vi.mock("next-common/components/detail/referenda", () => ({
-  default: () => null,
+  default: function Detail() {
+    const Menu = useArticleMenu();
+    return <Menu />;
+  },
 }));
 vi.mock("next-common/components/detail/common/contentWithComment", async () => {
   const React = await import("react");
@@ -97,6 +107,7 @@ it.each([undefined, 1024, 768, 767, 375])(
   (width) => {
     mocks.width.mockReturnValue(width);
     const markup = renderToStaticMarkup(<ReferendumContent />);
+    expect(markup).toContain("OpenGov actions");
     const isMobile = width !== undefined && width < 768;
 
     expect(markup.match(/data-testid="gov2-sidebar"/g)).toHaveLength(1);

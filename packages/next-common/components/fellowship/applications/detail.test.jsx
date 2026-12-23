@@ -19,6 +19,7 @@ import useSubCollectiveRank from "next-common/hooks/collectives/useSubCollective
 import useCoreFellowshipParams from "next-common/hooks/fellowship/core/useCoreFellowshipParams";
 import FellowshipApplicationDetailPage from "./detail";
 import Applicant from "./applicant";
+import { useArticleMenu } from "next-common/components/articleMoreMenu/slot";
 
 vi.mock("next-common/context/page", () => ({
   usePageProps: () => ({ id: "99" }),
@@ -78,12 +79,21 @@ vi.mock("next-common/components/detail/common/contentWithComment", () => ({
     return children;
   },
 }));
+vi.mock(
+  "next-common/components/articleMoreMenu/fellowshipApplicationArticleMoreMenu",
+  () => ({
+    default: ({ setIsEdit }) => (
+      <button onClick={() => setIsEdit(true)}>Edit</button>
+    ),
+  }),
+);
 vi.mock("./articleContent", () => ({
   default: function Body({ setIsEdit }) {
     const post = usePost();
+    const Menu = useArticleMenu();
     return (
       <>
-        <button onClick={() => setIsEdit(true)}>Edit</button>
+        <Menu setIsEdit={setIsEdit} />
         <Applicant address={post.applicant} status={post.status} />
       </>
     );

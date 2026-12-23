@@ -2,6 +2,8 @@ import Gov2Sidebar from "next-common/components/pages/components/gov2/sidebar";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 import ReferendaDetail from "next-common/components/detail/referenda";
+import { ArticleMenuProvider } from "next-common/components/articleMoreMenu/slot";
+import ReferendaArticleMoreMenu from "next-common/components/articleMoreMenu/referendaArticleMoreMenu";
 import useSubReferendumInfo from "next-common/hooks/referenda/useSubReferendumInfo";
 import { clearVotes } from "next-common/store/reducers/referenda/votes";
 import ContentWithComment from "next-common/components/detail/common/contentWithComment";
@@ -37,7 +39,9 @@ export function ReferendumContent() {
       <ReferendaContentWrapper hasSidebar>
         <ContentWithComment>
           <ReferendaAppendantsProvider>
-            <ReferendaDetail />
+            <ArticleMenuProvider value={ReferendaArticleMoreMenu}>
+              <ReferendaDetail />
+            </ArticleMenuProvider>
             <ReferendaAppendants />
           </ReferendaAppendantsProvider>
           <ThresholdCurvePopup />
