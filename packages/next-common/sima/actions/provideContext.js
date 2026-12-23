@@ -8,7 +8,7 @@ import {
 } from "./common";
 import { useOffChainProvideContext } from "next-common/noSima/actions/provideContext";
 import getProposalIndexer from "../utils/getProposalIndexer";
-import getDetailPageCategory from "../utils/getDetailPageCategoryFromPostType";
+import getSimaProposalApiPath from "../utils/getSimaProposalApiPath";
 
 export function useProvideContext() {
   const signSimaMessage = useSignSimaMessage();
@@ -41,8 +41,8 @@ export function useProvideContext() {
       };
       const data = await signSimaMessage(entity);
 
-      const type = getDetailPageCategory(post);
-      return await nextApi.post(`sima/${type}`, data);
+      const apiPath = getSimaProposalApiPath(post);
+      return await nextApi.post(`sima/${apiPath}`, data);
     },
     [signSimaMessage, offChainDiscussionProvideContext],
   );

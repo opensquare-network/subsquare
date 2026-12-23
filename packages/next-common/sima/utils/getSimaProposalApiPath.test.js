@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import getSimaProposalApiPath from "./getDetailPageCategoryFromPostType";
+import getSimaProposalApiPath from "./getSimaProposalApiPath";
 
 it.each([
   ["referendaReferendum", "referenda"],
