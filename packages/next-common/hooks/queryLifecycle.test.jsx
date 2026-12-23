@@ -4,9 +4,14 @@ import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import useTreasuryQuery from "next-common/utils/hooks/useTreasuryQuery";
+import { usePeriodValue } from "../components/summary/treasurySummary/useSpendPeriodProgress";
 import useAssetEntries from "./assets/useAssetEntries";
 import useRelationshipQuery from "./useRelationshipQuery";
 import useAsyncQuery from "./useAsyncQuery";
+
+vi.mock("next-common/hooks/ahm/useAhmLatestheight", () => ({
+  default: () => null,
+}));
 
 let root;
 
@@ -32,6 +37,93 @@ function observe(useQuery) {
     return { first: renders[0], latest: renders.at(-1) };
   };
 }
+
+function observePeriodValue() {
+  const renders = [];
+  function Probe({ read }) {
+    renders.push(usePeriodValue(read));
+    return null;
+  }
+  return async (read) => {
+    renders.length = 0;
+    await act(async () => root.render(<Probe read={read} />));
+    return { first: renders[0], latest: renders.at(-1) };
+  };
+}
+
+it("passes the treasury read an AbortSignal and aborts it on replacement", async () => {
+  const show = observe(useTreasuryQuery);
+  const first = Promise.withResolvers();
+  const read = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValue(2);
+  const a = {};
+  const b = {};
+
+  await show(a, read);
+  const [firstSource, firstSignal] = read.mock.calls[0];
+  expect(firstSource).toBe(a);
+  expect(firstSignal).toBeInstanceOf(AbortSignal);
+  await show(b, read);
+  expect(firstSignal.aborted).toBe(true);
+  await act(async () => first.resolve(1));
+  expect((await show(b, read)).latest.value).toBe(2);
+});
+
+it("retries an async query after it is disabled", async () => {
+  const show = observe(useAsyncQuery);
+  const error = new Error("temporary failure");
+  const read = vi.fn().mockRejectedValueOnce(error).mockResolvedValueOnce(3);
+
+  expect((await show(read)).latest).toMatchObject({
+    failed: true,
+    error,
+  });
+  expect((await show(null)).latest).toBeNull();
+  expect((await show(read)).latest).toMatchObject({
+    value: 3,
+    failed: false,
+    error: null,
+  });
+  expect(read).toHaveBeenCalledTimes(2);
+});
+
+it("isolates period reads across A to B to A and aborts the current signal", async () => {
+  const show = observePeriodValue();
+  const pendingB = Promise.withResolvers();
+  const readA = vi
+    .fn()
+    .mockResolvedValueOnce("old")
+    .mockResolvedValueOnce("fresh");
+  const readB = vi.fn().mockReturnValue(pendingB.promise);
+
+  expect((await show(readA)).latest).toBe("old");
+  expect((await show(readB)).latest).toBeUndefined();
+  const revisit = await show(readA);
+  expect(revisit.first).toBeUndefined();
+  expect(revisit.latest).toBe("fresh");
+  expect(readB.mock.calls[0][0]).toBeInstanceOf(AbortSignal);
+  expect(readB.mock.calls[0][0].aborted).toBe(true);
+  await act(async () => pendingB.resolve("stale"));
+  expect((await show(readA)).latest).toBe("fresh");
+  const currentSignal = readA.mock.calls[1][0];
+  act(() => root.render(null));
+  expect(currentSignal.aborted).toBe(true);
+});
+
+it("settles a synchronous period read failure and recovers on retry", async () => {
+  const show = observePeriodValue();
+  const error = new Error("period unavailable");
+  const read = vi
+    .fn()
+    .mockImplementationOnce(() => {
+      throw error;
+    })
+    .mockResolvedValueOnce("recovered");
+
+  expect((await show(read)).latest).toBeUndefined();
+  expect((await show(null)).latest).toBeUndefined();
+  expect((await show(read)).latest).toBe("recovered");
+  expect(read).toHaveBeenCalledTimes(2);
+});
 
 it("aborts only the replaced read and ignores work that outlives cleanup", async () => {
   const show = observe(useAsyncQuery);
