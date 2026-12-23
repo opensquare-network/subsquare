@@ -4,14 +4,13 @@ import {
   calculate_liquidity_lrna_out,
 } from "@galacticcouncil/math-omnipool";
 import {
-  fetchAssetPrices,
-  getPrice,
   hasValidDecimals,
   toBigNumber,
   toHumanAmount,
 } from "next-common/hooks/hydrationTreasuryAssets/valuation";
 import { HUB_ID, QUINTILL, TYPE_MAPPING } from "./utils/constants";
 import { getTargetTypePools } from "./utils/assetUtils";
+import { getProfilePrice } from "./profilePrices";
 
 export async function fetchOmnipoolTokens(sdk) {
   const tokens = new Map();
@@ -45,8 +44,8 @@ function getLiquidityParams(position, token) {
 }
 
 function valuePosition({ params, asset }, hub, prices) {
-  const price = getPrice(prices, asset.id);
-  const hubPrice = getPrice(prices, HUB_ID);
+  const price = getProfilePrice(prices, asset.id);
+  const hubPrice = getProfilePrice(prices, HUB_ID);
   if (!price || !hubPrice) return 0;
   try {
     const amount = BigNumber(calculate_liquidity_out(...params));
@@ -62,8 +61,8 @@ function valuePosition({ params, asset }, hub, prices) {
   }
 }
 
-export async function valuePositions(sdk, data, catalog, tokens) {
-  const ids = new Set();
+export function preparePositions(data, catalog, tokens) {
+  const assets = new Map();
   const positions = [];
   if (hasValidDecimals(catalog.hub)) {
     for (const position of data.liquidityPositions) {
@@ -75,8 +74,8 @@ export async function valuePositions(sdk, data, catalog, tokens) {
       const params = getLiquidityParams(position, token);
       if (!params) continue;
       positions.push({ params, asset });
-      ids.add(asset.id);
-      ids.add(HUB_ID);
+      assets.set(asset.id, asset);
+      assets.set(HUB_ID, catalog.hub);
     }
   }
 
@@ -90,16 +89,22 @@ export async function valuePositions(sdk, data, catalog, tokens) {
     if (!hasValidDecimals(asset) || !shares.isInteger() || !shares.gt(0))
       continue;
     deposits.push({ asset, shares });
-    ids.add(asset.id);
+    assets.set(asset.id, asset);
   }
 
-  const prices = await fetchAssetPrices(sdk, ids);
+  return {
+    assets: [...assets.values()],
+    value: (prices) => valuePositions(positions, deposits, catalog.hub, prices),
+  };
+}
+
+function valuePositions(positions, deposits, hub, prices) {
   let total = BigNumber(0);
   for (const position of positions) {
-    total = total.plus(valuePosition(position, catalog.hub, prices));
+    total = total.plus(valuePosition(position, hub, prices));
   }
   for (const { asset, shares } of deposits) {
-    const price = getPrice(prices, asset.id);
+    const price = getProfilePrice(prices, asset.id);
     if (price) {
       total = total.plus(toHumanAmount(shares, asset.decimals).times(price));
     }

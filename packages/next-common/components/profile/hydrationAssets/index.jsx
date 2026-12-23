@@ -15,6 +15,7 @@ import useSupportHydrationAssets from "./useSupportHydrationAssets";
 import Loading from "next-common/components/loading";
 import NoData from "next-common/components/noData";
 import HydrationStatus from "./hydrationStatus";
+import UnpricedAssets from "./unpricedAssets";
 
 function ProfileHydrationAssetsLoading() {
   return (
@@ -26,7 +27,7 @@ function ProfileHydrationAssetsLoading() {
 
 function ProfileHydrationAssetsContent() {
   const address = useProfileAddress();
-  const { balance } = useHydrationBalanceContext();
+  const { balance, subtotal, unpriced } = useHydrationBalanceContext();
 
   return (
     <>
@@ -44,24 +45,31 @@ function ProfileHydrationAssetsContent() {
         .
       </GreyPanel>
       <SummaryLayout>
-        <SummaryItem title="Total Balance">
-          <ValueDisplay value={balance || 0} symbol="" prefix="$" />
+        <SummaryItem title={unpriced ? "Net Subtotal" : "Total Balance"}>
+          <ValueDisplay value={subtotal ?? balance} symbol="" prefix="$" />
         </SummaryItem>
       </SummaryLayout>
+      <UnpricedAssets assets={unpriced} includePositions />
     </>
   );
 }
 
 function ProfileHydrationAssetsImpl() {
-  const { hasBalance, isLoading, error, retry } = useHydrationBalanceContext();
+  const { hasBalance, unpriced, isLoading, error, retry } =
+    useHydrationBalanceContext();
   if (error) {
-    return <HydrationStatus error={error} retry={retry} />;
+    return (
+      <>
+        <HydrationStatus error={error} retry={retry} />
+        <UnpricedAssets assets={unpriced} error={error} />
+      </>
+    );
   }
   if (isLoading) {
     return <ProfileHydrationAssetsLoading />;
   }
 
-  if (!hasBalance) {
+  if (!hasBalance && !unpriced) {
     return <NoData showIcon={false} text="No current assets on Hydration" />;
   }
 

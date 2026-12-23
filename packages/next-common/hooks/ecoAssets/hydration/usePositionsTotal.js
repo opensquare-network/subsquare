@@ -2,21 +2,32 @@ import { useEffect, useMemo, useState } from "react";
 import useAccountPositions from "./common/useAccountPosition";
 import useAllAssets from "./common/useAllAssets";
 import { useHydrationSDK } from "./context/hydrationSDKContext";
-import { fetchOmnipoolTokens, valuePositions } from "./positionValuation";
+import { fetchOmnipoolTokens, preparePositions } from "./positionValuation";
+import { createPriceLoader } from "./profilePrices";
+import usePricedValue from "./usePricedValue";
 
 export default function usePositionsTotal(address) {
   return usePositionsWithCatalog(address, useAllAssets());
 }
 
-export function usePositionsWithCatalog(address, { allAssets, loading }) {
+export function usePositionsWithCatalog(
+  address,
+  { allAssets, loading },
+  sharedPrices,
+) {
   const sdk = useHydrationSDK();
   const { data, isLoading, error, retry } = useAccountPositions(address);
   const [result, setResult] = useState(null);
   const empty = !data?.liquidityPositions.length && !data?.xykDeposits.length;
   const request = useMemo(() => {
     if (empty || !sdk || loading || !allAssets) return null;
-    return { sdk, data, allAssets };
-  }, [empty, sdk, loading, data, allAssets]);
+    return {
+      sdk,
+      data,
+      allAssets,
+      loadPrices: sharedPrices ?? createPriceLoader(sdk),
+    };
+  }, [empty, sdk, loading, data, allAssets, sharedPrices]);
 
   useEffect(() => {
     if (!request) return;
@@ -27,8 +38,8 @@ export function usePositionsWithCatalog(address, { allAssets, loading }) {
         ? await fetchOmnipoolTokens(sdk)
         : new Map();
       if (cancelled) return;
-      const balance = await valuePositions(sdk, data, allAssets, tokens);
-      if (!cancelled) setResult({ request, balance });
+      const plan = preparePositions(data, allAssets, tokens);
+      setResult({ request, plan });
     }
     load().catch((error) => {
       if (!cancelled) {
@@ -41,7 +52,9 @@ export function usePositionsWithCatalog(address, { allAssets, loading }) {
     };
   }, [request]);
 
-  if (error || (result?.request === request && result.error)) {
+  const current = result?.request === request ? result : null;
+  const value = usePricedValue(current?.plan, request?.loadPrices);
+  if (error || current?.error) {
     return {
       balance: null,
       isLoading: false,
@@ -50,6 +63,5 @@ export function usePositionsWithCatalog(address, { allAssets, loading }) {
     };
   }
   if (empty || (!loading && !allAssets)) return { balance: "0", isLoading };
-  if (result?.request !== request) return { balance: "0", isLoading: true };
-  return { balance: result.balance, isLoading: false };
+  return value;
 }

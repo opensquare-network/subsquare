@@ -1,5 +1,7 @@
 import useAllAssets from "./useAllAssets";
 import useAccountBalance, { useAccountAssetsMap } from "./useAccountBalance";
+import { useMemo } from "react";
+import { createPriceLoader } from "../profilePrices";
 
 export default function useWallet(address) {
   const catalog = useAllAssets();
@@ -9,7 +11,12 @@ export default function useWallet(address) {
     catalog.loading,
   );
   const account = useAccountAssetsMap(balances);
-  return { catalog, account, ...status };
+  const { request } = status;
+  const loadPrices = useMemo(
+    () => request && createPriceLoader(request.sdk),
+    [request],
+  );
+  return { catalog, account, loadPrices, ...status };
 }
 
 export function getWalletError(

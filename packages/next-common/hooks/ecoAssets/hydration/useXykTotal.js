@@ -1,77 +1,44 @@
-import { useState, useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import BigNumber from "bignumber.js";
 import useWallet, { getWalletError } from "./common/useWallet";
-import { useHydrationSDK } from "./context/hydrationSDKContext";
-import { queryAssetPrice } from "./useAssetsTotal";
+import { getProfilePrice } from "./profilePrices";
+import usePricedValue from "./usePricedValue";
 
 export default function useXykTotal(address) {
   return useWalletXykTotal(useWallet(address));
 }
 
+function valueShares(shares, prices) {
+  let total = BigNumber(0);
+  for (const { asset, balance } of shares) {
+    const price = getProfilePrice(prices, asset.id);
+    if (!price) continue;
+    const value = BigNumber(balance.transferable)
+      .shiftedBy(-asset.decimals)
+      .times(price);
+    if (!value.isNaN()) total = total.plus(value);
+  }
+  return total.toString();
+}
+
 export function useWalletXykTotal(wallet, { enabled = true } = {}) {
-  const { account, isLoading, catalog } = wallet;
+  const { account, isLoading, catalog, loadPrices } = wallet;
   const failure = getWalletError(wallet, (asset) => asset.isShareToken);
   const ready = enabled && !failure && !isLoading && !catalog.loading;
-  const sdk = useHydrationSDK();
-  const [result, setResult] = useState(null);
-  const shares = useMemo(
-    () => [...account.values()].filter(({ asset }) => asset.isShareToken),
-    [account],
-  );
-
-  useEffect(() => {
-    if (!ready || !sdk || !shares.length) return;
-    let cancelled = false;
-
-    const calculateTotal = async () => {
-      try {
-        let totalSum = new BigNumber(0);
-
-        for (const { asset, balance } of shares) {
-          if (cancelled) break;
-
-          const transferable = BigNumber(balance.transferable);
-
-          if (transferable.gt(0)) {
-            const spotPrice = await queryAssetPrice(sdk, asset.id);
-
-            if (cancelled) break;
-
-            if (!spotPrice || isNaN(spotPrice)) {
-              continue;
-            }
-
-            const value = transferable
-              .shiftedBy(-asset.decimals)
-              .multipliedBy(spotPrice);
-
-            if (!value.isNaN()) {
-              totalSum = totalSum.plus(value);
-            }
-          }
-        }
-
-        if (!cancelled) {
-          setResult({ shares, balance: totalSum.toString() });
-        }
-      } catch (error) {
-        if (!cancelled) {
-          console.error("Error calculating XYK total:", error);
-          setResult({ shares, balance: "0" });
-        }
-      }
+  const plan = useMemo(() => {
+    if (!ready) return null;
+    const shares = [...account.values()].filter(
+      ({ asset, balance }) =>
+        asset.isShareToken && BigNumber(balance.transferable).gt(0),
+    );
+    if (!shares.length) return null;
+    return {
+      assets: shares.map(({ asset }) => asset),
+      value: (prices) => valueShares(shares, prices),
     };
-
-    calculateTotal();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [shares, sdk, ready]);
-
+  }, [account, ready]);
+  const value = usePricedValue(plan, loadPrices);
   if (failure) return { balance: null, isLoading: false, ...failure };
-  if (!ready) return { balance: null, isLoading: true };
-  if (!shares.length) return { balance: "0", isLoading: false };
-  if (result?.shares !== shares) return { balance: "0", isLoading: true };
-  return { balance: result.balance, isLoading: false };
+  if (ready && !plan) return { balance: "0", isLoading: false };
+  return value;
 }

@@ -27,6 +27,14 @@ export default function useHydrationTotalAssetsBalance(address) {
         "Unable to calculate your balance because Hydration debt is unavailable.",
     };
   }
+  if (!isLoading && holdings.unpriced) {
+    return {
+      balance: null,
+      subtotal: balanceTotal,
+      unpriced: holdings.unpriced,
+      isLoading,
+    };
+  }
   return {
     balance: balanceTotal,
     isLoading,
@@ -36,18 +44,38 @@ export default function useHydrationTotalAssetsBalance(address) {
 function useHoldingsTotal(address) {
   const wallet = useWallet(address);
   const assets = useWalletAssetsTotal(wallet);
-  const positions = usePositionsWithCatalog(address, wallet.catalog);
+  const positions = usePositionsWithCatalog(
+    address,
+    wallet.catalog,
+    wallet.loadPrices,
+  );
   const failure = getWalletError(wallet);
   const xyk = useWalletXykTotal(wallet, { enabled: !failure });
   if (failure) return { balance: null, isLoading: false, ...failure };
-  const isLoading = assets.isLoading || positions.isLoading || xyk.isLoading;
-  const values = [assets.balance, positions.balance, xyk.balance];
+  const parts = [assets, positions, xyk];
+  const isLoading = parts.some((part) => part.isLoading);
+  const failed = parts.filter((part) => part.error && part.unpriced);
+  const unpriced = [...new Set(parts.flatMap((part) => part.unpriced ?? []))];
+  if (failed.length) {
+    // A pending wallet batch can still be using the same failed LP quote.
+    if (isLoading) return { balance: null, isLoading };
+    return {
+      balance: null,
+      isLoading: false,
+      error: failed[0].error,
+      unpriced,
+      retry: () => failed.forEach((part) => part.retry()),
+    };
+  }
+  const values = parts.map((part) => part.balance ?? part.subtotal);
   if (positions.error) return positions;
   if (assets.error) return assets;
   if (isLoading || values.some(isNil)) return { balance: null, isLoading };
 
-  const balance = BigNumber(assets.balance || 0)
-    .plus(positions.balance || 0)
-    .plus(xyk.balance || 0);
-  return { balance, isLoading };
+  const balance = values.reduce((sum, value) => sum.plus(value), BigNumber(0));
+  return {
+    balance,
+    isLoading,
+    unpriced: unpriced.length ? unpriced : undefined,
+  };
 }

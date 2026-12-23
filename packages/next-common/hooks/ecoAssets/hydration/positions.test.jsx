@@ -18,7 +18,10 @@ vi.mock("./context/hydrationSDKContext", () => ({
   useHydrationSDK: () => state.sdk,
   useHydrationApi: () => state.catalogApi,
 }));
-vi.mock("@galacticcouncil/sdk", () => ({ findNestedKey: vi.fn() }));
+vi.mock("@galacticcouncil/sdk", async (importOriginal) => ({
+  findNestedKey: vi.fn(),
+  RouteNotFound: (await importOriginal()).RouteNotFound,
+}));
 vi.mock("@galacticcouncil/math-omnipool", () => ({
   calculate_liquidity_out: vi.fn((...args) => args[6]),
   calculate_liquidity_lrna_out: vi.fn(() => "1"),
@@ -293,15 +296,69 @@ it("ignores invalid shares and failed liquidity math without poisoning valid pos
   expect(latest()).toEqual({ balance: "21", isLoading: false });
 });
 
-it("settles failed quotes and keeps valid XYK deposits", async () => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
-  state.sdk.api.router.getBestSpotPrice.mockImplementation(async (id) => {
-    if (id === "2") throw new Error("unavailable");
-    return { amount: BigNumber(id), decimals: 0 };
-  });
-  await render();
-  expect(latest()).toEqual({ balance: "52", isLoading: false });
-});
+it.each([
+  ["2", "LP"],
+  ["1", "LRNA"],
+  ["7", "XYK farm"],
+])(
+  "retries only quote %s for %s without reloading positions",
+  async (missing) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { getBestSpotPrice, getPools } = state.sdk.api.router;
+    let offline = true;
+    getBestSpotPrice.mockImplementation(async (id) => {
+      if (offline && id === missing) throw new Error("unavailable");
+      return { amount: BigNumber(id), decimals: 0 };
+    });
+    await render();
+    expect(latest()).toMatchObject({
+      balance: null,
+      isLoading: false,
+      error: expect.stringMatching(/price/i),
+      retry: expect.any(Function),
+    });
+    offline = false;
+    await act(async () => latest().retry());
+    expect(latest()).toEqual({ balance: "72", isLoading: false });
+    expect(getBestSpotPrice).toHaveBeenCalledTimes(4);
+    expect(getBestSpotPrice.mock.lastCall).toEqual([missing, "10"]);
+    expect(getPools).toHaveBeenCalledTimes(1);
+    expect(state.api.query.uniques.account.entries).toHaveBeenCalledTimes(3);
+    expect(state.api.query.omnipool.positions.multi).toHaveBeenCalledTimes(1);
+    expect(state.api.rpc.state.queryStorageAt).toHaveBeenCalledTimes(2);
+    expect(
+      renders.every(
+        ({ balance, isLoading }) =>
+          isLoading || balance === null || balance === "72",
+      ),
+    ).toBe(true);
+  },
+);
+
+it.each([
+  ["2", "52"],
+  ["1", "52"],
+  ["7", "30"],
+])(
+  "marks an unroutable position quote %s and excludes the whole affected position",
+  async (missing, subtotal) => {
+    const { RouteNotFound } = await vi.importActual("@galacticcouncil/sdk");
+    state.sdk.api.router.getBestSpotPrice.mockImplementation(async (id) =>
+      id === missing ? undefined : { amount: BigNumber(id), decimals: 0 },
+    );
+    state.sdk.api.router.getMostLiquidRoute = vi.fn(async (id, out) => {
+      throw new RouteNotFound(id, out);
+    });
+    await render();
+    expect(latest()).toMatchObject({
+      balance: null,
+      subtotal,
+      unpriced: expect.arrayContaining([expect.stringContaining(missing)]),
+      isLoading: false,
+    });
+    expect(latest().retry).toBeUndefined();
+  },
+);
 
 it.each([
   [
