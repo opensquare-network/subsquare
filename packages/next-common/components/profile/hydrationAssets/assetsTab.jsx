@@ -15,6 +15,7 @@ import useHydrationAssetsList from "next-common/hooks/ecoAssets/hydration/useHyd
 import { abbreviateBigNumber, toPrecision } from "next-common/utils";
 import { NATIVE_ASSET_ID } from "next-common/hooks/ecoAssets/hydration/utils/constants";
 import HydrationStatus from "./hydrationStatus";
+import UnpricedAssets from "./unpricedAssets";
 
 const columnsDef = [
   {
@@ -52,6 +53,9 @@ const columnsDef = [
     render: (item) => (
       <div key="total" className="flex flex-col items-end">
         <ValueDisplay value={toPrecision(item.balance, item.decimals)} />
+        {item.unpriced && (
+          <span className="text12Medium text-textTertiary">Unpriced</span>
+        )}
         {item.fiatValue && (
           <span className="text12Medium text-textTertiary whitespace-nowrap">
             ≈ ${abbreviateBigNumber(item.fiatValue)}
@@ -78,7 +82,7 @@ const columnsDef = [
 
 function ProfileHydrationAssetsTabContent() {
   const address = useProfileAddress();
-  const { assets, balance, isLoading, error, retry } =
+  const { assets, balance, subtotal, unpriced, isLoading, error, retry } =
     useHydrationAssetsList(address);
   if (error && !assets.length)
     return <HydrationStatus error={error} retry={retry} />;
@@ -91,13 +95,20 @@ function ProfileHydrationAssetsTabContent() {
           <HydrationStatus error={error} retry={retry} />
         ) : (
           <SummaryLayout>
-            <SummaryItem title="Assets Balance">
+            <SummaryItem
+              title={unpriced ? "Assets Subtotal" : "Assets Balance"}
+            >
               <LoadableContent isLoading={isLoading}>
-                <ValueDisplay value={balance || 0} symbol="" prefix="$" />
+                <ValueDisplay
+                  value={subtotal ?? balance ?? 0}
+                  symbol=""
+                  prefix="$"
+                />
               </LoadableContent>
             </SummaryItem>
           </SummaryLayout>
         )}
+        <UnpricedAssets assets={unpriced} error={error} />
       </SecondaryCard>
 
       <TitleContainer className="justify-start">Assets</TitleContainer>

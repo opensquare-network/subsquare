@@ -11,7 +11,7 @@ const HydrationBalanceContext = createContext(null);
 
 function HydrationTotalBalanceProviderImpl({ children }) {
   const address = useProfileAddress();
-  const { balance, isLoading, error, retry } =
+  const { balance, subtotal, unpriced, isLoading, error, retry } =
     useHydrationTotalAssetsBalance(address);
   const hasBalance = useMemo(() => {
     if (isLoading || !balance) {
@@ -25,6 +25,8 @@ function HydrationTotalBalanceProviderImpl({ children }) {
     <HydrationBalanceContext.Provider
       value={{
         balance,
+        subtotal,
+        unpriced,
         isLoading,
         hasBalance,
         error,

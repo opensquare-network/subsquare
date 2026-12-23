@@ -4,18 +4,17 @@ import useWallet, { getWalletError } from "./common/useWallet";
 import { useHydrationSDK } from "./context/hydrationSDKContext";
 import { external } from "./utils/assetUtils";
 import {
-  fetchAssetPrices,
-  getPrice,
   hasValidDecimals,
   toHumanAmount,
 } from "next-common/hooks/hydrationTreasuryAssets/valuation";
+import { getProfilePrice, priceStatus } from "./profilePrices";
 
 export { queryAssetPrice } from "./queryAssetPrice";
 
 function valueAssets(items, prices) {
   let total = new BigNumber(0);
   const assets = items.map(({ asset, balance }) => {
-    const price = getPrice(prices, asset.id);
+    const price = getProfilePrice(prices, asset.id);
     const value = (amount) => {
       if (!price) return null;
       const usd = toHumanAmount(amount, asset.decimals).times(price);
@@ -31,6 +30,7 @@ function valueAssets(items, prices) {
       type: asset.type,
       balance: balance.total,
       transferable: balance.transferable,
+      unpriced: !price && prices.has(asset.id),
       fiatValue,
       transferableFiatValue: value(balance.transferable),
     };
@@ -47,7 +47,7 @@ function isToken(asset) {
   return asset.isToken || asset.isErc20;
 }
 
-function useWalletPrices(request, tokensOnly, items) {
+function useWalletPrices(request, tokensOnly, items, loadPrices) {
   const sdk = useHydrationSDK();
   const [result, setResult] = useState(null);
   const batch =
@@ -73,9 +73,9 @@ function useWalletPrices(request, tokensOnly, items) {
       const prices = new Map(batch.prices);
       try {
         if (batch.pending.length) {
-          await sdk.ctx.pool.syncRegistry(external);
+          if (!batch.quoteRetry) await sdk.ctx.pool.syncRegistry(external);
           if (cancelled) return;
-          const quotes = await fetchAssetPrices(sdk, batch.pending);
+          const quotes = await loadPrices(batch.pending, batch.quoteRetry);
           for (const [id, price] of quotes) prices.set(id, price);
         }
       } catch (error) {
@@ -87,12 +87,17 @@ function useWalletPrices(request, tokensOnly, items) {
     return () => {
       cancelled = true;
     };
-  }, [batch, sdk]);
-  return batch;
+  }, [batch, sdk, loadPrices]);
+  function retry(pending) {
+    setResult((current) =>
+      current === batch ? { ...batch, pending, quoteRetry: true } : current,
+    );
+  }
+  return { batch, retry };
 }
 
 export function useWalletAssetsTotal(wallet, { tokensOnly = false } = {}) {
-  const { account, isLoading, request, retried } = wallet;
+  const { account, isLoading, request, loadPrices } = wallet;
   const items = useMemo(
     () =>
       [...account.values()].filter(
@@ -100,7 +105,12 @@ export function useWalletAssetsTotal(wallet, { tokensOnly = false } = {}) {
       ),
     [account, tokensOnly],
   );
-  const batch = useWalletPrices(request, tokensOnly, items);
+  const { batch, retry } = useWalletPrices(
+    request,
+    tokensOnly,
+    items,
+    loadPrices,
+  );
   const failure = getWalletError(
     wallet,
     (asset) => !tokensOnly || isToken(asset),
@@ -113,6 +123,22 @@ export function useWalletAssetsTotal(wallet, { tokensOnly = false } = {}) {
   const loading =
     isLoading ||
     (items.length > 0 && (batch?.items !== items || !!batch.pending));
+  const retried = wallet.retried || batch?.quoteRetry;
+  if (!loading && batch) {
+    const status = priceStatus(
+      items.map(({ asset }) => asset),
+      batch.prices,
+      retry,
+    );
+    if (status.unpriced)
+      return {
+        assets,
+        isLoading: false,
+        balance: null,
+        subtotal: balance,
+        ...status,
+      };
+  }
   return {
     balance: loading ? null : balance,
     // Wait for the first ranking, but keep existing rows during a balance retry.

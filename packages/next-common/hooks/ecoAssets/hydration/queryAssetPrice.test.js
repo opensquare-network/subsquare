@@ -2,7 +2,12 @@ import { expect, it, vi } from "vitest";
 import { RouteNotFound, TradeRouter } from "@galacticcouncil/sdk";
 import BigNumber from "bignumber.js";
 import { fetchAssetPrices } from "next-common/hooks/hydrationTreasuryAssets/valuation";
-import { queryAssetPrice } from "./queryAssetPrice";
+import {
+  NO_ROUTE,
+  PRICE_FAILED,
+  queryAssetPrice,
+  queryProfilePrice,
+} from "./queryAssetPrice";
 
 it("distinguishes disconnected pools from a pool service failure in the installed SDK", async () => {
   const pools = [
@@ -27,7 +32,41 @@ it("distinguishes disconnected pools from a pool service failure in the installe
     disconnected.getMostLiquidRoute("2", "10"),
   ).rejects.toBeInstanceOf(RouteNotFound);
   await expect(unavailable.getMostLiquidRoute("2", "10")).rejects.toBe(offline);
+  expect(await queryProfilePrice({ api: { router: disconnected } }, "2")).toBe(
+    NO_ROUTE,
+  );
+  expect(await queryProfilePrice({ api: { router: unavailable } }, "2")).toBe(
+    PRICE_FAILED,
+  );
 });
+
+it.each([[undefined], [[]], [[{}]]])(
+  "treats an inconclusive route lookup (%j) as retryable",
+  async (route) => {
+    const router = {
+      getBestSpotPrice: vi.fn(),
+      getMostLiquidRoute: vi.fn(async () => route),
+    };
+    expect(await queryProfilePrice({ api: { router } }, "2")).toBe(
+      PRICE_FAILED,
+    );
+    expect(router.getMostLiquidRoute).toHaveBeenCalledWith("2", "10");
+  },
+);
+
+it.each([0, -1, Infinity, NaN])(
+  "does not treat invalid price %s as an absent route",
+  async (value) => {
+    const router = {
+      getBestSpotPrice: async () => ({ amount: BigNumber(value), decimals: 0 }),
+      getMostLiquidRoute: vi.fn(),
+    };
+    expect(await queryProfilePrice({ api: { router } }, "2")).toBe(
+      PRICE_FAILED,
+    );
+    expect(router.getMostLiquidRoute).not.toHaveBeenCalled();
+  },
+);
 
 it("keeps Treasury's scalar price and positive-only map without extra route calls", async () => {
   const router = {
