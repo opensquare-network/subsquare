@@ -8,7 +8,7 @@ import {
   toBrowserIncompatible,
 } from "next-common/utils/serverSideUtil";
 import getListPageProperties from "../pages/list";
-import getDetailPageProperties from "../pages/detail";
+import getIdProperty from "../pages/detail";
 
 export function validateRequest(context, validateParams) {
   const { params } = context;
@@ -33,7 +33,7 @@ export function readPageContext(context) {
     navSubmenuVisible: cookies.get(CACHE_KEY.navSubmenuVisible) || "{}",
     route: {
       ...getListPageProperties(context),
-      ...getDetailPageProperties(context),
+      ...getIdProperty(context),
     },
   };
 }

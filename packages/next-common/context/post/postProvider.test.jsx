@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 import useBreadcrumbs from "next-common/components/layout/DetailLayout/useBreadcrumbs";
 import CheckUnFinalized from "next-common/components/referenda/checkUnFinalized";
 import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
-import getDetailPageProperties from "next-common/lib/pages/detail";
 import { useReferendaPallet } from "next-common/context/referenda/pallet";
 import referendaPallets from "next-common/utils/referendum/pallets";
 import { PostProvider, usePostStateArgs, useTimelineData } from "./index";
@@ -26,7 +25,6 @@ vi.mock("next-common/components/checkUnFinalizedBase", () => ({
 }));
 vi.mock("next-common/context/page", () => ({
   usePageProperties: () => page,
-  useDetailType: () => page.type,
   usePageProps: () => page.props,
 }));
 vi.mock("next-common/context/referenda/pallet", () => ({
@@ -39,10 +37,7 @@ vi.mock("next-common/context/collective", async (importOriginal) => ({
 
 function readDetail(Provider, route, post, track) {
   const id = route.split("/").pop();
-  page = {
-    ...getDetailPageProperties({ resolvedUrl: route, query: { id } }),
-    props: { id },
-  };
+  page = { id, props: { id } };
   let detail;
   function Probe() {
     detail = {

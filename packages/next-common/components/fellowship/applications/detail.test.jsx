@@ -24,7 +24,6 @@ import { useArticleMenu } from "next-common/components/articleMoreMenu/slot";
 vi.mock("next-common/context/page", () => ({
   usePageProps: () => ({ id: "99" }),
   usePageProperties: () => ({}),
-  useDetailType: () => "fellowship/applications",
 }));
 vi.mock("next-common/context/user", () => ({ useUser: vi.fn() }));
 vi.mock("next-common/utils", () => ({

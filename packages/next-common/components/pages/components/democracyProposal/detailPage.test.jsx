@@ -42,7 +42,6 @@ vi.mock("next-common/components/tags/state/democracy", () => ({
 vi.mock("next-common/context/page", () => ({
   usePageProps: vi.fn(),
   usePageProperties: () => ({}),
-  useDetailType: () => undefined,
 }));
 vi.mock("next-common/services/nextApi", () => ({
   backendApi: { fetch: vi.fn() },

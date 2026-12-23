@@ -21,7 +21,6 @@ import treasuryPallets from "next-common/utils/treasury/pallets";
 vi.mock("next-common/context/page", () => ({
   usePageProperties: () => ({}),
   usePageProps: () => ({ id: "0" }),
-  useDetailType: () => undefined,
 }));
 vi.mock("next-common/services/nextApi", () => ({
   backendApi: { fetch: vi.fn() },
