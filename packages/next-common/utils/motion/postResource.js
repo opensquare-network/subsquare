@@ -6,7 +6,6 @@ import getPostTitleText from "next-common/utils/post/getPostTitleText";
 export default function createMotionPostResource(config) {
   return {
     apiPath: config.apiPath,
-    detailType: config.detailType,
     capabilities: {
       getPolkassemblyLink: config.getPolkassemblyLink,
       getTitle: (post) => getPostTitleText(post?.title) || "--",

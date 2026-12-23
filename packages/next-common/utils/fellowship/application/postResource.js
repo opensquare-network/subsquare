@@ -4,11 +4,10 @@ import getPostTitleText from "next-common/utils/post/getPostTitleText";
 import { getShare2SNStext } from "next-common/utils/post/share";
 import { applicationConfig, getApplicationId } from "./detailConfig";
 
-const { apiPath, detailType, breadcrumbs } = applicationConfig;
+const { apiPath, breadcrumbs } = applicationConfig;
 
 export const applicationResource = {
   apiPath,
-  detailType,
   capabilities: {
     comments: { mode: "discussion", directPostType: "fellowshipApplication" },
     getTitle: (post) => getPostTitleText(post?.title) || "--",

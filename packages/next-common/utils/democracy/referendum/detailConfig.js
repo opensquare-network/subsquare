@@ -1,9 +1,7 @@
-import { detailPageCategory } from "next-common/utils/consts/business/category";
 import { democracyReferendumBaseUrl } from "next-common/utils/postBaseUrl";
 import { isNumericId } from "next-common/utils/routeParams";
 
 export const democracyReferendumConfig = {
-  detailType: detailPageCategory.DEMOCRACY_REFERENDUM,
   apiPath: "democracy/referendums",
   votesPath: "democracy/referenda",
   listPath: democracyReferendumBaseUrl,

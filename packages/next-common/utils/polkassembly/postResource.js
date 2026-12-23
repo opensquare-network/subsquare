@@ -3,11 +3,10 @@ import { getShare2SNStext } from "next-common/utils/post/share";
 import { polkassemblyConfig } from "./detailConfig";
 import createPolkassemblyLink from "./link";
 
-const { apiPath, detailType, list } = polkassemblyConfig;
+const { apiPath, list } = polkassemblyConfig;
 
 export const polkassemblyResource = {
   apiPath,
-  detailType,
   capabilities: {
     usesPolkassemblyAuthor: true,
     getPolkassemblyLink: createPolkassemblyLink(

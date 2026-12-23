@@ -1,4 +1,3 @@
-import { detailPageCategory } from "next-common/utils/consts/business/category";
 import treasuryPallets from "../pallets";
 import createPolkassemblyLink from "next-common/utils/polkassembly/link";
 import {
@@ -10,7 +9,6 @@ import {
 
 const configs = {
   [treasuryPallets.standard]: {
-    detailType: detailPageCategory.TREASURY_PROPOSAL,
     apiPath: "treasury/proposals",
     getPolkassemblyLink: createPolkassemblyLink(
       "treasury",
@@ -25,7 +23,6 @@ const configs = {
     shareLabel: "Treasury proposal",
   },
   [treasuryPallets.community]: {
-    detailType: detailPageCategory.COMMUNITY_TREASURY_PROPOSAL,
     apiPath: "community-treasury/proposals",
     sectionLabel: "Community Treasury",
     listPath: communityTreasuryProposalBaseUrl,
