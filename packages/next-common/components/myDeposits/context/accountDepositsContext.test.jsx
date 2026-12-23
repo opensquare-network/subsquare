@@ -66,6 +66,10 @@ function Badge() {
 
 function Details() {
   deposits = useMyDeposits();
+  return <ProxySection />;
+}
+
+function ProxySection() {
   proxy = useProxyDepositsData();
   return null;
 }
@@ -144,6 +148,26 @@ it("keeps the global shell idle without consumers, even on the deposits path", a
   expectCalls(rpc, 0);
   await show(DEPOSITS, <Badge />);
   expectCalls(rpc, 1);
+  expect(count).toBe(2);
+});
+
+it("waits for the first API without remounting the page and shares the badge load with the proxy section", async () => {
+  useContextApi.mockReturnValue(null);
+  const page = (
+    <>
+      <Badge />
+      <ProxySection />
+    </>
+  );
+  await show(DEPOSITS, page);
+  const initialMounts = mounts.mock.calls.length;
+  expect(count).toBeNull();
+  expect(proxy.loading).toBe(true);
+  useContextApi.mockReturnValue(rpc.api);
+  await show(DEPOSITS, page);
+  expect(mounts).toHaveBeenCalledTimes(initialMounts);
+  expectCalls(rpc, 1);
+  expect(proxy.items).toEqual([{ delegatee: "first" }]);
   expect(count).toBe(2);
 });
 
@@ -265,6 +289,19 @@ it("retries a failed section alone and never displays a partial total", async ()
   expect(rpc.proxies).toHaveBeenCalledTimes(2);
   expect(rpc.entries).toHaveBeenCalledTimes(1);
   expect(rpc.identityOf).toHaveBeenCalledTimes(1);
+});
+
+it("retries a failed identity subscription without repeating successful reads", async () => {
+  rpc.identityOf.mockRejectedValueOnce(new Error("subscription failed"));
+  await show(DEPOSITS, <Details />);
+  expect(deposits.identity.status).toBe("error");
+  expect(deposits.count).toBeNull();
+  await act(async () => deposits.identity.retry());
+  expect(deposits.count).toBe(2);
+  expect(rpc.identityOf).toHaveBeenCalledTimes(2);
+  expect(rpc.stopSubs).toHaveBeenCalledTimes(1);
+  expect(rpc.entries).toHaveBeenCalledTimes(1);
+  expect(rpc.proxies).toHaveBeenCalledTimes(1);
 });
 
 it("scopes the badge to the PAPI instance and keeps only ten visible preimages", async () => {
