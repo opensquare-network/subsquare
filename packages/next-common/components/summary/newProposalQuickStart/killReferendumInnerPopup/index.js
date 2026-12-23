@@ -54,7 +54,7 @@ export function KillReferendumInnerPopup({
       return;
     }
 
-    const proposal = api.tx[pallet].cancel(referendumIndex);
+    const proposal = api.tx[pallet].kill(referendumIndex);
     return api.tx[pallet].submit(
       proposalOrigin,
       { Inline: proposal.method.toHex() },
@@ -108,7 +108,7 @@ export function KillReferendumInnerPopupContent() {
       return;
     }
 
-    const proposal = api.tx[pallet].cancel(referendumIndex);
+    const proposal = api.tx[pallet].kill(referendumIndex);
     return api.tx[pallet].submit(
       proposalOrigin,
       { Inline: proposal.method.toHex() },
