@@ -14,7 +14,8 @@ vi.mock("next-common/context/page", () => ({}));
 it("renders the evidence API and comments without a page snapshot", () => {
   function Probe() {
     expect(useCommentBehavior()).toMatchObject({
-      detailType: "fellowship/members",
+      isUniversal: true,
+      directPostType: null,
       mode: "discussion",
     });
     return usePostApiPath();

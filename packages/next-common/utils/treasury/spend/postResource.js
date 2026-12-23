@@ -4,7 +4,6 @@ import { getShare2SNStext } from "next-common/utils/post/share";
 export default function createTreasurySpendPostResource(config) {
   return {
     apiPath: config.apiPath,
-    detailType: config.detailType,
     capabilities: {
       getBreadcrumbs(post, { id } = {}) {
         return [

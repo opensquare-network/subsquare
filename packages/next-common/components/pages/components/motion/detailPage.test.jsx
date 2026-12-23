@@ -6,11 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { backendApi } from "next-common/services/nextApi";
 import { usePageProps } from "next-common/context/page";
 import { useChain } from "next-common/context/chain";
-import {
-  usePostResource,
-  usePostTitle,
-  usePost,
-} from "next-common/context/post";
+import { usePostTitle, usePost } from "next-common/context/post";
 import { useCollectivePallet } from "next-common/context/collective";
 import useCouncilPallet from "next-common/hooks/collective/useCouncilPallet";
 import useTechcommPallet from "next-common/hooks/techcomm/useTechcommPallet";
@@ -46,12 +42,7 @@ vi.mock("next-common/components/checkUnFinalizedBase", () => ({
 }));
 vi.mock("./commonMotionDetail", () => ({
   default: function Probe() {
-    const resource = usePostResource();
-    return (
-      <h1 data-type={resource.detailType} data-pallet={useCollectivePallet()}>
-        {usePostTitle()}
-      </h1>
-    );
+    return <h1 data-pallet={useCollectivePallet()}>{usePostTitle()}</h1>;
   },
 }));
 
@@ -82,21 +73,22 @@ const first = Object.freeze({
   onchainData: { state: { state: "Voting" } },
 });
 it.each([
-  ["council", "council/motions"],
-  ["generalCouncil", "council/motions"],
+  ["council", "motions"],
+  ["generalCouncil", "motions"],
   ["allianceMotion", "alliance/motions"],
-  ["financialCouncil", "financial-council/motions"],
+  ["financialCouncil", "financial-motions"],
   ["communityCouncil", "community-council/motions"],
-  ["technicalCommittee", "techcomm/proposals"],
-  ["technicalCollective", "techcomm/proposals"],
-])("provides the right detail type for %s", (pallet, type) => {
+  ["technicalCommittee", "tech-comm/motions"],
+  ["technicalCollective", "tech-comm/motions"],
+])("provides the %s pallet and polls its API", async (pallet, apiPath) => {
   render({ detail: first, pallet });
   expect(container.querySelector("main").dataset.sidebar).toBe("true");
-  expect(container.querySelector("article section h1").dataset).toMatchObject({
+  expect(container.querySelector("article section h1").dataset.pallet).toBe(
     pallet,
-    type,
-  });
+  );
   expect(container.textContent).toBe("First");
+  await act(async () => vi.advanceTimersByTimeAsync(6000));
+  expect(backendApi.fetch.mock.calls[0][0]).toBe(`${apiPath}/0_0xabc`);
 });
 it.each([
   ["polkadot", "council", "technicalCommittee"],

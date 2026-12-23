@@ -1,6 +1,5 @@
 const defaultBehavior = Object.freeze({
   canSaveDefaultFilter: false,
-  detailType: null,
   directPostType: null,
   isPolkassemblyDiscussion: false,
   isUniversal: true,
@@ -15,7 +14,6 @@ export function getCommentBehavior(resource) {
   if (!resource) return defaultBehavior;
   return {
     ...defaultBehavior,
-    detailType: resource.detailType ?? null,
     ...resource.capabilities?.comments,
   };
 }

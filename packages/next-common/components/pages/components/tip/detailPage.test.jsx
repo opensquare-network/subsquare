@@ -83,12 +83,12 @@ vi.mock("next-common/components/detail/common/Title", () => ({
   default: function Title() {
     const post = usePost();
     const { capabilities } = usePostResource();
-    const { detailType } = useCommentBehavior();
+    const { mode } = useCommentBehavior();
     const title = usePostTitle();
     return (
       <h1
         data-share={capabilities.getShareText(post)}
-        data-type={detailType}
+        data-comment-mode={mode}
         data-authors={post.authors?.join(",")}
       >
         {title}
@@ -238,7 +238,7 @@ it.each([
       hash: "#0xabab",
     });
     expect(main.querySelector("article section h1").dataset).toMatchObject({
-      type: "treasury/tips",
+      commentMode: "discussion",
       share: "[polkadot] Tip #0xabab:Reward",
       authors: author,
     });

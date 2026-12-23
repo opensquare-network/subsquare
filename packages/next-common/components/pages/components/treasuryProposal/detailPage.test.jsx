@@ -97,13 +97,13 @@ vi.mock("next-common/components/checkUnFinalizedBase", () => ({
 function Tabs() {
   const post = usePost();
   const resource = usePostResource();
-  const behavior = useCommentBehavior();
+  const { mode } = useCommentBehavior();
   const breadcrumbs = useBreadcrumbs();
   const title = usePostTitle();
   const timeline = useTreasuryTimelineData(post.onchainData);
   return (
     <section
-      data-type={behavior.detailType}
+      data-comment-mode={mode}
       data-share={resource.capabilities.getShareText(post)}
       data-path={breadcrumbs[1].path}
       data-section={breadcrumbs[0].content}
@@ -197,7 +197,11 @@ describe.each([
     );
     expect(container.querySelector("a").getAttribute("href")).toBe(link);
     const tabs = container.querySelector("section");
-    expect(tabs.dataset).toMatchObject({ type: path, share, path: `/${path}` });
+    expect(tabs.dataset).toMatchObject({
+      commentMode: "discussion",
+      share,
+      path: `/${path}`,
+    });
     expect(tabs.textContent).toBe("#0 Grant");
     backendApi.fetch.mockResolvedValueOnce({ result: proposal("Awarded") });
     await act(async () => vi.advanceTimersByTimeAsync(6000));

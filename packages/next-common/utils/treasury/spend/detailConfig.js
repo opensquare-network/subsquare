@@ -1,4 +1,3 @@
-import { detailPageCategory } from "next-common/utils/consts/business/category";
 import treasuryPallets from "../pallets";
 import {
   fellowshipTreasurySpendBaseUrl,
@@ -7,13 +6,11 @@ import {
 
 const configs = {
   [treasuryPallets.standard]: {
-    detailType: detailPageCategory.TREASURY_SPEND,
     apiPath: "treasury/spends",
     listPath: treasurySpendBaseUrl,
     navigation: "governance",
   },
   [treasuryPallets.fellowship]: {
-    detailType: detailPageCategory.FELLOWSHIP_TREASURY_SPEND,
     apiPath: "fellowship/treasury/spends",
     listPath: fellowshipTreasurySpendBaseUrl,
     navigation: "fellowship",
