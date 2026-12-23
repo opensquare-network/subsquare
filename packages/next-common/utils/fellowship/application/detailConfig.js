@@ -1,4 +1,3 @@
-import { detailPageCategory } from "next-common/utils/consts/business/category";
 import { anyOf, isNumericId, isObjectId } from "next-common/utils/routeParams";
 
 const apiPath = "fellowship/applications";
@@ -6,7 +5,6 @@ const listPath = `/${apiPath}`;
 const validateId = anyOf(isNumericId, isObjectId);
 
 export const applicationConfig = {
-  detailType: detailPageCategory.FELLOWSHIP_APPLICATION,
   apiPath,
   listPath,
   validateId,

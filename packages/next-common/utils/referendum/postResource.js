@@ -8,7 +8,6 @@ import getReferendumBreadcrumbs, {
 export default function createReferendumPostResource(config) {
   return {
     apiPath: config.apiPath,
-    detailType: config.detailType,
     capabilities: {
       comments: config.comments,
       getBreadcrumbs(post, options) {

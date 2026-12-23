@@ -16,7 +16,13 @@ describe("createReferendumPostResource", () => {
       };
 
       expect(resource.apiPath).toBe(config.apiPath);
-      expect(resource.detailType).toBe(config.detailType);
+      expect(
+        resource.capabilities.getStateArgs({
+          onchainData: {
+            state: { name: "Executed", args: { result: { err: "BadOrigin" } } },
+          },
+        }),
+      ).toEqual({ isOk: false });
       expect(resource.capabilities.getTrackPath(0)).toBe(
         `${config.breadcrumb.tracksPath}/0`,
       );

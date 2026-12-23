@@ -1,4 +1,3 @@
-import { detailPageCategory } from "next-common/utils/consts/business/category";
 import {
   democracyExternalBaseUrl,
   democracyProposalBaseUrl,
@@ -21,7 +20,6 @@ import {
 } from "./id";
 
 export const publicProposalConfig = {
-  detailType: detailPageCategory.DEMOCRACY_PROPOSAL,
   apiPath: "democracy/proposals",
   getPolkassemblyLink: createPolkassemblyLink(
     "proposal",
@@ -39,7 +37,6 @@ export const publicProposalConfig = {
 };
 
 export const externalProposalConfig = {
-  detailType: detailPageCategory.DEMOCRACY_EXTERNAL,
   apiPath: "democracy/externals",
   listPath: democracyExternalBaseUrl,
   listLabel: "Externals",

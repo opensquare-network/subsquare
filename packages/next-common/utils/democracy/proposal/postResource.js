@@ -4,7 +4,6 @@ import { getShare2SNStext } from "next-common/utils/post/share";
 export default function createDemocracyProposalPostResource(config) {
   return {
     apiPath: config.apiPath,
-    detailType: config.detailType,
     capabilities: {
       getPolkassemblyLink: config.getPolkassemblyLink,
       getTitle: (post) => getPostTitleText(post?.title) || "--",

@@ -1,4 +1,3 @@
-import { detailPageCategory } from "next-common/utils/consts/business/category";
 import {
   childBountyBaseUrl,
   multiAssetChildBountyBaseUrl,
@@ -8,7 +7,6 @@ import createPolkassemblyLink from "next-common/utils/polkassembly/link";
 
 const configs = {
   childBounties: {
-    detailType: detailPageCategory.TREASURY_CHILD_BOUNTY,
     apiPath: "treasury/child-bounties",
     getPolkassemblyLink: createPolkassemblyLink(
       "child_bounty",
@@ -26,7 +24,6 @@ const configs = {
     finalStates: ["Rejected", "Canceled", "Claimed", "Removed"],
   },
   multiAssetBounties: {
-    detailType: detailPageCategory.MULTI_ASSET_CHILD_BOUNTY,
     apiPath: "treasury/multi-asset-child-bounties",
     listLabel: "Multi-Asset Child Bounties",
     listPath: multiAssetChildBountyBaseUrl,

@@ -3,11 +3,10 @@ import getPostTitleText from "next-common/utils/post/getPostTitleText";
 import { getShare2SNStext } from "next-common/utils/post/share";
 import { discussionConfig } from "./detailConfig";
 
-const { apiPath, detailType, list, comments } = discussionConfig;
+const { apiPath, list, comments } = discussionConfig;
 
 export const discussionResource = {
   apiPath,
-  detailType,
   capabilities: {
     comments,
     editing: {

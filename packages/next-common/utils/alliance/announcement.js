@@ -1,4 +1,3 @@
-import { detailPageCategory } from "next-common/utils/consts/business/category";
 import {
   anyOf,
   isBlockHeightCidId,
@@ -6,7 +5,6 @@ import {
 } from "next-common/utils/routeParams";
 
 export const announcementConfig = {
-  detailType: detailPageCategory.ALLIANCE_ANNOUNCEMENT,
   apiPath: "alliance/announcements",
   listPath: "/alliance/announcements",
   validateId: anyOf(isBlockHeightCidId, isObjectId),

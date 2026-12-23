@@ -48,11 +48,11 @@ vi.mock("next-common/components/checkUnFinalizedBase", () => ({
 function Detail() {
   const post = usePost();
   const { capabilities } = usePostResource();
-  const { detailType } = useCommentBehavior();
+  const { mode } = useCommentBehavior();
   const title = usePostTitle();
   return (
     <section
-      data-type={detailType}
+      data-comment-mode={mode}
       data-share={capabilities.getShareText(post)}
     >
       {title}
@@ -116,10 +116,10 @@ describe.each([
     "[polkadot] Grant",
   ],
 ])("%s detail", (pallet, storage, path, parentPath, share) => {
-  it("provides the comment type, share text and both zero indices", () => {
+  it("provides discussion comments, share text and both zero indices", () => {
     const main = render(pallet, bounty("Active"));
     const detail = main.querySelector("article section");
-    expect(detail.dataset).toMatchObject({ type: path, share });
+    expect(detail.dataset).toMatchObject({ commentMode: "discussion", share });
     expect(detail.textContent).toBe("Grant");
     const breadcrumbs = JSON.parse(main.dataset.breadcrumbs);
     expect(breadcrumbs[2]).toEqual({ content: "#0", path: `${parentPath}/0` });

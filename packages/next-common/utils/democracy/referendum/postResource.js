@@ -7,12 +7,10 @@ import {
   getDemocracyReferendumIndex,
 } from "./detailConfig";
 
-const { apiPath, detailType, comments, listPath, votesPath } =
-  democracyReferendumConfig;
+const { apiPath, comments, listPath, votesPath } = democracyReferendumConfig;
 
 export const democracyReferendumResource = {
   apiPath,
-  detailType,
   capabilities: {
     comments,
     votesPath,

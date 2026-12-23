@@ -3,11 +3,10 @@ import getPostTitleText from "next-common/utils/post/getPostTitleText";
 import getAnnouncementBreadcrumbName from "./announcementBread";
 import { announcementConfig, getAnnouncementCid } from "./announcement";
 
-const { apiPath, detailType, listPath } = announcementConfig;
+const { apiPath, listPath } = announcementConfig;
 
 export const announcementResource = {
   apiPath,
-  detailType,
   capabilities: {
     comments: { mode: "discussion" },
     getTitle(post) {
