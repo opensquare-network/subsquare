@@ -29,6 +29,19 @@ export default defineConfig({
             "/next-common/components/detail/common/openGov/track.js",
           ) ||
           id.endsWith("/next-common/components/gov2/trackTag.js") ||
+          /\/next-common\/components\/summary\/new(Fellowship)?Proposal(Popup|QuickStart)\/.*\.js$/.test(
+            id,
+          ) ||
+          /\/next-common\/components\/popup\/fields\/(detailed(Fellowship)?TrackField|autoSelectTreasuryTrack)\.js$/.test(
+            id,
+          ) ||
+          id.endsWith(
+            "/next-common/components/treasury/bounty/proposeCurator/popup.js",
+          ) ||
+          id.endsWith("/next-common/context/collectives/collectives.js") ||
+          id.endsWith(
+            "/next-common/hooks/useNewReferendumMultiStepButton.js",
+          ) ||
           id.endsWith("/next-common/context/singleton.js") ||
           id.endsWith("/next-common/components/preImages/preImagesList.js")
         ) {
