@@ -1,16 +1,11 @@
-import {
-  nestedVotesSelector,
-  allVotesSelector,
-} from "next-common/store/reducers/referenda/votes/selectors";
-import { useSelector } from "react-redux";
+import React from "react";
 import { useComment } from "../../context";
 import Tooltip from "next-common/components/tooltip";
 import SplitVoteTooltipContent from "./splitVoteTooltipContent";
 import SplitAbstainVoteTooltipContent from "./splitAbstainTooltipContent";
 import StandardVoteTooltipContent from "./standardVoteTooltipContent";
-import { cn, isSameAddress } from "next-common/utils";
-import { useMemo } from "react";
-import { useGetAddressVotesDataFn } from "next-common/hooks/useAddressVotesData";
+import { cn } from "next-common/utils";
+import { useAddressVotesData } from "next-common/hooks/useAddressVotesData";
 
 export function TagWrapper({ className, tooltipContent, children }) {
   return (
@@ -91,22 +86,10 @@ export function SplitAbstainVoteTag({ votes }) {
   );
 }
 
-export default function ReferendaVoteTag() {
-  const comment = useComment();
-  const allVotes = useSelector(allVotesSelector);
-  const nestedVotes = useSelector(nestedVotesSelector);
-  const getAddressVotesData = useGetAddressVotesDataFn();
-
-  const user = comment?.author;
-  const votes = useMemo(
-    () =>
-      (allVotes || []).filter((item) =>
-        isSameAddress(item.account, user?.address),
-      ),
-    [allVotes, user?.address],
-  );
-
-  const votesData = getAddressVotesData(user?.address);
+export default function ReferendaVoteTag({ allowSplitAbstain }) {
+  const address = useComment()?.author?.address;
+  const { getVote, getSplitVotes, nestedVotes } = useAddressVotesData();
+  const votesData = getVote(address);
 
   if (!votesData) {
     return null;
@@ -115,9 +98,9 @@ export default function ReferendaVoteTag() {
   if (votesData.isStandard || votesData.isDelegating) {
     return <StandardVoteTag vote={votesData} nestedVotes={nestedVotes} />;
   } else if (votesData.isSplit) {
-    return <SplitVoteTag votes={votes} />;
-  } else if (votesData.isSplitAbstain) {
-    return <SplitAbstainVoteTag votes={votes} />;
+    return <SplitVoteTag votes={getSplitVotes(address)} />;
+  } else if (allowSplitAbstain && votesData.isSplitAbstain) {
+    return <SplitAbstainVoteTag votes={getSplitVotes(address)} />;
   }
 
   return null;

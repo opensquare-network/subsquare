@@ -71,12 +71,6 @@ export function usePostCommentsFilteredData() {
           item = item instanceof Promise ? await item : item;
 
           const address = item?.author?.address;
-          const vote = getAddressVotesData(address);
-
-          // merge total votes
-          item.totalVotes = BigNumber(
-            vote?.totalVotes || vote?.votes || 0,
-          ).toNumber();
 
           // merge balance
           if (!api) {
@@ -113,7 +107,7 @@ export function usePostCommentsFilteredData() {
 
       if (!cancelled) setMerged({ source: commentsData, data });
     }
-  }, [api, commentsData, getAddressVotesData, chainType]);
+  }, [api, commentsData, chainType]);
 
   const filteredComments = useMemo(() => {
     const data = cloneDeep(mergedComments);
@@ -135,6 +129,10 @@ export function usePostCommentsFilteredData() {
     }
 
     data.items = filter(data.items, (item) => {
+      const vote = getAddressVotesData(item?.author?.address);
+      item.totalVotes = BigNumber(
+        vote?.totalVotes || vote?.votes || 0,
+      ).toNumber();
       let flag = true;
 
       if (filterParams.hide_deleted) {
@@ -158,7 +156,7 @@ export function usePostCommentsFilteredData() {
       }
 
       if (filterParams.show_voters_only) {
-        flag = flag && !!getAddressVotesData(item?.author?.address);
+        flag = flag && !!vote;
       }
 
       if (filterParams.show_on_chain_identities_only) {

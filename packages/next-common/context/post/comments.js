@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import CommentVotesProvider from "./commentVotes";
 
 const CommentsContext = React.createContext();
 
@@ -9,7 +10,7 @@ export function CommentsProvider({ children, comments: _comments }) {
   useEffect(() => setComments(_comments), [_comments]);
   return (
     <CommentsContext.Provider value={{ comments, setComments }}>
-      {children}
+      <CommentVotesProvider>{children}</CommentVotesProvider>
     </CommentsContext.Provider>
   );
 }
