@@ -10,7 +10,6 @@ import {
   TreasuryProvider,
   useTreasuryProposalListUrl,
 } from "next-common/context/treasury";
-import businessCategory from "next-common/utils/consts/business/category";
 import TreasuryProposalsSummary from "next-common/components/summary/treasuryProposalsSummary";
 import treasuryPallets from "next-common/utils/treasury/pallets";
 
@@ -23,8 +22,8 @@ export default function ProposalsPage({ proposals, chain }) {
     normalizeTreasuryProposalListItem(chain, item),
   );
 
-  const category = businessCategory.treasuryProposals;
-  const seoInfo = { title: category, desc: category };
+  const title = "Treasury Proposals";
+  const seoInfo = { title, desc: title };
 
   const treasuryProposalListUrl = useTreasuryProposalListUrl(pallet);
 
@@ -32,7 +31,7 @@ export default function ProposalsPage({ proposals, chain }) {
     <TreasuryProvider pallet={pallet}>
       <ListLayout
         seoInfo={seoInfo}
-        title={category}
+        title={title}
         summary={<TreasuryProposalsSummary />}
         tabs={[
           {

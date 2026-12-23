@@ -7,7 +7,6 @@ import { TreasuryProvider } from "next-common/context/treasury";
 import { backendApi } from "next-common/services/nextApi";
 import BountyCardSection from "next-common/components/treasury/bounty/bountyCardSection";
 import { fetchList } from "next-common/services/list";
-import businessCategory from "next-common/utils/consts/business/category";
 import NewBountyButton from "next-common/components/treasury/bounty/newBountyButton";
 import BountiesSummaryPanel from "next-common/components/treasury/bounty/summaryPanel";
 
@@ -19,14 +18,14 @@ export default function BountiesPage({
   const items = (inactiveBounties.items || []).map((item) =>
     normalizeBountyListItem(chain, item),
   );
-  const category = businessCategory.treasuryBounties;
-  const seoInfo = { title: category, desc: category };
+  const title = "Treasury Bounties";
+  const seoInfo = { title, desc: title };
 
   return (
     <TreasuryProvider>
       <ListLayout
         seoInfo={seoInfo}
-        title={category}
+        title={title}
         summary={<BountiesSummaryPanel />}
         tabs={[
           {
@@ -38,7 +37,6 @@ export default function BountiesPage({
       >
         {activeBounties && activeBounties.length > 0 && (
           <BountyCardSection
-            category={category}
             activeBounties={activeBounties?.map((item) =>
               normalizeBountyListItem(chain, item),
             )}

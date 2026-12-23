@@ -1,4 +1,3 @@
-import businessCategory from "../../business/category";
 import Chains from "../../chains";
 import normalizeReferendaListItem from "../../../viewfuncs/democracy/normalizeReferendaListItem";
 import normalizeExternalListItem from "../../../viewfuncs/democracy/normliazeExternalListItem";
@@ -12,7 +11,6 @@ export const democracyCategory = {
       id: "referendums",
       name: "Referenda",
       categoryName: "Proposed democracy referenda",
-      categoryId: businessCategory.democracyReferenda,
       routePath: "democracy/referenda",
       apiPath: "referendums",
       formatter: normalizeReferendaListItem,
@@ -21,7 +19,6 @@ export const democracyCategory = {
       id: "externals",
       name: "Externals",
       categoryName: "Proposed democracy externals",
-      categoryId: businessCategory.democracyExternals,
       routePath: "democracy/externals",
       apiPath: "external-proposals",
       formatter: normalizeExternalListItem,
@@ -30,7 +27,6 @@ export const democracyCategory = {
       id: "proposals",
       name: "Proposals",
       categoryName: "Proposed democracy proposals",
-      categoryId: businessCategory.democracyProposals,
       routePath: "democracy/proposals",
       apiPath: "public-proposals",
       formatter: normalizeProposalListItem,

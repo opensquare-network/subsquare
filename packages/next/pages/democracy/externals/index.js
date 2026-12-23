@@ -1,6 +1,5 @@
 import DemocracyExternalProposalsPostList from "next-common/components/postList/democracyExternalProposalsPostList";
 import { withCommonProps } from "next-common/lib";
-import businessCategory from "next-common/utils/consts/business/category";
 import normalizeExternalListItem from "next-common/utils/viewfuncs/democracy/normliazeExternalListItem";
 import ListLayout from "next-common/components/layout/ListLayout";
 import DemocracySummary from "next-common/components/summary/democracySummary";
@@ -10,13 +9,13 @@ export default function DemocracyExternalsPage({ externals, chain, summary }) {
   const items = (externals.items || []).map((item) =>
     normalizeExternalListItem(chain, item),
   );
-  const category = businessCategory.democracyExternals;
-  const seoInfo = { title: category, desc: category };
+  const title = "Democracy External Proposals";
+  const seoInfo = { title, desc: title };
 
   return (
     <ListLayout
       seoInfo={seoInfo}
-      title={category}
+      title={title}
       description="Democracy uses public proposal, external proposal and referenda to manage the governance process."
       summary={<DemocracySummary summary={summary} />}
     >

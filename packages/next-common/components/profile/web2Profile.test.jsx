@@ -1,8 +1,11 @@
+// @vitest-environment jsdom
 import React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it, vi } from "vitest";
+import { createRoot } from "react-dom/client";
+import { act } from "react-dom/test-utils";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useRouter } from "next/router";
 import { usePageProps } from "next-common/context/page";
+import nextApi from "next-common/services/nextApi";
 import Web2Profile from "./web2Profile";
 
 vi.mock("next/router", () => ({ useRouter: vi.fn() }));
@@ -34,11 +37,49 @@ vi.mock("./header/context/profileUserInfoContext", () => ({
   PublicProfileUserProvider: ({ children }) => children,
 }));
 vi.mock("./bio/bioContainer", () => ({ default: () => null }));
-vi.mock("./posted/list", () => ({
-  default: ({ id, secondCategory }) => `users/${id}/${secondCategory.apiPath}`,
+vi.mock("next-common/context/chain", () => ({ useChain: () => "polkadot" }));
+vi.mock("next-common/services/nextApi", () => ({
+  default: { fetch: vi.fn() },
+}));
+vi.mock("../styled/flex", () => ({ default: "div" }));
+vi.mock("../loading", () => ({ default: () => "Loading" }));
+vi.mock("../detail/common/detailUnavailable", () => ({
+  default: () => "Unavailable",
+}));
+vi.mock("../postList", () => ({ default: () => "Generic list" }));
+vi.mock("../postList/discussionPostList", () => ({
+  default: ({ items, pagination }) => (
+    <button onClick={(event) => pagination.onPageChange(event, 2)}>
+      Discussion {items[0].detailLink} page {pagination.page}
+    </button>
+  ),
+}));
+vi.mock("../commentList", () => ({
+  default: ({ items, pagination }) =>
+    `Comment ${items[0].content} page ${pagination.page}`,
 }));
 
-function render(userSummary, ...segments) {
+let container, root;
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  container = document.createElement("div");
+  root = createRoot(container);
+  nextApi.fetch.mockImplementation(async (path, { page }) => ({
+    result: {
+      items: [path.endsWith("/posts") ? { postUid: 42 } : { content: "Hello" }],
+      page,
+      pageSize: 10,
+      total: 12,
+    },
+  }));
+});
+afterEach(() => {
+  act(() => root.unmount());
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+});
+
+async function render(userSummary, ...segments) {
   usePageProps.mockReturnValue({
     id: "ousman",
     user: { username: "Ousman" },
@@ -46,11 +87,13 @@ function render(userSummary, ...segments) {
     route: "",
   });
   useRouter.mockReturnValue({ query: { params: ["ousman", ...segments] } });
-  return renderToStaticMarkup(<Web2Profile />);
+  await act(async () => root.render(<Web2Profile />));
+  await act(async () => vi.dynamicImportSettled());
+  return container.innerHTML;
 }
 
-it("renders the public username and only the two user-based Posted categories", () => {
-  const html = render({ discussions: 1, comments: 0 });
+it("renders the public username and only the two user-based Posted categories", async () => {
+  const html = await render({ discussions: 1, comments: 0 });
   expect(html).toContain("Ousman");
   expect(html).toContain("Posted");
   expect(html).toContain("/user/ousman/posted/discussions");
@@ -58,15 +101,22 @@ it("renders the public username and only the two user-based Posted categories", 
   expect(html).toContain("Posts 1");
   expect(html).toContain("Comments 0");
   expect(html.match(/<a /g)).toHaveLength(2);
-  expect(html).toContain("users/ousman/posts");
+  expect(nextApi.fetch.mock.lastCall[0]).toBe("users/ousman/posts");
+  expect(html).toContain("Discussion /posts/42 page 1");
 });
 
-it("defaults to the first nonempty list and honors explicit shallow navigation even for an empty tab", () => {
+it("defaults to the first nonempty list and honors explicit shallow navigation even for an empty tab", async () => {
   const counts = { discussions: 0, comments: 2 };
-  expect(render(counts)).toContain("users/ousman/comments");
-  expect(render(counts, "posted", "discussions")).toContain(
-    "users/ousman/posts",
+  expect(await render(counts)).toContain("Comment Hello page 1");
+  expect(nextApi.fetch.mock.lastCall[0]).toBe("users/ousman/comments");
+  expect(await render(counts, "posted", "discussions")).toContain(
+    "Discussion /posts/42 page 1",
   );
-  expect(render({}, "posted", "comments")).toContain("users/ousman/comments");
-  expect(render({})).toContain("users/ousman/posts");
+  await act(async () => container.querySelector("button").click());
+  expect(container.textContent).toContain("Discussion /posts/42 page 2");
+  expect(await render({}, "posted", "comments")).toContain(
+    "Comment Hello page 1",
+  );
+  expect(nextApi.fetch.mock.lastCall[1]).toEqual({ page: 1, pageSize: 10 });
+  expect(await render({})).toContain("Discussion /posts/42 page 1");
 });

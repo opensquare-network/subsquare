@@ -57,7 +57,11 @@ export default function Web2Profile() {
           <h2 className="text16Bold text-textPrimary mb-4">Posted</h2>
           <TabsList tabs={tabs} />
         </SecondaryCard>
-        <List key={selected.id} id={id} secondCategory={selected} />
+        <List
+          id={id}
+          firstCategory={discussionCategory}
+          secondCategory={selected}
+        />
       </ProfileLayout>
     </PublicProfileUserProvider>
   );

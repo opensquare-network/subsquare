@@ -12,6 +12,10 @@ export default defineConfig({
           /\/next\/pages\/democracy\/(proposals|externals)\/\[id\]\.js$/.test(
             id,
           ) ||
+          /\/next\/pages\/(council\/motions|techcomm\/proposals)\/index\.js$/.test(
+            id,
+          ) ||
+          id.endsWith("/next-common/components/emptyList.js") ||
           id.endsWith("/next-common/components/detail/common/labels.js") ||
           id.endsWith("/next-common/components/tags/business/index.js") ||
           /\/next-common\/components\/treasury\/(bounty|multiAssetBounty)\/bountyCardSection\/cardHeaderLabel\.js$/.test(
@@ -30,6 +34,7 @@ export default defineConfig({
           id.endsWith("/next-common/components/myDeposits/democracy.js") ||
           id.endsWith("/next-common/components/myDeposits/treasury/tips.js") ||
           id.endsWith("/next-common/components/profile/treasury/column.js") ||
+          id.endsWith("/next-common/components/profile/posted/index.js") ||
           id.endsWith(
             "/next-common/components/overview/recentProposals/fellowshipTreasury.js",
           ) ||

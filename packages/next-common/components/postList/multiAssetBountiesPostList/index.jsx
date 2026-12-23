@@ -1,7 +1,6 @@
 import Pagination from "next-common/components/pagination/index.js";
 import ListTitleBar from "../../listTitleBar";
 import MaybeEmpty from "next-common/components/emptyList";
-import businessCategory from "next-common/utils/consts/business/category";
 import { ListWrapper } from "../styled";
 import PostItem from "./postItem";
 
@@ -20,7 +19,7 @@ export default function MultiAssetBountiesPostList({
         titleExtra={titleExtra}
         link="/treasury/multi-asset-bounties"
       />
-      <MaybeEmpty items={items} type={businessCategory.multiAssetBounties}>
+      <MaybeEmpty items={items} type="Multi-Asset Bounties">
         {items.map((data, index) => (
           <PostItem key={index} data={data} />
         ))}

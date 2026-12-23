@@ -4,7 +4,6 @@ import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import nextApi from "next-common/services/nextApi";
-import businessCategory from "next-common/utils/consts/business/category";
 import List from "./list";
 
 vi.mock("next-common/services/nextApi", () => ({
@@ -18,7 +17,7 @@ vi.mock("../../detail/common/detailUnavailable", () => ({
 }));
 vi.mock("../../commentList", () => ({ default: () => "Comments" }));
 vi.mock("../../postList", () => ({
-  default: ({ category }) => `Generic ${category}`,
+  default: ({ emptyLabel }) => `Generic ${emptyLabel}`,
 }));
 vi.mock("../../postList/discussionPostList", () => ({
   default: () => "Discussions",
@@ -27,7 +26,6 @@ vi.mock("../../postList/discussionPostList", () => ({
 const category = {
   id: "posts",
   categoryName: "Discussions",
-  categoryId: businessCategory.discussions,
   routePath: "discussions",
   apiPath: "posts",
   formatter: (chain, item) => `${chain} ${item.title}`,
@@ -58,6 +56,7 @@ async function render(secondCategory, postListLoaders) {
     root.render(
       <List
         id="alice"
+        firstCategory={{ id: "discussions" }}
         secondCategory={secondCategory}
         postListLoaders={postListLoaders}
       />,
@@ -85,7 +84,7 @@ it("starts only the selected loader alongside the request and preserves paginati
   const load = vi.fn(() => chunk.promise);
   const unused = vi.fn();
   nextApi.fetch.mockReturnValueOnce(data.promise);
-  await render(category, { [category.categoryId]: load, other: unused });
+  await render(category, { "discussions/posts": load, other: unused });
   expect(load).toHaveBeenCalledTimes(1);
   expect(unused).not.toHaveBeenCalled();
   expect(nextApi.fetch).toHaveBeenCalledWith(
@@ -109,7 +108,7 @@ it("starts only the selected loader alongside the request and preserves paginati
 
 it("aborts a superseded request and ignores a late module after switching categories", async () => {
   const late = Promise.withResolvers();
-  await render(category, { [category.categoryId]: () => late.promise });
+  await render(category, { "discussions/posts": () => late.promise });
   const { signal } = nextApi.fetch.mock.lastCall[2];
   await render({ ...category, id: "comments", apiPath: "comments" });
   await act(async () => vi.dynamicImportSettled());
@@ -123,7 +122,7 @@ it("uses the default list or the generic fallback when no extension matches", as
   await render(category);
   await act(async () => vi.dynamicImportSettled());
   expect(container.textContent).toBe("Discussions");
-  await render({ ...category, categoryId: "unknown" });
+  await render({ ...category, id: "unknown" });
   await act(async () => vi.dynamicImportSettled());
   expect(container.textContent).toBe("Generic Discussions");
 });
@@ -131,13 +130,13 @@ it("uses the default list or the generic fallback when no extension matches", as
 it("shows the unavailable state for failed data or component loads", async () => {
   nextApi.fetch.mockResolvedValueOnce({ error: { status: 503 } });
   await render(category, {
-    [category.categoryId]: async () => ({ default: TestList }),
+    "discussions/posts": async () => ({ default: TestList }),
   });
   expect(container.textContent).toBe("Unavailable");
   const error = new Error("Chunk failed");
   vi.spyOn(console, "error").mockImplementation(() => {});
   await render(category, {
-    [category.categoryId]: () => Promise.reject(error),
+    "discussions/posts": () => Promise.reject(error),
   });
   expect(console.error).toHaveBeenCalledWith(error);
   expect(container.textContent).toBe("Unavailable");

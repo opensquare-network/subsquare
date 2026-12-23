@@ -6,25 +6,23 @@ import FellowShipTreasurySpendsPostList from "next-common/components/postList/fe
 import { normalizeFellowshipTreasurySpendListItem } from "next-common/utils/viewfuncs/treasury/normalizeTreasurySpendListItem";
 import { TreasuryProvider } from "next-common/context/treasury";
 import treasuryPallets from "next-common/utils/treasury/pallets";
-import businessCategory from "next-common/utils/consts/business/category";
 
 export default function ProposalsPage({ spends: pagedSpends, chain }) {
   const { items, total, page, pageSize } = pagedSpends;
   const spends = (items || []).map((item) =>
     normalizeFellowshipTreasurySpendListItem(chain, item),
   );
-  const category = businessCategory.fellowshipTreasurySpends;
-  const seoInfo = { title: category, desc: category };
+  const title = "Fellowship Treasury Spends";
+  const seoInfo = { title, desc: title };
 
   return (
     <TreasuryProvider pallet={treasuryPallets.fellowship}>
       <ListLayout
         seoInfo={seoInfo}
-        title={category}
+        title={title}
         summary={<FellowshipTreasurySummary />}
       >
         <FellowShipTreasurySpendsPostList
-          category={category}
           titleCount={total}
           items={spends}
           pagination={{ page, pageSize, total }}

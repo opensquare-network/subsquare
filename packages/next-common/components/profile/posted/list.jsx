@@ -6,7 +6,19 @@ import { useChain } from "next-common/context/chain";
 import DetailUnavailable from "../../detail/common/detailUnavailable";
 import { loadPostList } from "./postListLoaders";
 
-export default function List({ id, secondCategory, postListLoaders }) {
+export default function List({ firstCategory, secondCategory, ...props }) {
+  const listKey = `${firstCategory.id}/${secondCategory.id}`;
+  return (
+    <PagedList
+      {...props}
+      key={listKey}
+      listKey={listKey}
+      secondCategory={secondCategory}
+    />
+  );
+}
+
+function PagedList({ id, listKey, secondCategory, postListLoaders }) {
   const [page, setPage] = useState(1);
   const [view, setView] = useState({ loading: true });
   const chain = useChain();
@@ -18,7 +30,7 @@ export default function List({ id, secondCategory, postListLoaders }) {
 
     // Start the chunk download before waiting for the category's first page.
     Promise.all([
-      loadPostList(secondCategory, postListLoaders),
+      loadPostList(listKey, postListLoaders),
       nextApi.fetch(
         `users/${id}/${secondCategory.apiPath}`,
         { page, pageSize: 10 },
@@ -46,7 +58,7 @@ export default function List({ id, secondCategory, postListLoaders }) {
       });
 
     return () => controller.abort();
-  }, [chain, id, page, secondCategory, postListLoaders]);
+  }, [chain, id, listKey, page, secondCategory, postListLoaders]);
 
   const onPageChange = (event, target) => {
     event.preventDefault();
@@ -65,7 +77,7 @@ export default function List({ id, secondCategory, postListLoaders }) {
       ) : (
         <PostList
           title={secondCategory.categoryName}
-          category={secondCategory.categoryName}
+          emptyLabel={secondCategory.categoryName}
           titleCount={pagination.total}
           link={`/${secondCategory.routePath}`}
           items={items}

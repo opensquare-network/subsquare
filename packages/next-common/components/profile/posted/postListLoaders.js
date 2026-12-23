@@ -1,37 +1,31 @@
-import businessCategory from "next-common/utils/consts/business/category";
-
 const loaders = {
-  [businessCategory.fellowship]: () =>
+  "fellowship/fellowshipReferenda": () =>
     import("../../postList/fellowshipReferendaPostList"),
-  [businessCategory.treasuryBounties]: () =>
-    import("../../postList/treasyrybountiesPostList"),
-  [businessCategory.treasuryTips]: () =>
-    import("../../postList/treasuryTipsPostList"),
-  [businessCategory.treasuryProposals]: () =>
+  "treasury/bounties": () => import("../../postList/treasyrybountiesPostList"),
+  "treasury/tips": () => import("../../postList/treasuryTipsPostList"),
+  "treasury/proposals": () =>
     import("../../postList/treasuryProposalsPostList"),
-  [businessCategory.openGovReferenda]: () =>
-    import("../../postList/referendaPostList"),
-  [businessCategory.democracyReferenda]: () =>
+  "openGov/referenda": () => import("../../postList/referendaPostList"),
+  "democracy/referendums": () =>
     import("../../postList/democracyReferendaPostList"),
-  [businessCategory.democracyProposals]: () =>
+  "democracy/proposals": () =>
     import("../../postList/democracyPublicProposalsPostList"),
-  [businessCategory.democracyExternals]: () =>
+  "democracy/externals": () =>
     import("../../postList/democracyExternalProposalsPostList"),
-  [businessCategory.councilMotions]: () =>
+  "collectives/councilMotions": () =>
     import("../../postList/councilMotionsPostList"),
-  [businessCategory.tcProposals]: () =>
+  "collectives/techCommProposals": () =>
     import("../../postList/techCommProposalsPostList"),
-  [businessCategory.discussions]: () =>
-    import("../../postList/discussionPostList"),
-  [businessCategory.polkassemblyDiscussions]: () =>
+  "discussions/posts": () => import("../../postList/discussionPostList"),
+  "discussions/polkassemblyDiscussions": () =>
     import("../../postList/polkassemblyDiscussionPostList"),
 };
 
-export function loadPostList({ id, categoryId }, overrides) {
-  if (id === "comments") {
+export function loadPostList(listKey, overrides) {
+  if (listKey === "discussions/comments") {
     return import("../../commentList");
   }
 
-  const load = overrides?.[categoryId] ?? loaders[categoryId];
+  const load = overrides?.[listKey] ?? loaders[listKey];
   return load ? load() : import("../../postList");
 }

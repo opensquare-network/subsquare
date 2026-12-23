@@ -6,7 +6,6 @@ import { fetchMenuActiveCountsProps } from "next-common/services/serverSide";
 import { TreasuryProvider } from "next-common/context/treasury";
 import { backendApi } from "next-common/services/nextApi";
 import { fetchList } from "next-common/services/list";
-import businessCategory from "next-common/utils/consts/business/category";
 import MultiAssetBountyCardSection from "next-common/components/treasury/multiAssetBounty/bountyCardSection";
 import MultiAssetBountiesSummaryPanel from "next-common/components/treasury/multiAssetBounty/summaryPanel";
 
@@ -21,14 +20,14 @@ export default function MultiAssetBountiesPage({
   const activeItems = (activeBounties || []).map((item) =>
     normalizeMultiAssetBountyListItem(chain, item),
   );
-  const category = businessCategory.multiAssetBounties;
-  const seoInfo = { title: category, desc: category };
+  const title = "Multi-Asset Bounties";
+  const seoInfo = { title, desc: title };
 
   return (
     <TreasuryProvider>
       <ListLayout
         seoInfo={seoInfo}
-        title={category}
+        title={title}
         summary={<MultiAssetBountiesSummaryPanel />}
         tabs={[
           {
