@@ -34,6 +34,8 @@ export default function useMyCoretime() {
   const {
     renewalByCore,
     autoRenewByCore,
+    failed: renewalsFailed,
+    retry: retryRenewals,
     loading: isRenewalInfoLoading,
   } = useCoretimeRenewalInfo();
   const [contributions, setContributions] = useState([]);
@@ -100,6 +102,7 @@ export default function useMyCoretime() {
         regions,
         contributions,
         paidCores,
+        renewalsUnavailable: renewalsFailed || isRenewalInfoLoading,
         renewalByCore,
         autoRenewByCore,
         address,
@@ -108,6 +111,8 @@ export default function useMyCoretime() {
       regions,
       contributions,
       paidCores,
+      renewalsFailed,
+      isRenewalInfoLoading,
       renewalByCore,
       autoRenewByCore,
       address,
@@ -115,6 +120,8 @@ export default function useMyCoretime() {
   );
 
   return {
+    renewalsFailed,
+    retryRenewals,
     summary,
     loading:
       isRegionsLoading ||

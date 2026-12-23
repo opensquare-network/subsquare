@@ -58,6 +58,7 @@ export function buildMyCoretimeSummary({
   regions = [],
   contributions = [],
   paidCores = [],
+  renewalsUnavailable = false,
   renewalByCore = {},
   autoRenewByCore = {},
   address,
@@ -97,7 +98,7 @@ export function buildMyCoretimeSummary({
 
   const pendingRenewalList = [];
   const autoRenewList = [];
-  for (const core of coreList) {
+  for (const core of renewalsUnavailable ? [] : coreList) {
     if (autoRenewByCore[core]) {
       autoRenewList.push(core);
     } else if (renewalByCore[core]) {
@@ -110,9 +111,9 @@ export function buildMyCoretimeSummary({
     regionList: myRegions,
     cores: coreList.length,
     coreList,
-    pendingRenewals: pendingRenewalList.length,
+    pendingRenewals: renewalsUnavailable ? null : pendingRenewalList.length,
     pendingRenewalList,
-    autoRenew: autoRenewList.length,
+    autoRenew: renewalsUnavailable ? null : autoRenewList.length,
     autoRenewList,
   };
 }
