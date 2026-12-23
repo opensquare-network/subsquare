@@ -7,31 +7,11 @@ import {
   typeColumn,
   useDelayBlockOrTimeColumn,
 } from "next-common/components/profile/proxy/common/columns";
-import ValueDisplay from "next-common/components/valueDisplay";
-import { useChainSettings } from "next-common/context/chain";
-import { toPrecision } from "next-common/utils";
+import ProxyBalance from "next-common/components/deposits/proxyBalance";
 import { useProxyDepositsData } from "next-common/components/deposits/sections/proxy";
 
 export function useProfileProxyDepositsData() {
   return useProxyDepositsData();
-}
-
-export function TotalBalance({ balance }) {
-  const { decimals, symbol } = useChainSettings();
-
-  if (balance === 0) {
-    return null;
-  }
-
-  return (
-    <div className="inline-flex items-center h-8 mr-3">
-      <ValueDisplay
-        className="text14Medium text-textPrimary"
-        value={toPrecision(balance, decimals)}
-        symbol={symbol}
-      />
-    </div>
-  );
 }
 
 export default function ProxyDeposits({ deposits }) {
@@ -57,7 +37,7 @@ export default function ProxyDeposits({ deposits }) {
       onRetry={onRetry}
       name="Proxy"
       icon={<MenuProxy />}
-      extra={<TotalBalance balance={balance} />}
+      extra={<ProxyBalance balance={balance} />}
     >
       <MapDataList
         loading={loading}
