@@ -1,5 +1,4 @@
 import getChainSettings from "next-common/utils/consts/settings";
-import { detailPageCategory } from "./consts/business/category";
 
 export function getVaraExplorerBaseUrl(chain) {
   return getChainSettings(chain)?.integrations?.varaExplorer
@@ -7,17 +6,11 @@ export function getVaraExplorerBaseUrl(chain) {
     : null;
 }
 
-export function getVaraExplorerPostLink(chain, type, post) {
+export function getVaraExplorerReferendumLink(chain, referendumIndex) {
   const baseUrl = getVaraExplorerBaseUrl(chain);
-  if (
-    !baseUrl ||
-    type !== detailPageCategory.GOV2_REFERENDUM ||
-    post?.referendumIndex == null
-  ) {
-    return null;
-  }
-
-  return `${baseUrl}/referenda/${post.referendumIndex}`;
+  return baseUrl && referendumIndex != null
+    ? `${baseUrl}/referenda/${referendumIndex}`
+    : null;
 }
 
 export function getVaraExplorerLink(chain, indexer = {}) {
