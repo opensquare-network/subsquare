@@ -1,8 +1,7 @@
 import { useChain, useChainSettings } from "../../context/chain";
 import { isNil } from "lodash-es";
 import ExternalLink from "../externalLink";
-import { getVaraExplorerPostLink } from "next-common/utils/varaExplorer";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { getVaraExplorerReferendumLink } from "next-common/utils/varaExplorer";
 
 export default function LargeDataPlaceHolder({
   motionIndex,
@@ -13,11 +12,7 @@ export default function LargeDataPlaceHolder({
   const { integrations } = useChainSettings();
 
   if (integrations?.varaExplorer) {
-    const link = getVaraExplorerPostLink(
-      chain,
-      detailPageCategory.GOV2_REFERENDUM,
-      { referendumIndex },
-    );
+    const link = getVaraExplorerReferendumLink(chain, referendumIndex);
     return link ? (
       <ExternalLink href={link}>
         Large data, please check it on Vara Explorer
