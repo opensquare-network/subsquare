@@ -3,7 +3,7 @@ import useSignSimaMessage from "next-common/utils/sima/useSignSimaMessage";
 import { getContentField } from "next-common/utils/sima/utils";
 import { useCallback } from "react";
 import getProposalIndexer from "next-common/sima/utils/getProposalIndexer";
-import getDetailPageCategory from "next-common/sima/utils/getDetailPageCategoryFromPostType";
+import getSimaProposalApiPath from "next-common/sima/utils/getSimaProposalApiPath";
 
 function getReferendumIndex(post) {
   return (
@@ -45,9 +45,9 @@ export function useAddReferendaAppendant() {
         real,
       };
       const data = await signSimaMessage(entity);
-      const type = getDetailPageCategory(post);
+      const apiPath = getSimaProposalApiPath(post);
       return await nextApi.post(
-        `sima/${type}/${getReferendumIndex(post)}/appendants`,
+        `sima/${apiPath}/${getReferendumIndex(post)}/appendants`,
         data,
       );
     },
@@ -68,9 +68,11 @@ export function useReplaceReferendaAppendant() {
         real,
       };
       const data = await signSimaMessage(entity);
-      const type = getDetailPageCategory(post);
+      const apiPath = getSimaProposalApiPath(post);
       return await nextApi.post(
-        `sima/${type}/${getReferendumIndex(post)}/appendants/${appendant.cid}`,
+        `sima/${apiPath}/${getReferendumIndex(post)}/appendants/${
+          appendant.cid
+        }`,
         data,
       );
     },

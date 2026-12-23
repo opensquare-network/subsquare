@@ -10,7 +10,7 @@ import {
   useOffChainCommentUpVote,
   useOffChainPostUpVote,
 } from "next-common/noSima/actions/upVote";
-import getDetailPageCategory from "../utils/getDetailPageCategoryFromPostType";
+import getSimaProposalApiPath from "../utils/getSimaProposalApiPath";
 import getProposalIndexer from "../utils/getProposalIndexer";
 
 function getDiscussionUpVoteEntity(cid) {
@@ -62,8 +62,11 @@ export function useProposalUpVote() {
       const indexer = getProposalIndexer(post);
       const entity = getProposalUpVoteEntity(indexer);
       const data = await signSimaMessage(entity);
-      const type = getDetailPageCategory(post);
-      return await nextApi.post(`sima/${type}/${indexer.id}/reactions`, data);
+      const apiPath = getSimaProposalApiPath(post);
+      return await nextApi.post(
+        `sima/${apiPath}/${indexer.id}/reactions`,
+        data,
+      );
     },
     [signSimaMessage, upVoteDiscussion, upVoteOffChainPost],
   );
@@ -109,9 +112,9 @@ export function useProposalCommentUpVote() {
       const indexer = getProposalIndexer(post);
       const entity = getDiscussionUpVoteEntity(comment.cid);
       const data = await signSimaMessage(entity);
-      const type = getDetailPageCategory(post);
+      const apiPath = getSimaProposalApiPath(post);
       return await nextApi.post(
-        `sima/${type}/${indexer.id}/comments/${comment.cid}/reactions`,
+        `sima/${apiPath}/${indexer.id}/comments/${comment.cid}/reactions`,
         data,
       );
     },
