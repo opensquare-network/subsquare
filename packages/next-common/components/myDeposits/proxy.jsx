@@ -10,7 +10,7 @@ import {
 } from "next-common/components/myProxies/common/columns";
 import { useProxyDepositsData } from "next-common/components/deposits/sections/proxy";
 import SignerPopupWrapper from "next-common/components/popupWithSigner/signerPopupWrapper";
-import { TotalBalance } from "next-common/components/profile/deposits/proxy";
+import ProxyBalance from "next-common/components/deposits/proxyBalance";
 
 export default function MyProxyDeposits({ deposits }) {
   const { proxies, loading, balance, total, error, onRetry } = deposits;
@@ -40,7 +40,7 @@ export default function MyProxyDeposits({ deposits }) {
       onRetry={onRetry}
       name="Proxy"
       icon={<MenuProxy />}
-      extra={<TotalBalance balance={balance} />}
+      extra={<ProxyBalance balance={balance} />}
     >
       <SignerPopupWrapper>
         <MapDataList
