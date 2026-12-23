@@ -33,6 +33,9 @@ export default function createReferendumPostResource(config) {
         return post ? getGov2ReferendumTitle(post) : "--";
       },
       section: config.section,
+      getExplorerPaths: config.getExplorerPaths,
+      getPolkassemblyLink: config.getPolkassemblyLink,
+      showTranslations: config.showTranslations,
     },
   };
 }

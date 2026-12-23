@@ -6,6 +6,7 @@ export default function createBountyPostResource(config) {
     apiPath: config.apiPath,
     detailType: config.detailType,
     capabilities: {
+      getPolkassemblyLink: config.getPolkassemblyLink,
       getBreadcrumbs(post, { id } = {}) {
         return [
           { content: "Treasury" },

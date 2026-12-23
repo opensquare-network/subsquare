@@ -4,11 +4,16 @@ import {
   multiAssetChildBountyBaseUrl,
 } from "next-common/utils/postBaseUrl";
 import { getBountyDetailConfig } from "../bounty/detailConfig";
+import createPolkassemblyLink from "next-common/utils/polkassembly/link";
 
 const configs = {
   childBounties: {
     detailType: detailPageCategory.TREASURY_CHILD_BOUNTY,
     apiPath: "treasury/child-bounties",
+    getPolkassemblyLink: createPolkassemblyLink(
+      "child_bounty",
+      (post) => post.index,
+    ),
     listLabel: "Child Bounties",
     listPath: childBountyBaseUrl,
     parent: getBountyDetailConfig("bounties"),

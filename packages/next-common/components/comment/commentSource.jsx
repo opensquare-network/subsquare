@@ -1,13 +1,10 @@
 import { useIsUniversalPostComments } from "next-common/hooks/usePostComments";
 import Tooltip from "../tooltip";
 import ExternalLink from "../externalLink";
-import { getPolkassemblyLink } from "next-common/utils/polkassembly";
+import usePolkassemblyLink from "next-common/hooks/polkassembly/usePolkassemblyLink";
 import { LinkPolkassembly, LinkSubsquare } from "@osn/icons/subsquare";
 import { cn } from "next-common/utils";
 import { useComment } from "./context";
-import { useCommentBehavior } from "next-common/context/post/commentBehavior";
-import { usePost } from "next-common/context/post";
-import { useChainSettings } from "next-common/context/chain";
 
 export default function CommentSource() {
   const comment = useComment();
@@ -33,13 +30,10 @@ export function SubsquareCommentSource() {
 }
 
 export function PolkassemblyCommentSource() {
-  const { usePolkassemblyBackupData } = useChainSettings();
-
+  const link = usePolkassemblyLink();
   const comment = useComment();
-  const { detailType } = useCommentBehavior();
-  const post = usePost();
 
-  if (usePolkassemblyBackupData) {
+  if (!link || comment?.id == null) {
     return (
       <Tooltip content="Comment from Polkassembly" className="ml-2">
         <LinkPolkassembly
@@ -51,10 +45,7 @@ export function PolkassemblyCommentSource() {
 
   return (
     <Tooltip content="Comment from Polkassembly" className="ml-2">
-      <ExternalLink
-        href={`${getPolkassemblyLink(detailType, post)}#${comment.id}`}
-        externalIcon={false}
-      >
+      <ExternalLink href={`${link}#${comment.id}`} externalIcon={false}>
         <LinkPolkassembly
           className={cn(
             "w-4 h-4",

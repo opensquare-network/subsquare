@@ -1,4 +1,5 @@
 import { detailPageCategory } from "next-common/utils/consts/business/category";
+import createPolkassemblyLink from "next-common/utils/polkassembly/link";
 import {
   bountyBaseUrl,
   multiAssetBountyBaseUrl,
@@ -8,6 +9,10 @@ const configs = {
   bounties: {
     detailType: detailPageCategory.TREASURY_BOUNTY,
     apiPath: "treasury/bounties",
+    getPolkassemblyLink: createPolkassemblyLink(
+      "bounty",
+      (post) => post.bountyIndex,
+    ),
     childPath: "child-bounties",
     listLabel: "Bounties",
     listPath: bountyBaseUrl,

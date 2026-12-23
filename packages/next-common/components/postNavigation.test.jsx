@@ -93,11 +93,9 @@ const child = (pallet) =>
 const openGov = referendum("referenda");
 function render(resource, post, component) {
   return renderToStaticMarkup(
-    <PageProvider pageProperties={{ type: resource.detailType }}>
-      <PostProvider post={post} resource={resource}>
-        {component}
-      </PostProvider>
-    </PageProvider>,
+    <PostProvider post={post} resource={resource}>
+      {component}
+    </PostProvider>,
   );
 }
 beforeEach(() => {
@@ -189,9 +187,21 @@ it.each([
     );
     expect(
       render(resource, { proposalIndex: 0 }, <PolkassemblyCommentSource />),
-    ).not.toContain("polkassembly.io");
+    ).toBe("icon");
   },
 );
+
+it("omits incomplete links and uses the historical Democracy index", () => {
+  expect(render(openGov, {}, <PostDataSource />)).toBe("");
+  expect(render(openGov, {}, <PolkassemblyCommentSource />)).toBe("icon");
+  const post = { onchainData: { referendumIndex: 0 } };
+  expect(render(democracy, post, <PostDataSource />)).toContain(
+    "subscan.io/referenda/0",
+  );
+  expect(render(democracy, post, <PolkassemblyCommentSource />)).toContain(
+    "polkassembly.io/referendum/0#0",
+  );
+});
 
 it("enables translations on configured OpenGov chains", () => {
   function Probe() {
@@ -230,9 +240,7 @@ it.each([
   (name, Layout, expected) => {
     section = name;
     const html = renderToStaticMarkup(
-      <PageProvider
-        pageProperties={{ type: `${name}/salary/cycles`, props: { id: "0" } }}
-      >
+      <PageProvider pageProperties={{ props: { id: "0" } }}>
         <Layout />
       </PageProvider>,
     );

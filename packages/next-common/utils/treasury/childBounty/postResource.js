@@ -8,6 +8,7 @@ export default function createChildBountyPostResource(config) {
     apiPath: config.apiPath,
     detailType: config.detailType,
     capabilities: {
+      getPolkassemblyLink: config.getPolkassemblyLink,
       getBreadcrumbs(post, { id } = {}) {
         const route = parseChildBountyId(id);
         const parentId =

@@ -4,6 +4,7 @@ import { getShare2SNStext } from "next-common/utils/post/share";
 import { getTipHash } from "./id";
 import { tipDetailConfig } from "./detailConfig";
 import normalizeTipPost from "./normalizePost";
+import createPolkassemblyLink from "next-common/utils/polkassembly/link";
 
 const { apiPath, detailType, listPath } = tipDetailConfig;
 
@@ -12,6 +13,10 @@ export const tipPostResource = {
   detailType,
   capabilities: {
     normalizePost: normalizeTipPost,
+    getPolkassemblyLink: createPolkassemblyLink(
+      "tip",
+      (post) => post.hash ?? post.onchainData?.hash,
+    ),
     getBreadcrumbs(post, { id } = {}) {
       const hash =
         post?.hash ?? post?.onchainData?.hash ?? getTipHash(id) ?? id;
