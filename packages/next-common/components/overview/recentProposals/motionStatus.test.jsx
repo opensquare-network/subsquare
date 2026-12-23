@@ -4,7 +4,7 @@ import { useRecentProposalFinancialCouncil } from "./financialCouncil";
 import { useRecentProposalCouncil } from "./council";
 import { useRecentProposalAlliance } from "./alliance";
 import { CollectiveTag } from "next-common/components/tags/state/collective";
-import businessCategory from "next-common/utils/consts/business/category";
+import AnnouncementTag from "next-common/components/tags/state/announcement";
 
 vi.mock("next-common/context/page", () => ({
   usePageProps: () => ({ recentProposals: {} }),
@@ -37,7 +37,7 @@ vi.mock("next-common/utils/viewfuncs/alliance/allianceMotion", () => ({
 vi.mock("next-common/utils/viewfuncs/alliance/allianceAnnouncement", () => ({
   default: () => null,
 }));
-vi.mock("next-common/components/tags/state/tag", () => ({
+vi.mock("next-common/components/tags/state/announcement", () => ({
   default: () => null,
 }));
 vi.mock("next-common/components/tags/state/collective", () => ({
@@ -95,7 +95,5 @@ it("preserves legacy string results and timeline evidence without treating annou
   expect(
     render(menu, { ...row, onchainData: { timeline } }).props.args,
   ).toEqual({ isOk: false });
-  expect(render(menu, { status: "Announced" }, 1).props.category).toBe(
-    businessCategory.allianceAnnouncements,
-  );
+  expect(render(menu, { status: "Announced" }, 1).type).toBe(AnnouncementTag);
 });

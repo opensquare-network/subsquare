@@ -145,7 +145,11 @@ it.each([
         onchainData: { state: { name: "Submitted" } },
       });
       expect(columns[0].cellRender(row).props.href).toBe(link);
-      expect(status(columns, row)).toContain("<u>Submitted</u>");
+      for (const state of [undefined, null, "Deciding"]) {
+        expect(status(columns, { ...row, state })).toContain(
+          "<u>Submitted</u>",
+        );
+      }
       expect(
         status(columns, {
           ...row,
@@ -217,6 +221,7 @@ it.each([
     const items = readHook(useRecentProposalTreasury).items.filter(
       (item) => item.value === type,
     );
+    expect(items).toHaveLength(1);
     if (deposit) items.push(readHook(deposit));
     if (type === "proposals")
       items.push(...readHook(useRecentProposalCommunityTreasury).items);

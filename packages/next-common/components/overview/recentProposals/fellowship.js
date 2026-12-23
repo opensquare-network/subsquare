@@ -1,7 +1,7 @@
+import getReferendumStatusColumn from "next-common/components/postList/columns/referendumStatus";
 import businessCategory from "next-common/utils/consts/business/category";
 import {
   getReferendumPostTitleColumn,
-  getStatusTagColumn,
   getTrackColumn,
   getVoteSummaryColumn,
 } from "./columns";
@@ -46,7 +46,7 @@ export function useRecentProposalFellowship() {
         getReferendumPostTitleColumn(),
         track === "all" ? trackColumn : { className: trackColumn.className },
         getVoteSummaryColumn({ type: businessCategory.fellowship }),
-        getStatusTagColumn({ category: businessCategory.fellowship }),
+        getReferendumStatusColumn(),
       ].filter(Boolean),
     };
   });

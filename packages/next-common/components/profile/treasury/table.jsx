@@ -4,14 +4,17 @@ import DataList from "next-common/components/dataList";
 import useProfileAddress from "../useProfileAddress";
 import { useMemo, useState } from "react";
 import Pagination from "next-common/components/pagination";
-import { getProposalPostTitleColumn } from "next-common/components/overview/recentProposals/columns";
-import {
-  getRequestColumn,
-  getSpendRequestColumn,
-  getStatusTagColumn,
-} from "./column";
+import { getProposalPostTitleColumn } from "next-common/components/postList/columns/title";
+import { getRequestColumn, getSpendRequestColumn } from "./column";
 import { CHAIN } from "next-common/utils/constants";
-import businessCategory from "next-common/utils/consts/business/category";
+import { getStatusColumn } from "next-common/components/postList/columns/status";
+import {
+  TreasuryTag,
+  SpendTag,
+  TipTag,
+  BountyTag,
+  ChildBountyTag,
+} from "next-common/components/tags/state/treasury";
 import normalizeTreasuryProposalListItem from "next-common/utils/viewfuncs/treasury/normalizeProposalListItem";
 import normalizeTreasurySpendListItem from "next-common/utils/viewfuncs/treasury/normalizeTreasurySpendListItem";
 import normalizeBountyListItem from "next-common/utils/viewfuncs/treasury/normalizeBountyListItem";
@@ -26,7 +29,7 @@ const tableTemplateMap = {
     columns: [
       getProposalPostTitleColumn(),
       getSpendRequestColumn(),
-      getStatusTagColumn({ category: businessCategory.treasurySpends }),
+      getStatusColumn(({ status }) => <SpendTag state={status} />),
     ],
     apiSubfix: "treasury-spends",
     formatter: normalizeTreasurySpendListItem,
@@ -34,7 +37,7 @@ const tableTemplateMap = {
   proposals: {
     columns: [
       ...commonColumns,
-      getStatusTagColumn({ category: businessCategory.treasuryProposals }),
+      getStatusColumn(({ status }) => <TreasuryTag state={status} />),
     ],
     apiSubfix: "treasury-proposals",
     formatter: normalizeTreasuryProposalListItem,
@@ -42,7 +45,7 @@ const tableTemplateMap = {
   bounties: {
     columns: [
       ...commonColumns,
-      getStatusTagColumn({ category: businessCategory.treasuryBounties }),
+      getStatusColumn(({ status }) => <BountyTag state={status} />),
     ],
     apiSubfix: "bounties",
     formatter: normalizeBountyListItem,
@@ -50,7 +53,7 @@ const tableTemplateMap = {
   "child-bounties": {
     columns: [
       ...commonColumns,
-      getStatusTagColumn({ category: businessCategory.treasuryChildBounties }),
+      getStatusColumn(({ status }) => <ChildBountyTag state={status} />),
     ],
     apiSubfix: "child-bounties",
     formatter: normalizeChildBountyListItem,
@@ -58,7 +61,7 @@ const tableTemplateMap = {
   tips: {
     columns: [
       ...commonColumns,
-      getStatusTagColumn({ category: businessCategory.treasuryTips }),
+      getStatusColumn(({ status }) => <TipTag state={status} />),
     ],
     apiSubfix: "tips",
     formatter: normalizeTipListItem,

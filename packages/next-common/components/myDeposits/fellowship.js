@@ -1,9 +1,6 @@
-import {
-  getProposalPostTitleColumn,
-  getStatusTagColumn,
-} from "next-common/components/overview/recentProposals/columns";
+import getReferendumStatusColumn from "next-common/components/postList/columns/referendumStatus";
+import { getProposalPostTitleColumn } from "next-common/components/postList/columns/title";
 import { useChainSettings } from "next-common/context/chain";
-import businessCategory from "next-common/utils/consts/business/category";
 import normalizeFellowshipReferendaListItem from "next-common/utils/gov2/list/normalizeFellowshipReferendaListItem";
 import {
   getDecisionDepositRefundColumn,
@@ -16,7 +13,7 @@ export function getFellowshipDepositCommonColumns(decimals, symbol) {
   return [
     getProposalPostTitleColumn(),
     getDepositColumn({ decimals, symbol }),
-    getStatusTagColumn({ category: businessCategory.fellowship }),
+    getReferendumStatusColumn(),
   ];
 }
 
