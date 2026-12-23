@@ -1,7 +1,6 @@
 import Anchor from "next-common/components/styled/anchor";
 import { getChildBountyIndex } from "next-common/utils/viewfuncs/treasury/childBounty";
 import { toPrecision } from "next-common/utils";
-import businessCategory from "next-common/utils/consts/business/category";
 import { MultiAssetChildBountyTag } from "next-common/components/tags/state/treasury";
 import ValueDisplay from "next-common/components/valueDisplay";
 import { useChainSettings } from "next-common/context/chain";
@@ -67,10 +66,7 @@ export default function MultiAssetChildBountiesTable({ childBounties }) {
           )}
         </div>
         <div className="w-[120px] text-right max-sm:text-left">
-          <MultiAssetChildBountyTag
-            state={bounty.onchainData?.state?.state}
-            category={businessCategory.multiAssetChildBounties}
-          />
+          <MultiAssetChildBountyTag state={bounty.onchainData?.state?.state} />
         </div>
       </div>,
     ];

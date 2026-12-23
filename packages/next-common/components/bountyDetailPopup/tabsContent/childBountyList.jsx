@@ -4,8 +4,7 @@ import Pagination from "next-common/components/pagination";
 import { cn } from "next-common/utils";
 import ListPostTitle from "next-common/components/postList/postTitle";
 import { toTreasuryChildBountyListItem } from "next-common/utils/viewfuncs";
-import Tag from "next-common/components/tags/state/tag";
-import businessCategory from "next-common/utils/consts/business/category";
+import { ChildBountyTag } from "next-common/components/tags/state/treasury";
 import { PostItemAmount } from "next-common/components/postList/common";
 
 function ChildBountyList({ items = [], loading, pagination, className = "" }) {
@@ -39,11 +38,9 @@ function ChildBountyList({ items = [], loading, pagination, className = "" }) {
           blockHeight={formatItem.indexer?.blockHeight}
         />
       </div>,
-      <Tag
-        key={index + "status"}
-        state={formatItem.state}
-        category={businessCategory.treasuryChildBounties}
-      />,
+      formatItem.state ? (
+        <ChildBountyTag key={index + "status"} state={formatItem.state} />
+      ) : null,
     ];
   });
 
