@@ -1,3 +1,9 @@
+import {
+  BountyTag,
+  ChildBountyTag,
+  MultiAssetBountyTag,
+  MultiAssetChildBountyTag,
+} from "next-common/components/tags/state/treasury";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -9,6 +15,10 @@ import TreasuryBountiesDetailMultiTabs from "./treasuryBountiesDetailMultiTabs";
 import MultiAssetBountiesDetailMultiTabs from "./multiAssetBountiesDetailMultiTabs";
 import TreasuryChildBountiesDetailMultiTabs from "./treasuryChildBountiesDetailMultiTabs";
 import MultiAssetChildBountiesDetailMultiTabs from "./multiAssetChildBountiesDetailMultiTabs";
+
+vi.mock("next-common/components/tooltip", () => ({
+  default: ({ children }) => children,
+}));
 
 vi.mock("next/router", () => ({ useRouter: vi.fn() }));
 vi.mock("next-common/context/page", () => ({ usePageProps: vi.fn() }));
@@ -96,13 +106,17 @@ it.each([TreasuryBountiesDetailMultiTabs, MultiAssetBountiesDetailMultiTabs])(
 );
 
 it.each([
-  [TreasuryBountiesDetailMultiTabs, "Propose Bounty"],
-  [MultiAssetBountiesDetailMultiTabs, "proposeBounty"],
-  [TreasuryChildBountiesDetailMultiTabs, "proposeBounty"],
-  [MultiAssetChildBountiesDetailMultiTabs, "proposeBounty"],
+  [TreasuryBountiesDetailMultiTabs, "Propose Bounty", BountyTag],
+  [MultiAssetBountiesDetailMultiTabs, "proposeBounty", MultiAssetBountyTag],
+  [TreasuryChildBountiesDetailMultiTabs, "proposeBounty", ChildBountyTag],
+  [
+    MultiAssetChildBountiesDetailMultiTabs,
+    "proposeBounty",
+    MultiAssetChildBountyTag,
+  ],
 ])(
   "only renames proposeBounty for a standard bounty in %s",
-  (Component, label) => {
+  (Component, label, Tag) => {
     usePost.mockReturnValue({
       onchainData: {
         timeline: [
@@ -117,7 +131,7 @@ it.each([
     renderToStaticMarkup(<Component />);
     const { tabs } = Tabs.mock.calls[0][0];
     const [row] = tabs[1].content.props.children[1].props.data;
-    expect(row.status.value).toBe(label);
+    expect(row.status).toEqual({ value: label, Tag });
   },
 );
 

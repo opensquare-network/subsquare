@@ -1,8 +1,7 @@
 import SymbolBalance from "next-common/components/values/symbolBalance";
 import React, { useMemo } from "react";
 import formatTime from "next-common/utils/viewfuncs/formatDate";
-import { getTimelineStatus } from "next-common/utils/pages";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { BountyTag } from "next-common/components/tags/state/treasury";
 import { createMotionTimelineData } from "next-common/utils/pages/timeline/motion";
 import sortTimeline from "next-common/utils/timeline/sort";
 import AddressUser from "next-common/components/user/addressUser";
@@ -50,15 +49,16 @@ const getTimelineData = (args, method) => {
 export default function useBountyTimelineData(bounty) {
   return useMemo(() => {
     const data = (bounty?.timeline || []).map((item) => {
+      const method = item.method ?? item.name;
       const indexer = item.extrinsicIndexer ?? item.indexer;
       return {
         indexer,
         time: formatTime(indexer?.blockTime),
-        status: getTimelineStatus(
-          detailPageCategory.TREASURY_BOUNTY,
-          item.method ?? item.name,
-        ),
-        data: getTimelineData(item.args, item.method ?? item.name),
+        status: {
+          Tag: BountyTag,
+          value: method === "proposeBounty" ? "Propose Bounty" : method,
+        },
+        data: getTimelineData(item.args, method),
       };
     });
 

@@ -68,36 +68,6 @@ export function decimalPlaces(value, n) {
   return new BigNumber(value).dp(n).toString();
 }
 
-export function getTimelineStatus(type, method) {
-  const defaultColor = "#0F6FFF";
-  switch (type) {
-    case "proposal":
-      switch (method) {
-        case "FastTrack":
-          return { value: "FastTracked", color: "#4CAF50" };
-      }
-      break;
-    case "bounty":
-      switch (method) {
-        case "proposeBounty":
-          return { value: "Propose Bounty", color: "#6848FF" };
-      }
-      break;
-    case "tip":
-      switch (method) {
-        case "reportAwesome":
-          return { value: "Report Awesome", color: "#6848FF" };
-        case "TipRetracted":
-          return { value: "Tip Retracted", color: defaultColor };
-        case "tip":
-          return { value: "Tip", color: defaultColor };
-        case "TipClosed":
-          return { value: "Tip Closed", color: defaultColor };
-      }
-  }
-  return { value: method, color: defaultColor };
-}
-
 export const sleep = (time) => {
   return new Promise((resolve) => {
     setTimeout(resolve, time);

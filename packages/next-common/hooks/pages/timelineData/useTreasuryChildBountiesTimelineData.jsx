@@ -1,7 +1,6 @@
-import { getTimelineStatus } from "next-common/utils/pages";
+import { ChildBountyTag } from "next-common/components/tags/state/treasury";
 import sortTimeline from "next-common/utils/timeline/sort";
 import Anchor from "next-common/components/styled/anchor";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
 import TreasuryCountDown from "next-common/components/treasury/common/countdown";
 import SymbolBalance from "next-common/components/values/symbolBalance";
 import formatTime from "next-common/utils/viewfuncs/formatDate";
@@ -75,15 +74,13 @@ export default function useTreasuryChildBountiesTimelineData() {
 
   const timelineData = useMemo(() => {
     const data = (onchainData?.timeline || []).map((item) => {
+      const method = item.method ?? item.name;
       const indexer = item.extrinsicIndexer ?? item.indexer;
       return {
         indexer,
         time: formatTime(indexer?.blockTime),
-        status: getTimelineStatus(
-          detailPageCategory.TREASURY_CHILD_BOUNTY,
-          item.method ?? item.name,
-        ),
-        data: getTimelineData(item.args, item.method ?? item.name, indexer),
+        status: { Tag: ChildBountyTag, value: method },
+        data: getTimelineData(item.args, method, indexer),
       };
     });
     return sortTimeline(data);

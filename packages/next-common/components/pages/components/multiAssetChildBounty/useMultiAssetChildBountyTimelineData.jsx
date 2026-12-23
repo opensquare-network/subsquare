@@ -1,7 +1,6 @@
 import React, { useMemo } from "react";
 import formatTime from "next-common/utils/viewfuncs/formatDate";
-import { getTimelineStatus } from "next-common/utils/pages";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { MultiAssetChildBountyTag } from "next-common/components/tags/state/treasury";
 import sortTimeline from "next-common/utils/timeline/sort";
 import AddressUser from "next-common/components/user/addressUser";
 import Anchor from "next-common/components/styled/anchor";
@@ -58,15 +57,13 @@ export default function useMultiAssetChildBountyTimelineData(bounty) {
 
   return useMemo(() => {
     const data = (bounty?.timeline || []).map((item) => {
+      const method = item.method ?? item.name;
       const indexer = item.extrinsicIndexer ?? item.indexer;
       return {
         indexer,
         time: formatTime(indexer?.blockTime),
-        status: getTimelineStatus(
-          detailPageCategory.MULTI_ASSET_CHILD_BOUNTY,
-          item.method ?? item.name,
-        ),
-        data: getTimelineData(item.args, item.method ?? item.name, chain),
+        status: { Tag: MultiAssetChildBountyTag, value: method },
+        data: getTimelineData(item.args, method, chain),
       };
     });
 

@@ -1,4 +1,8 @@
 // @vitest-environment jsdom
+import {
+  DemocracyExternalTag,
+  DemocracyProposalTag,
+} from "next-common/components/tags/state/democracy";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
@@ -439,7 +443,7 @@ it("preserves external Business and Call tabs, compact timeline arguments and th
   ]);
   const rows = tabs[3].content.props.children[1].props.data;
   expect(rows[0].status).toEqual({
-    type: "democracy/externals",
+    Tag: DemocracyExternalTag,
     value: "externalPropose",
   });
   expect(rows[1].data).toEqual({
@@ -466,6 +470,7 @@ it("labels cleared public proposals and preserves unknown event names", () => {
   });
   const { tabs } = Tabs.mock.calls[0][0];
   const rows = tabs[1].content.props.children[1].props.data;
+  expect(rows[0].status.Tag).toBe(DemocracyProposalTag);
   expect(rows.map(({ status }) => status.value)).toEqual([
     "Cleared",
     "OtherEvent",

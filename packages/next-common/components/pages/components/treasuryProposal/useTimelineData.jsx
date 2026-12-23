@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { usePostResource } from "next-common/context/post";
 import formatTime from "next-common/utils/viewfuncs/formatDate";
-import { getTimelineStatus } from "next-common/utils/pages";
+import { TreasuryTag } from "next-common/components/tags/state/treasury";
 import { createMotionTimelineData } from "next-common/utils/pages/timeline/motion";
 import { createReferendumTimelineData } from "next-common/utils/pages/timeline/referendum";
 import sortTimeline from "next-common/utils/timeline/sort";
@@ -23,7 +23,7 @@ function getTimelineData(args, method) {
   return args;
 }
 
-function getGov2ReferendumTimeline(timelineItem, treasuryProposal, detailType) {
+function getGov2ReferendumTimeline(timelineItem, treasuryProposal) {
   const indexer = timelineItem.extrinsicIndexer ?? timelineItem.indexer;
 
   return [
@@ -38,13 +38,13 @@ function getGov2ReferendumTimeline(timelineItem, treasuryProposal, detailType) {
     {
       indexer,
       time: formatTime(indexer?.blockTime),
-      status: getTimelineStatus(detailType, "Approved"),
+      status: { Tag: TreasuryTag, value: "Approved" },
     },
   ];
 }
 
 export default function useTreasuryTimelineData(treasuryProposal) {
-  const { detailType, capabilities } = usePostResource();
+  const { capabilities } = usePostResource();
   const { motionBasePath } = capabilities.treasuryProposal;
 
   return useMemo(() => {
@@ -55,13 +55,16 @@ export default function useTreasuryTimelineData(treasuryProposal) {
 
       // Handle Gov2 created treasury proposal
       if (method === "SpendApproved" && treasuryProposal.isByGov2) {
-        return getGov2ReferendumTimeline(item, treasuryProposal, detailType);
+        return getGov2ReferendumTimeline(item, treasuryProposal);
       }
 
       return {
         indexer,
         time: formatTime(indexer?.blockTime),
-        status: getTimelineStatus(detailType, method),
+        status: {
+          Tag: TreasuryTag,
+          value: method === "SpendApproved" ? "Approved" : method,
+        },
         data: getTimelineData(item.args, method),
       };
     });
@@ -85,5 +88,5 @@ export default function useTreasuryTimelineData(treasuryProposal) {
         }) ?? [];
 
     return sortTimeline([...data, ...motions, ...referendums]);
-  }, [treasuryProposal, motionBasePath, detailType]);
+  }, [treasuryProposal, motionBasePath]);
 }

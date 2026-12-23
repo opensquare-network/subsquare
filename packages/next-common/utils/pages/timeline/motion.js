@@ -1,5 +1,5 @@
 import Voting from "next-common/components/timelineMotionVoting";
-import businessCategory from "next-common/utils/consts/business/category";
+import { CollectiveTag } from "next-common/components/tags/state/collective";
 import styled from "styled-components";
 import Flex from "next-common/components/styled/flex";
 import AyeNay from "next-common/components/collective/AyeNay";
@@ -34,13 +34,13 @@ export function createArgs(method, args) {
   }
 }
 
-function getTimelineItemCommonData(item, motion, type) {
+function getTimelineItemCommonData(item, motion) {
   return {
     indexer: item.indexer,
     hash: motion.hash,
     time: formatTime(item.indexer.blockTime),
     method: item.method,
-    status: { value: item.method, type },
+    status: { value: item.method, Tag: CollectiveTag },
   };
 }
 
@@ -60,8 +60,6 @@ export function createMotionTimelineData(
     timeline = [],
   } = motion;
 
-  const type = businessCategory.collective;
-
   return (timeline ?? [])
     .filter((item) => item?.indexer)
     .map((item) => {
@@ -73,11 +71,11 @@ export function createMotionTimelineData(
           }
 
           return {
-            ...getTimelineItemCommonData(item, motion, type),
+            ...getTimelineItemCommonData(item, motion),
             status: {
               value: linkable ? `Motion #${motion.index}` : "Proposed",
               link,
-              type,
+              Tag: CollectiveTag,
             },
             data: (
               <Voting
@@ -94,10 +92,10 @@ export function createMotionTimelineData(
           };
         }
         case "Voted": {
-          if (!item.args) return getTimelineItemCommonData(item, motion, type);
+          if (!item.args) return getTimelineItemCommonData(item, motion);
           return {
-            ...getTimelineItemCommonData(item, motion, type),
-            status: { value: "Vote", type },
+            ...getTimelineItemCommonData(item, motion),
+            status: { value: "Vote", Tag: CollectiveTag },
             data: (
               <VoteResultWrapper>
                 <AddressUser add={item.args.voter} />
@@ -108,14 +106,14 @@ export function createMotionTimelineData(
         }
         case "Executed": {
           if (item.args?.dispatchResult == null) {
-            return getTimelineItemCommonData(item, motion, type);
+            return getTimelineItemCommonData(item, motion);
           }
           return {
-            ...getTimelineItemCommonData(item, motion, type),
+            ...getTimelineItemCommonData(item, motion),
             data: getMotionExecutedResult(item.args?.dispatchResult),
             status: {
               value: "Executed",
-              type,
+              Tag: CollectiveTag,
               args: {
                 isOk: isMotionExecutedSucceed(item.args?.dispatchResult),
               },
@@ -123,7 +121,7 @@ export function createMotionTimelineData(
           };
         }
         default: {
-          return getTimelineItemCommonData(item, motion, type);
+          return getTimelineItemCommonData(item, motion);
         }
       }
     });

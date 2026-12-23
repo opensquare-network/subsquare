@@ -1,4 +1,4 @@
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { DemocracyReferendumTag } from "next-common/components/tags/state/democracy";
 import { getExecutionArgs } from "next-common/utils/democracy/result";
 import sortTimeline from "next-common/utils/timeline/sort";
 import formatTime from "next-common/utils/viewfuncs/formatDate";
@@ -10,7 +10,7 @@ export function getReferendumTimeline(timeline) {
       const method = item.method ?? item.name;
       const status = {
         value: method,
-        type: detailPageCategory.DEMOCRACY_REFERENDUM,
+        Tag: DemocracyReferendumTag,
       };
       let data = item.args;
       if (method === "Finished") status.args = item.args;

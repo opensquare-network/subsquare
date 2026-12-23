@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SpendTag } from "next-common/components/tags/state/treasury";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
@@ -17,6 +18,10 @@ import CheckUnFinalizedBase from "next-common/components/checkUnFinalizedBase";
 import Tabs from "next-common/components/tabs";
 import TreasurySpendDetailPage from "./detailPage";
 import treasuryPallets from "next-common/utils/treasury/pallets";
+
+vi.mock("next-common/components/tooltip", () => ({
+  default: ({ children }) => children,
+}));
 
 vi.mock("next-common/context/page", () => ({
   usePageProperties: () => ({}),
@@ -227,7 +232,7 @@ describe.each([
     );
   });
 
-  it("uses the spend type for every timeline entry and preserves payment ID zero", () => {
+  it("uses the spend tag for every timeline entry and preserves payment ID zero", () => {
     render(
       pallet,
       spend("Paid", {
@@ -244,7 +249,10 @@ describe.each([
     const { data: timeline, indent } = tabs[1].content.props.children[1].props;
     expect(indent).toBe(false);
     expect(timeline.map((row) => row.status)).toEqual(
-      ["Approved", "Paid", "Processed"].map((value) => ({ type: path, value })),
+      ["Approved", "Paid", "Processed"].map((value) => ({
+        Tag: SpendTag,
+        value,
+      })),
     );
     expect(timeline[1].data).toEqual({ "Payment Id": 0 });
   });

@@ -5,6 +5,8 @@ import { createMotionTimelineData } from "next-common/utils/pages/timeline/motio
 import { createReferendumTimelineData } from "next-common/utils/pages/timeline/referendum";
 import { getReferendumTimeline } from "next-common/utils/democracy/referendum/timeline";
 import useReferendumTimelineData from "next-common/hooks/pages/timelineData/useReferendumTimelineData";
+import businessCategory from "next-common/utils/consts/business/category";
+import Tag from "../tags/state/tag";
 import Timeline from "./index";
 
 vi.mock("next-common/components/links/explorerLinks", () => ({
@@ -50,6 +52,19 @@ vi.mock("next-common/context/post", () => ({
 vi.mock("next-common/utils", () => ({ cn: () => "" }));
 
 const indexer = { blockTime: 1000, blockHeight: 0 };
+
+it("keeps category-based tags on bounty cards and child bounty lists", () => {
+  const html = renderToStaticMarkup(
+    <>
+      <Tag category={businessCategory.treasuryBounties} state="Approved" />
+      <Tag category={businessCategory.multiAssetBounties} state="Created" />
+      <Tag category={businessCategory.treasuryChildBounties} state="Added" />
+    </>,
+  );
+  expect(html).toContain("<positive-tag>Approved</positive-tag>");
+  expect(html).toContain("<start-tag>Created</start-tag>");
+  expect(html).toContain("<start-tag>Added</start-tag>");
+});
 
 it("uses the supplied age, skips missing states and falls back to a closed tag", () => {
   const html = renderToStaticMarkup(

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { TipTag } from "next-common/components/tags/state/treasury";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
@@ -406,7 +407,7 @@ it("keeps closed tip votes folded, including zero-value awards", () => {
   ]);
   expect(rows[0][1].data.Value.props.value).toBe(0);
   expect(rows[1].status).toEqual({
-    type: "treasury/tips",
+    Tag: TipTag,
     value: "Tip Closed",
   });
 });

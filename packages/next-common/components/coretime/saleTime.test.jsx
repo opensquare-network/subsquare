@@ -6,7 +6,7 @@ import { renderToString } from "react-dom/server";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import PageProvider from "next-common/context/page";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import StatusTag from "next-common/components/tags/state/status";
 import StartTime from "../detail/coretime/sales/panel/summary/columns/startTime";
 import EndTime from "../detail/coretime/sales/panel/summary/columns/endTime";
 import StartAt from "./salePanel/summary/columns/totalPeriod/startAt";
@@ -60,12 +60,17 @@ vi.mock("next-common/components/tabs", () => ({
     <div hidden>{tabs.find(({ value }) => value === "timeline").content}</div>
   ),
 }));
+vi.mock("next-common/components/tags/state/styled", () => ({
+  StartTag: "start-tag",
+  ClosedTag: "closed-tag",
+}));
 vi.mock("next-common/components/timeline", () => ({
   default: ({ data }) =>
     data.map(({ time, timeAgo, status }) => (
-      <time key={status.value} title={timeAgo} data-category={status.type}>
-        {time}
-      </time>
+      <div key={status.value}>
+        <time title={timeAgo}>{time}</time>
+        <StatusTag {...status} />
+      </div>
     )),
 }));
 
@@ -118,16 +123,10 @@ function texts(selector) {
   );
 }
 
-it("provides a defined Coretime category for each sale timeline tag", () => {
+it("renders the opening and closing tags on the Coretime sale timeline", () => {
   container.innerHTML = renderToString(<CoretimeSalesHistorySection />);
-  const categories = Array.from(
-    container.querySelectorAll("time"),
-    (el) => el.dataset.category,
-  );
-  expect(categories).toEqual([
-    detailPageCategory.CORETIME_SALES,
-    detailPageCategory.CORETIME_SALES,
-  ]);
+  expect(texts("start-tag")).toEqual(["Sale Start"]);
+  expect(texts("closed-tag")).toEqual(["Sale End"]);
 });
 
 it("renders UTC dates and filters the hidden timeline at request time even on a non-UTC server", () => {
