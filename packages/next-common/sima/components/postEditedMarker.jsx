@@ -1,12 +1,11 @@
 import React from "react";
-import { useDetailType } from "next-common/context/page";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { usePostResource } from "next-common/context/post";
 import EditedHistoryDropdown, {
   PlainEditedMarker,
 } from "next-common/sima/components/editedHistory/editedHistoryDropdown";
 
 export default function PostEditedMarker({ post, className }) {
-  const detailType = useDetailType();
+  const editing = usePostResource()?.capabilities?.editing;
   const cid = post?.cid || post?.refToPost?.cid;
   const dataSource = post?.dataSource || post?.refToPost?.dataSource;
   // "post" (singular) is the linked discussion collection type.
@@ -15,7 +14,7 @@ export default function PostEditedMarker({ post, className }) {
   if (
     !cid ||
     dataSource !== "sima" ||
-    detailType === detailPageCategory.POST ||
+    editing?.showProposalHistory === false ||
     isLinkedDiscussion
   ) {
     return <PlainEditedMarker className={className} />;

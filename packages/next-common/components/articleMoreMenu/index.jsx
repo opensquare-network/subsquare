@@ -1,7 +1,6 @@
 import React, { useRef, useState } from "react";
 import { useClickAway } from "react-use";
-import { useDetailType } from "next-common/context/page";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { usePostResource } from "next-common/context/post";
 import { OptionWrapper } from "next-common/components/internalDropdown/styled";
 import { SystemMore } from "@osn/icons/subsquare";
 import ReferendaArticleMoreMenu from "next-common/components/articleMoreMenu/referendaArticleMoreMenu";
@@ -15,18 +14,25 @@ import {
 } from "next-common/components/articleMoreMenu/common";
 
 export default function ArticleMoreMenu(props) {
-  const postType = useDetailType();
-  if (postType === detailPageCategory.GOV2_REFERENDUM) {
+  const { editing, bounty } = usePostResource()?.capabilities ?? {};
+  if (editing?.supportsReferendumAppendants) {
     return <ReferendaArticleMoreMenu {...props} />;
   }
-  if (postType === detailPageCategory.POST) {
-    return <DiscussionArticleMoreMenu {...props} />;
+  if (editing?.canDelete) {
+    return (
+      <DiscussionArticleMoreMenu {...props} canDelete={editing.canDelete} />
+    );
   }
-  if (postType === detailPageCategory.TREASURY_BOUNTY) {
+  if (bounty?.hasAppendants) {
     return <TreasuryBountyArticleMoreMenu {...props} />;
   }
-  if (postType === detailPageCategory.FELLOWSHIP_APPLICATION) {
-    return <FellowshipApplicationArticleMoreMenu {...props} />;
+  if (editing?.getTerminationActions) {
+    return (
+      <FellowshipApplicationArticleMoreMenu
+        {...props}
+        getTerminationActions={editing.getTerminationActions}
+      />
+    );
   }
   return <CommonArticleMoreMenu {...props} />;
 }

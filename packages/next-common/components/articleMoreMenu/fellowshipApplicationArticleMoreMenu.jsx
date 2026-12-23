@@ -17,7 +17,6 @@ import { usePost } from "next-common/context/post";
 import { useIsPostAuthor } from "next-common/context/post/useIsPostAuthor";
 import useIsAdmin from "next-common/hooks/useIsAdmin";
 import dynamicPopup from "next-common/lib/dynamic/popup";
-import { getTerminationActions } from "next-common/utils/fellowship/application/termination";
 import {
   finalStateActionTextMap,
   fellowshipApplicationStates as states,
@@ -35,6 +34,7 @@ const icons = {
 };
 
 export default function FellowshipApplicationArticleMoreMenu({
+  getTerminationActions,
   editable,
   setIsEdit,
 }) {

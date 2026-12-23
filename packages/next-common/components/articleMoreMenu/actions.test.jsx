@@ -16,9 +16,9 @@ import { PostContextMenu } from "next-common/sima/components/contentMenu";
 import PostEdit from "../post/postEdit";
 import ArticleMoreMenu from "./index";
 
-let type, user, isAdmin, proxies, sima, input;
+let user, isAdmin, proxies, sima, input;
 const provideContext = vi.fn();
-vi.mock("next-common/context/page", () => ({ useDetailType: () => type }));
+vi.mock("next-common/context/page", () => ({}));
 vi.mock("next-common/context/user", () => ({ useUser: () => user }));
 vi.mock("next-common/context/connectedAccount", () => ({}));
 vi.mock("next-common/context/proxy", () => ({
@@ -93,7 +93,6 @@ const post = {
 };
 
 function render(resource, child, detail = post) {
-  type = resource.detailType;
   return renderToStaticMarkup(
     <PostProvider resource={resource} post={detail}>
       {child}

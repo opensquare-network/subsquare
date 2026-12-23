@@ -23,6 +23,7 @@ export default function createBountyPostResource(config) {
         return getShare2SNStext({ title: getPostTitleText(post.title) }, share);
       },
       bounty: {
+        hasAppendants: config.hasAppendants,
         childPath: config.childPath,
         papiPallet: config.papiPallet,
         getCurator: config.getCurator,

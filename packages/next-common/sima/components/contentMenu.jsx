@@ -5,9 +5,7 @@ import { OptionWrapper } from "next-common/components/internalDropdown/styled";
 import { SystemMore } from "@osn/icons/subsquare";
 import copy from "copy-to-clipboard";
 import { useComment } from "next-common/components/comment/context";
-import { usePost } from "next-common/context/post";
-import { useDetailType } from "next-common/context/page";
-import { detailPageCategory } from "next-common/utils/consts/business/category";
+import { usePost, usePostResource } from "next-common/context/post";
 import {
   AppendMenuItem,
   LinkMenuItem,
@@ -111,8 +109,7 @@ export function PostContextMenu({ isAuthor, canEdit, setIsAppend, setIsEdit }) {
   const [show, setShow] = useState(false);
   const ref = useRef();
   const post = usePost();
-  const type = useDetailType();
-  const isSimaDiscussion = type === detailPageCategory.POST;
+  const editing = usePostResource()?.capabilities?.editing;
   const isAdmin = useIsAdmin();
 
   useClickAway(ref, () => setShow(false));
@@ -146,7 +143,9 @@ export function PostContextMenu({ isAuthor, canEdit, setIsAppend, setIsEdit }) {
         <OptionWrapper className={!show && "hidden"}>
           {canEdit && (
             <>
-              {isAuthor && !isSimaDiscussion && linkOrUnlinkMenuItem}
+              {isAuthor &&
+                editing?.allowDiscussionLink !== false &&
+                linkOrUnlinkMenuItem}
               {post.content ? (
                 <AppendMenuItem
                   onClick={() => {

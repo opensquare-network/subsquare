@@ -12,7 +12,11 @@ import useIsAdmin from "next-common/hooks/useIsAdmin";
 import { usePost } from "next-common/context/post";
 import { useIsPostAuthor } from "next-common/context/post/useIsPostAuthor";
 
-export default function DiscussionArticleMoreMenu({ editable, setIsEdit }) {
+export default function DiscussionArticleMoreMenu({
+  editable,
+  setIsEdit,
+  canDelete,
+}) {
   const isAdmin = useIsAdmin();
   const isAuthor = useIsPostAuthor();
   const ref = useRef();
@@ -20,7 +24,7 @@ export default function DiscussionArticleMoreMenu({ editable, setIsEdit }) {
 
   useClickAway(ref, () => setShow(false));
   const post = usePost();
-  const canDelete = (editable || isAdmin) && !post.sima;
+  const showDelete = canDelete(post, { editable, isAdmin });
   const canHide = isAuthor || isAdmin;
 
   return (
@@ -39,7 +43,7 @@ export default function DiscussionArticleMoreMenu({ editable, setIsEdit }) {
               }}
             />
           )}
-          {canDelete && <PostDeleteMenu setShow={setShow} />}
+          {showDelete && <PostDeleteMenu setShow={setShow} />}
           {canHide && <PostHideMenu setShow={setShow} />}
           <ReportMenu setShow={setShow} />
         </OptionWrapper>

@@ -5,10 +5,8 @@ import EditInput from "../editInput";
 import { useMountedState } from "react-use";
 import ToggleText from "../uploadBanner/toggleText";
 import Uploader from "../uploadBanner/uploader";
-import { usePost, usePostTitle } from "../../context/post";
-import { useDetailType } from "../../context/page";
+import { usePost, usePostResource, usePostTitle } from "../../context/post";
 import PostLabel from "./postLabel";
-import { detailPageCategory } from "../../utils/consts/business/category";
 import FormItem from "../form/item";
 import { useArticleActions } from "next-common/sima/context/articleActions";
 import { getRealField } from "next-common/sima/actions/common";
@@ -52,7 +50,7 @@ export default function PostEdit({ setIsEdit }) {
   const [updating, setUpdating] = useState(false);
   const [bannerCid, setBannerCid] = useState(post.bannerCid);
   const [selectedLabels, setSelectedLabels] = useState(post.labels || []);
-  const postType = useDetailType();
+  const editing = usePostResource()?.capabilities?.editing;
   const { provideContext, reloadPost } = useArticleActions();
 
   const [isSetBanner, setIsSetBanner] = useState(!!post.bannerCid);
@@ -110,7 +108,7 @@ export default function PostEdit({ setIsEdit }) {
         </UploaderWrapper>
       )}
 
-      {postType === detailPageCategory.POST && (
+      {editing?.supportsLabels && (
         <PostLabel
           selectedLabels={selectedLabels}
           setSelectedLabels={setSelectedLabels}
