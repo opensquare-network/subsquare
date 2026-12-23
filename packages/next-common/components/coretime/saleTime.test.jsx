@@ -6,6 +6,7 @@ import { renderToString } from "react-dom/server";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import PageProvider from "next-common/context/page";
+import { detailPageCategory } from "next-common/utils/consts/business/category";
 import StartTime from "../detail/coretime/sales/panel/summary/columns/startTime";
 import EndTime from "../detail/coretime/sales/panel/summary/columns/endTime";
 import StartAt from "./salePanel/summary/columns/totalPeriod/startAt";
@@ -62,7 +63,7 @@ vi.mock("next-common/components/tabs", () => ({
 vi.mock("next-common/components/timeline", () => ({
   default: ({ data }) =>
     data.map(({ time, timeAgo, status }) => (
-      <time key={status.value} title={timeAgo}>
+      <time key={status.value} title={timeAgo} data-category={status.type}>
         {time}
       </time>
     )),
@@ -116,6 +117,18 @@ function texts(selector) {
     (el) => el.textContent,
   );
 }
+
+it("provides a defined Coretime category for each sale timeline tag", () => {
+  container.innerHTML = renderToString(<CoretimeSalesHistorySection />);
+  const categories = Array.from(
+    container.querySelectorAll("time"),
+    (el) => el.dataset.category,
+  );
+  expect(categories).toEqual([
+    detailPageCategory.CORETIME_SALES,
+    detailPageCategory.CORETIME_SALES,
+  ]);
+});
 
 it("renders UTC dates and filters the hidden timeline at request time even on a non-UTC server", () => {
   env.TZ = "Asia/Shanghai";
