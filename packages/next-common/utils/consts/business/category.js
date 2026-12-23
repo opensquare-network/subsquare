@@ -35,36 +35,4 @@ export const listPageCategory = {
   TREASURY_BOUNTY: "treasury/bounties",
 };
 
-export const detailPageCategory = {
-  POST: "posts",
-  PA_POST: "polkassembly/posts",
-  COUNCIL_MOTION: "council/motions",
-  FINANCIAL_MOTION: "financial-council/motions",
-  TECH_COMM_MOTION: "techcomm/proposals",
-  DEMOCRACY_REFERENDUM: "democracy/referenda",
-  DEMOCRACY_EXTERNAL: "democracy/externals",
-  DEMOCRACY_PROPOSAL: "democracy/proposals",
-  TREASURY_PROPOSAL: "treasury/proposals",
-  TREASURY_SPEND: "treasury/spends",
-  FELLOWSHIP_TREASURY_SPEND: "fellowship/treasury/spends",
-  TREASURY_BOUNTY: "treasury/bounties",
-  TREASURY_CHILD_BOUNTY: "treasury/child-bounties",
-  MULTI_ASSET_BOUNTY: "treasury/multi-asset-bounties",
-  MULTI_ASSET_CHILD_BOUNTY: "treasury/multi-asset-child-bounties",
-  TREASURY_TIP: "treasury/tips",
-  GOV2_REFERENDUM: "referenda",
-  FELLOWSHIP_REFERENDUM: "fellowship/referenda",
-  FELLOWSHIP_APPLICATION: "fellowship/applications",
-  FELLOWSHIP_EVIDENCE: "fellowship/members",
-  FELLOWSHIP_SALARY_CYCLES: "fellowship/salary/cycles",
-  AMBASSADOR_REFERENDUM: "ambassador/referenda",
-  AMBASSADOR_SALARY_CYCLES: "ambassador/salary/cycles",
-  SECRETARY_SALARY_CYCLES: "secretary/salary/cycles",
-  ALLIANCE_MOTION: "alliance/motions",
-  ALLIANCE_ANNOUNCEMENT: "alliance/announcements",
-  COMMUNITY_MOTION: "community-council/motions",
-  COMMUNITY_TREASURY_PROPOSAL: "community-treasury/proposals",
-  CORETIME_SALES: "coretime/sales",
-};
-
 export default businessCategory;
