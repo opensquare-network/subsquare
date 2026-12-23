@@ -1,58 +1,23 @@
+import useReferendumSubmission from "next-common/hooks/useReferendumSubmission";
 import { useCallback, useEffect, useState } from "react";
 import PreimageField from "./preimageField";
 import EnactmentBlocks from "./enactmentBlocks";
-import { getEventData } from "next-common/utils/sendTransaction";
 import { isNil } from "lodash-es";
-import { useRouter } from "next/router";
 import SubmissionDeposit from "./submissionDeposit";
-import { isValidPreimageHash, upperFirstCamelCase } from "next-common/utils";
+import { isValidPreimageHash } from "next-common/utils";
 import usePreimageLength from "next-common/hooks/usePreimageLength";
 import DetailedTrack from "next-common/components/popup/fields/detailedTrackField";
-import useTrackDetail from "./useTrackDetail";
 import SignerWithBalance from "next-common/components/signerPopup/signerWithBalance";
 import { useContextApi } from "next-common/context/api";
 import { usePopupParams } from "next-common/components/popupWithSigner/context";
 import Popup from "next-common/components/popup/wrapper/Popup";
 import TxSubmissionButton from "next-common/components/common/tx/txSubmissionButton";
-import { useListPageType } from "next-common/context/page";
-import { listPageCategory } from "next-common/utils/consts/business/category";
 import AdvanceSettings from "../newProposalQuickStart/common/advanceSettings";
 import { usePreimageWithHash } from "next-common/hooks/usePreimageHashes";
 import CallTree from "next-common/components/proposal/callTree";
 import Loading from "next-common/components/loading";
 import InsufficientBalanceTips from "../newProposalQuickStart/common/insufficientBalanceTips";
 import EstimatedGas from "next-common/components/estimatedGas";
-
-export function useProposalOrigin(trackId) {
-  const track = useTrackDetail(trackId);
-  const origins = track?.origins;
-  if (Array.isArray(origins)) {
-    return origins[0];
-  }
-  return origins;
-}
-
-export function useReferendaProposalOrigin(trackId) {
-  const listPageType = useListPageType();
-  const track = useTrackDetail(trackId);
-  const origins = useProposalOrigin(trackId);
-  if (origins) {
-    return origins;
-  }
-
-  if (track?.name === "root") {
-    return { system: "Root" };
-  }
-  const trackName = upperFirstCamelCase(track?.name);
-
-  if (listPageType === listPageCategory.FELLOWSHIP_REFERENDA) {
-    return { FellowshipOrigins: trackName };
-  } else if (listPageType === listPageCategory.AMBASSADOR_REFERENDA) {
-    return { AmbassadorOrigins: trackName };
-  } else {
-    return { Origins: trackName };
-  }
-}
 
 export function NewProposalInnerPopup({
   track: _track,
@@ -61,16 +26,14 @@ export function NewProposalInnerPopup({
 }) {
   const api = useContextApi();
   const { onClose } = usePopupParams();
-  const router = useRouter();
 
   const [trackId, setTrackId] = useState(_track?.id);
-  const proposalOrigin = useReferendaProposalOrigin(trackId);
+  const { track, proposalOrigin, pallet, onInBlock } =
+    useReferendumSubmission(trackId);
 
   const [enactment, setEnactment] = useState();
   const [preimageHash, setPreimageHash] = useState(_preimageHash || "");
   const [preimageLength, setPreimageLength] = useState(_preimageLength || "");
-
-  const track = useTrackDetail(trackId);
 
   const disabled =
     isNil(trackId) ||
@@ -91,7 +54,7 @@ export function NewProposalInnerPopup({
       return;
     }
 
-    return api.tx.referenda.submit(
+    return api.tx[pallet].submit(
       proposalOrigin,
       {
         Lookup: {
@@ -101,7 +64,7 @@ export function NewProposalInnerPopup({
       },
       enactment,
     );
-  }, [api, proposalOrigin, preimageHash, preimageLength, enactment]);
+  }, [api, pallet, proposalOrigin, preimageHash, preimageLength, enactment]);
 
   return (
     <Popup title="New Proposal" onClose={onClose}>
@@ -121,14 +84,7 @@ export function NewProposalInnerPopup({
       <TxSubmissionButton
         getTxFunc={getTxFunc}
         disabled={disabled}
-        onInBlock={({ events }) => {
-          const eventData = getEventData(events, "referenda", "Submitted");
-          if (!eventData) {
-            return;
-          }
-          const [referendumIndex] = eventData;
-          router.push(`/referenda/${referendumIndex}`);
-        }}
+        onInBlock={onInBlock}
       />
     </Popup>
   );
@@ -140,10 +96,10 @@ export function useNewProposalInnerPopupContent({
   submissionOnly,
 }) {
   const api = useContextApi();
-  const router = useRouter();
 
   const [trackId, setTrackId] = useState(_track?.id);
-  const proposalOrigin = useReferendaProposalOrigin(trackId);
+  const { track, proposalOrigin, pallet, onInBlock } =
+    useReferendumSubmission(trackId);
 
   const [enactment, setEnactment] = useState();
   const [preimageHash, setPreimageHash] = useState(_preimageHash || "");
@@ -155,8 +111,6 @@ export function useNewProposalInnerPopupContent({
     setPreimageHash(_preimageHash);
     setPreimageLength(_preimageLength);
   }, [_track, _preimageHash, _preimageLength]);
-
-  const track = useTrackDetail(trackId);
 
   const disabled =
     isNil(trackId) ||
@@ -178,7 +132,7 @@ export function useNewProposalInnerPopupContent({
       return;
     }
 
-    return api.tx.referenda.submit(
+    return api.tx[pallet].submit(
       proposalOrigin,
       {
         Lookup: {
@@ -188,19 +142,12 @@ export function useNewProposalInnerPopupContent({
       },
       enactment,
     );
-  }, [api, proposalOrigin, preimageHash, preimageLength, enactment]);
+  }, [api, pallet, proposalOrigin, preimageHash, preimageLength, enactment]);
 
   return {
     getTxFunc,
     disabled,
-    onInBlock: ({ events }) => {
-      const eventData = getEventData(events, "referenda", "Submitted");
-      if (!eventData) {
-        return;
-      }
-      const [referendumIndex] = eventData;
-      router.push(`/referenda/${referendumIndex}`);
-    },
+    onInBlock,
     component: (
       <>
         <SignerWithBalance showTransferable supportedMultisig={false} />

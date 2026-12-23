@@ -1,10 +1,13 @@
+import {
+  CollectivesProposalProvider,
+  useReferendumProposal,
+} from "next-common/context/referendumProposal";
 import { useCallback } from "react";
 import { NewFellowshipProposalInnerPopup } from "../newFellowshipProposalPopup";
 import {
   NewPreimageButton,
   NewProposalFromPreimageButton,
 } from "../newProposalButton/common";
-import { usePageProps } from "next-common/context/page";
 import SignerPopupWrapper from "next-common/components/popupWithSigner/signerPopupWrapper";
 import ForwardPopupProvider, {
   useForwardPopupContext,
@@ -14,7 +17,7 @@ import Popup from "next-common/components/popup/wrapper/Popup";
 import CollectivesProposalQuickStart from "./collectivesQuickStart";
 
 function NewPreimage() {
-  const { period } = usePageProps();
+  const { period } = useReferendumProposal();
   const { setForwardPopup } = useForwardPopupContext();
 
   const onPreimageCreated = useCallback(
@@ -40,7 +43,7 @@ function NewPreimage() {
 }
 
 function NewProposalFromPreImage() {
-  const { period } = usePageProps();
+  const { period } = useReferendumProposal();
   const { setForwardPopup } = useForwardPopupContext();
   return (
     <NewProposalFromPreimageButton
@@ -53,16 +56,18 @@ function NewProposalFromPreImage() {
 
 export default function SubmitFellowshipProposalPopup({ onClose }) {
   return (
-    <SignerPopupWrapper onClose={onClose}>
-      <ForwardPopupProvider>
-        <Popup title="Submit Proposal" onClose={onClose}>
-          <div className="flex flex-col !mt-[24px] gap-[12px]">
-            <NewPreimage />
-            <NewProposalFromPreImage />
-          </div>
-          <CollectivesProposalQuickStart />
-        </Popup>
-      </ForwardPopupProvider>
-    </SignerPopupWrapper>
+    <CollectivesProposalProvider>
+      <SignerPopupWrapper onClose={onClose}>
+        <ForwardPopupProvider>
+          <Popup title="Submit Proposal" onClose={onClose}>
+            <div className="flex flex-col !mt-[24px] gap-[12px]">
+              <NewPreimage />
+              <NewProposalFromPreImage />
+            </div>
+            <CollectivesProposalQuickStart />
+          </Popup>
+        </ForwardPopupProvider>
+      </SignerPopupWrapper>
+    </CollectivesProposalProvider>
   );
 }

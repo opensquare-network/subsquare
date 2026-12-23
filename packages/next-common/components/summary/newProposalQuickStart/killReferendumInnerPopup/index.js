@@ -1,3 +1,8 @@
+import {
+  OpenGovProposalProvider,
+  useReferendumProposal,
+} from "next-common/context/referendumProposal";
+import useReferendumSubmission from "next-common/hooks/useReferendumSubmission";
 import { usePopupParams } from "next-common/components/popupWithSigner/context";
 import SignerWithBalance from "next-common/components/signerPopup/signerWithBalance";
 import Popup from "next-common/components/popup/wrapper/Popup";
@@ -10,12 +15,8 @@ import SignerPopupWrapper from "next-common/components/popupWithSigner/signerPop
 import TxSubmissionButton, {
   useTxSubmissionButton,
 } from "next-common/components/common/tx/txSubmissionButton";
-import { getEventData } from "next-common/utils/sendTransaction";
-import { useRouter } from "next/router";
-import { useReferendaProposalOrigin } from "../../newProposalPopup";
 import { useCallback } from "react";
 import { useContextApi } from "next-common/context/api";
-import { usePageProps } from "next-common/context/page";
 import { useStepContainer } from "next-common/context/stepContainer";
 import CircleStepper from "next-common/components/step";
 import SigningTip from "../common/signingTip";
@@ -23,7 +24,7 @@ import PreviousButton from "../../newProposalButton/previousButton";
 import EstimatedGas from "next-common/components/estimatedGas";
 
 function useReferendumKillerTrackID() {
-  const { tracks } = usePageProps();
+  const { tracks } = useReferendumProposal();
   const track = tracks.find((item) => item.name === "referendum_killer");
   if (!track) {
     throw new Error("Referendum killer track not found");
@@ -35,7 +36,6 @@ export function KillReferendumInnerPopup({
   referendumIndex: defaultReferendumIndex,
 }) {
   const api = useContextApi();
-  const router = useRouter();
   const { onClose } = usePopupParams();
   const { value: referendumIndex, component: referendumIndexField } =
     useReferendumIndexField({ defaultReferendumIndex });
@@ -46,20 +46,21 @@ export function KillReferendumInnerPopup({
   const { value: enactment, component: enactmentField } =
     useEnactmentBlocksField(trackId);
 
-  const proposalOrigin = useReferendaProposalOrigin(trackId);
+  const { proposalOrigin, pallet, onInBlock } =
+    useReferendumSubmission(trackId);
 
   const getTxFunc = useCallback(async () => {
     if (!api) {
       return;
     }
 
-    const proposal = api.tx.referenda.cancel(referendumIndex);
-    return api.tx.referenda.submit(
+    const proposal = api.tx[pallet].cancel(referendumIndex);
+    return api.tx[pallet].submit(
       proposalOrigin,
       { Inline: proposal.method.toHex() },
       enactment,
     );
-  }, [api, referendumIndex, enactment, proposalOrigin]);
+  }, [api, pallet, referendumIndex, enactment, proposalOrigin]);
 
   return (
     <Popup title="Kill a referendum" onClose={onClose}>
@@ -72,17 +73,7 @@ export function KillReferendumInnerPopup({
         <EstimatedGas getTxFunc={getTxFunc} />
       </AdvanceSettings>
       <div className="flex justify-end">
-        <TxSubmissionButton
-          getTxFunc={getTxFunc}
-          onInBlock={({ events }) => {
-            const eventData = getEventData(events, "referenda", "Submitted");
-            if (!eventData) {
-              return;
-            }
-            const [referendumIndex] = eventData;
-            router.push(`/referenda/${referendumIndex}`);
-          }}
-        />
+        <TxSubmissionButton getTxFunc={getTxFunc} onInBlock={onInBlock} />
       </div>
     </Popup>
   );
@@ -90,15 +81,16 @@ export function KillReferendumInnerPopup({
 
 export default function KillReferendumPopup({ referendumIndex, onClose }) {
   return (
-    <SignerPopupWrapper onClose={onClose}>
-      <KillReferendumInnerPopup referendumIndex={referendumIndex} />
-    </SignerPopupWrapper>
+    <OpenGovProposalProvider>
+      <SignerPopupWrapper onClose={onClose}>
+        <KillReferendumInnerPopup referendumIndex={referendumIndex} />
+      </SignerPopupWrapper>
+    </OpenGovProposalProvider>
   );
 }
 
 export function KillReferendumInnerPopupContent() {
   const api = useContextApi();
-  const router = useRouter();
   const { value: referendumIndex, component: referendumIndexField } =
     useReferendumIndexField({});
   const referendumKillerTrackId = useReferendumKillerTrackID();
@@ -108,32 +100,26 @@ export function KillReferendumInnerPopupContent() {
   const { value: enactment, component: enactmentField } =
     useEnactmentBlocksField(trackId);
 
-  const proposalOrigin = useReferendaProposalOrigin(trackId);
+  const { proposalOrigin, pallet, onInBlock } =
+    useReferendumSubmission(trackId);
 
   const getTxFunc = useCallback(async () => {
     if (!api) {
       return;
     }
 
-    const proposal = api.tx.referenda.cancel(referendumIndex);
-    return api.tx.referenda.submit(
+    const proposal = api.tx[pallet].cancel(referendumIndex);
+    return api.tx[pallet].submit(
       proposalOrigin,
       { Inline: proposal.method.toHex() },
       enactment,
     );
-  }, [api, referendumIndex, enactment, proposalOrigin]);
+  }, [api, pallet, referendumIndex, enactment, proposalOrigin]);
   const { goBack } = useStepContainer();
   const { isLoading, component: submitButton } = useTxSubmissionButton({
     loadingText: "Submit",
     getTxFunc,
-    onInBlock: ({ events }) => {
-      const eventData = getEventData(events, "referenda", "Submitted");
-      if (!eventData) {
-        return;
-      }
-      const [referendumIndex] = eventData;
-      router.push(`/referenda/${referendumIndex}`);
-    },
+    onInBlock,
   });
 
   return (

@@ -9,8 +9,8 @@ import { useRemarkNotePreimageTx } from "next-common/components/preImages/create
 import useRemarkField from "next-common/components/preImages/createPreimagePopup/fields/useRemarkField";
 import useEnactmentBlocksField from "../common/useEnactmentBlocksField";
 import useTrackField from "../common/useTrackField";
-import { useDefaultTrackId } from "../../newProposalPopup/useTrackDetail";
-import { useSubmissionDeposit } from "../common/useSubmissionDeposit";
+import { useReferendumProposal } from "next-common/context/referendumProposal";
+import SubmissionDeposit from "../../newProposalPopup/submissionDeposit";
 import { useStepContainer } from "next-common/context/stepContainer";
 import CircleStepper from "next-common/components/step";
 import SigningTip from "../common/signingTip";
@@ -18,7 +18,7 @@ import InsufficientBalanceTips from "../common/insufficientBalanceTips";
 import PreviousButton from "../../newProposalButton/previousButton";
 
 export function NewRemarkReferendumInnerPopup() {
-  const defaultTrackId = useDefaultTrackId();
+  const { defaultTrackId } = useReferendumProposal();
 
   const { onClose } = usePopupParams();
   const { value: remark, component: remarkField } = useRemarkField();
@@ -26,7 +26,6 @@ export function NewRemarkReferendumInnerPopup() {
     useTrackField(defaultTrackId);
   const { value: enactment, component: enactmentField } =
     useEnactmentBlocksField(trackId);
-  const { component: submissionDepositField } = useSubmissionDeposit();
 
   const { encodedHash, encodedLength, notePreimageTx } =
     useRemarkNotePreimageTx(remark);
@@ -38,7 +37,7 @@ export function NewRemarkReferendumInnerPopup() {
       {trackField}
       <AdvanceSettings>
         {enactmentField}
-        {submissionDepositField}
+        <SubmissionDeposit />
       </AdvanceSettings>
       <div className="flex justify-end">
         <CreateProposalSubmitButton
@@ -54,13 +53,12 @@ export function NewRemarkReferendumInnerPopup() {
 }
 
 export function NewRemarkReferendumInnerPopupContent() {
-  const defaultTrackId = useDefaultTrackId();
+  const { defaultTrackId } = useReferendumProposal();
   const { value: remark, component: remarkField } = useRemarkField();
   const { value: trackId, component: trackField } =
     useTrackField(defaultTrackId);
   const { value: enactment, component: enactmentField } =
     useEnactmentBlocksField(trackId);
-  const { component: submissionDepositField } = useSubmissionDeposit();
 
   const { encodedHash, encodedLength, notePreimageTx } =
     useRemarkNotePreimageTx(remark);
@@ -91,7 +89,7 @@ export function NewRemarkReferendumInnerPopupContent() {
       {trackField}
       <AdvanceSettings>
         {enactmentField}
-        {submissionDepositField}
+        <SubmissionDeposit />
       </AdvanceSettings>
       <InsufficientBalanceTips byteLength={encodedLength} />
       <SigningTip />

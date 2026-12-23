@@ -32,11 +32,14 @@ export default defineConfig({
           /\/next-common\/components\/summary\/new(Fellowship)?Proposal(Popup|QuickStart)\/.*\.js$/.test(
             id,
           ) ||
-          /\/next-common\/components\/popup\/fields\/(detailed(Fellowship)?TrackField|autoSelectTreasuryTrack)\.js$/.test(
+          /\/next-common\/components\/popup\/fields\/(detailedTrackField|autoSelectTreasuryTrack)\.js$/.test(
             id,
           ) ||
           id.endsWith(
             "/next-common/components/treasury/bounty/proposeCurator/popup.js",
+          ) ||
+          /\/next-common\/components\/summary\/new(Fellowship)?ProposalButton\/submitProposalPopup\.js$/.test(
+            id,
           ) ||
           id.endsWith("/next-common/context/collectives/collectives.js") ||
           id.endsWith(
