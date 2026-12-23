@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import { checkSimaDataSource, isLinkedToSimaDiscussion } from "./common";
 import nextApi from "next-common/services/nextApi";
 import getProposalIndexer from "../utils/getProposalIndexer";
-import getDetailPageCategory from "../utils/getDetailPageCategoryFromPostType";
+import getSimaProposalApiPath from "../utils/getSimaProposalApiPath";
 
 export function useDeleteDiscussionComment() {
   const signSimaMessage = useSignSimaMessage();
@@ -44,10 +44,9 @@ export function useDeleteProposalComment() {
       };
       const indexer = getProposalIndexer(post);
       const data = await signSimaMessage(entity);
+      const apiPath = getSimaProposalApiPath(post);
       return await nextApi.delete(
-        `sima/${getDetailPageCategory(post)}/${indexer.id}/comments/${
-          comment.cid
-        }`,
+        `sima/${apiPath}/${indexer.id}/comments/${comment.cid}`,
         data,
       );
     },
