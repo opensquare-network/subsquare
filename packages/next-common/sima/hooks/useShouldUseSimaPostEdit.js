@@ -1,8 +1,6 @@
-const { usePost } = require("next-common/context/post");
-const { useArticleActions } = require("../context/articleActions");
-const {
-  detailPageCategory,
-} = require("next-common/utils/consts/business/category");
+import { usePost } from "next-common/context/post";
+import { useArticleActions } from "../context/articleActions";
+import { isLinkedToOffChainDiscussion } from "../actions/common";
 
 export default function useShouldUseSimaPostEdit() {
   const post = usePost();
@@ -12,9 +10,5 @@ export default function useShouldUseSimaPostEdit() {
     return false;
   }
 
-  if (post?.refToPost?.postType === detailPageCategory.POST) {
-    return post?.refToPost?.dataSource === "sima";
-  }
-
-  return true;
+  return !isLinkedToOffChainDiscussion(post ?? {});
 }
