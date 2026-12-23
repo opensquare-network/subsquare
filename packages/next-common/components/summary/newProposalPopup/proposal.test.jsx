@@ -116,7 +116,12 @@ vi.mock("next-common/components/step", empty);
 vi.mock("next-common/components/signerPopup/signerWithBalance", empty);
 vi.mock("next-common/components/proposal/callTree", empty);
 vi.mock("next-common/components/loading", empty);
-vi.mock("next-common/components/estimatedGas", empty);
+vi.mock("next-common/components/estimatedGas", () => ({
+  default: ({ getTxFunc }) => {
+    estimate = getTxFunc;
+    return null;
+  },
+}));
 vi.mock("next-common/components/popup/label", empty);
 vi.mock("next-common/lib/input/number", empty);
 vi.mock("./preimageField", empty);
@@ -234,7 +239,7 @@ const api = {
     ambassadorReferenda: { submissionDeposit: 300 },
   },
 };
-let root, container, chain, props, field, submit, cells, popupContent;
+let root, container, chain, props, field, submit, estimate, cells, popupContent;
 function CurrentStep() {
   return popupContent;
 }
@@ -244,7 +249,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
   root = createRoot(container);
-  field = submit = cells = null;
+  field = submit = estimate = cells = null;
   chain = "polkadot";
   const tracksDetail = [
     { id: 0, name: "root", minEnactmentPeriod: 7 },
@@ -527,6 +532,7 @@ describe.each([
   "referenda.$action",
   ({ action, Popup, QuickStart, origin, encoded, after }) => {
     async function checkSubmission(index) {
+      expect(estimate).toBe(submit.getTxFunc);
       await submit.getTxFunc();
       expect(api.tx.referenda[action]).toHaveBeenCalledExactlyOnceWith(index);
       const other = action === "kill" ? "cancel" : "kill";
@@ -547,6 +553,19 @@ describe.each([
     it("submits the matching inline call from Quick Start", async () => {
       renderProposal(<QuickStart />);
       await checkSubmission("34");
+    });
+
+    it("keeps the action when the user selects Root and a specific block", async () => {
+      render(<Popup referendumIndex={82} />);
+      act(() => field.setTrackId(0));
+      act(() => container.querySelector("#at").click());
+      await estimate();
+      expect(api.tx.referenda[action]).toHaveBeenCalledExactlyOnceWith(82);
+      expect(api.tx.referenda.submit).toHaveBeenCalledExactlyOnceWith(
+        { system: "Root" },
+        { Inline: encoded },
+        { at: 1555 },
+      );
     });
   },
 );
