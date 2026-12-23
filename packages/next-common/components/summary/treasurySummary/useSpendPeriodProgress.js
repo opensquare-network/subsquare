@@ -1,35 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import useAhmLatestHeight from "next-common/hooks/ahm/useAhmLatestheight";
+import useAsyncQuery from "next-common/hooks/useAsyncQuery";
 
 // Only a successful read can establish a start block. A missing storage
 // entry uses the genesis offset, while pending or failed reads stay unknown.
+function normalizePeriodValue(value) {
+  return value ?? null;
+}
+
 export function usePeriodValue(read) {
-  const request = useMemo(() => (read ? { read } : null), [read]);
-  const [result, setResult] = useState(null);
-  useEffect(() => {
-    if (!request) return;
-
-    const controller = new AbortController();
-    const { signal } = controller;
-    let value;
-    try {
-      value = request.read(signal);
-    } catch {
-      if (!signal.aborted) setResult(null);
-      return () => controller.abort();
-    }
-
-    Promise.resolve(value).then(
-      (value) => {
-        if (!signal.aborted) setResult({ request, value: value ?? null });
-      },
-      () => {
-        if (!signal.aborted) setResult(null);
-      },
-    );
-    return () => controller.abort();
-  }, [request]);
-  return request && result?.request === request ? result.value : undefined;
+  const result = useAsyncQuery(read, normalizePeriodValue);
+  return result?.value;
 }
 
 function getSpendPeriodSummary(height, periodBlocks, lastSpendHeight) {
