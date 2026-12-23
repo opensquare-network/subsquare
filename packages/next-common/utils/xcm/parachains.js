@@ -15,7 +15,6 @@ const PARACHAIN_CHAINS = {
     1004: Chains.polkadotPeople,
     1005: Chains.polkadotCoretime,
     2030: Chains.bifrostPolkadot,
-    2032: Chains.interlay,
     2034: Chains.hydradx,
   },
   kusama: {

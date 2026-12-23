@@ -99,7 +99,6 @@ export const EventType = {
   TcMotionProposed: "tc_motion_proposed",
   TcMotionApproved: "tc_motion_approved",
   TcMotionDisApproved: "tc_motion_dis_approved",
-  TcMotionExecuted: "tc_motion_executed", // for kintsugi/interlay only
 
   // Democracy public proposal
   DemocracyProposalProposed: "democracy_proposal_proposed",
@@ -112,7 +111,6 @@ export const EventType = {
   DemocracyReferendumCancelled: "democracy_referendum_cancelled",
   DemocracyReferendumExecuted: "democracy_referendum_executed",
   DemocracyReferendumNotExecuted: "democracy_referendum_not_executed", // can not be executed due to error: PreimageMissing/PreimageInvalid
-  DemocracyReferendumFastTrack: "democracy_referendum_fast_track", // for kintsugi/interlay only, they will fast track referendum
 
   // Gov2 Referendum
   ReferendaSubmitted: "referenda_submitted",
@@ -187,7 +185,6 @@ export const EventTypeToComponent = {
   [EventType.TcMotionProposed]: TechCommMotionContent,
   [EventType.TcMotionApproved]: TechCommMotionContent,
   [EventType.TcMotionDisApproved]: TechCommMotionContent,
-  [EventType.TcMotionExecuted]: TechCommMotionContent,
 
   [EventType.DemocracyProposalProposed]: DemocracyProposalProposedContent,
   [EventType.DemocracyProposalCanceled]: DemocracyProposalCanceledContent,
@@ -201,7 +198,6 @@ export const EventTypeToComponent = {
   [EventType.DemocracyReferendumExecuted]: DemocracyReferendumExecutedContent,
   [EventType.DemocracyReferendumNotExecuted]:
     DemocracyReferendumNotExecutedContent,
-  [EventType.DemocracyReferendumFastTrack]: DemocracyReferendumContent,
 
   [EventType.ReferendaSubmitted]: ReferendaReferendumContent,
   [EventType.ReferendaDecisionStarted]: ReferendaReferendumContent,
@@ -273,7 +269,6 @@ export const EventTypePostBaseUrl = {
   [EventType.TcMotionProposed]: techCommMotionBaseUrl,
   [EventType.TcMotionApproved]: techCommMotionBaseUrl,
   [EventType.TcMotionDisApproved]: techCommMotionBaseUrl,
-  [EventType.TcMotionExecuted]: techCommMotionBaseUrl,
 
   [EventType.DemocracyProposalProposed]: democracyProposalBaseUrl,
   [EventType.DemocracyProposalCanceled]: democracyProposalBaseUrl,
@@ -284,7 +279,6 @@ export const EventTypePostBaseUrl = {
   [EventType.DemocracyReferendumCancelled]: democracyReferendumBaseUrl,
   [EventType.DemocracyReferendumExecuted]: democracyReferendumBaseUrl,
   [EventType.DemocracyReferendumNotExecuted]: democracyReferendumBaseUrl,
-  [EventType.DemocracyReferendumFastTrack]: democracyReferendumBaseUrl,
 
   [EventType.ReferendaSubmitted]: referendaReferendumBaseUrl,
   [EventType.ReferendaDecisionStarted]: referendaReferendumBaseUrl,
@@ -379,7 +373,6 @@ export function getPostUrlsByEvent(event = {}) {
     [EventType.TcMotionProposed]: techCommMotionPostUrl,
     [EventType.TcMotionApproved]: techCommMotionPostUrl,
     [EventType.TcMotionDisApproved]: techCommMotionPostUrl,
-    [EventType.TcMotionExecuted]: techCommMotionPostUrl,
 
     [EventType.DemocracyProposalProposed]: democracyProposalPostUrl,
     [EventType.DemocracyProposalCanceled]: democracyProposalPostUrl,
@@ -390,7 +383,6 @@ export function getPostUrlsByEvent(event = {}) {
     [EventType.DemocracyReferendumCancelled]: democracyReferendumPostUrl,
     [EventType.DemocracyReferendumExecuted]: democracyReferendumPostUrl,
     [EventType.DemocracyReferendumNotExecuted]: democracyReferendumPostUrl,
-    [EventType.DemocracyReferendumFastTrack]: democracyReferendumPostUrl,
 
     [EventType.ReferendaSubmitted]: referendaReferendumPostUrl,
     [EventType.ReferendaDecisionStarted]: referendaReferendumPostUrl,

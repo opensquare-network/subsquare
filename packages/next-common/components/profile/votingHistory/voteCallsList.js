@@ -7,12 +7,10 @@ import {
   ReferendumTag,
   VoteItem,
 } from "./common";
-import { useChain } from "next-common/context/chain";
 import ScrollerX from "next-common/components/styled/containers/scrollerX";
 import DataList from "next-common/components/dataList";
 
 export default function VoteCallsList({ data, fetchData, page }) {
-  const chain = useChain();
   const { columns } = useColumns([
     {
       name: "Proposal",
@@ -44,7 +42,7 @@ export default function VoteCallsList({ data, fetchData, page }) {
       title={item.proposal?.title}
     />,
     <CallDate key="date" vote={item} />,
-    <VoteItem key="vote" vote={normalizeCall(item, chain)} />,
+    <VoteItem key="vote" vote={normalizeCall(item)} />,
     <ReferendumTag key="tag" proposal={item.proposal} />,
   ]);
 

@@ -26,12 +26,12 @@ export default function DemocracyReferendumTabs(props) {
   );
 }
 
-function ReferendumTabs({ timelineData, votesBubble, kintsugi = false }) {
+function ReferendumTabs({ timelineData, votesBubble }) {
   const post = usePost();
   const data = post.onchainData;
   const { status } = useDemocracyReferendum();
   const { hash, call, shorten } = useReferendumCall(data, status);
-  const callTab = (!kintsugi || call) && {
+  const callTab = {
     value: "call",
     label: "Call",
     tooltip: tabsTooltipContentMap.call,
@@ -48,7 +48,7 @@ function ReferendumTabs({ timelineData, votesBubble, kintsugi = false }) {
     tooltip: tabsTooltipContentMap.votesBubble,
     content: (
       <div className="space-y-4">
-        {!kintsugi && <VotesBubbleViewTabs />}
+        <VotesBubbleViewTabs />
         {votesBubble}
       </div>
     ),

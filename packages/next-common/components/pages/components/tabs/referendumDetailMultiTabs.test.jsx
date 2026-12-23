@@ -14,7 +14,6 @@ vi.mock("next-common/utils", () => ({ isSameAddress: vi.fn() }));
 vi.mock("next/router", () => ({ useRouter: vi.fn() }));
 vi.mock("next-common/context/post", () => ({ useOnchainData: vi.fn() }));
 vi.mock("next-common/context/chain", () => ({
-  useChain: () => "polkadot",
   useChainSettings: () => ({ enablePapi: true }),
 }));
 vi.mock("next-common/hooks/referenda/useReferendumInfo", () => ({

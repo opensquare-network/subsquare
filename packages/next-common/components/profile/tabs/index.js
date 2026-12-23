@@ -3,7 +3,6 @@ import { useProfileDepositsCount } from "next-common/components/profile/deposits
 import { usePageProps } from "next-common/context/page";
 import { tryConvertToEvmAddress } from "next-common/utils/mixedChainUtil";
 import { useProfileCollectivesTabs } from "./useProfileCollectivesTabs";
-import { isKintsugiChain } from "next-common/utils/chain";
 import { cn } from "next-common/utils";
 import { useProfileMultisigsActiveContext } from "next-common/components/profile/multisigs/context/profileMultisigsContext";
 import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
@@ -90,7 +89,7 @@ export default function useProfileTabs() {
     });
   }
 
-  if ((hasReferenda || hasDemocracyModule) && !isKintsugiChain(chain)) {
+  if (hasReferenda || hasDemocracyModule) {
     tabs.push({
       label({ active }) {
         return <TabTitle active={active}>Delegation</TabTitle>;

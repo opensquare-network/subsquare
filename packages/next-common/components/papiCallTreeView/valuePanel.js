@@ -1,8 +1,8 @@
 import dynamic from "next/dynamic";
-import treasuryPallets from "next-common/utils/treasury/pallets";
+import shouldShowBalance from "../callTreeView/shouldShowBalance";
 import { balanceTypes } from "next-common/components/democracy/metadata/normalize";
 import ValueDisplay from "next-common/components/valueDisplay";
-import { useChain, useChainSettings } from "next-common/context/chain";
+import { useChainSettings } from "next-common/context/chain";
 import { toPrecision } from "next-common/utils";
 import { hexToString } from "viem";
 import { hexIsValidUTF8 } from "next-common/utils/utf8validate";
@@ -15,8 +15,6 @@ import OptionPanel from "./optionPanel";
 import StructPanel from "./structPanel";
 import AddressUser from "../user/addressUser";
 import { useCallContext } from "./callContext";
-import interlay from "next-common/utils/consts/settings/interlay";
-import kintsugi from "next-common/utils/consts/settings/kintsugi";
 import { isNil, omit } from "lodash-es";
 import EnumPanel from "./enumPanel";
 import { isPolkadotAddress } from "next-common/utils/viewfuncs";
@@ -72,63 +70,6 @@ function HexValue({ hex }) {
   );
 }
 
-// chain, section, method filters for displaying balances
-const CanShowBalanceFilters = [
-  ...[
-    "auctions",
-    "balances",
-    "bounties",
-    "childBounties",
-    "convictionVoting",
-    "crowdloan",
-    "democracy",
-    "slots",
-    "staking",
-    treasuryPallets.standard,
-  ].map((section) => ({
-    section,
-  })),
-
-  // Add more filters below ...
-];
-
-const ShouldNotShowBalanceFilters = [
-  ...[kintsugi.name, interlay.name].map((chain) => ({
-    chain,
-    section: "democracy",
-    method: "vote",
-  })),
-
-  // Add more filters below ...
-];
-
-function matchFilters(chain, section, method, filters) {
-  return filters.some(
-    (item) =>
-      (item.chain || item.section || item.method) &&
-      (!item.chain || item.chain === chain) &&
-      (!item.section || item.section === section) &&
-      (!item.method || item.method === method),
-  );
-}
-
-function shouldShowBalance(chain, section, method) {
-  const canShowBalance = matchFilters(
-    chain,
-    section,
-    method,
-    CanShowBalanceFilters,
-  );
-  const shouldNotShowBalance = matchFilters(
-    chain,
-    section,
-    method,
-    ShouldNotShowBalanceFilters,
-  );
-
-  return canShowBalance && !shouldNotShowBalance;
-}
-
 function ValueWrapper({ name, type, children }) {
   return (
     <div className="flex flex-col px-[16px] py-[8px] bg-neutral200 rounded-[4px]">
@@ -141,9 +82,8 @@ function ValueWrapper({ name, type, children }) {
 }
 
 export function ValuePanel({ node }) {
-  const chain = useChain();
   const { symbol, decimals } = useChainSettings();
-  const { section, method } = useCallContext() || {};
+  const { section } = useCallContext() || {};
 
   const {
     type,
@@ -237,10 +177,7 @@ export function ValuePanel({ node }) {
     return <OptionPanel node={node} />;
   }
 
-  if (
-    balanceTypes.includes(type) &&
-    shouldShowBalance(chain, section, method)
-  ) {
+  if (balanceTypes.includes(type) && shouldShowBalance(section)) {
     return (
       <ValueWrapper name={name} type={type}>
         <ValueDisplay value={toPrecision(value, decimals)} symbol={symbol} />

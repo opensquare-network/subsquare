@@ -10,20 +10,17 @@ import MaybeSimaContent from "next-common/components/detail/maybeSimaContent";
 import ContentWithComment from "next-common/components/detail/common/contentWithComment";
 import DemocracyReferendaDetail from "next-common/components/detail/Democracy/referendum";
 
-function ReferendumLayout({ navigation, Vote, children, kintsugi }) {
+function ReferendumLayout({ navigation, Vote, children }) {
   const post = usePost();
   const { id } = usePageProps();
   const seoInfo = useDetailPageSeoInfo();
   return (
     <DetailLayout seoInfo={seoInfo} hasSidebar>
       {post ? (
-        <DemocracyReferendumStatusProvider kintsugi={kintsugi}>
+        <DemocracyReferendumStatusProvider>
           <MaybeSimaContent>
             <ContentWithComment>
-              <DemocracyReferendaDetail
-                navigation={navigation}
-                kintsugi={kintsugi}
-              />
+              <DemocracyReferendaDetail navigation={navigation} />
               <Vote />
               {children}
             </ContentWithComment>

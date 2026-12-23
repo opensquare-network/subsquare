@@ -1,9 +1,8 @@
 import { useChain, useChainSettings } from "next-common/context/chain";
 import { Title } from "./styled";
-import { isKintsugiChain } from "next-common/utils/chain";
 import DepositsTitle from "./depositsTitle";
 import ProxiesTitle from "./proxiesTitle";
-import Chains from "next-common/utils/consts/chains";
+import { isCollectivesChain } from "next-common/utils/chain";
 import transferEnabledChains from "next-common/utils/consts/transferEnabledChains";
 import TabsList from "next-common/components/tabs/list";
 
@@ -21,12 +20,10 @@ export default function AccountSubTabs({ className = "" }) {
     modules: { proxy, recovery },
   } = useChainSettings();
   const chain = useChain();
+  const isCollectives = isCollectivesChain(chain);
 
   const tabs = [];
-  if (
-    !isKintsugiChain(chain) &&
-    ![Chains.collectives, Chains.westendCollectives].includes(chain)
-  ) {
+  if (!isCollectives) {
     tabs.push({
       value: "votes",
       label: ({ active }) => <TabTitle active={active}>Votes</TabTitle>,
@@ -50,10 +47,7 @@ export default function AccountSubTabs({ className = "" }) {
     });
   }
 
-  if (
-    !isKintsugiChain(chain) &&
-    ![Chains.collectives, Chains.westendCollectives].includes(chain)
-  ) {
+  if (!isCollectives) {
     tabs.push({
       value: "delegations",
       label: ({ active }) => <TabTitle active={active}>Delegations</TabTitle>,

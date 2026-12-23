@@ -13,7 +13,7 @@ import useSubscribeDemocracyReferendum from "next-common/hooks/democracy/referen
 
 const StatusContext = createContext(null);
 
-export function DemocracyReferendumStatusProvider({ kintsugi, children }) {
+export function DemocracyReferendumStatusProvider({ children }) {
   const post = usePost();
   const data = post.onchainData;
   const index = getDemocracyReferendumIndex(post);
@@ -32,14 +32,12 @@ export function DemocracyReferendumStatusProvider({ kintsugi, children }) {
     index,
     finished: voteFinished,
     ongoing: live?.ongoing,
-    kintsugi,
     indexedFinished: indexed.voteFinished,
   });
   const { electorate, loadingElectorate } = useElectorate(
     api,
     voteFinished,
     status.tally?.electorate,
-    kintsugi,
   );
   const value = {
     index,

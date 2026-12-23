@@ -46,6 +46,16 @@ describe.each([
     expect(result.props).toEqual({ detail, comments, tracks: [1] });
   });
 
+  it("falls back to empty comments when the comments request fails", async () => {
+    const detail = { _id: "post-id" };
+    backendApi.fetch
+      .mockResolvedValueOnce({ result: detail })
+      .mockResolvedValueOnce({ error: { status: 503 } });
+    fetchOpenGovTracksProps.mockResolvedValue({ tracks: [1] });
+    const { props } = await load({ query: { id: "2" } });
+    expect(props).toEqual({ detail, comments: EmptyList, tracks: [1] });
+  });
+
   it("does not fetch comments or tracks for a pending proposal", async () => {
     backendApi.fetch.mockResolvedValueOnce({ result: null });
     const result = await load({ query: { id: "42" } });
@@ -64,24 +74,4 @@ describe.each([
     });
     expect(backendApi.fetch).not.toHaveBeenCalled();
   });
-});
-
-it("keeps Kintsugi's summary-only loader and empty comments fallback", async () => {
-  const detail = { _id: "post-id" };
-  backendApi.fetch
-    .mockResolvedValueOnce({ result: detail })
-    .mockResolvedValueOnce({});
-  const load = getTreasuryProposalServerSideProps(
-    treasuryPallets.standard,
-    async () => ({
-      summary: { count: 2 },
-    }),
-  );
-  const result = await load({ query: { id: "2" } });
-  expect(result.props).toEqual({
-    detail,
-    comments: EmptyList,
-    summary: { count: 2 },
-  });
-  expect(fetchOpenGovTracksProps).not.toHaveBeenCalled();
 });

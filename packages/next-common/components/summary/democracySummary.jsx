@@ -1,26 +1,18 @@
-import dayjs from "dayjs";
 import CountDown from "next-common/components/summary/countDown";
 import { SummaryGreyText } from "next-common/components/summary/styled";
-import Tooltip from "next-common/components/tooltip";
-import { useChain, useChainSettings } from "next-common/context/chain";
+import { useChainSettings } from "next-common/context/chain";
 import { useDemocracySummaryData } from "next-common/hooks/useDemoracySummaryData";
-import Chains from "next-common/utils/consts/chains";
-import useLatestBlockTime from "next-common/utils/hooks/useBlockTime";
-import useNextLaunchTimestamp from "next-common/hooks/democracy/kintsugi/useNextLaunchTimestamp";
 import useLaunchPeriod from "next-common/hooks/democracy/useLaunchPeriod";
 import { useSelector } from "react-redux";
 import { blockTimeSelector } from "next-common/store/reducers/chainSlice";
 import { estimateBlocksTime } from "next-common/utils";
 import useLaunchProgress from "next-common/hooks/democracy/useLaunchProgress";
 import useChainOrScanHeight from "next-common/hooks/height";
-import LoadableContent from "next-common/components/common/loadableContent";
 import { useContextApi } from "next-common/context/api";
 import SummaryLayout from "next-common/components/summary/layout/layout";
 import SummaryItem from "next-common/components/summary/layout/item";
-import { formatTimeDuration } from "next-common/utils/viewfuncs/formatTimeDuration";
 
 export default function DemocracySummary({ summary = {} }) {
-  const chain = useChain();
   const chainSettings = useChainSettings();
   const {
     modules: { democracy },
@@ -28,23 +20,26 @@ export default function DemocracySummary({ summary = {} }) {
   const summaryData = useDemocracySummaryData(summary);
   const hasDemocracyModule = democracy && !democracy?.archived;
 
-  const isKintsugi = [Chains.kintsugi, Chains.interlay].includes(chain);
   const progress = useLaunchProgress();
   const api = useContextApi();
-  const showLaunchPeriod = !isKintsugi && hasDemocracyModule && api;
+  const showLaunchPeriod = hasDemocracyModule && api;
 
   return (
     <SummaryLayout>
       <SummaryItem title="Referenda">
         <span>
           {summaryData.referenda?.active || 0}
-          <SummaryGreyText>{` / ${summaryData.referenda?.all || 0}`}</SummaryGreyText>
+          <SummaryGreyText>{` / ${
+            summaryData.referenda?.all || 0
+          }`}</SummaryGreyText>
         </span>
       </SummaryItem>
       <SummaryItem title="Proposals">
         <span>
           {summaryData.publicProposals?.active || 0}
-          <SummaryGreyText>{` / ${summaryData.publicProposals?.all || 0}`}</SummaryGreyText>
+          <SummaryGreyText>{` / ${
+            summaryData.publicProposals?.all || 0
+          }`}</SummaryGreyText>
         </span>
       </SummaryItem>
       {showLaunchPeriod && (
@@ -53,11 +48,6 @@ export default function DemocracySummary({ summary = {} }) {
           suffix={<CountDown percent={progress ?? 0} />}
         >
           <LaunchPeriod />
-        </SummaryItem>
-      )}
-      {isKintsugi && (
-        <SummaryItem title="Next Launch Time">
-          <NextLaunchTime />
         </SummaryItem>
       )}
     </SummaryLayout>
@@ -93,35 +83,5 @@ function LaunchPeriod() {
         </span>
       ))}
     </>
-  );
-}
-
-function NextLaunchTime() {
-  const latestBlockTime = useLatestBlockTime();
-
-  const nextLaunchTimestamp = useNextLaunchTimestamp();
-  const nextLaunchTimestampMilliseconds = nextLaunchTimestamp * 1000;
-  const offset = nextLaunchTimestampMilliseconds - latestBlockTime;
-
-  const times = formatTimeDuration(offset, { withUnitSpace: true }).split(" ");
-
-  return (
-    <LoadableContent isLoading={!nextLaunchTimestamp || !latestBlockTime}>
-      <Tooltip
-        content={dayjs(nextLaunchTimestampMilliseconds).format(
-          "YYYY-MM-DD HH:MM:ss",
-        )}
-      >
-        <span>
-          <span className="text-textTertiary">≈ In</span>{" "}
-          {times.map((item, index) => (
-            <span className={index % 2 === 1 ? "unit" : ""} key={index}>
-              {" "}
-              {item}
-            </span>
-          ))}
-        </span>
-      </Tooltip>
-    </LoadableContent>
   );
 }

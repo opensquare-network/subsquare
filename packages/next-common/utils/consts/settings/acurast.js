@@ -45,7 +45,7 @@ const links = [
   },
 ];
 
-const kintsugi = {
+const acurast = {
   value: "acurast",
   name: "Acurast",
   identity: "acurast",
@@ -104,4 +104,4 @@ const kintsugi = {
   allowWeb2Login: false,
 };
 
-export default kintsugi;
+export default acurast;

@@ -18,12 +18,13 @@ const MultiKVList = dynamicClientOnly(() =>
   import("next-common/components/listInfo/multiKVList"),
 );
 
-export function MotionTabs({ business, createTimeline, timelineCount }) {
+export default function StandardMotionTabs() {
+  const business = useCouncilMotionBusinessData();
   const post = usePost();
   const motion = post.onchainData;
   const timeline = useMemo(
-    () => foldMotionVotes(createTimeline(motion)),
-    [createTimeline, motion],
+    () => foldMotionVotes(createMotionTimelineData(motion)),
+    [motion],
   );
   const leadingTabs = [
     !!business.length && {
@@ -47,7 +48,6 @@ export function MotionTabs({ business, createTimeline, timelineCount }) {
       leadingTabs={leadingTabs}
       indent={false}
       timelineData={timeline}
-      timelineCount={timelineCount}
       metadata={
         <Metadata
           index={motion.index ?? post.motionIndex}
@@ -57,12 +57,5 @@ export function MotionTabs({ business, createTimeline, timelineCount }) {
         />
       }
     />
-  );
-}
-
-export default function StandardMotionTabs() {
-  const business = useCouncilMotionBusinessData();
-  return (
-    <MotionTabs business={business} createTimeline={createMotionTimelineData} />
   );
 }

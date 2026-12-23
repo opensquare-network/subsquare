@@ -7,7 +7,6 @@ import { isNil, noop } from "lodash-es";
 import SecondPopupInputTimes from "./inputTimes";
 import { useSignerAccount } from "next-common/components/popupWithSigner/context";
 import useIsLoaded from "next-common/hooks/useIsLoaded";
-import { useChainSettings } from "next-common/context/chain";
 import { usePopupParams } from "next-common/components/popupWithSigner/context";
 import { useContextApi } from "next-common/context/api";
 import TxSubmissionButton from "next-common/components/common/tx/txSubmissionButton";
@@ -23,7 +22,6 @@ function PopupContent() {
     onInBlock = noop,
   } = usePopupParams();
   const signerAccount = useSignerAccount();
-  const node = useChainSettings();
 
   const [submitDisabled, setSubmitDisabled] = useState(false);
   const api = useContextApi();
@@ -65,7 +63,6 @@ function PopupContent() {
         balanceName="Voting balance"
         balance={balance}
         isBalanceLoading={loadingBalance}
-        symbol={node.voteSymbol}
       />
       <DepositRequired
         deposit={deposit}

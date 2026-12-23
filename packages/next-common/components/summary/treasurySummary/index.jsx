@@ -1,7 +1,5 @@
 import useTreasuryFree from "../../../utils/hooks/useTreasuryFree";
-import { useChain } from "../../../context/chain";
 import TreasurySummaryNextBurn from "./nextBurn";
-import { isKintsugiChain } from "next-common/utils/chain";
 import SpendPeriod, {
   SpendPeriodWithPapi,
 } from "next-common/components/treasury/status/summarys/spendPeriod";
@@ -55,7 +53,6 @@ export function NextBurnItem({ free, isLoading }) {
 }
 
 export default function TreasurySummary() {
-  const chain = useChain();
   const { price } = useFiatPriceSnapshot();
   const api = useContextApi();
   const { free, isLoading } = useTreasuryFree(api);
@@ -63,15 +60,14 @@ export default function TreasurySummary() {
   return (
     <SummaryLayout>
       <AvailableItem free={free} isLoading={isLoading} price={price} />
-      {!isKintsugiChain(chain) && <ToBeAwardedItem price={price} />}
+      <ToBeAwardedItem price={price} />
       <NextBurnItem free={free} isLoading={isLoading} />
-      {!isKintsugiChain(chain) && <SpendPeriod />}
+      <SpendPeriod />
     </SummaryLayout>
   );
 }
 
 export function TreasurySummaryWithPapi() {
-  const chain = useChain();
   const { price } = useFiatPriceSnapshot();
   const papi = useContextPapiApi();
   const { free, isLoading } = useTreasuryFreeWithPapi(papi);
@@ -79,9 +75,9 @@ export function TreasurySummaryWithPapi() {
   return (
     <SummaryLayout>
       <AvailableItem free={free} isLoading={isLoading} price={price} />
-      {!isKintsugiChain(chain) && <ToBeAwardedItem price={price} />}
+      <ToBeAwardedItem price={price} />
       <NextBurnItem free={free} isLoading={isLoading} />
-      {!isKintsugiChain(chain) && <SpendPeriodWithPapi />}
+      <SpendPeriodWithPapi />
     </SummaryLayout>
   );
 }

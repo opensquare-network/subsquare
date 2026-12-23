@@ -7,7 +7,6 @@ import {
 } from "next-common/utils/democracy/proposal/detailConfig";
 import { fetchOpenGovTracksProps } from "./tracks";
 import { getPostDetailServerSideProps } from "./postDetail";
-import { getKintsugiProposalServerSideProps as loadKintsugi } from "./democracyProposal";
 
 vi.mock("next-common/lib", () => ({
   withCommonProps:
@@ -73,52 +72,4 @@ describe.each([
     expect(backendApi.fetch).toHaveBeenCalledOnce();
     expect(fetchOpenGovTracksProps).not.toHaveBeenCalled();
   });
-});
-
-it("loads Kintsugi referendum zero and summary without OpenGov tracks", async () => {
-  const detail = { _id: objectId, referendumIndex: 0 };
-  const referendum = { referendumIndex: 0 };
-  const data = {
-    "democracy/proposals/0": detail,
-    "democracy/referendums/0": referendum,
-    "overview/summary": { count: 2 },
-  };
-  backendApi.fetch.mockImplementation(async (path) => ({ result: data[path] }));
-  const { props } = await loadKintsugi({ query: { id: "0" } });
-  expect(props).toEqual({
-    id: "0",
-    detail,
-    referendum,
-    summary: { count: 2 },
-    comments: EmptyList,
-  });
-  expect(fetchOpenGovTracksProps).not.toHaveBeenCalled();
-});
-
-it("skips the Kintsugi referendum lookup when unlinked", async () => {
-  const detail = { _id: objectId };
-  backendApi.fetch
-    .mockResolvedValueOnce({ result: detail })
-    .mockResolvedValue({});
-  const { props } = await loadKintsugi({ query: { id: objectId } });
-  expect(props).toEqual({
-    id: objectId,
-    detail,
-    referendum: null,
-    comments: EmptyList,
-    summary: {},
-  });
-  expect(backendApi.fetch).toHaveBeenCalledTimes(3);
-});
-
-it("keeps Kintsugi's pending referendum prop", async () => {
-  backendApi.fetch.mockResolvedValue({});
-  const { props } = await loadKintsugi({ query: { id: "9" } });
-  expect(props).toEqual({
-    id: "9",
-    detail: null,
-    comments: EmptyList,
-    referendum: null,
-  });
-  expect(backendApi.fetch).toHaveBeenCalledOnce();
 });

@@ -3,12 +3,8 @@ import { isPolkadotAddress } from "../../../utils/viewfuncs";
 import Flex from "../../styled/flex";
 import AccountLinks from "../../links/accountLinks";
 import { isEthereumAddress } from "@polkadot/util-crypto";
-import { useChain, useIsKintsugi } from "next-common/context/chain";
 import Copyable from "../../copyable";
-import AssetInfo, {
-  KintAssetInfo,
-} from "next-common/components/profile/bio/assetInfo";
-import Chains from "next-common/utils/consts/chains";
+import AssetInfo from "next-common/components/profile/bio/assetInfo";
 import AddressUser from "../../user/addressUser";
 import { usePageProps } from "next-common/context/page";
 import { tryConvertToEvmAddress } from "next-common/utils/mixedChainUtil";
@@ -139,8 +135,6 @@ export const DisplayUserAddress = ({
 function NormalBio() {
   const isMobile = useIsMobile();
   const { user, id } = usePageProps();
-  const chain = useChain();
-  const isKintsugi = [Chains.kintsugi, Chains.interlay].includes(chain);
   const address = useProfileAddress();
 
   return (
@@ -152,15 +146,11 @@ function NormalBio() {
     >
       <AccountInfoPanel address={address} id={id} user={user} />
 
-      {isKintsugi ? (
-        <KintAssetInfo address={address} />
-      ) : (
-        <RightPanelContainer className="grid-cols-1">
-          <UserPapiAccountProvider address={address}>
-            <AssetInfo address={address} />
-          </UserPapiAccountProvider>
-        </RightPanelContainer>
-      )}
+      <RightPanelContainer className="grid-cols-1">
+        <UserPapiAccountProvider address={address}>
+          <AssetInfo address={address} />
+        </UserPapiAccountProvider>
+      </RightPanelContainer>
     </div>
   );
 }
@@ -168,11 +158,8 @@ function NormalBio() {
 export default function Bio() {
   const { modules } = useChainSettings();
   const hasDemocracy = modules?.democracy && !modules?.democracy?.archived;
-  const isKintsugi = useIsKintsugi();
 
-  if (isKintsugi) {
-    return <NormalBio />;
-  } else if (modules?.referenda) {
+  if (modules?.referenda) {
     return <OpenGovBio />;
   } else if (hasDemocracy) {
     return <DemocracyBio />;

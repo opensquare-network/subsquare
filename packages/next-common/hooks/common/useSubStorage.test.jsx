@@ -198,8 +198,8 @@ it("uses the encoded key for composite parameters and never drops a missing map 
     <>
       <Storage api={node} params={["a,b", "c"]} />
       <Storage api={node} params={["a", "b,c"]} />
-      <Storage api={node} params={[0, { token: "KINT" }]} />
-      <Storage api={node} params={[null, { token: "KINT" }]} />
+      <Storage api={node} params={[0, { token: "DOT" }]} />
+      <Storage api={node} params={[null, { token: "DOT" }]} />
     </>,
   );
   expect(subStorageRpc).toHaveBeenCalledTimes(3);

@@ -1,18 +1,11 @@
 import { useSubAccount } from "next-common/hooks/account/useSubAccount";
-import useSubKintsugiAccount from "next-common/hooks/account/useSubKintsugiAccount";
-import {
-  extractAccountInfo,
-  extractKintsugiAccountInfo,
-} from "next-common/utils/account/extractAccountInfo";
-import { isKintsugiChain } from "next-common/utils/chain";
+import { extractAccountInfo } from "next-common/utils/account/extractAccountInfo";
 import useQueryExistentialDeposit from "next-common/utils/hooks/chain/useQueryExistentialDeposit";
 import { useContext, useMemo } from "react";
-import { useChain } from "../chain";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import { Context } from "./context";
 
 export default function UserAccountProvider({ children, address = "" }) {
-  const chain = useChain();
   const connectedAddress = useRealAddress();
   const realAddress = address || connectedAddress;
 
@@ -21,14 +14,6 @@ export default function UserAccountProvider({ children, address = "" }) {
       <Context.Provider value={{ data: null, isLoading: false }}>
         {children}
       </Context.Provider>
-    );
-  }
-
-  if (isKintsugiChain(chain)) {
-    return (
-      <KintsugiAccountProvider address={realAddress}>
-        {children}
-      </KintsugiAccountProvider>
     );
   }
 
@@ -43,20 +28,6 @@ function AccountProvider({ address, children }) {
       return null;
     }
     return extractAccountInfo(data, existentialDeposit);
-  }, [data, existentialDeposit]);
-  return (
-    <Context.Provider value={{ isLoading, info }}>{children}</Context.Provider>
-  );
-}
-
-function KintsugiAccountProvider({ address, children }) {
-  const { data, isLoading } = useSubKintsugiAccount(address);
-  const existentialDeposit = useQueryExistentialDeposit();
-  const info = useMemo(() => {
-    if (!data) {
-      return null;
-    }
-    return extractKintsugiAccountInfo(data, existentialDeposit);
   }, [data, existentialDeposit]);
   return (
     <Context.Provider value={{ isLoading, info }}>{children}</Context.Provider>

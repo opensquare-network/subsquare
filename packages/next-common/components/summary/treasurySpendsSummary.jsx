@@ -2,7 +2,6 @@ import ValueDisplay from "../valueDisplay";
 import SummaryItem from "./layout/item";
 import SummaryLayout from "./layout/layout";
 import SummaryLabelItem from "./polkadotTreasurySummary/common/summaryLabelItem";
-import { isKintsugiChain } from "next-common/utils/chain";
 import { useChain } from "next-common/context/chain";
 import { TreasurySummaryWithPapi } from "./treasurySummary";
 import isHydradx from "next-common/utils/isHydradx";
@@ -13,7 +12,7 @@ import LoadableContent from "../common/loadableContent";
 export default function TreasurySpendsSummary() {
   const chain = useChain();
 
-  if (isKintsugiChain(chain) || isHydradx(chain)) {
+  if (isHydradx(chain)) {
     return <TreasurySummaryWithPapi />;
   }
 

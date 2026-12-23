@@ -1,6 +1,4 @@
 import { useMemo } from "react";
-import { Kintsugi, Interlay } from "@interlay/monetary-js";
-import Chains from "next-common/utils/consts/chains";
 import { useChain } from "next-common/context/chain";
 import { useTreasuryPallet } from "next-common/context/treasury";
 import {
@@ -30,7 +28,6 @@ function useTreasurySource(api) {
   return useMemo(
     () => ({
       api,
-      chain,
       treasuryAccount: getTreasuryAccount(api, chain, pallet),
     }),
     [api, chain, pallet],
@@ -41,13 +38,7 @@ export function useTreasuryAccount(api) {
   return useTreasurySource(api).treasuryAccount;
 }
 
-async function readFree({ api, chain, treasuryAccount }) {
-  if ([Chains.kintsugi, Chains.interlay].includes(chain)) {
-    const token = chain === Chains.kintsugi ? Kintsugi.ticker : Interlay.ticker;
-    const account = await api.query.tokens.accounts(treasuryAccount, { token });
-    return account ? account.free.toString() : "0";
-  }
-
+async function readFree({ api, treasuryAccount }) {
   const account = await api.query.system.account(treasuryAccount);
   return account ? account.data.free.toString() : "0";
 }

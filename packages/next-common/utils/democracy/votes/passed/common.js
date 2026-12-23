@@ -31,12 +31,6 @@ export function objectSpread(dest, ...sources) {
   return dest;
 }
 
-export function sortVotesByBalance(votes = []) {
-  return votes.sort((a, b) => {
-    return new BigNumber(a.balance).gt(b.balance) ? -1 : 1;
-  });
-}
-
 export function sortVotes(votes = []) {
   return votes.sort((a, b) => {
     return new BigNumber(a.votes).gt(b.votes) ? -1 : 1;

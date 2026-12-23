@@ -1,6 +1,6 @@
 # Post detail pages
 
-The three Pages Router applications share the detail infrastructure in `packages/next-common`. Paths below are relative to that package unless an app is named.
+The main and Collectives Pages Router applications share the detail infrastructure in `packages/next-common`. Paths below are relative to that package unless an app is named.
 
 ## Follow a request
 
@@ -74,23 +74,23 @@ Teleport requests the source and destination networks when its popup opens. The 
 
 Discussions and Fellowship applications use `services/serverSide/offChainPostDetail.js` and `components/detail/common/offChainDetail.jsx`. Navigation data loads independently of the post and remains available on missing pages. Both pages key their editor and comments to the post. Neither needs block polling.
 
-Discussion routes use the UID for breadcrumbs, the post ID for comments and the poll ID for votes. Only signed-in requests load a personal vote. Kintsugi selects Sima from the post source alone. The main and Collectives apps also check the chain setting.
+Discussion routes use the UID for breadcrumbs, the post ID for comments and the poll ID for votes. Only signed-in requests load a personal vote. The Sima view requires both a Sima post source and an enabled chain setting.
 
 Fellowship applications display the applicant address but use the proposer for authorship. Read the application status from `post.status`. Only active applications expose induction and termination. After induction, wait for the backend status refresh before reloading the original post. The applicant's live rank and core membership determine the period indicators. Rank zero is a candidate.
 
 Polkassembly discussions use `services/serverSide/polkassembly.js` to fetch the post and navigation in parallel. The numeric `polkassemblyId` identifies the post, including ID zero. The browser loads external comments and reactions from `polkassembly-comments` and fetches local replies separately. The external detail page is read-only. Other detail pages can merge local and external comments through `hooks/usePostComments.js`. Both flows scope requests to the chain, post type and ID. Only successful comment responses are cached. Keep the cached arrays and comment objects immutable when merging replies or rewriting links.
 
-All six Motion detail routes share `services/serverSide/motion.js` and `components/pages/components/motion/detailPage.jsx`. The loader returns `detail`. The resource supplies the title and state arguments, and `getMotionStatus` derives the display status without modifying the post. Use the height and hash together for refreshes because different motions can propose the same call.
+All Motion detail routes share `services/serverSide/motion.js` and `components/pages/components/motion/detailPage.jsx`. The loader returns `detail`. The resource supplies the title and state arguments, and `getMotionStatus` derives the display status without modifying the post. Use the height and hash together for refreshes because different motions can propose the same call.
 
-| Pages                                        | Behavior to preserve                                                                                                                                                                                                                |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Motion                                       | Resolve the collective pallet through `utils/motion/detailConfig.js`. Chain storage expects a hash. A server route may instead use an index, a height and hash, or an ObjectId. Kintsugi TechComm has a separate body and timeline. |
-| OpenGov, Fellowship and Ambassador referenda | Respect pallet-specific tracks and comment behavior. Fellowship can load both evidence and referendum comments. The Ambassador loader retains tracks on missing details.                                                            |
-| Treasury Proposal, Spend and Tip             | These use the shared loader. Community proposal approval can precede the award. Tips may have historical authors and a composite ID.                                                                                                |
-| Bounty and Child Bounty                      | Keep dedicated loaders for child lists, parent lookups and appendants. Multi-asset payment and refund confirmation can lag the visible status.                                                                                      |
-| Democracy proposals                          | Public and external routes have different ID formats. Ended public proposals use historical Second data. Preserve linked records and summary loading on Kintsugi.                                                                   |
-| Democracy referenda                          | `democracy/referendums` serves details and `democracy/referenda` serves votes. Voting can finish before execution. Check scanner flags, legacy events and finished info. Kintsugi uses escrow supply and a distinct sidebar.        |
-| Alliance announcements                       | Resolve a height and CID or an ObjectId. Merge `onchainData.timeline` with `onchainData.motion.timeline`. Removal ends polling. A completed linked motion alone does not.                                                           |
+| Pages                                        | Behavior to preserve                                                                                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Motion                                       | Resolve the collective pallet through `utils/motion/detailConfig.js`. Chain storage expects a hash. A server route may instead use an index, a height and hash, or an ObjectId. |
+| OpenGov, Fellowship and Ambassador referenda | Respect pallet-specific tracks and comment behavior. Fellowship can load both evidence and referendum comments. The Ambassador loader retains tracks on missing details.        |
+| Treasury Proposal, Spend and Tip             | These use the shared loader. Community proposal approval can precede the award. Tips may have historical authors and a composite ID.                                            |
+| Bounty and Child Bounty                      | Keep dedicated loaders for child lists, parent lookups and appendants. Multi-asset payment and refund confirmation can lag the visible status.                                  |
+| Democracy proposals                          | Public and external routes have different ID formats. Ended public proposals use historical Second data.                                                                        |
+| Democracy referenda                          | `democracy/referendums` serves details and `democracy/referenda` serves votes. Voting can finish before execution. Check scanner flags, legacy events and finished info.        |
+| Alliance announcements                       | Resolve a height and CID or an ObjectId. Merge `onchainData.timeline` with `onchainData.motion.timeline`. Removal ends polling. A completed linked motion alone does not.       |
 
 ## Bounty statistics
 

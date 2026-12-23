@@ -1,14 +1,11 @@
 import DemocracySummaryFooter from "next-common/components/summary/democracySummaryFooter";
 import ListLayout from "../ListLayout";
 import DemocracySummary from "next-common/components/summary/democracySummary";
-import { useChain, useChainSettings } from "next-common/context/chain";
-import Chains from "next-common/utils/consts/chains";
+import { useChainSettings } from "next-common/context/chain";
 import { useUser } from "next-common/context/user";
 
 export default function DemocracyReferendaLayout({ summaryData, ...props }) {
-  const chain = useChain();
   const chainSettings = useChainSettings();
-  const isKintsugi = [Chains.kintsugi, Chains.interlay].includes(chain);
   const user = useUser();
   const {
     modules: { democracy },
@@ -20,17 +17,14 @@ export default function DemocracyReferendaLayout({ summaryData, ...props }) {
     <ListLayout
       description="Democracy uses public proposal, external proposal and referenda to mange the governance process."
       summary={<DemocracySummary summary={summaryData} />}
-      summaryFooter={
-        hasDemocracyModule && !isKintsugi && <DemocracySummaryFooter />
-      }
+      summaryFooter={hasDemocracyModule && <DemocracySummaryFooter />}
       tabs={[
         {
           label: "Referenda",
           value: "referenda",
           url: "/democracy/referenda",
         },
-        !isKintsugi &&
-          hasDemocracyModule &&
+        hasDemocracyModule &&
           user?.address && {
             label: "My Votes",
             value: "my_votes",

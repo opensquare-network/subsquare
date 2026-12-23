@@ -16,7 +16,6 @@
     "@energiency/chartjs-plugin-piechart-outlabels": "^1.3.5",
     "@galacticcouncil/api-augment": "^0.9.0",
     "@galacticcouncil/sdk": "^10.8.0",
-    "@interlay/monetary-js": "0.5.4",
     "@mimirdev/apps-inject": "^3.2.0",
     "@osn/icons": "^1.235.11",
     "@osn/polkadot-react-identicon": "^1.0.10",

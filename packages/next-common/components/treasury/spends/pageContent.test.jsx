@@ -50,7 +50,6 @@ vi.mock(
   }),
 );
 vi.mock("next-common/context/chain", () => ({ useChain: () => "hydradx" }));
-vi.mock("next-common/utils/chain", () => ({ isKintsugiChain: () => false }));
 vi.mock("next-common/utils/isHydradx", () => ({ default: () => true }));
 vi.mock("next-common/components/summary/treasurySummary", () => ({
   TreasurySummaryWithPapi: function Summary() {

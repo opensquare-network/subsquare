@@ -1,17 +1,15 @@
 import { useEffect, useState } from "react";
 import useChainOrScanHeight from "next-common/hooks/height";
-import getKintElectorate from "next-common/utils/democracy/electorate/kintsugi";
 import getElectorate from "next-common/utils/democracy/electorate";
 
-export default function useElectorate(api, finished, indexed, kintsugi) {
+export default function useElectorate(api, finished, indexed) {
   const height = useChainOrScanHeight();
   const [result, setResult] = useState(null);
   const needsLive = !!api && !finished && indexed == null;
   useEffect(() => {
     if (!needsLive) return;
     let cancelled = false;
-    const load = kintsugi ? getKintElectorate : getElectorate;
-    load(api, height).then(
+    getElectorate(api).then(
       (value) => {
         if (!cancelled) setResult({ api, value });
       },
@@ -22,7 +20,7 @@ export default function useElectorate(api, finished, indexed, kintsugi) {
     return () => {
       cancelled = true;
     };
-  }, [api, height, needsLive, kintsugi]);
+  }, [api, height, needsLive]);
   const current = needsLive && result?.api === api;
   return {
     electorate: indexed ?? (current ? result.value : null) ?? 0,

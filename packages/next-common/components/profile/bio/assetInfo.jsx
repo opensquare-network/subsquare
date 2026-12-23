@@ -7,7 +7,6 @@ import ValueDisplay from "next-common/components/valueDisplay";
 import { useChainSettings } from "next-common/context/chain";
 import { cn, toPrecision } from "next-common/utils";
 import { GreyPanel } from "next-common/components/styled/containers/greyPanel";
-import useKintAccountInfo from "next-common/hooks/useKintAccountInfo";
 import BigNumber from "bignumber.js";
 import { isNil } from "lodash-es";
 import LoadableContent from "next-common/components/common/loadableContent";
@@ -64,8 +63,8 @@ function AssetItem({ value, title, isLoading }) {
 
 const isEmpty = (value) => !value || new BigNumber(value).isZero();
 
-function CommonAssetInfo({ address, isLoading = false, info }) {
-  const { symbol, decimals } = useChainSettings();
+export default function AssetInfo({ address }) {
+  const { info, isLoading = false } = useUserAccountInfo();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const toggleCollapse = () => setIsCollapsed((prev) => !prev);
   const Icon = isCollapsed ? ArrowUp : ArrowDown;
@@ -85,12 +84,7 @@ function CommonAssetInfo({ address, isLoading = false, info }) {
       extra={<Icon className="w-5 h-5 [&_path]:stroke-textPrimary" />}
     >
       <div className="flex flex-1 flex-col items-center gap-y-1">
-        <TotalBalance
-          symbol={symbol}
-          decimals={decimals}
-          info={info}
-          isLoading={isLoading}
-        />
+        <TotalBalance info={info} isLoading={isLoading} />
       </div>
       <div className="flex w-full space-y-1">
         <ValueWrapper>
@@ -135,21 +129,5 @@ function CommonAssetInfo({ address, isLoading = false, info }) {
         </ValueWrapper>
       </div>
     </CommonPanel>
-  );
-}
-
-export default function AssetInfo({ address }) {
-  const { info, isLoading } = useUserAccountInfo();
-
-  return (
-    <CommonAssetInfo address={address} isLoading={isLoading} info={info} />
-  );
-}
-
-export function KintAssetInfo({ address }) {
-  const { info, isLoading } = useKintAccountInfo(address);
-
-  return (
-    <CommonAssetInfo address={address} isLoading={isLoading} info={info} />
   );
 }

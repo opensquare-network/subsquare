@@ -3,15 +3,13 @@ import {
   PromptTypes,
   ScrollPromptItemWrapper,
 } from "next-common/components/scrollPrompt";
-import { useChain, useChainSettings } from "next-common/context/chain";
-import { isKintsugiChain } from "next-common/utils/chain";
+import { useChainSettings } from "next-common/context/chain";
 import { CACHE_KEY } from "next-common/utils/constants";
 import { useCookieValue } from "next-common/utils/hooks/useCookieValue";
 import Link from "next-common/components/link";
 import { useMemo } from "react";
 
 export default function useDelegationPrompt() {
-  const chain = useChain();
   const chainSettings = useChainSettings();
   const [visible, setVisible] = useCookieValue(
     CACHE_KEY.delegationPromptVisible,
@@ -22,8 +20,7 @@ export default function useDelegationPrompt() {
     modules: { referenda: hasReferenda, democracy },
   } = chainSettings;
   const hasDemocracy = democracy && !democracy?.archived;
-  const hasDelegation =
-    (hasReferenda || hasDemocracy) && !isKintsugiChain(chain);
+  const hasDelegation = hasReferenda || hasDemocracy;
 
   return useMemo(() => {
     if (!hasDelegation || !visible) {

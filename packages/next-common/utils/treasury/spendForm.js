@@ -63,7 +63,6 @@ const spendFormByChain = {
   [Chains.kusamaPeople]: TREASURY_SPEND_FORMS.unsupported,
   [Chains.westendPeople]: TREASURY_SPEND_FORMS.unsupported,
   [Chains.kusamaCoretime]: TREASURY_SPEND_FORMS.unsupported,
-  [Chains.interlay]: TREASURY_SPEND_FORMS.unsupported,
 };
 
 // While a chain keeps `modules.treasury.approvals`, the legacy spend_local form
@@ -71,7 +70,7 @@ const spendFormByChain = {
 // switched off, the form is the one read from the metadata above.
 //
 // A chain that is not listed above gets no popup instead of a call that would
-// fail. Still to verify before switching them: calamari, crab, khala, kintsugi,
+// fail. Still to verify before switching them: calamari, crab, khala,
 // laos, laos-testnet, litmus, phala, polkadex, turing, rococo, kabocha, and the
 // AssetHub sites themselves (polkadot-assethub, kusama-assethub,
 // westend-assethub, paseo-assethub), whose treasury is governed from the relay

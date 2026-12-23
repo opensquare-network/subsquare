@@ -2,9 +2,7 @@ import { useEffect, useState } from "react";
 import { BN_ONE, BN_ZERO, bnToBn } from "@polkadot/util";
 import { startCase } from "lodash-es";
 import useCall from "../utils/hooks/useCall";
-import Chains from "../utils/consts/chains";
 import { useLeaseRangeMax } from "./useLeaseRanges";
-import { useChain } from "../context/chain";
 import { useSelector } from "react-redux";
 import { blockTimeSelector } from "next-common/store/reducers/chainSlice";
 import { useContextApi } from "next-common/context/api";
@@ -280,7 +278,6 @@ function addFiltered(state, types) {
 }
 
 function useReferendums(api) {
-  const chain = useChain();
   const [data, setData] = useState();
 
   useEffect(() => {
@@ -288,31 +285,10 @@ function useReferendums(api) {
       return;
     }
 
-    if ([Chains.kintsugi, Chains.interlay].includes(chain)) {
-      api.query.democracy?.referendumInfoOf.entries().then((referendums) => {
-        const ongoingReferendums = referendums.filter(
-          (item) => item[1].value.isOngoing,
-        );
-        const data = ongoingReferendums.map(
-          ([
-            {
-              args: [id],
-            },
-            status,
-          ]) => ({
-            index: id,
-            status: status.value.asOngoing,
-          }),
-        );
-        setData(data);
-      });
-      return;
-    }
-
     api.derive.democracy
       ?.referendums()
       .then((referendums) => setData(referendums));
-  }, [api, chain]);
+  }, [api]);
 
   return data;
 }

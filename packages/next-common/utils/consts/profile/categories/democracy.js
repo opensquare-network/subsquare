@@ -25,7 +25,6 @@ export const democracyCategory = {
       routePath: "democracy/externals",
       apiPath: "external-proposals",
       formatter: normalizeExternalListItem,
-      excludeChains: [Chains.kintsugi, Chains.interlay],
     },
     {
       id: "proposals",

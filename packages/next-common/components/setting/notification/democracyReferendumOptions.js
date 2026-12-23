@@ -7,13 +7,10 @@ import {
   useIsOnChainOptionsDisabled,
 } from "./common";
 import { usePageProps } from "next-common/context/page";
-import { useChain } from "next-common/context/chain";
 
 export default function DemocracyReferendumOptions() {
   const disabled = useIsOnChainOptionsDisabled();
   const { subscription } = usePageProps();
-  const chain = useChain();
-  const isKintsugi = ["kintsugi", "interlay"].includes(chain);
 
   const [democracyReferendumStarted, setDemocracyReferendumStarted] = useState(
     !!subscription.democracyReferendumStarted?.isOn,
@@ -29,9 +26,6 @@ export default function DemocracyReferendumOptions() {
     useState(!!subscription.democracyReferendumExecuted?.isOn);
   const [democracyReferendumNotExecuted, setDemocracyReferendumNotExecuted] =
     useState(!!subscription.democracyReferendumNotExecuted?.isOn);
-  // for kintsugi/interlay only
-  const [democracyReferendumFastTrack, setDemocracyReferendumFastTrack] =
-    useState(!!subscription.democracyReferendumFastTrack?.isOn);
 
   const [isChanged, setIsChanged] = useState(false);
 
@@ -49,7 +43,6 @@ export default function DemocracyReferendumOptions() {
     democracyReferendumCancelled,
     democracyReferendumExecuted,
     democracyReferendumNotExecuted,
-    democracyReferendumFastTrack,
   });
 
   return (
@@ -93,16 +86,6 @@ export default function DemocracyReferendumOptions() {
           })}
         />
       </ToggleItem>
-      {isKintsugi && (
-        <ToggleItem>
-          <div>Referendum fast-tracked</div>
-          <Toggle
-            disabled={disabled}
-            isOn={democracyReferendumFastTrack}
-            onToggle={changeGuard(setDemocracyReferendumFastTrack)}
-          />
-        </ToggleItem>
-      )}
     </div>
   );
 }

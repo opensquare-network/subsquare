@@ -2,7 +2,6 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { backendApi } from "next-common/services/nextApi";
 import { getServerSideProps as load } from "../../../next/pages/user/[...params]";
 import { getServerSideProps as loadCollectives } from "../../../collectives-next/pages/user/[...params]";
-import { getServerSideProps as loadKintsugi } from "../../../kintsugi-next/pages/user/[...params]";
 import { fetchProfileTreasuryProps } from "./prefile/treasury";
 import { fetchOpenGovTracksProps } from "./tracks";
 import {
@@ -69,7 +68,6 @@ beforeEach(() => {
 it.each([
   ["main", load],
   ["Collectives", loadCollectives],
-  ["Kintsugi", loadKintsugi],
 ])(
   "loads username profiles and Posted deep links on %s without address queries",
   async (_, handler) => {

@@ -1,19 +1,8 @@
-import { isKintsugiChain } from "next-common/utils/chain";
+import { isCollectivesChain } from "next-common/utils/chain";
 import { CHAIN } from "next-common/utils/constants";
-import Chains from "next-common/utils/consts/chains";
 
 export function getAccountUrl() {
-  const isKintsugi = isKintsugiChain(CHAIN);
-
-  let uri = "votes";
-  if (
-    isKintsugi ||
-    [Chains.collectives, Chains.westendCollectives].includes(CHAIN)
-  ) {
-    uri = "deposits";
-  }
-
-  return `/account/${uri}`;
+  return isCollectivesChain(CHAIN) ? "/account/deposits" : "/account/votes";
 }
 
 export default function useAccountUrl() {

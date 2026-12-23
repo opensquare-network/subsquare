@@ -25,7 +25,6 @@ export const treasuryCategory = {
       routePath: "treasury/bounties",
       apiPath: "bounties",
       formatter: normalizeBountyListItem,
-      excludeChains: [Chains.kintsugi, Chains.interlay],
     },
     {
       id: "tips",
@@ -35,7 +34,6 @@ export const treasuryCategory = {
       routePath: "treasury/tips",
       apiPath: "tips",
       formatter: normalizeTipListItem,
-      excludeChains: [Chains.kintsugi, Chains.interlay],
     },
   ],
   excludeChains: [Chains.collectives],

@@ -15,7 +15,6 @@ export const collectivesCategory = {
       routePath: "council/motions",
       apiPath: "council-motions",
       formatter: normalizeCouncilMotionListItem,
-      excludeChains: [Chains.kintsugi, Chains.interlay],
     },
     {
       id: "techCommProposals",

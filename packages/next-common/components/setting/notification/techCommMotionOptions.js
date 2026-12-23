@@ -1,19 +1,16 @@
 import React from "react";
 import Toggle from "next-common/components/toggle";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { SubLabel, ToggleItem } from "./styled";
 import {
   useDebounceAutoSaveOnChainOptions,
   useIsOnChainOptionsDisabled,
 } from "./common";
 import { usePageProps } from "next-common/context/page";
-import { useChain } from "next-common/context/chain";
 
 export default function TechCommMotionOptions() {
   const disabled = useIsOnChainOptionsDisabled();
   const { subscription } = usePageProps();
-  const chain = useChain();
-  const isKintsugi = ["kintsugi", "interlay"].includes(chain);
 
   const [tcMotionProposed, setTcMotionProposed] = useState(
     !!subscription.tcMotionProposed?.isOn,
@@ -27,10 +24,6 @@ export default function TechCommMotionOptions() {
   const [tcMotionDisApproved, setTcMotionDisApproved] = useState(
     !!subscription.tcMotionDisApproved?.isOn,
   );
-  // for kintsugi/interlay only
-  const [tcMotionExecuted, setTcMotionExecuted] = useState(
-    !!subscription.tcMotionExecuted?.isOn,
-  );
 
   const [isChanged, setIsChanged] = useState(false);
 
@@ -41,42 +34,12 @@ export default function TechCommMotionOptions() {
     }
   };
 
-  const getTechCommMotionOptionValues = useCallback(() => {
-    if (isKintsugi) {
-      return { tcMotionExecuted };
-    }
-    return {
-      tcMotionProposed,
-      tcMotionVoted,
-      tcMotionApproved,
-      tcMotionDisApproved,
-    };
-  }, [
-    isKintsugi,
+  useDebounceAutoSaveOnChainOptions(isChanged, {
     tcMotionProposed,
     tcMotionVoted,
     tcMotionApproved,
     tcMotionDisApproved,
-    tcMotionExecuted,
-  ]);
-
-  useDebounceAutoSaveOnChainOptions(isChanged, getTechCommMotionOptionValues());
-
-  if (isKintsugi) {
-    return (
-      <div>
-        <SubLabel>Proposals</SubLabel>
-        <ToggleItem>
-          <div>Proposals executed</div>
-          <Toggle
-            disabled={disabled}
-            isOn={tcMotionExecuted}
-            onToggle={changeGuard(setTcMotionExecuted)}
-          />
-        </ToggleItem>
-      </div>
-    );
-  }
+  });
 
   return (
     <div>

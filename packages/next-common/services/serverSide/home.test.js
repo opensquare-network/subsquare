@@ -6,7 +6,7 @@ import {
   isCollectivesChain,
   isShibuyaChain,
 } from "next-common/utils/chain";
-import { fetchHomePageProps, fetchKintsugiHomePageProps } from "./home";
+import { fetchHomePageProps } from "./home";
 
 vi.mock("next-common/services/nextApi", () => ({
   backendApi: { fetch: vi.fn() },
@@ -208,6 +208,24 @@ it("preserves Collectives sections and selects the first active Alliance tab", a
   });
 });
 
+it("loads financial motions and active democracy referenda on Acala", async () => {
+  chain = "acala";
+  getChainSettings.mockReturnValue({
+    modules: { democracy: true, financialCouncil: true },
+  });
+  backendApi.fetch.mockImplementation(async (path) => ({
+    result:
+      path === "overview/recent/summary"
+        ? { democracy: [{ value: "referenda", activeCount: 2 }] }
+        : path,
+  }));
+  const { props } = await fetchHomePageProps();
+  expect(props.recentProposals).toEqual({
+    democracy: { referenda: "overview/democracy-referenda" },
+    "FINANCIAL COUNCIL": { financialMotions: "overview/financial-motions" },
+  });
+});
+
 it("keeps the community lists specific to Shibuya and Astar", async () => {
   getChainSettings.mockReturnValue({
     modules: { communityCouncil: true, communityTreasury: true },
@@ -218,45 +236,6 @@ it("keeps the community lists specific to Shibuya and Astar", async () => {
     "COMMUNITY COUNCIL": { communityMotions: "overview/community-motions" },
     "COMMUNITY TREASURY": {
       proposals: "overview/community-treasury-proposals",
-    },
-  });
-});
-
-it("uses overview counts on Kintsugi without waiting for recent counts or fetching tracks and forum", async () => {
-  getChainSettings.mockReturnValue({
-    modules: {
-      democracy: true,
-      technicalCommittee: true,
-      financialCouncil: true,
-    },
-  });
-  const pending = Promise.withResolvers();
-  const overview = { democracy: [{ value: "referenda", activeCount: 2 }] };
-  backendApi.fetch.mockImplementation(async (path) => {
-    if (path === "overview/recent/summary") return pending.promise;
-    return { result: path === "overview/summary" ? overview : path };
-  });
-  const page = fetchKintsugiHomePageProps();
-  await vi.waitFor(() =>
-    expect(paths()).toEqual([
-      "overview/democracy-referenda",
-      "overview/financial-motions",
-      "overview/recent/summary",
-      "overview/summary",
-      "overview/tc-motions",
-    ]),
-  );
-  pending.resolve({ result: null });
-  expect(await page).toEqual({
-    props: {
-      summary: overview,
-      overviewSummary: overview,
-      recentSummary: {},
-      recentProposals: {
-        democracy: { referenda: "overview/democracy-referenda" },
-        "Technical Committee": { techCommProposals: "overview/tc-motions" },
-        "FINANCIAL COUNCIL": { financialMotions: "overview/financial-motions" },
-      },
     },
   });
 });

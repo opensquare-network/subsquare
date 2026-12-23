@@ -10,7 +10,7 @@ import { useIsDVAddressFn } from "./useIsDVAddress";
 import { defaultSortBy } from "next-common/components/comment/filter/sorter";
 import { usePostCommentsMerging } from "./usePostCommentsMerging";
 import { normalizeAddress } from "next-common/utils/address";
-import { useChain, useChainSettings } from "next-common/context/chain";
+import { useChainSettings } from "next-common/context/chain";
 import ChainTypes from "next-common/utils/consts/chainTypes";
 import { isEthereumAddress } from "@polkadot/util-crypto";
 import usePostCommentsFilterByAddressIdentity from "./usePostCommentsFilterByAddressIdentity";
@@ -35,7 +35,6 @@ export function usePostCommentsFilteredData() {
   const [filterParams] = useCommittedCommentFilterParams();
   const getAddressVotesData = useGetAddressVotesDataFn();
   const isDVAddress = useIsDVAddressFn();
-  const chain = useChain();
 
   const [, setCommentsMerging] = usePostCommentsMerging();
   const [merged, setMerged] = useState(null);
@@ -101,7 +100,6 @@ export function usePostCommentsFilteredData() {
           const normalizedAddress = normalizeAddress(address);
           try {
             item.balance = await getAddressVotingBalance(
-              chain,
               api,
               normalizedAddress,
             );
@@ -115,7 +113,7 @@ export function usePostCommentsFilteredData() {
 
       if (!cancelled) setMerged({ source: commentsData, data });
     }
-  }, [api, chain, commentsData, getAddressVotesData, chainType]);
+  }, [api, commentsData, getAddressVotesData, chainType]);
 
   const filteredComments = useMemo(() => {
     const data = cloneDeep(mergedComments);

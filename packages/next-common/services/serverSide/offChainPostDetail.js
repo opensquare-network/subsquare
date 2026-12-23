@@ -8,7 +8,7 @@ import { fetchOpenGovTracksProps } from "./tracks";
 // Off-chain pages need navigation data even when the requested post is missing.
 export function getOffChainPostServerSideProps(
   { apiPath, validateId },
-  { fetchNavigation = fetchOpenGovTracksProps, fetchPostProps } = {},
+  fetchPostProps,
 ) {
   async function loadPost(context) {
     const post = readDetailResponse(
@@ -32,7 +32,7 @@ export function getOffChainPostServerSideProps(
     async (context) => {
       const [post, navigation] = await Promise.all([
         loadPost(context),
-        fetchNavigation(),
+        fetchOpenGovTracksProps(),
       ]);
       return { props: { ...post, ...navigation } };
     },

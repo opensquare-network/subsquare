@@ -14,10 +14,6 @@ export function isCollectivesChain(chain) {
   return [Chains.collectives, Chains.westendCollectives].includes(chain);
 }
 
-export function isKintsugiChain(chain) {
-  return [Chains.kintsugi, Chains.interlay].includes(chain);
-}
-
 export function isPolkadotAssetHubChain(chain) {
   return [Chains.polkadotAssetHub].includes(chain);
 }
