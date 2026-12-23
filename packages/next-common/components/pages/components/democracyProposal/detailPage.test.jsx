@@ -1,4 +1,8 @@
 // @vitest-environment jsdom
+import {
+  DemocracyExternalTag,
+  DemocracyProposalTag,
+} from "next-common/components/tags/state/democracy";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
@@ -438,7 +442,7 @@ it("preserves external Business and Call tabs, compact timeline arguments and th
   ]);
   const rows = tabs[3].content.props.children[1].props.data;
   expect(rows[0].status).toEqual({
-    type: "democracy/externals",
+    Tag: DemocracyExternalTag,
     value: "externalPropose",
   });
   expect(rows[1].data).toEqual({
@@ -451,6 +455,25 @@ it("preserves external Business and Call tabs, compact timeline arguments and th
     null,
     { shallow: true },
   );
+});
+
+it("labels cleared public proposals and preserves unknown event names", () => {
+  render(publicProposalConfig, {
+    ...publicPost,
+    onchainData: {
+      timeline: [
+        { name: "clearPublicProposals", indexer: { blockTime: 1 } },
+        { method: "OtherEvent", indexer: { blockTime: 2 } },
+      ],
+    },
+  });
+  const { tabs } = Tabs.mock.calls[0][0];
+  const rows = tabs[1].content.props.children[1].props.data;
+  expect(rows[0].status.Tag).toBe(DemocracyProposalTag);
+  expect(rows.map(({ status }) => status.value)).toEqual([
+    "Cleared",
+    "OtherEvent",
+  ]);
 });
 
 it("defaults to metadata when a public proposal has no call", () => {

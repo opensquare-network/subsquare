@@ -1,4 +1,5 @@
-import { expect, it } from "vitest";
+import { DemocracyReferendumTag } from "next-common/components/tags/state/democracy";
+import { expect, it, vi } from "vitest";
 import {
   getDemocracyVoteInfo,
   getIndexedReferendumStatus,
@@ -7,6 +8,10 @@ import { getDemocracyStateArgs } from "../result";
 import { getReferendumTimeline } from "./timeline";
 import { democracyReferendumResource } from "./postResource";
 import getReferendumTime from "next-common/utils/referendumTime";
+
+vi.mock("next-common/components/tooltip", () => ({
+  default: ({ children }) => children,
+}));
 
 it.each(["Cancelled", "Canceled", "Removed"])(
   "ends %s voting without reporting a rejection",
@@ -109,7 +114,7 @@ it.each([
     expect(rows[1].data.result).toBe(String(result));
   expect(rows[1].status).toEqual({
     value: "Executed",
-    type: "democracy/referenda",
+    Tag: DemocracyReferendumTag,
     args: { isOk },
   });
   expect(timeline[0]).toBe(execution);

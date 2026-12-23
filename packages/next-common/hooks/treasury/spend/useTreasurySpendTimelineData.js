@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import formatTime from "next-common/utils/viewfuncs/formatDate";
-import { usePostResource } from "next-common/context/post";
+import { SpendTag } from "next-common/components/tags/state/treasury";
 
 function getTimelineData(method, args) {
   if ("Paid" === method && args?.paymentId != null) {
@@ -10,24 +10,21 @@ function getTimelineData(method, args) {
   return args;
 }
 
-function getStatus(method, type) {
-  const value = "AssetSpendApproved" === method ? "Approved" : method;
-  return { value, type };
-}
-
 export default function useTreasurySpendTimelineData(spend) {
-  const { detailType } = usePostResource();
   return useMemo(() => {
     return (spend?.timeline || []).map((item) => {
       const indexer = item.indexer;
-      const value = item.method ?? item.name;
+      const method = item.method ?? item.name;
 
       return {
         indexer,
         time: formatTime(indexer?.blockTime),
-        status: getStatus(value, detailType),
-        data: getTimelineData(value, item.args),
+        status: {
+          Tag: SpendTag,
+          value: method === "AssetSpendApproved" ? "Approved" : method,
+        },
+        data: getTimelineData(method, item.args),
       };
     });
-  }, [spend, detailType]);
+  }, [spend]);
 }

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { TreasuryTag } from "next-common/components/tags/state/treasury";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
@@ -18,6 +19,10 @@ import treasuryPallets from "next-common/utils/treasury/pallets";
 import useTreasuryTimelineData from "./useTimelineData";
 import TreasuryProposalsDetailMultiTabs from "../tabs/treasuryProposalsDetailMultiTabs";
 import DetailTabs from "next-common/components/tabs";
+
+vi.mock("next-common/components/tooltip", () => ({
+  default: ({ children }) => children,
+}));
 
 vi.mock("next/router", () => ({
   useRouter: () => ({ query: { id: "0", tab: "timeline" } }),
@@ -161,7 +166,9 @@ describe.each([
   ],
 ])("%s proposal detail", (pallet, storage, path, link, share) => {
   it("keeps the proposal metadata, compact mode and timeline deep link", () => {
-    const detail = proposal("Awarded");
+    const detail = proposal("Awarded", {
+      timeline: [{ name: "SpendApproved", indexer: { blockTime: 1 } }],
+    });
     act(() =>
       root.render(
         <TreasuryProposalDetailPage pallet={pallet} detail={detail}>
@@ -174,6 +181,7 @@ describe.each([
     expect(tabs.map((tab) => tab.value)).toEqual(["metadata", "timeline"]);
     expect(tabs[0].content.props.treasuryProposal).toBe(detail.onchainData);
     expect(tabs[1].content.props.children[1].props).toMatchObject({
+      data: [{ status: { Tag: TreasuryTag, value: "Approved" } }],
       compact: true,
       indent: false,
     });
@@ -225,6 +233,19 @@ describe.each([
     expect(backendApi.fetch).not.toHaveBeenCalled();
   });
 
+  it("labels spend approvals without adding a referendum for legacy proposals", () => {
+    render(
+      pallet,
+      proposal("Approved", {
+        timeline: [{ indexer: { blockTime: 1 }, name: "SpendApproved" }],
+      }),
+    );
+    const { timeline } = container.querySelector("section").dataset;
+    expect(JSON.parse(timeline).map(({ status }) => status.value)).toEqual([
+      "Approved",
+    ]);
+  });
+
   it("uses the correct council for folded motions and skips empty timelines", () => {
     const indexer = { blockTime: 1 };
     render(
@@ -247,7 +268,7 @@ describe.each([
     expect(rows[0][0].status.link).toBe(
       community ? "/community-council/motions/0" : "/council/motions/0",
     );
-    expect(rows[1].status).toEqual({ type: path, value: "Proposed" });
+    expect(rows[1].status).toEqual({ value: "Proposed" });
   });
 
   it("checks the correct pallet and route while waiting for the post", async () => {
@@ -295,6 +316,6 @@ it("keeps both timeline entries for an OpenGov award and resolves its track titl
   expect(tabs.textContent).toBe("#0 [Small Tipper] Referendum #0");
   expect(JSON.parse(tabs.dataset.timeline).map((item) => item.status)).toEqual([
     { value: "Referenda #0", link: "/referenda/0" },
-    { value: "Approved", type: "treasury/proposals" },
+    { value: "Approved" },
   ]);
 });

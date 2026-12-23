@@ -1,15 +1,29 @@
 import styled from "styled-components";
-import { getTimelineStatus } from "next-common/utils/pages";
+import { TipTag } from "next-common/components/tags/state/treasury";
 import SymbolBalance from "next-common/components/values/symbolBalance";
 import formatTime from "next-common/utils/viewfuncs/formatDate";
 import React, { useMemo } from "react";
 import AddressUser from "next-common/components/user/addressUser";
-import { usePostResource } from "next-common/context/post";
 
 const FlexEnd = styled.div`
   display: flex;
   justify-content: right;
 `;
+
+function getTipLabel(method) {
+  switch (method) {
+    case "reportAwesome":
+      return "Report Awesome";
+    case "TipRetracted":
+      return "Tip Retracted";
+    case "tip":
+      return "Tip";
+    case "TipClosed":
+      return "Tip Closed";
+    default:
+      return method;
+  }
+}
 
 function foldClosedTipVotes(timeline) {
   const methods = timeline.map((item) => item.method);
@@ -69,19 +83,18 @@ function getTimelineData(args, method) {
 }
 
 export default function useTipTimelineData(tip) {
-  const { detailType } = usePostResource();
   return useMemo(() => {
     const data = (tip?.timeline || []).map((item) => {
       const method = item.method ?? item.name;
       return {
         time: formatTime(item.indexer?.blockTime),
         indexer: item.indexer,
-        status: getTimelineStatus(detailType, method),
+        status: { Tag: TipTag, value: getTipLabel(method) },
         data: getTimelineData(item.args ?? {}, method),
         method,
       };
     });
 
     return foldClosedTipVotes(data);
-  }, [tip?.timeline, detailType]);
+  }, [tip?.timeline]);
 }

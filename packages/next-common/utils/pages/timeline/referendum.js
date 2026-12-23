@@ -1,4 +1,5 @@
-import businessCategory from "next-common/utils/consts/business/category";
+import { CollectiveTag } from "next-common/components/tags/state/collective";
+import { DemocracyReferendumTag } from "next-common/components/tags/state/democracy";
 import TimelineReferendumVote from "next-common/components/pages/components/timelineReferendumVote";
 import formatTime from "next-common/utils/viewfuncs/formatDate";
 
@@ -26,7 +27,7 @@ export function createReferendumTimelineData(
           status: {
             value: linkable ? `Referendum #${referendumIndex}` : "Started",
             link,
-            type: businessCategory.collective,
+            Tag: CollectiveTag,
           },
           method: item.method,
           data: <TimelineReferendumVote referendum={referendum} />,
@@ -39,7 +40,7 @@ export function createReferendumTimelineData(
           time: formatTime(item.indexer.blockTime),
           status: {
             value: item.method,
-            type: businessCategory.democracyReferenda,
+            Tag: DemocracyReferendumTag,
           },
           method: item.method,
         };

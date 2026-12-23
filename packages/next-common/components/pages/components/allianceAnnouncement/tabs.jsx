@@ -3,7 +3,7 @@ import IpfsCidWithLink from "next-common/components/alliance/ipfsCidWithLink";
 import { createMotionTimelineData } from "next-common/utils/pages/timeline/motion";
 import formatTime from "next-common/utils/viewfuncs/formatDate";
 import sortTimeline from "next-common/utils/timeline/sort";
-import { announcementConfig } from "next-common/utils/alliance/announcement";
+import AnnouncementTag from "next-common/components/tags/state/announcement";
 import PostDetailTabs from "../tabs/postDetailTabs";
 
 function getMotionRows(motion) {
@@ -32,7 +32,7 @@ export default function AnnouncementTabs({ cid, motion, timeline }) {
         return {
           indexer: item.indexer,
           time: formatTime(item.indexer.blockTime),
-          status: { value, type: announcementConfig.detailType },
+          status: { value, Tag: AnnouncementTag },
           data: eventCid
             ? { ...item.args, cid: <IpfsCidWithLink cid={eventCid} /> }
             : item.args,

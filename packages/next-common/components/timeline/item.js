@@ -1,7 +1,7 @@
 import React from "react";
 import styled, { css } from "styled-components";
 import ExplorerLinks from "../links/explorerLinks";
-import Tag from "../tags/state/tag";
+import StatusTag from "../tags/state/status";
 import Flex from "../styled/flex";
 import ArrowTriangleUp from "../../assets/imgs/icons/arrow-triangle-up.svg";
 import Tooltip from "../tooltip";
@@ -153,14 +153,9 @@ export default function Item({
           <Tooltip content={itemAge}>
             <div className="text-textPrimary">{itemTime}</div>
           </Tooltip>
-          {data.status && data.status.value && (
+          {data.status?.value && (
             <TagWrapper>
-              <Tag
-                state={data.status.value}
-                link={data.status?.link}
-                category={data.status?.type}
-                args={data.status?.args}
-              />
+              <StatusTag {...data.status} />
             </TagWrapper>
           )}
           <FoldButton

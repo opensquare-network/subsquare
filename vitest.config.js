@@ -15,6 +15,12 @@ export default defineConfig({
           id.endsWith("/next-common/components/detail/common/labels.js") ||
           id.endsWith("/next-common/components/tags/business/index.js") ||
           /\/next-common\/components\/tags\/state\/.*\.js$/.test(id) ||
+          /\/next-common\/(components|utils\/pages)\/timeline\/[^/]+\.js$/.test(
+            id,
+          ) ||
+          id.endsWith(
+            "/next-common/hooks/pages/timelineData/useReferendumTimelineData.js",
+          ) ||
           id.endsWith("/next-common/components/myDeposits/democracy.js") ||
           id.endsWith("/next-common/components/myDeposits/treasury/tips.js") ||
           id.endsWith("/next-common/components/profile/treasury/column.js") ||
