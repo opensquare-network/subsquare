@@ -19,7 +19,6 @@ vi.mock("next-common/utils", () => ({ isValidPreimageHash: vi.fn() }));
 vi.mock("next-common/store/reducers/toastSlice", () => ({}));
 vi.mock("next-common/context/page", () => ({}));
 vi.mock("next-common/context/popup", () => ({}));
-vi.mock("next-common/utils/consts/business/category", () => ({}));
 vi.mock("next-common/components/summary/newProposalPopup", () => ({}));
 vi.mock("next-common/utils/sendTransaction", () => ({}));
 
