@@ -14,8 +14,9 @@ import {
   unifyMetadata,
 } from "@polkadot-api/substrate-bindings";
 
-export async function getMetadata(client) {
-  const metadataRaw = await client._request("state_getMetadata", []);
+export async function getMetadata(client, signal) {
+  const metadataRaw = await client._request("state_getMetadata", [], signal);
+  signal?.throwIfAborted();
   return unifyMetadata(metadataCodec.dec(metadataRaw));
 }
 

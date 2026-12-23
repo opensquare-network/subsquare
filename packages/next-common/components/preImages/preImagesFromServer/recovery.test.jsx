@@ -5,6 +5,7 @@ import WindowSizeProvider from "next-common/context/windowSize";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { RpcFailoverContext } from "next-common/context/api/rpcFailover";
+import { getCachedMetadata } from "next-common/utils/papi/getCachedMetadata";
 import { queryPreimages } from "./gql";
 import PreImagesList from "./index";
 
@@ -28,7 +29,7 @@ vi.mock("next-common/context/api/rpcFailover", () => ({
 }));
 vi.mock("next-common/context/api", () => ({ useContextApi: () => api }));
 vi.mock("next-common/context/papi", () => ({
-  useContextPapi: () => ({ client }),
+  useContextPapi: () => ({ client, ...connection }),
 }));
 vi.mock("next-common/context/chain", () => ({
   useChainSettings: () => ({ enablePapi }),
@@ -37,7 +38,7 @@ vi.mock("next-common/hooks/preimages/useRelayChainMetadata", () => ({
   default: () => null,
 }));
 vi.mock("next-common/utils/papi/getCachedMetadata", () => ({
-  getCachedMetadata: async () => null,
+  getCachedMetadata: vi.fn(async () => null),
 }));
 vi.mock("next-common/components/proposal/preImage", () => ({
   parsePreImageCall: vi.fn(),
@@ -82,7 +83,7 @@ function List({ data, loading }) {
   );
 }
 
-let container, root, trigger, api, client, enablePapi;
+let container, root, trigger, api, client, enablePapi, connection;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
@@ -90,11 +91,13 @@ beforeEach(() => {
   trigger = 0;
   api = { registry: {} };
   client = {};
+  connection = {};
   enablePapi = true;
 });
 afterEach(() => {
   act(() => root.unmount());
   query.mockReset();
+  getCachedMetadata.mockReset();
   vi.unstubAllGlobals();
 });
 
@@ -241,14 +244,80 @@ it("keeps the latest refresh when an earlier request rejects late", async () => 
   expect(container.textContent).not.toMatch(/retry/i);
 });
 
+it("retries PAPI initialization before querying the list when failover is unavailable", async () => {
+  client = null;
+  const retryConnection = vi.fn();
+  connection = { connectionStatus: "connecting", retryConnection };
+  await render();
+  expectLists("loading");
+  connection.connectionStatus = "error";
+  connection.connectionError = new Error("metadata timed out");
+  await render();
+  expect(container.textContent).not.toMatch(/loading|empty/);
+  expect(container.querySelector("[role=status]").textContent).toMatch(
+    /connect/i,
+  );
+  await retry();
+  expect(retryConnection).toHaveBeenCalledOnce();
+  expect(query).not.toHaveBeenCalled();
+  client = {};
+  connection = { connectionStatus: "ready" };
+  query.mockResolvedValueOnce(response("fresh"));
+  await render();
+  expectLists("fresh");
+});
+
+it("keeps filtered rows after a metadata timeout and ignores the superseded read", async () => {
+  const stale = Promise.withResolvers();
+  query
+    .mockResolvedValueOnce(response("ab1", "cd1"))
+    .mockResolvedValueOnce(response("ab-old"))
+    .mockResolvedValueOnce(response("ab-failed"))
+    .mockResolvedValueOnce(response("ab3", "cd3"));
+  await render();
+  act(() => container.querySelector("#search").click());
+  getCachedMetadata
+    .mockReturnValueOnce(stale.promise)
+    .mockRejectedValueOnce(new Error("RPC timed out"));
+  trigger++;
+  await render();
+  const signal = getCachedMetadata.mock.lastCall[1];
+  trigger++;
+  await render();
+  expectLists("ab1");
+  expect(container.textContent).toMatch(/unable to refresh/i);
+  await retry();
+  expectLists("ab3");
+  await act(async () => stale.resolve(null));
+  expectLists("ab3");
+  expect(signal?.aborted).toBe(true);
+  expect(container.textContent).not.toMatch(/retry/i);
+});
+
+it("cancels list metadata when unmounted", async () => {
+  query.mockResolvedValueOnce(response("a"));
+  getCachedMetadata.mockReturnValueOnce(new Promise(() => {}));
+  await render();
+  const signal = getCachedMetadata.mock.lastCall[1];
+  await act(async () => root.render(null));
+  expect(signal?.aborted).toBe(true);
+});
+
 it("leaves retries to RPC failover until PAPI connects and ignores legacy connections", async () => {
   const reconnect = vi.fn();
   client = null;
+  connection = {
+    connectionStatus: "error",
+    connectionError: new Error("offline"),
+    retryConnection: vi.fn(),
+  };
   await render({ exhausted: true, retry: reconnect });
   await retry();
   expect(reconnect).toHaveBeenCalledOnce();
+  expect(connection.retryConnection).not.toHaveBeenCalled();
   expect(query).not.toHaveBeenCalled();
   client = {};
+  connection = { connectionStatus: "ready" };
   query.mockResolvedValueOnce(response("connected"));
   await render();
   api = {};

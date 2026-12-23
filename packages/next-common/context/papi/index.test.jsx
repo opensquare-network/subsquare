@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createClient } from "polkadot-api";
+import { RPC_CONNECT_TIMEOUT } from "next-common/services/chain/rpcTimeout";
 import { getCachedMetadata } from "next-common/utils/papi/getCachedMetadata";
 import { metadata, unifyMetadata } from "@polkadot-api/substrate-bindings";
 import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
@@ -68,6 +69,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   act(() => root.unmount());
+  vi.useRealTimers();
   vi.resetAllMocks();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -96,6 +98,38 @@ it("shares initialized metadata with call decoders without another request", asy
   expect(client._request).toHaveBeenCalledOnce();
 });
 
+it("exposes connecting, timeout and same-node retry without decoding the late reply", async () => {
+  vi.useFakeTimers();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const slow = clientFor("A");
+  const pending = Promise.withResolvers();
+  slow._request.mockReturnValueOnce(pending.promise);
+  await select("A");
+  await act(async () => vi.advanceTimersByTimeAsync(RPC_CONNECT_TIMEOUT - 1));
+  expect(current.connectionStatus).toBe("connecting");
+  expect(current.client).toBeNull();
+  await act(async () => vi.advanceTimersByTimeAsync(1));
+  expect(current.connectionStatus).toBe("error");
+  expect(current.connectionError.message).toMatch(/timed out/);
+  expect(slow._request.mock.calls[0][2].aborted).toBe(true);
+  expect(slow.destroy).toHaveBeenCalledOnce();
+
+  const next = clientFor("fresh");
+  const retry = Promise.withResolvers();
+  next._request.mockReturnValueOnce(retry.promise);
+  await act(async () => current.retryConnection());
+  expect(current.connectionStatus).toBe("connecting");
+  expect(current.connectionError).toBeFalsy();
+  await act(async () => retry.resolve({ pallets: [{ name: "fresh" }] }));
+  expect(current.connectionStatus).toBe("ready");
+  await act(async () => pending.resolve({ pallets: [{ name: "late" }] }));
+  expect(metadata.dec).toHaveBeenCalledOnce();
+  expect(current.client).toBe(next);
+  expect(current.checkPallet("fresh")).toBe(true);
+  expect(slow.destroy).toHaveBeenCalledOnce();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
 it("clears all endpoint data and disposes even a pending client before a late result arrives", async () => {
   const first = clientFor("A");
   const slow = clientFor("B");
@@ -111,7 +145,9 @@ it("clears all endpoint data and disposes even a pending client before a late re
   expect(first.destroy).toHaveBeenCalledTimes(1);
   await select("C");
   expect(slow.destroy).toHaveBeenCalledTimes(1);
+  expect(slow._request.mock.calls[0][2]?.aborted).toBe(true);
   await act(async () => pending.resolve({ pallets: [{ name: "B" }] }));
+  expect(metadata.dec).toHaveBeenCalledTimes(2);
   expect(current.client).toBe(latest);
   expect(current.api.name).toBe("C");
   expect(current.checkPallet("C", "Balance")).toBe(true);
@@ -155,6 +191,7 @@ it("releases a pending client on unmount and ignores a late rejection", async ()
   await select("A");
   await act(async () => root.render(null));
   expect(client.destroy).toHaveBeenCalledTimes(1);
+  expect(client._request.mock.calls[0][2]?.aborted).toBe(true);
   await act(async () => pending.reject(new Error("disconnected")));
   expect(client.destroy).toHaveBeenCalledTimes(1);
   expect(log).not.toHaveBeenCalled();
@@ -175,11 +212,15 @@ it.each(["api", "request", "decode", "unify"])(
     if (stage === "unify") unifyMetadata.mockImplementationOnce(fail);
     await select("A");
     expect(current.client).toBeNull();
+    expect(current.connectionStatus).toBe("error");
+    expect(current.connectionError).toBe(error);
     expect(failed.destroy).toHaveBeenCalledTimes(1);
     expect(log).toHaveBeenCalledWith(expect.any(String), error);
     const next = clientFor("B");
     await select("B");
     expect(current.client).toBe(next);
+    expect(current.connectionStatus).toBe("ready");
+    expect(current.connectionError).toBeFalsy();
     expect(failed.destroy).toHaveBeenCalledTimes(1);
   },
 );

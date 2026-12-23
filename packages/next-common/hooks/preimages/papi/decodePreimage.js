@@ -16,7 +16,7 @@ export async function decodePreimageWithPapi(
 
   const metadata = blockHash
     ? await loadBlockMetadata(client, blockHash, signal)
-    : await getCachedMetadata(client);
+    : await getCachedMetadata(client, signal);
   throwIfAborted(signal);
   if (!metadata) return null;
 
