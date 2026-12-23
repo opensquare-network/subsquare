@@ -71,7 +71,7 @@ function WithFilterPostList({
   isUnVotedOnlyLoading,
   pagination,
 }) {
-  const { tracks } = usePageProps();
+  const { tracks, tracksDetail } = usePageProps();
 
   const items = useMemo(() => {
     return (posts || []).map((item) =>
@@ -81,6 +81,7 @@ function WithFilterPostList({
 
   return (
     <ReferendaPostList
+      trackDetails={tracksDetail}
       items={items}
       pagination={pagination}
       titleCount={isUnVotedOnlyLoading ? "Filtering un-voted..." : total}

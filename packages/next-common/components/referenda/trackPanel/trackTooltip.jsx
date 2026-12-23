@@ -7,6 +7,7 @@ import { isNil } from "lodash-es";
 
 function TrackTooltip({
   trackId,
+  trackDetails,
   children,
   className = "",
   style = {},
@@ -40,7 +41,7 @@ function TrackTooltip({
             className="pl-2 z-50"
           >
             <TrackStreamlinedDetails
-              trackId={trackId}
+              trackDetails={trackDetails}
               activeCount={activeCount}
             />
           </HoverCard.Content>

@@ -22,7 +22,7 @@ import { gov2VotingStates } from "next-common/utils/consts/state";
 import { EnactmentErrorIndicator } from "next-common/components/gov2/referendum/enactmentErrorWarning";
 import ReferendumPostItemTitleValue from "./titleValue";
 
-export default function PostItem({ data }) {
+export default function PostItem({ data, trackDescription }) {
   let stateArgs = useMemo(
     () => getGov2ReferendumStateArgs(data?.onchainData?.state),
     [data?.onchainData?.state],
@@ -46,7 +46,11 @@ export default function PostItem({ data }) {
       metadata={
         <>
           <PostItemUser data={data} />
-          <PostItemTrack data={data} href={`/referenda/tracks/${data.track}`} />
+          <PostItemTrack
+            description={trackDescription}
+            data={data}
+            href={`/referenda/tracks/${data.track}`}
+          />
           <PostItemTime data={data} elapseIcon={<ElapseIcon data={data} />} />
           <PostItemCommentCount data={data} />
           <PostItemVotesSummaryImpl data={data} />

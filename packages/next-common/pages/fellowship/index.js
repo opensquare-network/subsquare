@@ -21,7 +21,7 @@ import {
 } from "next-common/components/referenda/list/unVotedContext";
 import FellowshipListLayout from "next-common/components/fellowship/fellowshipListLayout";
 import FellowshipReferendaFilter from "next-common/components/fellowship/referenda/filter";
-import TrackPanel from "next-common/components/referenda/trackPanel";
+import TrackPanel from "next-common/components/referenda/trackPanel/fellowshipTrackPanel";
 import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
 import { useAsync } from "react-use";
 
@@ -56,7 +56,7 @@ function WithFilterPostList({
   isUnVotedOnlyLoading,
   pagination,
 }) {
-  const { fellowshipTracks } = usePageProps();
+  const { fellowshipTracks, fellowshipTracksDetail } = usePageProps();
 
   const items = (posts || []).map((item) =>
     normalizeFellowshipReferendaListItem(item, fellowshipTracks),
@@ -64,6 +64,7 @@ function WithFilterPostList({
 
   return (
     <FellowshipReferendaPostList
+      trackDetails={fellowshipTracksDetail}
       items={items}
       pagination={pagination}
       titleCount={isUnVotedOnlyLoading ? "Filtering un-voted..." : total}
@@ -161,12 +162,20 @@ function ReferendaList() {
   );
 }
 
-export default function FellowshipPage({ fellowshipSummary }) {
+export default function FellowshipPage({
+  fellowshipSummary,
+  fellowshipTracks,
+  fellowshipTracksDetail,
+}) {
   return (
     <MigrationConditionalApiProvider>
       <CollectivesProvider section="fellowship">
         <FellowshipListLayout fellowshipSummary={fellowshipSummary}>
-          <TrackPanel className="mb-4" />
+          <TrackPanel
+            className="mb-4"
+            tracks={fellowshipTracks}
+            trackDetails={fellowshipTracksDetail}
+          />
           <ReferendaList />
         </FellowshipListLayout>
       </CollectivesProvider>

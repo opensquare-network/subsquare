@@ -15,7 +15,7 @@ import { ClosedTag } from "next-common/components/tags/state/styled";
 import ElapseIcon from "next-common/components/postList/referendaPostList/elapseIcon";
 import ReferendumPostItemTitleValue from "next-common/components/postList/referendaPostList/titleValue";
 
-export default function PostItem({ data }) {
+export default function PostItem({ data, trackDescription }) {
   return (
     <PostItemLayout
       header={
@@ -28,6 +28,7 @@ export default function PostItem({ data }) {
         <>
           <PostItemUser data={data} />
           <PostItemTrack
+            description={trackDescription}
             data={data}
             href={`/ambassador/tracks/${data?.track}`}
           />

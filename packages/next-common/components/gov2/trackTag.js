@@ -1,7 +1,7 @@
 import React from "react";
 import styled from "styled-components";
 import { isNil, startCase } from "lodash-es";
-import { MaybeTrackDescriptionTooltip } from "../referenda/trackPanel/trackDescriptionTooltip";
+import Tooltip from "next-common/components/tooltip";
 
 const Tag = styled.span`
   padding: 2px 8px;
@@ -10,7 +10,7 @@ const Tag = styled.span`
   background-color: ${(p) => p.bg || "var(--neutral200)"};
 `;
 
-export default function Gov2TrackTag({ name = "", id }) {
+export default function Gov2TrackTag({ name = "", description }) {
   const makeColorPair = (fg, bg) => ({ fg, bg });
 
   // NOTE: these colors support dark mode
@@ -28,13 +28,9 @@ export default function Gov2TrackTag({ name = "", id }) {
     </Tag>
   );
 
-  if (isNil(id)) {
+  if (isNil(description)) {
     return tagContent;
   }
 
-  return (
-    <MaybeTrackDescriptionTooltip trackId={id}>
-      {tagContent}
-    </MaybeTrackDescriptionTooltip>
-  );
+  return <Tooltip content={description}>{tagContent}</Tooltip>;
 }

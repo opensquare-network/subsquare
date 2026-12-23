@@ -5,12 +5,19 @@ import { renderToString } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import PageProvider from "next-common/context/page";
 import getListPageProperties from "next-common/lib/pages/list";
+import ReferendaTrack from "../../detail/common/openGov/track";
 import Gov2TrackTag from "../../gov2/trackTag";
 import PostItemTrack from "../../postList/common/postItemTrack";
 import ReferendaPanel from "./referendaTrackPanel";
 import FellowshipPanel from "./fellowshipTrackPanel";
 import AmbassadorPanel from "./ambassadorTrackPanel";
 
+vi.mock("next-common/context/post", () => ({
+  useOnchainData: () => ({ trackInfo: { id: 0, name: "root" } }),
+  usePostResource: () => ({
+    capabilities: { getTrackPath: (id) => `/from-resource/${id}` },
+  }),
+}));
 vi.mock("next-common/context/chain", () => ({
   useChain: () => "collectives",
   useChainSettings: () => ({ decimals: 10, symbol: "DOT" }),
@@ -139,7 +146,7 @@ it("never borrows a description from another list with the same id", () => {
     </PageProvider>,
   );
   expect(html).not.toContain("OpenGov description");
-  expect(html).toContain('title="Explicit"');
+  expect(html).toContain("Explicit");
 });
 
 it("hydrates explicit descriptions without a page provider", async () => {
@@ -165,4 +172,13 @@ it("hydrates explicit descriptions without a page provider", async () => {
     act(() => root?.unmount());
     vi.unstubAllGlobals();
   }
+});
+
+it("uses the detail resource link and only the provided track details", () => {
+  const html = renderToString(
+    <ReferendaTrack trackDetails={props.tracksDetail} />,
+  );
+  expect(html).toContain("/from-resource/0");
+  expect(html).toContain("OpenGov description");
+  expect(renderToString(<ReferendaTrack />)).not.toContain("title=");
 });

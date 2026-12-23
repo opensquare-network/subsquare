@@ -16,10 +16,11 @@ import CollectivesProvider from "next-common/context/collectives/collectives";
 import { isCollectivesChain } from "next-common/utils/chain";
 import AmbassadorTrackSelect from "next-common/components/ambassador/ambassadorListLayout/trackSelect";
 import { useChain } from "next-common/context/chain";
-import TrackPanel from "next-common/components/referenda/trackPanel";
+import TrackPanel from "next-common/components/referenda/trackPanel/ambassadorTrackPanel";
 
 export default function AmbassadorReferendaPage({
   posts,
+  ambassadorTracks,
   ambassadorTracksDetail: detailedTracks,
   ambassadorSummary,
 }) {
@@ -40,8 +41,13 @@ export default function AmbassadorReferendaPage({
         summary={<Gov2Summary summary={ambassadorSummary} />}
         titleExtra={isCollectivesChain(chain) && <AmbassadorTrackSelect />}
       >
-        <TrackPanel className="mb-4" />
+        <TrackPanel
+          className="mb-4"
+          tracks={ambassadorTracks}
+          trackDetails={detailedTracks}
+        />
         <AmbassadorReferendaPostList
+          trackDetails={detailedTracks}
           titleCount={posts.total}
           items={items}
           pagination={{

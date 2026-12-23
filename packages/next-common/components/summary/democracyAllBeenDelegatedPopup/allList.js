@@ -1,3 +1,4 @@
+import findTrack from "next-common/utils/gov2/findTrack";
 import { noop } from "lodash-es";
 import styled from "styled-components";
 import PopupListWrapper from "../../styled/popupListWrapper";
@@ -14,6 +15,7 @@ const TrackItemWrapper = styled.div`
 
 export default function AllBeenDelegatedPopupAllList({
   beenDelegatedList,
+  trackDetails,
   onTrackClick = noop,
 }) {
   const { symbol, decimals } = useChainSettings();
@@ -37,7 +39,10 @@ export default function AllBeenDelegatedPopupAllList({
   const rows = beenDelegatedList?.map?.((item) => {
     const row = [
       <TrackItemWrapper key="track" onClick={() => onTrackClick(item.track.id)}>
-        <Gov2TrackTag name={item.track.name} id={item.track.id}></Gov2TrackTag>
+        <Gov2TrackTag
+          name={item.track.name}
+          description={findTrack(trackDetails, item.track.id)?.description}
+        />
       </TrackItemWrapper>,
       <ValueDisplay
         key="votes"

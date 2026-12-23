@@ -8,7 +8,7 @@ import AllBeenDelegatedPopupTrackList from "./trackList";
 
 export default function AllBeenDelegatedPopupTabList({ beenDelegatedList }) {
   const [track, setTrack] = useState("all");
-  const { tracks } = usePageProps();
+  const { tracks, tracksDetail } = usePageProps();
 
   const trackBeenDelegatedList = useMemo(() => {
     const beenDelegated = beenDelegatedList?.find((item) => {
@@ -36,6 +36,7 @@ export default function AllBeenDelegatedPopupTabList({ beenDelegatedList }) {
 
       {track === "all" ? (
         <AllBeenDelegatedPopupAllList
+          trackDetails={tracksDetail}
           beenDelegatedList={beenDelegatedList}
           onTrackClick={setTrack}
         />

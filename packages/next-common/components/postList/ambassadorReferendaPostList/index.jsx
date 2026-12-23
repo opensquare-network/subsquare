@@ -1,3 +1,4 @@
+import findTrack from "next-common/utils/gov2/findTrack";
 import Pagination from "next-common/components/pagination/index.js";
 import ListTitleBar from "next-common/components/listTitleBar";
 import MaybeEmpty from "next-common/components/emptyList";
@@ -8,6 +9,7 @@ import PostItem from "./postItem";
 export default function AmbassadorReferendaPostList({
   titleCount = null,
   items,
+  trackDetails,
   pagination,
   titleExtra,
   link,
@@ -22,7 +24,11 @@ export default function AmbassadorReferendaPostList({
       />
       <MaybeEmpty items={items} type={businessCategory.ambassadorReferenda}>
         {items.map((data, index) => (
-          <PostItem key={index} data={data} />
+          <PostItem
+            key={index}
+            data={data}
+            trackDescription={findTrack(trackDetails, data.track)?.description}
+          />
         ))}
       </MaybeEmpty>
       <Pagination {...pagination} />
