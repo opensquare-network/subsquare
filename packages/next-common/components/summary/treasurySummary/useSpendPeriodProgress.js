@@ -4,23 +4,32 @@ import useAhmLatestHeight from "next-common/hooks/ahm/useAhmLatestheight";
 // Only a successful read can establish a start block. A missing storage
 // entry uses the genesis offset, while pending or failed reads stay unknown.
 export function usePeriodValue(read) {
+  const request = useMemo(() => (read ? { read } : null), [read]);
   const [result, setResult] = useState(null);
   useEffect(() => {
-    if (!read) return;
-    let cancelled = false;
-    read().then(
+    if (!request) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    let value;
+    try {
+      value = request.read(signal);
+    } catch {
+      if (!signal.aborted) setResult(null);
+      return () => controller.abort();
+    }
+
+    Promise.resolve(value).then(
       (value) => {
-        if (!cancelled) setResult({ read, value: value ?? null });
+        if (!signal.aborted) setResult({ request, value: value ?? null });
       },
       () => {
-        if (!cancelled) setResult(null);
+        if (!signal.aborted) setResult(null);
       },
     );
-    return () => {
-      cancelled = true;
-    };
-  }, [read]);
-  return read && result?.read === read ? result.value : undefined;
+    return () => controller.abort();
+  }, [request]);
+  return request && result?.request === request ? result.value : undefined;
 }
 
 function getSpendPeriodSummary(height, periodBlocks, lastSpendHeight) {
