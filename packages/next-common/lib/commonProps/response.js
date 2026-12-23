@@ -1,5 +1,5 @@
 import { redirect } from "next-common/utils/serverSideUtil";
-import { getIdProperty } from "../pages/detail";
+import getIdProperty from "../pages/detail";
 
 function markDetailUnavailable({ req, res }) {
   if (!res) return;

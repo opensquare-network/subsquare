@@ -24,7 +24,6 @@ import TreasuryTipDetailPage from "./detailPage";
 vi.mock("next-common/context/page", () => ({
   usePageProperties: () => ({}),
   usePageProps: vi.fn(),
-  useDetailType: () => undefined,
 }));
 vi.mock("next-common/context/chain", () => ({
   useChain: vi.fn(),

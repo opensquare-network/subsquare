@@ -26,7 +26,6 @@ vi.mock("next-common/components/checkUnFinalizedBase", () => ({
 }));
 vi.mock("next-common/context/page", () => ({
   usePageProperties: () => page,
-  useDetailType: () => page.type,
   usePageProps: () => page.props,
 }));
 vi.mock("next-common/context/referenda/pallet", () => ({

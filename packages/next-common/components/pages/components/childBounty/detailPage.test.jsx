@@ -18,7 +18,6 @@ import ChildBountyDetailPage from "./detailPage";
 vi.mock("next-common/context/page", () => ({
   usePageProperties: () => ({}),
   usePageProps: vi.fn(),
-  useDetailType: () => undefined,
 }));
 vi.mock("next-common/services/nextApi", () => ({
   backendApi: { fetch: vi.fn() },

@@ -33,7 +33,6 @@ vi.mock("next-common/hooks/useTabSwitch", () => ({
 vi.mock("next-common/context/page", () => ({
   usePageProperties: () => ({}),
   usePageProps: () => ({ id: "9" }),
-  useDetailType: () => undefined,
 }));
 vi.mock("next-common/services/nextApi", () => ({
   backendApi: { fetch: vi.fn() },
