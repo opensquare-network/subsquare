@@ -10,6 +10,7 @@ export default defineConfig({
         // Next also handles JSX in these .js files.
         if (
           /\/next-common\/context\/coretime\/.*\.js$/.test(id) ||
+          id.endsWith("/next-common/context/singleton.js") ||
           id.endsWith("/next-common/components/preImages/preImagesList.js")
         ) {
           return transformWithOxc(code, id, { lang: "jsx" });

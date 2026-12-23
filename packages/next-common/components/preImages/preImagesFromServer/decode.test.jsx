@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { createRoot } from "react-dom/client";
+import WindowSizeProvider from "next-common/context/windowSize";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Binary } from "polkadot-api";
@@ -81,7 +82,11 @@ async function list(items) {
   });
   queryPreimages.mockReturnValueOnce(query.promise);
   await act(async () => {
-    root.render(<PreImagesList />);
+    root.render(
+      <WindowSizeProvider>
+        <PreImagesList />
+      </WindowSizeProvider>,
+    );
   });
   expect(queryPreimages).toHaveBeenCalledExactlyOnceWith();
   expect(rows.loading).toBe(true);
