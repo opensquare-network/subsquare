@@ -90,12 +90,15 @@ module.exports = [
     ignores,
   },
   {
-    files: [
-      "packages/next-common/components/{dataList,table,postList,tags}/**/*.{js,jsx}",
-      "packages/next-common/components/overview/recentProposals/columns/**/*.{js,jsx}",
-      "packages/next-common/utils/gov2/tally/**/*.{js,jsx}",
-    ],
+    files: nextAppFiles.concat(nextCommonFiles),
     rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "Identifier[name='detailPageCategory']",
+          message: "Keep API paths and status renderers in the owning feature.",
+        },
+      ],
       "no-restricted-imports": [
         "error",
         {
