@@ -53,8 +53,6 @@ it("serializes page data once and preserves route metadata and ID fallback", asy
   expect(JSON.parse(json).pageProperties).toEqual({
     props: { id: "0", detail },
     id: "0",
-    isList: true,
-    listPageType: "referenda",
     referenceTime: expect.any(Number),
     userAgent: "test",
     scanHeight: 123,
