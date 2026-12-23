@@ -42,6 +42,7 @@ function useHoldingsTotal(address) {
   if (failure) return { balance: null, isLoading: false, ...failure };
   const isLoading = assets.isLoading || positions.isLoading || xyk.isLoading;
   const values = [assets.balance, positions.balance, xyk.balance];
+  if (assets.error) return assets;
   if (positions.error) return positions;
   if (isLoading || values.some(isNil)) return { balance: null, isLoading };
 
