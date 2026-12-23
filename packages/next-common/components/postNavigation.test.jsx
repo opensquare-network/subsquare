@@ -180,7 +180,7 @@ it.each([
   child("multiAssetBounties"),
   createDemocracyProposalPostResource(externalProposalConfig),
 ])(
-  "does not send unsupported records to a different explorer for $detailType",
+  "does not send unsupported records to a different explorer for $apiPath",
   (resource) => {
     expect(render(resource, { referendumIndex: 0 }, <PostDataSource />)).toBe(
       "",
