@@ -1,7 +1,6 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { useDetailType } from "next-common/context/page";
 import PublicProposal from "../../../../next/pages/democracy/proposals/[id]";
 import ExternalProposal from "../../../../next/pages/democracy/externals/[id]";
 import Announcement from "../../pages/components/allianceAnnouncement/detailPage";
@@ -9,7 +8,6 @@ import Discussion from "../../pages/components/discussion/detailPage";
 import Application from "../../fellowship/applications/detail";
 
 vi.mock("next-common/context/page", () => ({
-  useDetailType: vi.fn(),
   usePageProperties: () => ({}),
   usePageProps: () => ({}),
 }));
@@ -117,31 +115,38 @@ vi.mock("../../publicProposal/second", () => ({ default: () => null }));
 beforeEach(() => vi.stubGlobal("React", React));
 afterEach(() => vi.unstubAllGlobals());
 
-function render(Page, type, detail) {
-  useDetailType.mockReturnValue(type);
+function render(Page, detail) {
   return renderToStaticMarkup(
     <Page detail={{ labels: ["label"], ...detail }} />,
   );
 }
 
 it.each([
-  ["democracy/proposals", PublicProposal, "scheduled for voting"],
-  ["democracy/externals", ExternalProposal, "scheduled for decision"],
-])("shows the %s label and its own status tooltip", (type, Page, tooltip) => {
-  const html = render(Page, type, {
+  {
+    name: "public proposal",
+    Page: PublicProposal,
+    tooltip: "scheduled for voting",
+  },
+  {
+    name: "external proposal",
+    Page: ExternalProposal,
+    tooltip: "scheduled for decision",
+  },
+])("shows the $name label and its own status tooltip", ({ Page, tooltip }) => {
+  const html = render(Page, {
     onchainData: { state: { state: "Tabled", name: "Removed" } },
   });
   expect(html).toContain("<div>Democracy</div>timecommentslabel");
   expect(html).toContain(tooltip);
   expect(html).toContain("<ins>Tabled</ins>");
-  expect(render(Page, type, { onchainData: {} })).toContain(
+  expect(render(Page, { onchainData: {} })).toContain(
     "<div>Democracy</div>timecommentslabel</article>",
   );
 });
 
 it("places the IPFS link before the labels and shows the announcement state by name", () => {
   expect(
-    render(Announcement, "alliance/announcements", {
+    render(Announcement, {
       onchainData: { cid: "bafy", state: { name: "Removed" } },
     }),
   ).toContain("timecomments<a>bafy</a>label<del>Removed</del>");
@@ -149,7 +154,7 @@ it("places the IPFS link before the labels and shows the announcement state by n
 
 it("uses the application status even if the post also has an on-chain state", () => {
   expect(
-    render(Application, "fellowship/applications", {
+    render(Application, {
       status: "new",
       onchainData: { state: { state: "Removed" } },
     }),
@@ -157,11 +162,9 @@ it("uses the application status even if the post also has an on-chain state", ()
 });
 
 it("keeps discussion metadata plain with optional state", () => {
-  expect(render(Discussion, "posts", {})).toContain(
-    "timecommentslabel</article>",
-  );
+  expect(render(Discussion, {})).toContain("timecommentslabel</article>");
   expect(
-    render(Discussion, "posts", {
+    render(Discussion, {
       onchainData: { state: { name: "Archived" } },
     }),
   ).toContain("timecommentslabel<i>Archived</i>");

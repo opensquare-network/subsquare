@@ -79,32 +79,32 @@ function render(useMenu, data) {
   return renderToStaticMarkup(<Cell />);
 }
 
-it.each([useRecentProposalReferenda, useRecentProposalDemocracy])(
-  "uses the post block and direct tally in %s",
-  (menu) => {
-    const tally = { ayes: "9007199254740993", nays: "3002399751580331" };
-    const html = render(menu, {
-      indexer: { blockHeight: 0 },
-      onchainData: {
-        indexer: { blockHeight: 25 },
-        tally,
-        info: { tally: { ayes: 0 } },
-      },
-    });
-    expect(useChainSettings).toHaveBeenCalledWith(0);
-    expect(ValueDisplay.mock.calls.map(([props]) => props)).toEqual([
-      { value: "9007.199254740993", symbol: "OLD", showTooltip: false },
-      { value: "3002.399751580331", symbol: "OLD", showTooltip: false },
-    ]);
-    expect(html).toContain("(75%)");
-    expect(html).toContain("(25%)");
-    expect(Progress.mock.calls[0][0]).toMatchObject({
+it.each([
+  { name: "OpenGov", menu: useRecentProposalReferenda },
+  { name: "Democracy", menu: useRecentProposalDemocracy },
+])("uses the post block and direct tally in $name", ({ menu }) => {
+  const tally = { ayes: "9007199254740993", nays: "3002399751580331" };
+  const html = render(menu, {
+    indexer: { blockHeight: 0 },
+    onchainData: {
+      indexer: { blockHeight: 25 },
       tally,
-      thin: true,
-      gap: 0,
-    });
-  },
-);
+      info: { tally: { ayes: 0 } },
+    },
+  });
+  expect(useChainSettings).toHaveBeenCalledWith(0);
+  expect(ValueDisplay.mock.calls.map(([props]) => props)).toEqual([
+    { value: "9007.199254740993", symbol: "OLD", showTooltip: false },
+    { value: "3002.399751580331", symbol: "OLD", showTooltip: false },
+  ]);
+  expect(html).toContain("(75%)");
+  expect(html).toContain("(25%)");
+  expect(Progress.mock.calls[0][0]).toMatchObject({
+    tally,
+    thin: true,
+    gap: 0,
+  });
+});
 
 it("reads nested tally and uses default settings without a top-level indexer", () => {
   const html = render(useRecentProposalDemocracy, {
@@ -134,6 +134,7 @@ it("keeps raw fellowship counts without a currency and rounds percentages", () =
     [1, undefined],
     [2, undefined],
   ]);
+  expect(useChainSettings).not.toHaveBeenCalled();
   expect(html).toContain("(33.3%)");
   expect(html).toContain("(66.7%)");
 });
