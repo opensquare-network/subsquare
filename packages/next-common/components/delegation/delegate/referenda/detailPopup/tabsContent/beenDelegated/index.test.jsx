@@ -98,4 +98,11 @@ it("rechecks stale details on open and refreshes the displayed track even within
   await act(async () => refresh.click());
   expect(container.querySelector("section").textContent).toContain("third");
   expect(entriesPaged).toHaveBeenCalledTimes(6);
+  entriesPaged.mockRejectedValueOnce(new Error("offline"));
+  await act(async () => refresh.click());
+  expect(container.querySelector("section")?.textContent).toContain("third");
+  expect(refresh.textContent).toContain("Retry");
+  account = "fourth";
+  await act(async () => refresh.click());
+  expect(container.querySelector("section").textContent).toContain("fourth");
 });
