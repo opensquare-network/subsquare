@@ -16,6 +16,8 @@ import ReferendumPostProvider from "./ReferendumPostProvider";
 import DemocracyReferendumPostProvider from "./DemocracyReferendumPostProvider";
 import PendingDemocracyReferendum from "next-common/components/democracy/referendum/checkUnFinalized";
 
+vi.mock("next-common/context/chain", () => ({ useChain: () => "polkadot" }));
+
 let page;
 const getBestBlocks = vi.fn();
 vi.mock("next-common/context/papi", () => ({

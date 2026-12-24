@@ -5,7 +5,7 @@ import {
   useBlockSteps,
 } from "next-common/utils/hooks/referenda/detail/useReferendumBlocks";
 import { useMemo } from "react";
-import { useReferendaTallyHistory } from "next-common/store/reducers/referenda/thresholdCurves";
+import { useReferendaTallyHistory } from "next-common/context/referenda/curves";
 import { isEmpty } from "lodash-es";
 import useLatestBlockTime from "next-common/utils/hooks/useBlockTime";
 import useDecisionStartedTime from "next-common/utils/hooks/referenda/detail/useDecisionStartedTime";
@@ -55,8 +55,7 @@ export function calcDataFromTallyHistory(
     const tally =
       tallyHistory.findLast(
         (tally) => tally.indexer.blockHeight <= iterHeight,
-      ) ||
-      last(tallyHistory);
+      ) || last(tallyHistory);
 
     let { currentSupport, currentApprove } = calcFromOneTallyData(tally.tally);
     historySupportData.push(currentSupport);

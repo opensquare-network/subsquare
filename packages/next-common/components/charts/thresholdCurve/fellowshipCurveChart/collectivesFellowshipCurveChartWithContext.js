@@ -1,6 +1,4 @@
 import React, { useRef, useMemo, useState, useCallback } from "react";
-import { useOnchainData } from "next-common/context/post";
-import useFetchFellowshipReferendaTallyHistory from "next-common/utils/hooks/fellowship/useFetchFellowshipReferendaTallyHistory";
 import { useFellowshipReferendaCurveChartDataWithHistory } from "./useFellowshipReferendaCurveChartData";
 import useFellowshipCurveChartOptions from "./useFellowshipCurveChartOptions";
 import useSlider from "../referendaCurveChart/useSlider";
@@ -14,9 +12,6 @@ import "next-common/components/charts/globalConfig";
 export default function CollectivesFellowshipCurveChartWithContext({
   showVoter = true,
 }) {
-  const { referendumIndex } = useOnchainData();
-  useFetchFellowshipReferendaTallyHistory(referendumIndex);
-
   const width = useWindowWidthContext();
   const [chartInstance, setChartInstance] = useState(null);
   const chartWrapper = useRef();
