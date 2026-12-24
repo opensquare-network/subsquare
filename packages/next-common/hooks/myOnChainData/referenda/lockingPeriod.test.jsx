@@ -98,3 +98,11 @@ it("keeps losing votes and zero periods immediately eligible", () => {
 });
 it("keeps ongoing votes locked", () =>
   expect(read({ outcome: "ongoing" })).toEqual(locked));
+
+it("uses the chain period on Overview before visiting My Votes", () => {
+  expect(read({ visitVotes: false })).toEqual(locked);
+  expect(read({ visitVotes: false, at: 120 })).toEqual(unlocked);
+});
+it("does not offer unlocks or expired votes before the constant arrives", () => {
+  expect(read({ period: null })).toEqual({ ...locked, available: undefined });
+});
