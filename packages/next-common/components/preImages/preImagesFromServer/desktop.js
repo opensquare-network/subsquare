@@ -76,7 +76,7 @@ export default function DesktopList({ data, loading }) {
           hash={preimage.hash}
           count={preimage.requested?.count}
           status={statusName}
-          onUnnoteInBlock={() => dispatch(incPreImagesTrigger())}
+          onUnnoteInBlock={() => dispatch(incPreImagesTrigger(preimage.hash))}
         />
       ),
       len?.toLocaleString(),
