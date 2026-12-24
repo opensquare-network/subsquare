@@ -53,15 +53,19 @@ afterEach(() => {
 });
 
 it.each([
-  ["/referenda/0", openGov, "referenda"],
-  ["/fellowship/referenda/0", fellowship, "fellowship"],
+  ["/referenda/0", openGov],
+  ["/fellowship/referenda/0", fellowship],
+  ["/ambassador/referenda/0", ambassador],
+  ["/treasury/bounties/0", getBountyServerSideProps("bounties")],
 ])(
-  "keeps the ID and list metadata without classifying %s as a detail route",
-  async (resolvedUrl, load, listPageType) => {
+  "keeps the ID without classifying %s as a list or detail route",
+  async (resolvedUrl, load) => {
     backendApi.fetch.mockResolvedValueOnce({ result: post });
     const { props } = await load({ ...request(), resolvedUrl });
     for (const route of [props, props.pageProperties]) {
-      expect(route).toMatchObject({ id: "0", isList: true, listPageType });
+      expect(route.id).toBe("0");
+      expect(route).not.toHaveProperty("isList");
+      expect(route).not.toHaveProperty("listPageType");
       expect(route).not.toHaveProperty("type");
       expect(route).not.toHaveProperty("isDetail");
     }

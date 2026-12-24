@@ -27,12 +27,4 @@ const businessCategory = {
   multiAssetChildBounties: "Multi-Asset Child Bounties",
 };
 
-// TODO: add more category
-export const listPageCategory = {
-  REFERENDA: "referenda",
-  FELLOWSHIP_REFERENDA: "fellowship",
-  AMBASSADOR_REFERENDA: "ambassador/referenda",
-  TREASURY_BOUNTY: "treasury/bounties",
-};
-
 export default businessCategory;
