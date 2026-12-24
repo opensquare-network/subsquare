@@ -1,5 +1,3 @@
-import { useChain } from "next-common/context/chain";
-import { isCollectivesChain } from "next-common/utils/chain";
 import useSearchVotes from "next-common/hooks/useSearchVotes";
 import useVoteSearch from "next-common/components/pages/components/gov2/sidebar/tally/voteActions/useVoteSearch";
 import { TitleContainer } from "next-common/components/styled/containers/titleContainer";
@@ -13,17 +11,6 @@ import { useFellowshipReferendaActionsList } from "../context/fellowshipReferend
 import VoteActionsLoadFailed from "next-common/components/pages/components/gov2/sidebar/tally/voteActions/loadFailed";
 
 export default function FellowshipActions() {
-  const chain = useChain();
-  const isCollectives = isCollectivesChain(chain);
-
-  if (!isCollectives) {
-    return null;
-  }
-
-  return <FellowshipActionsImpl />;
-}
-
-function FellowshipActionsImpl() {
   const { search, searchBtn, searchBar, showSearch } = useVoteSearch();
   const { voteActions, loading, failed, retry } =
     useFellowshipReferendaActionsList();

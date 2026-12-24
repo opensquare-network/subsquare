@@ -1,3 +1,11 @@
+import { Fragment } from "react";
+import { useChain } from "next-common/context/chain";
+import { isCollectivesChain } from "next-common/utils/chain";
+import {
+  useReferendaPallet,
+  referendaPallets,
+} from "next-common/context/referenda/pallet";
+import { CollectivesFellowshipCurveChartWithContextWrapper } from "./fellowshipCurveChart/collectivesFellowshipCurveChartWithContext";
 import Popup from "../../popup/wrapper/Popup";
 import { noop } from "lodash-es";
 import "../globalConfig";
@@ -21,13 +29,24 @@ export default function ThresholdCurvesFellowshipTallyPopup({
   supportPercentage = 0,
   approvalPercentage = 0,
 }) {
+  const chain = useChain();
+  const pallet = useReferendaPallet();
+  // Ambassador shares the threshold popup but has no history or actions API.
+  const showHistory =
+    isCollectivesChain(chain) && pallet === referendaPallets.fellowship;
+  const ActionsProvider = showHistory
+    ? FellowshipReferendaActionsProvider
+    : Fragment;
+  const Chart = showHistory
+    ? CollectivesFellowshipCurveChartWithContextWrapper
+    : FellowshipCurveChart;
   const approvalThreshold = useApprovalThreshold();
   const supportThreshold = useSupportThreshold();
 
   return (
     <Popup title="Threshold Curves" className="w-[960px]" onClose={closeFunc}>
-      <FellowshipReferendaActionsProvider>
-        <FellowshipCurveChart />
+      <ActionsProvider>
+        <Chart />
         <ThresholdCurvesGov2TallyLegend showAyeNay={false} />
 
         <Flex className="flex max-sm:flex-col grow gap-[16px]">
@@ -48,12 +67,12 @@ export default function ThresholdCurvesFellowshipTallyPopup({
           supportPercentage={supportPercentage}
         />
 
-        <FellowshipActions />
+        {showHistory && <FellowshipActions />}
 
         <div className="mt-[16px]">
           <HowOpenGovWorks anchor="referenda" />
         </div>
-      </FellowshipReferendaActionsProvider>
+      </ActionsProvider>
     </Popup>
   );
 }

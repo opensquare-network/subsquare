@@ -5,7 +5,7 @@ import {
   useBlockSteps,
 } from "next-common/utils/hooks/referenda/detail/useReferendumBlocks";
 import { useMemo } from "react";
-import { useReferendaTallyHistory } from "next-common/store/reducers/referenda/thresholdCurves";
+import { useReferendaTallyHistory } from "next-common/context/referenda/curves";
 import { isEmpty } from "lodash-es";
 import useChainOrScanHeight from "next-common/hooks/height";
 import calcPerbill from "next-common/utils/math/calcPerbill";

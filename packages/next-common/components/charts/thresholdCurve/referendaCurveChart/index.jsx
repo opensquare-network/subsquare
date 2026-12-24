@@ -7,17 +7,12 @@ import { useCallback, useRef, useState } from "react";
 import CustomXTickLabels from "./curveChartCustomXTickLabels";
 import ApprovalBubbleArea from "./approvalBubbleArea";
 import { useChartTooltipPlugin } from "./curveChartTooltip";
-import { useOnchainData } from "next-common/context/post";
-import useFetchReferendaTallyHistory from "next-common/utils/hooks/referenda/useFetchReferendaTallyHistory";
 import ThresholdCurvesGov2TallyLegend from "../legend/gov2TallyLegend";
 import useCurveChartOptions from "./useCurveChartOptions";
 import useReferendaCurveChartData from "./useReferendaCurveChartData";
 import useSlider from "./useSlider";
 
 export default function ReferendaCurveChart({ showVoter, showAyeNay }) {
-  const { referendumIndex } = useOnchainData();
-  useFetchReferendaTallyHistory(referendumIndex);
-
   const width = useWindowWidthContext();
   const [chartInstance, setChartInstance] = useState(null);
   const chartRef = useCallback((node) => {

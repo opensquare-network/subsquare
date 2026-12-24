@@ -3,27 +3,8 @@ import { Line } from "react-chartjs-2";
 import hoverLinePlugin from "next-common/components/charts/plugins/hoverLine";
 import { useWindowWidthContext } from "next-common/context/windowSize";
 import { useFellowshipCurveChartOptionsWithThresholdLine } from "./useFellowshipCurveChartOptions";
-import { isCollectivesChain } from "next-common/utils/chain";
-import { useChain } from "next-common/context/chain";
-import { CollectivesFellowshipCurveChartWithContextWrapper } from "./collectivesFellowshipCurveChartWithContext";
 
 export default function FellowshipCurveChart() {
-  const chain = useChain();
-
-  const isCollectives = isCollectivesChain(chain);
-
-  return (
-    <>
-      {isCollectives ? (
-        <CollectivesFellowshipCurveChartWithContextWrapper />
-      ) : (
-        <FellowshipCurveChartWithContext />
-      )}
-    </>
-  );
-}
-
-function FellowshipCurveChartWithContext() {
   const width = useWindowWidthContext();
   const { labels, datasets, supportData, approvalData } =
     useFellowshipReferendaCurveChartData();
