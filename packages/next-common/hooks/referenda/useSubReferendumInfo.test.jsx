@@ -176,3 +176,62 @@ it("falls back to indexed info after a failed subscription", async () => {
   expect(log).toHaveBeenCalledWith(error);
   expect(votes).not.toHaveBeenCalled();
 });
+
+it("keeps simultaneous details and an unrelated DV row isolated", async () => {
+  await render(
+    <>
+      <Detail />
+      <Detail />
+      <Reader />
+    </>,
+  );
+  emit(ongoing());
+  expect(values()).toEqual([
+    "40/30/40",
+    "40/30/40",
+    "20/10/50",
+    "20/10/50",
+    "20/10/50",
+  ]);
+  emit(ongoing({ decisionDeposit: 60, tally: { ayes: 70 } }), 1);
+  await render(
+    <>
+      <Detail />
+      {null}
+      <Reader />
+    </>,
+  );
+  expect(values()).toEqual(["40/30/40", "40/30/40", "20/10/50"]);
+});
+
+it.each(["api", "pallet", "index"])(
+  "hides the old snapshot on the first render after a change of %s",
+  async (change) => {
+    const seen = [];
+    function Probe() {
+      seen.push(useReferendumInfo());
+      return null;
+    }
+    const show = () =>
+      render(
+        <ReferendumInfoProvider>
+          <Probe />
+        </ReferendumInfoProvider>,
+      );
+    await show();
+    emit(ongoing());
+    expect(seen.at(-1)).toEqual(live);
+    seen.length = 0;
+    if (change === "api") api = { ...api };
+    if (change === "pallet") pallet = "fellowshipReferenda";
+    if (change === "index") onchain = { ...onchain, referendumIndex: 1 };
+    await show();
+    expect(seen[0]).toEqual(indexed);
+    expect(stop).toHaveBeenCalledOnce();
+    emit(ongoing(), 0);
+    expect(seen.at(-1)).toEqual(indexed);
+    expect(votes).toHaveBeenCalledOnce();
+    emit(ongoing(), 1);
+    expect(seen.at(-1)).toEqual(live);
+  },
+);
