@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   dispatch: vi.fn(),
+  trigger: 0,
   fetchReferendaDelegates: vi.fn((...args) => ({
     type: "fetchReferendaDelegates",
     args,
@@ -19,7 +20,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("react-redux", () => ({
   useDispatch: () => mocks.dispatch,
-  useSelector: () => null,
+  useSelector: () => mocks.trigger,
 }));
 
 vi.mock("next/router", () => ({
@@ -47,6 +48,7 @@ function Probe({ args }) {
 beforeEach(() => {
   mocks.dispatch.mockClear();
   mocks.fetchReferendaDelegates.mockClear();
+  mocks.trigger = 0;
   mocks.router.query = { page: "2", sort: "votes" };
   mocks.router.asPath = "/delegates?page=2&sort=votes";
   mocks.router.push.mockClear();
@@ -86,6 +88,53 @@ describe("useReferendaDelegatesData request contract", () => {
       "votes",
       "2",
       24,
+    );
+  });
+
+  it("uses the hook arguments as the request source", async () => {
+    await act(async () => {
+      root.render(
+        <Probe args={{ page: 3, sort: "participation", pageSize: 18 }} />,
+      );
+    });
+
+    expect(mocks.fetchReferendaDelegates).toHaveBeenCalledWith(
+      "participation",
+      3,
+      18,
+    );
+  });
+
+  it("does not refetch when an unrelated query key changes", async () => {
+    await act(async () => {
+      root.render(<Probe args={{ page: 2, sort: "votes" }} />);
+    });
+
+    mocks.router.query = { page: "2", sort: "votes", tab: "activity" };
+    mocks.router.asPath = "/delegates?page=2&sort=votes&tab=activity";
+
+    await act(async () => {
+      root.render(<Probe args={{ page: 2, sort: "votes" }} />);
+    });
+
+    expect(mocks.fetchReferendaDelegates).toHaveBeenCalledOnce();
+  });
+
+  it("refetches the current arguments when the Redux trigger changes", async () => {
+    await act(async () => {
+      root.render(<Probe args={{ page: 3, sort: "participation" }} />);
+    });
+
+    mocks.trigger = 1;
+    await act(async () => {
+      root.render(<Probe args={{ page: 3, sort: "participation" }} />);
+    });
+
+    expect(mocks.fetchReferendaDelegates).toHaveBeenCalledTimes(2);
+    expect(mocks.fetchReferendaDelegates).toHaveBeenLastCalledWith(
+      "participation",
+      3,
+      18,
     );
   });
 });
