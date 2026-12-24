@@ -6,21 +6,20 @@ import ListLayout from "next-common/components/layout/ListLayout";
 import { fetchListWithMenuActiveCounts } from "next-common/services/list";
 import { TreasuryProvider } from "next-common/context/treasury";
 import { DropdownUrlFilterProvider } from "next-common/components/dropdownFilter/context";
-import businessCategory from "next-common/utils/consts/business/category";
 import MultiAssetChildBountiesSummary from "next-common/components/summary/multiAssetChildBountiesSummary";
 
 export default function MultiAssetChildBountiesPage({ bounties, chain }) {
   const items = (bounties.items || []).map((item) =>
     normalizeMultiAssetChildBountyListItem(chain, item),
   );
-  const category = businessCategory.multiAssetChildBounties;
-  const seoInfo = { title: category, desc: category };
+  const title = "Multi-Asset Child Bounties";
+  const seoInfo = { title, desc: title };
 
   return (
     <TreasuryProvider>
       <ListLayout
         seoInfo={seoInfo}
-        title={category}
+        title={title}
         summary={<MultiAssetChildBountiesSummary />}
         tabs={[
           {

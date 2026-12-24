@@ -17,7 +17,7 @@ vi.mock("../../detail/common/detailUnavailable", () => ({
 }));
 vi.mock("../../commentList", () => ({ default: () => "Comments" }));
 vi.mock("../../postList", () => ({
-  default: ({ category }) => `Generic ${category}`,
+  default: ({ emptyLabel }) => `Generic ${emptyLabel}`,
 }));
 vi.mock("../../postList/discussionPostList", () => ({
   default: () => "Discussions",

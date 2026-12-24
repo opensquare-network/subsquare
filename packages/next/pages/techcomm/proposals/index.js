@@ -1,6 +1,5 @@
 import TechCommProposalsPostList from "next-common/components/postList/techCommProposalsPostList";
 import { withCommonProps } from "next-common/lib";
-import businessCategory from "next-common/utils/consts/business/category";
 import normalizeTechCommMotionListItem from "next-common/utils/viewfuncs/collective/normalizeTechCommMotionListItem";
 import ListLayout from "next-common/components/layout/ListLayout";
 import { fetchListWithMenuActiveCounts } from "next-common/services/list";
@@ -22,7 +21,7 @@ export default function ProposalsPage({ proposals, chain }) {
   const items = (proposals.items || []).map((item) =>
     normalizeTechCommMotionListItem(chain, item),
   );
-  const category = businessCategory.tcProposals;
+  const title = "Tech. Comm. Proposals";
   const seoInfo = {
     title: "Technical Committee Proposals",
     desc: "Technical Committee Proposals",
@@ -33,7 +32,7 @@ export default function ProposalsPage({ proposals, chain }) {
       <TreasuryProvider>
         <ListLayout
           seoInfo={seoInfo}
-          title={category}
+          title={title}
           description="Technical committee proposals"
         >
           <TechCommProposalsPostList

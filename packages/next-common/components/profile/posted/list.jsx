@@ -77,7 +77,7 @@ function PagedList({ id, listKey, secondCategory, postListLoaders }) {
       ) : (
         <PostList
           title={secondCategory.categoryName}
-          category={secondCategory.categoryName}
+          emptyLabel={secondCategory.categoryName}
           titleCount={pagination.total}
           link={`/${secondCategory.routePath}`}
           items={items}
