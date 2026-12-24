@@ -64,6 +64,51 @@ function createWatch() {
   return { observable, unsubscribe };
 }
 
+const foreignLocation = { parents: 1 };
+describe.each([
+  [{ type: "native" }, "System", []],
+  [{ type: "asset", assetId: 0 }, "Assets", [0]],
+  [
+    { type: "foreign", location: foreignLocation },
+    "ForeignAssets",
+    [foreignLocation],
+  ],
+])("%s wallet", (token, pallet, keys) => {
+  const value = (balance) =>
+    token.type === "native"
+      ? { data: { free: balance, frozen: 0n } }
+      : createAccount(balance);
+  it("reads once at best and forwards cancellation", async () => {
+    const getValue = vi.fn(async (...args) =>
+      value(args.at(-1)?.at === "best" ? 10n : 2n),
+    );
+    useAssetHubPapi.mockReturnValue({
+      query: { [pallet]: { Account: { getValue } } },
+    });
+    await render({ address: "alice", token });
+    expect(latest.balance).toBe(10n);
+    expect(getValue).toHaveBeenCalledExactlyOnceWith(...keys, "alice", {
+      at: "best",
+      signal: expect.any(AbortSignal),
+    });
+  });
+  it("watches best and follows a rollback", async () => {
+    const { observable } = createWatch();
+    const watchValue = vi.fn(() => observable);
+    useAssetHubPapi.mockReturnValue({
+      query: { [pallet]: { Account: { watchValue } } },
+    });
+    await render({ address: "alice", token, watch: true });
+    expect(watchValue).toHaveBeenCalledExactlyOnceWith(...keys, "alice", {
+      at: "best",
+    });
+    act(() => observable.emit(value(10n)));
+    expect(latest.balance).toBe(10n);
+    act(() => observable.emit(value(2n)));
+    expect(latest.balance).toBe(2n);
+  });
+});
+
 describe("useTokenBalance", () => {
   it("hides the previous read during account changes and ignores late A-B-A callbacks", async () => {
     const reads = [

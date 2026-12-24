@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { buildBalanceQuery } from "./liquidPools/utils";
 import {
   getTokenAccount,
   normalizeTokenBalance,
@@ -17,18 +18,13 @@ function createPapi() {
 
 describe("token account access", () => {
   it.each([
-    [{ type: "native" }, "System", "Account", ["alice", { signal: "signal" }]],
-    [
-      { type: "asset", assetId: 42 },
-      "Assets",
-      "Account",
-      [42, "alice", { signal: "signal" }],
-    ],
+    [{ type: "native" }, "System", "Account", []],
+    [{ type: "asset", assetId: 42 }, "Assets", "Account", [42]],
     [
       { type: "foreign", location: { parents: 1 } },
       "ForeignAssets",
       "Account",
-      [{ parents: 1 }, "alice", { signal: "signal" }],
+      [{ parents: 1 }],
     ],
   ])(
     "selects the %s account for a single read",
@@ -38,7 +34,12 @@ describe("token account access", () => {
 
       getTokenAccount(papi, token, "alice", "signal");
 
-      expect(getValue).toHaveBeenCalledWith(...args);
+      expect(getValue).toHaveBeenCalledWith(...args, "alice", {
+        signal: "signal",
+      });
+      // Both liquidity pools and DOT/USD rely on the finalized default.
+      buildBalanceQuery(papi, token, "pool");
+      expect(getValue).toHaveBeenLastCalledWith(...args, "pool");
       expect(
         Object.values(papi.query)
           .flatMap((query) => query.Account.getValue)
