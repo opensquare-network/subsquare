@@ -11,16 +11,18 @@ function getAccountQuery({ query }, token, address) {
   };
 }
 
-export function getTokenAccount(papi, token, address, signal) {
+// Pool reserves share this reader and rely on PAPI's finalized default.
+export function getTokenAccount(papi, token, address, signal, at) {
   const { account, args } = getAccountQuery(papi, token, address);
+  if (at) return account.getValue(...args, { at, signal });
   return signal
     ? account.getValue(...args, { signal })
     : account.getValue(...args);
 }
 
-export function watchTokenAccount(papi, token, address) {
+export function watchTokenAccount(papi, token, address, at) {
   const { account, args } = getAccountQuery(papi, token, address);
-  return account.watchValue(...args);
+  return at ? account.watchValue(...args, { at }) : account.watchValue(...args);
 }
 
 export function normalizeTokenBalance(account, tokenType) {

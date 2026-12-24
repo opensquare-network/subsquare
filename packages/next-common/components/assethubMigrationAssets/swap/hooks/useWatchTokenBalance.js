@@ -37,7 +37,7 @@ export default function useWatchTokenBalance({ address, token }) {
     };
 
     try {
-      subscription = watchTokenAccount(papi, token, address).subscribe(
+      subscription = watchTokenAccount(papi, token, address, "best").subscribe(
         receive,
         fail,
       );
