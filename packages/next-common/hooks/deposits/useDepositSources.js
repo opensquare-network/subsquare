@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
 import { isAddress } from "@polkadot/util-crypto";
 import { useChainSettings } from "next-common/context/chain";
 import { useContextApi } from "next-common/context/api";
 import { useContextPapi } from "next-common/context/papi";
 import { isPolkadotAddress } from "next-common/utils/viewfuncs/isPolkadotAddress";
-import { preImagesTriggerSelector } from "next-common/store/reducers/preImagesSlice";
+import usePreimageRefresh from "next-common/hooks/preimages/papi/usePreimageRefresh";
 import { getIdentityDepositData } from "next-common/utils/deposit/identity";
 import useSubscribeIdentityDeposit from "next-common/hooks/account/deposit/fetch/identity";
 import queryAddressReferendaDeposits from "next-common/hooks/account/deposit/referenda/deposits";
@@ -89,9 +88,11 @@ async function queryProxyDeposits(api, address) {
 
 export default function useDepositSources({ address, active }) {
   const api = useContextApi();
-  const { api: papi, checkPallet } = useContextPapi();
+  const { api: papi, checkPallet, client, blockHash } = useContextPapi();
   const { modules, enablePapi } = useChainSettings();
-  const preimagesTrigger = useSelector(preImagesTriggerSelector);
+  const preimagesTrigger = usePreimageRefresh(
+    active && enablePapi && !blockHash ? client : null,
+  );
 
   const isPolkadotAddr = isPolkadotAddress(address);
   const hasDemocracyModule = !!(

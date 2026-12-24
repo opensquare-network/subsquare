@@ -3,6 +3,7 @@ import {
   toPreimageLength,
 } from "next-common/utils/preimage/common";
 import { isSameAddress } from "next-common/utils";
+import getPreimageEntries from "next-common/hooks/preimages/papi/getEntries";
 
 function extractInfo(status, hash) {
   const deposit = convertPapiDepositTuple(status.value?.deposit);
@@ -23,7 +24,7 @@ export async function queryAddressPreimageDepositsWithStatusForPapi(
   papi,
   address,
 ) {
-  const entries = await papi?.query.Preimage?.StatusFor?.getEntries?.();
+  const entries = await getPreimageEntries(papi, "StatusFor");
 
   return (entries || [])
     .map(({ keyArgs, value }) =>

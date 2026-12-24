@@ -7,6 +7,7 @@ import {
 import useSharedPreimageQuery from "../useSharedPreimageQuery";
 import { readPreimage } from "./readPreimage";
 import useRelayChainMetadata from "../useRelayChainMetadata";
+import usePreimageRefresh from "./usePreimageRefresh";
 
 export default function usePapiPreimage(hashOrBounded, storage) {
   const { api: papi, client, blockHash } = useContextPapi();
@@ -16,9 +17,11 @@ export default function usePapiPreimage(hashOrBounded, storage) {
     [hashOrBounded],
   );
   const resource = papi && client ? client : null;
+  const refresh = usePreimageRefresh(blockHash || inlineData ? null : resource);
   const source = inlineData ? "inline" : "chain";
+  const head = blockHash || (inlineData ? "latest" : `best:${refresh}`);
   const cacheKey = proposalHash
-    ? `papi:${storage}:${blockHash || "latest"}:${proposalHash}:${source}`
+    ? `papi:${storage}:${head}:${proposalHash}:${source}`
     : null;
 
   const { value, loading, error } = useSharedPreimageQuery(

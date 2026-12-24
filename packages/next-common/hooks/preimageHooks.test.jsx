@@ -5,12 +5,18 @@ import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { BN } from "@polkadot/util";
 import { Option, TypeRegistry } from "@polkadot/types";
+import BlockPapi from "next-common/utils/papiUtils/blockPapi.mjs";
 
 const context = vi.hoisted(() => ({
   api: null,
+  trigger: 0,
   papi: { api: null, client: null, blockHash: null },
 }));
 
+vi.mock("react-redux", () => ({ useSelector: () => context.trigger }));
+vi.mock("next-common/store/reducers/preImagesSlice", () => ({
+  preImagesTriggerSelector: vi.fn(),
+}));
 vi.mock("next-common/context/api", () => ({
   useContextApi: () => context.api,
 }));
@@ -34,6 +40,7 @@ let root;
 
 beforeEach(() => {
   context.api = null;
+  context.trigger = 0;
   context.papi = { api: null, client: null, blockHash: null };
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -415,6 +422,48 @@ describe.each([
   ["RequestStatusFor", usePreimagePapi],
   ["StatusFor", useOldPreimagePapi],
 ])("PAPI %s", (storage, hook) => {
+  it("refreshes a mounted row after a note and unnote", async () => {
+    const api = createPapiApi();
+    context.papi = { api, client: {} };
+    const status = api.query.Preimage[storage].getValue;
+    const { latest, rerender } = await renderHook(hook, ["0xhash"]);
+    expect(latest()[0].status).toBeNull();
+    status.mockResolvedValueOnce({ type: "Unrequested", value: { len: 2 } });
+    context.trigger++;
+    await rerender(["0xhash"]);
+    expect(latest()[0].statusName).toBe("unrequested");
+    context.trigger++;
+    await rerender(["0xhash"]);
+    expect(latest()[0].status).toBeNull();
+    expect(status).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps tuple and hash-only fallbacks at the selected head across historical switches", async () => {
+    const api = createPapiApi();
+    const client = {};
+    const status = api.query.Preimage[storage].getValue;
+    const bytes = api.query.Preimage.PreimageFor.getValue;
+    status.mockResolvedValue({ type: "Unrequested", value: { len: 2 } });
+    context.papi = {
+      api: new BlockPapi(api, "0xblock"),
+      client,
+      blockHash: "0xblock",
+    };
+    const { rerender } = await renderHook(hook, ["0xhash"]);
+    context.trigger++;
+    await rerender(["0xhash"]);
+    expect(status).toHaveBeenCalledExactlyOnceWith("0xhash", { at: "0xblock" });
+    context.papi = { api, client };
+    await rerender(["0xhash"]);
+    const options = { at: "best", signal: expect.any(AbortSignal) };
+    expect(status).toHaveBeenLastCalledWith("0xhash", options);
+    const keys = [["0xhash", 2], ["0xhash", 2n], "0xhash"];
+    expect(bytes.mock.calls).toEqual([
+      ...keys.map((key) => [key, { at: "0xblock" }]),
+      ...keys.map((key) => [key, options]),
+    ]);
+  });
+
   it("stops before fetching bytes when status is absent", async () => {
     const api = createPapiApi();
     context.papi = { api, client: {}, blockHash: "0xblock" };
