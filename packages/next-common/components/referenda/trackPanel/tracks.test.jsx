@@ -10,6 +10,8 @@ import PostItemTrack from "../../postList/common/postItemTrack";
 import ReferendaPanel from "./referendaTrackPanel";
 import FellowshipPanel from "./fellowshipTrackPanel";
 import AmbassadorPanel from "./ambassadorTrackPanel";
+import InfluenceTrackTag from "../dv/influence/trackTag";
+import { getTrackColumn } from "../../overview/recentProposals/columns";
 
 vi.mock("next-common/context/post", () => ({
   useOnchainData: () => ({ trackInfo: { id: 0, name: "root" } }),
@@ -24,6 +26,12 @@ vi.mock("next-common/context/chain", () => ({
 vi.mock("next-common/components/link", () => ({
   default: ({ href, children }) => <a href={href}>{children}</a>,
 }));
+vi.mock("../../styled/flex", () => ({}));
+vi.mock("../../postList/postTitle", () => ({}));
+vi.mock("../../postList/treasuryAllSpends", () => ({}));
+vi.mock("next-common/utils/constants", () => ({ CHAIN: "polkadot" }));
+vi.mock("next-common/utils/consts/settings", () => ({}));
+vi.mock("next-common/utils/viewfuncs/formatTimeAgo", () => ({}));
 vi.mock("next-common/components/tooltip", () => ({
   default: ({ content, children }) => <span title={content}>{children}</span>,
 }));
@@ -112,6 +120,22 @@ it.each(["profile", "overview", "detail"])(
     expect(html).not.toContain("title=");
   },
 );
+
+it("keeps track zero links without inferred tooltips in overview and DV", () => {
+  const column = getTrackColumn({ hrefPrefix: "/fellowship/tracks" });
+  const page = { ...props, tracks: [{ id: 0, name: "root" }] };
+  const html = renderToString(
+    <PageProvider pageProperties={{ props: page }}>
+      {column.cellRender({ track: 0, trackName: "fellows" })}
+      <InfluenceTrackTag id={0} />
+    </PageProvider>,
+  );
+  expect(html).toContain("/fellowship/tracks/0");
+  expect(html).toContain(">Fellows</span>");
+  expect(html).toContain("/referenda/tracks/0");
+  expect(html).toContain(">Root</span>");
+  expect(html).not.toContain("title=");
+});
 
 it("never borrows a description from another list with the same id", () => {
   const html = renderToString(
