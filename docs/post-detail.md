@@ -22,7 +22,9 @@ The main and Collectives Pages Router applications share the detail infrastructu
 | Chain lookup returns no record    | Show the missing page. A rejected or timed-out lookup offers a retry instead.                                                                                                                                                |
 | Chain lookup finds a record       | `components/checkUnFinalizedBase.jsx` checks the backend immediately and again six seconds after each missing response. It replaces the current URL when indexing completes.                                                 |
 
-The browser gives the node lookup and each backend check 15 seconds. Changing the route or API instance cancels outstanding polling and ignores late results. A failed poll stops the loop and offers a retry.
+OpenGov, Fellowship and Ambassador redirect on `Submitted` before the block is finalized. Their pending pages read `ReferendumInfoFor` at the best block because PAPI defaults to the latest finalized block. If the node is behind, the page retries an empty read twice at six-second intervals before showing 404. A best-block record establishes inclusion only. The page waits for the backend to index the finalized record before refreshing.
+
+The browser gives each node lookup and each backend check 15 seconds. Changing the route or API instance cancels outstanding polling and ignores late results. A failed poll stops the loop and offers a retry.
 
 `services/serverSide/routeProps.js` starts route reads immediately for Next data requests. HTML gives the detail a 20 ms head start, so fast misses skip those reads and fast successes start them as soon as the post arrives. `services/serverSide/tracks.js` starts the overview and enabled track summaries together. Ambassador navigation also loads on missing pages. See [detail SSR checks](performance-report.md#detail-ssr-checks) for request counts and timing checks.
 

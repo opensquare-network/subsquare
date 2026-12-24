@@ -11,12 +11,18 @@ export default function CheckUnFinalized({ id }) {
   return (
     <CheckUnFinalizedBase
       key={id}
-      onChainDataFetcher={async (api, checkPallet) => {
+      missingRetries={2}
+      onChainDataFetcher={async (api, checkPallet, signal) => {
         if (!checkPallet(pallet, "ReferendumInfoFor")) {
           return;
         }
 
-        return api.query[pallet].ReferendumInfoFor.getValue(parseInt(id));
+        // Submitted redirects on inclusion. The finalized head can still
+        // predate the referendum, and this node's best head may also lag.
+        return api.query[pallet].ReferendumInfoFor.getValue(Number(id), {
+          at: "best",
+          signal,
+        });
       }}
       serverPostUrl={`${apiPath}/${id}`}
     />

@@ -10,11 +10,13 @@ import useRefCallback from "next-common/hooks/useRefCallback";
 import { backendApi } from "next-common/services/nextApi";
 
 const lookupTimeout = 15000;
+const pollInterval = 6000;
 
 export default function CheckUnFinalizedBase({
   onChainDataFetcher,
   serverPostUrl,
   canCheck = true,
+  missingRetries = 0,
 }) {
   const { api, checkPallet } = useContextPapi();
   const router = useRouter();
@@ -26,6 +28,7 @@ export default function CheckUnFinalizedBase({
     const controller = new AbortController();
     const { signal } = controller;
     let timer;
+    let retriesLeft = missingRetries;
     setStatus("checking");
 
     function startTimeout(failure) {
@@ -48,7 +51,7 @@ export default function CheckUnFinalizedBase({
           const refreshed = await router.replace(router.asPath);
           if (refreshed === false && !signal.aborted) setStatus("unavailable");
         } else {
-          timer = setTimeout(checkIndex, 6000);
+          timer = setTimeout(checkIndex, pollInterval);
         }
       } catch {
         clearTimeout(timer);
@@ -57,12 +60,20 @@ export default function CheckUnFinalizedBase({
     }
 
     async function checkChain() {
+      // An unreachable node can leave the provider without an API indefinitely.
+      timer = startTimeout("chainError");
+      if (!api) return;
       try {
-        const record = await fetchChain(api, checkPallet);
+        const record = await fetchChain(api, checkPallet, signal);
         if (signal.aborted) return;
         clearTimeout(timer);
         if (record == null) {
-          setStatus("missing");
+          if (retriesLeft > 0) {
+            retriesLeft -= 1;
+            timer = setTimeout(checkChain, pollInterval);
+          } else {
+            setStatus("missing");
+          }
           return;
         }
         setStatus("indexing");
@@ -73,14 +84,20 @@ export default function CheckUnFinalizedBase({
       }
     }
 
-    // An unreachable node can leave the provider without an API indefinitely.
-    timer = startTimeout("chainError");
-    if (api) checkChain();
+    checkChain();
     return () => {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [api, checkPallet, canCheck, fetchChain, serverPostUrl, router]);
+  }, [
+    api,
+    checkPallet,
+    canCheck,
+    fetchChain,
+    serverPostUrl,
+    router,
+    missingRetries,
+  ]);
 
   if (!canCheck || status === "missing") return <NotFound />;
   if (status === "chainError" || status === "unavailable") {
