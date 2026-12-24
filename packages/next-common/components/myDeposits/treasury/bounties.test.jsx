@@ -15,14 +15,18 @@ vi.mock("next-common/context/chain", () => ({ useChain: () => "kusama" }));
 vi.mock("next-common/utils/constants", () => ({
   EmptyList: { items: [], total: 0 },
 }));
-vi.mock("next-common/utils/viewfuncs/treasury/normalizeBountyListItem", () => ({
-  default: (_, item) => item,
-}));
+vi.mock("next-common/utils/post", () => ({ getTitle: (item) => item.title }));
 vi.mock("next-common/components/postList/columns/title", () => ({
-  getProposalPostTitleColumn: () => ({}),
+  getProposalPostTitleColumn: () => ({
+    cellRender: (row) => (
+      <a href={row.detailLink}>
+        {row.index} {row.title}
+      </a>
+    ),
+  }),
 }));
 vi.mock("next-common/components/tags/state/treasury", () => ({
-  BountyTag: () => null,
+  BountyTag: ({ state }) => <span>{state}</span>,
 }));
 vi.mock("next-common/components/tags/checkable", () => ({
   default: ({ checked, onClick, children, count }) => (
@@ -102,4 +106,93 @@ it("retains a valid selection, refreshes changed inputs and falls back when it d
   expect(requests()).toEqual([7, 9, 7, 0].map((i) => `treasury/bounties/${i}`));
   await show([], []);
   expect((await tab.api.fetchData()).result).toEqual({ items: [], total: 0 });
+});
+
+function Details({ items }) {
+  return items.map((item, i) => {
+    const row = tab.formatter(item);
+    return (
+      <div key={i}>
+        {tab.columns[0].cellRender(row)}
+        {tab.columns[2].cellRender(row)}
+      </div>
+    );
+  });
+}
+
+it.each(["bounty", "curator"])(
+  "keeps %s #0 linked and retries only its unavailable detail",
+  async (kind) => {
+    const field = kind === "bounty" ? "bond" : "curatorDeposit";
+    const deposits = [
+      { proposalIndex: 7, [field]: 30 },
+      { proposalIndex: 0, [field]: 40 },
+    ];
+    await show(...(kind === "bounty" ? [deposits, []] : [[], deposits]));
+    backendApi.fetch
+      .mockResolvedValueOnce({ result: { title: "First", bountyIndex: 7 } })
+      .mockResolvedValueOnce({ error: { status: 503 } });
+    const { result } = await tab.api.fetchData();
+    expect(result.items).toMatchObject(deposits);
+    await act(async () => root.render(<Details items={result.items} />));
+    const row = container.lastChild;
+    expect(row.querySelector("a").getAttribute("href")).toBe(
+      "/treasury/bounties/0",
+    );
+    expect(row.textContent).toContain("Details unavailable");
+    const retry = row.querySelector("button");
+    backendApi.fetch
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({
+        result: { title: "Recovered", state: "Active", bountyIndex: 0 },
+      });
+    await act(async () => retry.click());
+    expect(retry.disabled).toBe(false);
+    await act(async () => retry.click());
+    expect(row.textContent).toContain("0 RecoveredActive");
+    expect(row.querySelector("button")).toBeNull();
+    expect(container.firstChild.textContent).toContain("7 First");
+    expect(requests()).toEqual(
+      [7, 0, 0, 0].map((id) => `treasury/bounties/${id}`),
+    );
+  },
+);
+
+it("does not fetch or link an unknown index and respects a supplied bountyIndex of zero", async () => {
+  await show([{ bond: 1 }, { proposalIndex: 12, bountyIndex: 0, bond: 2 }], []);
+  const { result } = await tab.api.fetchData();
+  expect(requests()).toEqual(["treasury/bounties/0"]);
+  await act(async () => root.render(<Details items={result.items} />));
+  expect(container.firstChild.querySelector("a")).toBeNull();
+  expect(container.lastChild.querySelector("a").getAttribute("href")).toBe(
+    "/treasury/bounties/0",
+  );
+});
+
+it("shares a pending retry only within the original group and snapshot", async () => {
+  const pending = Promise.withResolvers();
+  const both = [{ proposalIndex: 0, curatorDeposit: 11 }];
+  await show(bonds, both);
+  backendApi.fetch
+    .mockResolvedValueOnce({ error: { status: 503 } })
+    .mockReturnValueOnce(pending.promise);
+  const { result } = await tab.api.fetchData();
+  const retry = result.items[0].retryDetail;
+  expect(retry).toBeDefined();
+  const first = retry.load();
+  expect(retry.load()).toBe(first);
+  await select(1);
+  expect((await tab.api.fetchData()).result.items).toMatchObject(both);
+  await select(0);
+  const old = await tab.api.fetchData();
+  expect(old.result.items[0].retryDetail).toBe(retry);
+  await show([{ proposalIndex: 0, bond: 22 }], both);
+  const current = await tab.api.fetchData();
+  pending.resolve({ result: { title: "obsolete" } });
+  await first;
+  expect((await tab.api.fetchData()).result.items).toMatchObject([
+    { bond: 22, title: "treasury/bounties/0" },
+  ]);
+  expect(current.result.items[0].title).not.toBe("obsolete");
+  expect(requests()).toHaveLength(4);
 });
