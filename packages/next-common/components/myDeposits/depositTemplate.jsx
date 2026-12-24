@@ -209,11 +209,18 @@ function TableTemplate({
     );
   }
 
-  const rows = result?.items?.map((item) => {
+  const { pageSize } = recentProposalFetchParams;
+  const items = result?.items ?? [];
+  const lastPage = Math.max(1, Math.ceil(items.length / pageSize));
+  if (result && page > lastPage) {
+    setPage(lastPage);
+  }
+
+  const start = (page - 1) * pageSize;
+  const visible = items.slice(start, start + pageSize);
+  const rows = visible.map((item) => {
     const formattedItem = formatter(item);
-    return columns.map((col) =>
-      col.cellRender?.(formattedItem, item, result.items),
-    );
+    return columns.map((col) => col.cellRender?.(formattedItem, item, items));
   });
 
   return (
@@ -224,13 +231,20 @@ function TableTemplate({
         columns={columns}
         loading={loading}
         rows={rows}
+        renderItem={(Row, index) => {
+          const item = visible[index];
+          const key = item.referendumIndex ?? item.proposalIndex ?? item.hash;
+          return (
+            <Row key={key ?? start + index} row={rows[index]} index={index} />
+          );
+        }}
         noDataText="No active proposals"
       />
 
       <Pagination
         page={page}
-        pageSize={recentProposalFetchParams.pageSize}
-        total={result?.total || 0}
+        pageSize={pageSize}
+        total={items.length}
         onPageChange={(e, newPage) => {
           e.preventDefault();
           setPage(newPage);
