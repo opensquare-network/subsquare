@@ -218,6 +218,29 @@ it("refreshes mounted OpenGov lists and discards a late pre-refresh scan", async
   expect(current.beenDelegatedList).toEqual([]);
 });
 
+it("shares a pending foreground refresh with a click and keeps the last good list on failure", async () => {
+  const pending = Promise.withResolvers();
+  const scan = vi
+    .fn()
+    .mockResolvedValueOnce([entry("first")])
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValue([entry("second")]);
+  api = node(scan);
+  await render(<Legacy />);
+  vi.advanceTimersByTime(61_000);
+  await act(async () => {
+    focus();
+    current.refresh();
+  });
+  expect(scan).toHaveBeenCalledTimes(2);
+  const error = new Error("offline");
+  await act(async () => pending.reject(error));
+  expect(current.error).toBe(error);
+  expect(current.beenDelegatedList).toMatchObject([{ delegator: "first" }]);
+  await act(async () => current.refresh());
+  expect(current.beenDelegatedList[0].delegator).toBe("second");
+});
+
 function Papi({ address }) {
   const { delegating } = useSubDemocracyDelegatingWithPapi(address);
   current = { ...useBeenDelegatedWithPapi(address), delegating };
