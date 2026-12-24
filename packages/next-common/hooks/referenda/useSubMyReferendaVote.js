@@ -1,6 +1,11 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import { Conviction, isAye } from "../../utils/referendumCommon";
 import { useContextApi } from "next-common/context/api";
+import { useStorageQuery } from "../common/useSubStorage";
+
+function findVote(casting, referendumIndex) {
+  return casting?.votes?.find(([index]) => index === referendumIndex)?.[1];
+}
 
 export async function getReferendaDirectVote(
   api,
@@ -19,9 +24,7 @@ export async function getReferendaDirectVote(
     return;
   }
 
-  const vote = (casting.votes || []).find(
-    (vote) => vote[0] === referendumIndex,
-  )?.[1];
+  const vote = findVote(casting, referendumIndex);
   const delegations = casting.delegations.votes;
 
   return {
@@ -30,101 +33,52 @@ export async function getReferendaDirectVote(
   };
 }
 
+function useVotingFor(api, address, trackId) {
+  const { result, loading } = useStorageQuery(
+    api,
+    "convictionVoting",
+    "votingFor",
+    [address, trackId],
+    { mode: "query", skip: !address },
+  );
+  const voting = useMemo(() => result?.toJSON(), [result]);
+  return { voting, loading };
+}
+
 export default function useSubAddressReferendaVote(
   trackId,
   referendumIndex,
   address,
 ) {
   const api = useContextApi();
-  const [vote, setVote] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const self = useVotingFor(api, address, trackId);
+  const { casting, delegating } = self.voting ?? {};
+  const target = useVotingFor(api, delegating?.target, trackId);
+  const isLoading = self.loading || target.loading;
 
-  useEffect(() => {
-    if (!api || !address || !api.query.convictionVoting) {
-      return;
-    }
-
-    let unsub;
-    setIsLoading(true);
-    api.query.convictionVoting
-      .votingFor(address, trackId, (voting) => {
-        const jsonVoting = voting?.toJSON();
-        if (!jsonVoting) {
-          setIsLoading(false);
-          return null;
-        }
-
-        // For the direct vote, just return the vote.
-        if (jsonVoting.casting) {
-          const vote = (jsonVoting.casting.votes || []).find(
-            (vote) => vote[0] === referendumIndex,
-          )?.[1];
-
-          setVote({
-            ...vote,
-            delegations: jsonVoting.casting.delegations,
-          });
-          setIsLoaded(true);
-        }
-
-        if (!jsonVoting.delegating) {
-          setIsLoading(false);
-          return;
-        }
-
-        // If the address has delegated to others.
-        // Then, look into the votes of the delegating target address.
-        const { target, conviction } = jsonVoting.delegating;
-        api.query.convictionVoting
-          .votingFor(target, trackId)
-          .then((proxyVoting) => {
-            const jsonProxyVoting = proxyVoting?.toJSON();
-            const vote = (jsonProxyVoting?.casting?.votes || []).find(
-              (vote) => vote[0] === referendumIndex,
-            )?.[1];
-
-            if (!vote?.standard) {
-              setVote({
-                delegating: {
-                  ...jsonVoting.delegating,
-                  conviction: Conviction[conviction],
-                },
-              });
-              setIsLoading(false);
-              setIsLoaded(true);
-              return;
-            }
-
-            // If the delegating target address has standard vote on this referendum,
-            // means this address has voted on this referendum.
-            const aye = isAye(vote.standard.vote);
-            setVote({
-              delegating: {
-                ...jsonVoting.delegating,
-                conviction: Conviction[conviction],
-                voted: true,
-                aye,
-              },
-            });
-            setIsLoading(false);
-            setIsLoaded(true);
-          });
-      })
-      .then((result) => {
-        unsub = result;
-      });
-
-    return () => {
-      if (unsub) {
-        unsub();
-      }
+  let vote = null;
+  if (casting) {
+    vote = {
+      ...findVote(casting, referendumIndex),
+      delegations: casting.delegations,
     };
-  }, [api, trackId, referendumIndex, address]);
+  } else if (delegating && !isLoading) {
+    const standard = findVote(
+      target.voting?.casting,
+      referendumIndex,
+    )?.standard;
+    vote = {
+      delegating: {
+        ...delegating,
+        conviction: Conviction[delegating.conviction],
+        ...(standard && { voted: true, aye: isAye(standard.vote) }),
+      },
+    };
+  }
 
   return {
     vote,
     isLoading,
-    isLoaded,
+    isLoaded: vote !== null,
   };
 }
