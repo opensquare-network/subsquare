@@ -192,7 +192,7 @@ describe.each([
   it("checks pending bounties using the corresponding chain storage and API", async () => {
     render(pallet, null);
     expect(container.querySelector("article")).toBeNull();
-    const { onChainDataFetcher, serverPostUrl } =
+    const { onChainDataFetcher, serverPostUrl, missingRetries } =
       CheckUnFinalizedBase.mock.calls[0][0];
     const getValue = vi.fn();
     const api = { query: { [storage]: { Bounties: { getValue } } } };
@@ -200,11 +200,13 @@ describe.each([
       .fn()
       .mockReturnValueOnce(false)
       .mockReturnValueOnce(true);
-    await onChainDataFetcher(api, checkPallet);
+    const signal = new AbortController().signal;
+    await onChainDataFetcher(api, checkPallet, signal);
     expect(getValue).not.toHaveBeenCalled();
-    await onChainDataFetcher(api, checkPallet);
+    await onChainDataFetcher(api, checkPallet, signal);
     expect(checkPallet).toHaveBeenCalledWith(storage, "Bounties");
-    expect(getValue).toHaveBeenCalledWith(9);
+    expect(getValue).toHaveBeenCalledWith(9, { at: "best", signal });
+    expect(missingRetries).toBe(2);
     expect(serverPostUrl).toBe(`${path}/9`);
   });
 });

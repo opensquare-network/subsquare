@@ -133,7 +133,7 @@ describe.each([
     expect(JSON.parse(main.dataset.breadcrumbs)[2].path).toBe(
       `${parentPath}/0`,
     );
-    const { onChainDataFetcher, serverPostUrl } =
+    const { onChainDataFetcher, serverPostUrl, missingRetries } =
       CheckUnFinalizedBase.mock.calls[0][0];
     const getValue = vi.fn();
     const api = { query: { [storage]: { ChildBounties: { getValue } } } };
@@ -141,11 +141,13 @@ describe.each([
       .fn()
       .mockReturnValueOnce(false)
       .mockReturnValueOnce(true);
-    await onChainDataFetcher(api, checkPallet);
+    const signal = new AbortController().signal;
+    await onChainDataFetcher(api, checkPallet, signal);
     expect(getValue).not.toHaveBeenCalled();
-    await onChainDataFetcher(api, checkPallet);
+    await onChainDataFetcher(api, checkPallet, signal);
     expect(checkPallet).toHaveBeenCalledWith(storage, "ChildBounties");
-    expect(getValue).toHaveBeenCalledWith(0, 0);
+    expect(getValue).toHaveBeenCalledWith(0, 0, { at: "best", signal });
+    expect(missingRetries).toBe(2);
     expect(serverPostUrl).toBe(`${path}/0_0_42`);
   });
 
