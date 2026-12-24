@@ -10,6 +10,10 @@ import {
 import { getDemocracyBeenDelegatedListByAddress as democracy } from "next-common/utils/democracy/getDemocracyBeenDelegatedListByAddress";
 import { getDemocracyBeenDelegatedListByAddressWithPapi as democracyPapi } from "next-common/utils/democracy/getDemocracyBeenDelegatedListByAddressWithPapi";
 import { useAllBeenDelegatedList } from "next-common/utils/hooks/referenda/useAllBeenDelegatedList";
+import {
+  onDemocracyDelegationInBlock,
+  onOpenGovDelegationInBlock,
+} from "next-common/utils/delegationInBlock";
 import useSubDemocracyDelegatingWithPapi from "next-common/utils/hooks/referenda/useSubDemocracyDelegatingWithPapi";
 import BlockPapi from "next-common/utils/papiUtils/blockPapi.mjs";
 import useBeenDelegatedWithPapi from "./useBeenDelegatedWithPapi";
@@ -129,15 +133,13 @@ it("refreshes mounted OpenGov lists and discards a late pre-refresh scan", async
   await act(async () => old.resolve([entry("old")]));
   expect(current.beenDelegatedList[0].beenDelegated[0].delegator).toBe("new");
   expect(await openGov(api, "A")).toMatchObject([{ delegator: "new" }]);
-  await act(async () => clearVotingForEntries());
+  await act(async () => onOpenGovDelegationInBlock()());
   expect(current.beenDelegatedList).toEqual([]);
 });
 
 function Papi({ address }) {
-  current = {
-    ...useBeenDelegatedWithPapi(address),
-    ...useSubDemocracyDelegatingWithPapi(address),
-  };
+  const { delegating } = useSubDemocracyDelegatingWithPapi(address);
+  current = { ...useBeenDelegatedWithPapi(address), delegating };
   return null;
 }
 
@@ -172,14 +174,34 @@ it("shares best VotingOf, handles rollback, and ignores old addresses without pe
     }),
   );
   expect(current.delegating).toBeNull();
+  expect(getEntries).toHaveBeenCalledOnce();
+  await act(async () =>
+    observers[0].next({
+      value: { type: "Direct", value: { delegations: { votes: 0n } } },
+    }),
+  );
+  expect(getEntries).toHaveBeenCalledTimes(2);
   await render(<Papi address="B" />);
   vi.runOnlyPendingTimers();
   expect(unsubscribe).toHaveBeenCalledOnce();
   act(() => observers[0].next({ value }));
   expect(current.delegations).toBeFalsy();
-  expect(getEntries).toHaveBeenCalledOnce();
-  await act(async () => current.refresh());
   expect(getEntries).toHaveBeenCalledTimes(2);
+  await act(async () => current.refresh());
+  expect(getEntries).toHaveBeenCalledTimes(3);
+});
+
+it("invalidates both Democracy clients on inclusion and forwards the callback", async () => {
+  const scan = vi.fn(async () => []);
+  api = node(scan);
+  papi = node(scan);
+  const read = () =>
+    Promise.all([democracy(api, "A"), democracyPapi(papi, "A")]);
+  await read();
+  const callback = vi.fn(read);
+  await onDemocracyDelegationInBlock(callback)("included");
+  expect(callback).toHaveBeenCalledExactlyOnceWith("included");
+  expect(scan).toHaveBeenCalledTimes(4);
 });
 
 it("keeps historical Democracy reads pinned without appending best", async () => {
