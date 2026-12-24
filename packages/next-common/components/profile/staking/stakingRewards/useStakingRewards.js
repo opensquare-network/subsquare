@@ -50,6 +50,7 @@ export default function useStakingRewards(
       return;
     }
 
+    let active = true;
     const url = `https://${graphqlApiDomain}.statescan.io/graphql`;
     setLoading(true);
 
@@ -59,11 +60,22 @@ export default function useStakingRewards(
       address,
     })
       .then((data) => {
+        if (!active) {
+          return;
+        }
         setList(data?.stakingRewards?.items ?? []);
         setTotal(data?.stakingRewards?.total ?? 0);
       })
       .catch(console.error)
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, [address, graphqlApiDomain, page, pageSize]);
 
   return { list, total, loading };
