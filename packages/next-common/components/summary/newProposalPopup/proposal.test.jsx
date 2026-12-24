@@ -435,9 +435,27 @@ it.each([
 
 it("keeps summary tracks only as selector fallback when details are absent", () => {
   props.tracksDetail = null;
-  renderProposal(<NewProposalInnerPopup />);
+  renderProposal(<DirectContent />);
   expect(field.trackList).toBe(props.tracks);
   expect(submit.disabled).toBe(true);
+});
+
+it("updates the estimate and submission when the preimage step supplies a new lookup", () => {
+  const track = props.tracksDetail[0];
+  renderProposal(<DirectContent track={track} preimageHash={hash} />);
+  expect(submit.disabled).toBe(true);
+  const nextHash = `0x${"31".repeat(32)}`;
+  renderProposal(
+    <DirectContent track={track} preimageHash={nextHash} preimageLength={57} />,
+  );
+  expect(submit.disabled).toBe(false);
+  expect(estimate).toBe(submit.getTxFunc);
+  estimate();
+  expect(api.tx.referenda.submit).toHaveBeenCalledExactlyOnceWith(
+    { system: "Root" },
+    { Lookup: { hash: nextHash, len: 57 } },
+    { after: 7 },
+  );
 });
 
 it("keeps standalone preimage checks independent of a proposal", () => {
