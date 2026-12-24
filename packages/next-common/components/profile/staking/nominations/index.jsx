@@ -30,14 +30,29 @@ function useColumnsDef() {
 
 export default function StakingNominationsList({ address }) {
   const columnsDef = useColumnsDef();
-  const { list, loading } = useStakingNominations(address);
+  const { list, loading, failed, retry } = useStakingNominations(address);
 
   return (
     <MapDataList
       columnsDef={columnsDef}
       data={list}
       loading={loading}
-      noDataText="No nominations"
+      noDataText={
+        failed ? (
+          <span role="alert">
+            Failed to load nominations{" "}
+            <button
+              type="button"
+              className="text-theme500 underline"
+              onClick={retry}
+            >
+              Retry
+            </button>
+          </span>
+        ) : (
+          "No nominations"
+        )
+      }
     />
   );
 }

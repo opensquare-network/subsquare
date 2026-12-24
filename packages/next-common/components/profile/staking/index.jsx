@@ -43,6 +43,7 @@ export default function ProfileStaking() {
     },
     {
       value: "nominations",
+      lazy: true,
       label({ active }) {
         return (
           <span
