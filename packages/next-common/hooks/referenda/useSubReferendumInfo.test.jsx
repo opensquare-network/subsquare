@@ -2,104 +2,177 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { useContextApi } from "next-common/context/api";
-import { useOnchainData } from "next-common/context/post";
-import { useReferendaPallet } from "next-common/context/referenda/pallet";
-import useFinishHeight from "next-common/context/post/referenda/useReferendumVotingFinishHeight";
-import { setReferendaReferendumInfo } from "next-common/store/reducers/referenda/info";
+import { configureStore } from "@reduxjs/toolkit";
+import { Provider } from "react-redux";
+import referendaReferendumInfo from "next-common/store/reducers/referenda/info";
 import useSubReferendumInfo from "./useSubReferendumInfo";
+import {
+  useDecisionDeposit,
+  useReferendumInfo,
+  useReferendumTally,
+} from "./useReferendumInfo";
 
-const dispatch = vi.fn();
-vi.mock("react-redux", () => ({ useDispatch: () => dispatch }));
-vi.mock("next-common/context/api", () => ({ useContextApi: vi.fn() }));
-vi.mock("next-common/context/post", () => ({ useOnchainData: vi.fn() }));
+const votes = vi.fn(() => ({ type: "votes" }));
+vi.mock("next-common/store/reducers/referenda/votes", () => ({
+  triggerFetchVotes: () => votes(),
+}));
+vi.mock("next-common/context/api", () => ({ useContextApi: () => api }));
+vi.mock("next-common/context/post", () => ({ useOnchainData: () => onchain }));
 vi.mock("next-common/context/referenda/pallet", () => ({
-  useReferendaPallet: vi.fn(),
+  useReferendaPallet: () => pallet,
 }));
 vi.mock(
   "next-common/context/post/referenda/useReferendumVotingFinishHeight",
-  () => ({ default: vi.fn() }),
+  () => ({ default: () => finishHeight }),
 );
-vi.mock("next-common/store/reducers/referenda/votes", () => ({
-  triggerFetchVotes: () => ({ type: "votes" }),
-}));
 
-let root, subscribe;
-function Probe() {
+const indexed = { decisionDeposit: 10, tally: { ayes: 20 } };
+const live = { decisionDeposit: 30, tally: { ayes: 40 } };
+const ongoing = (value = live) => ({
+  isSome: true,
+  unwrap: () => ({ isOngoing: true, asOngoing: { toJSON: () => value } }),
+});
+let api, subscribe, stop, onchain, pallet, finishHeight, root, host, store;
+
+function Reader() {
+  const info = useReferendumInfo();
+  const deposit = useDecisionDeposit();
+  const tally = useReferendumTally();
+  return <output>{[info.tally.ayes, deposit, tally.ayes].join("/")}</output>;
+}
+function ReferendumInfoProvider({ children }) {
   useSubReferendumInfo();
-  return null;
+  return children;
 }
-async function render(referendumIndex) {
-  useOnchainData.mockReturnValue({ referendumIndex, info: { indexed: true } });
-  await act(async () => root.render(<Probe />));
+function Detail() {
+  return (
+    <ReferendumInfoProvider>
+      <Reader />
+      <Reader />
+    </ReferendumInfoProvider>
+  );
 }
+function render(children = <Detail />) {
+  return act(async () =>
+    root.render(<Provider store={store}>{children}</Provider>),
+  );
+}
+const values = () =>
+  Array.from(host.querySelectorAll("output"), (node) => node.textContent);
+const emit = (value, index = 0) =>
+  act(() => {
+    subscribe.mock.calls[index][1](value);
+  });
+
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  root = createRoot(document.createElement("div"));
-  subscribe = vi.fn();
-  useReferendaPallet.mockReturnValue("referenda");
-  useContextApi.mockReturnValue({
-    query: {
-      referenda: { referendumInfoFor: subscribe },
-      fellowshipReferenda: { referendumInfoFor: subscribe },
-    },
-  });
+  host = document.createElement("div");
+  root = createRoot(host);
+  store = configureStore({ reducer: { referendaReferendumInfo } });
+  stop = vi.fn();
+  subscribe = vi.fn().mockResolvedValue(stop);
+  pallet = "referenda";
+  finishHeight = undefined;
+  onchain = { referendumIndex: 0, info: indexed, tally: { ayes: 50 } };
+  api = {
+    query: Object.fromEntries(
+      ["referenda", "fellowshipReferenda", "ambassadorReferenda"].map(
+        (name) => [name, { referendumInfoFor: subscribe }],
+      ),
+    ),
+  };
 });
 afterEach(() => {
   act(() => root.unmount());
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
   vi.unstubAllGlobals();
-  vi.resetAllMocks();
 });
 
-const ongoing = {
-  isSome: true,
-  unwrap: () => ({
-    isOngoing: true,
-    asOngoing: { toJSON: () => ({ live: true }) },
-  }),
-};
-it("disposes a delayed unsubscribe handle and ignores old callbacks after a route change", async () => {
-  const delayed = Promise.withResolvers(),
-    oldStop = vi.fn(),
-    stop = vi.fn();
-  subscribe.mockReturnValueOnce(delayed.promise).mockResolvedValueOnce(stop);
-  await render(0);
-  await render(1);
-  dispatch.mockClear();
-  subscribe.mock.calls[0][1](ongoing);
-  delayed.resolve(oldStop);
-  await delayed.promise;
-  expect(oldStop).toHaveBeenCalledOnce();
-  expect(dispatch).not.toHaveBeenCalled();
-  subscribe.mock.calls[1][1](ongoing);
-  expect(dispatch).toHaveBeenCalledWith(
-    setReferendaReferendumInfo({ live: true }),
-  );
-  expect(dispatch).toHaveBeenLastCalledWith({ type: "votes" });
-  useFinishHeight.mockReturnValue(0);
-  await render(1);
+it("renders indexed data on the server without subscribing", () => {
+  expect(
+    renderToString(
+      <Provider store={store}>
+        <Detail />
+      </Provider>,
+    ),
+  ).toContain("20/10/50");
+  expect(subscribe).not.toHaveBeenCalled();
+});
+it("reads a DV row from its post alone", async () => {
+  await render(<Reader />);
+  expect(values()).toEqual(["20/10/50"]);
+  onchain = { ...onchain, tally: undefined };
+  await render(<Reader />);
+  expect(values()).toEqual(["20/10/20"]);
+  expect(subscribe).not.toHaveBeenCalled();
+});
+it.each(["referenda", "fellowshipReferenda", "ambassadorReferenda"])(
+  "shares one %s subscription and only refreshes OpenGov votes",
+  async (name) => {
+    pallet = name;
+    await render();
+    expect(values()).toEqual(["20/10/50", "20/10/50"]);
+    expect(subscribe).toHaveBeenCalledExactlyOnceWith(0, expect.any(Function));
+    emit(ongoing());
+    expect(values()).toEqual(["40/30/40", "40/30/40"]);
+    emit({ isSome: false });
+    emit({ isSome: true, unwrap: () => ({ isOngoing: false }) });
+    expect(values()[0]).toBe("40/30/40");
+    expect(votes).toHaveBeenCalledTimes(name === "referenda" ? 1 : 0);
+    await render(null);
+    expect(stop).toHaveBeenCalledOnce();
+  },
+);
+it("uses the final tally after voting ends", async () => {
+  await render();
+  emit(ongoing());
+  finishHeight = 100;
+  await render();
+  expect(values()[0]).toBe("20/10/50");
   expect(stop).toHaveBeenCalledOnce();
-  expect(subscribe).toHaveBeenCalledTimes(2);
-  expect(dispatch).toHaveBeenLastCalledWith(
-    setReferendaReferendumInfo({ indexed: true }),
-  );
+  onchain = { ...onchain, tally: undefined };
+  await render();
+  expect(values()[0]).toBe("20/10/20");
+  expect(subscribe).toHaveBeenCalledOnce();
 });
-it("does not trigger OpenGov vote loading for Fellowship", async () => {
-  useReferendaPallet.mockReturnValue("fellowshipReferenda");
-  await render(0);
-  subscribe.mock.calls[0][1](ongoing);
-  expect(dispatch).toHaveBeenCalledOnce();
-  expect(dispatch).toHaveBeenCalledWith(
-    setReferendaReferendumInfo({ live: true }),
-  );
+it.each(["no api", "no storage", "no index", "finish at zero"])(
+  "keeps indexed info with %s",
+  async (reason) => {
+    if (reason === "no api") api = null;
+    if (reason === "no storage") api = { query: {} };
+    if (reason === "no index") onchain.referendumIndex = null;
+    if (reason === "finish at zero") finishHeight = 0;
+    await render();
+    expect(values()[0]).toBe("20/10/20");
+    expect(subscribe).not.toHaveBeenCalled();
+  },
+);
+it("ignores late callbacks and releases a delayed handle when switching referenda", async () => {
+  const pending = Promise.withResolvers(),
+    oldStop = vi.fn();
+  subscribe.mockReturnValueOnce(pending.promise);
+  await render();
+  onchain = { ...onchain, referendumIndex: 1 };
+  await render();
+  emit(ongoing());
+  pending.resolve(oldStop);
+  await pending.promise;
+  expect(oldStop).toHaveBeenCalledOnce();
+  expect(votes).not.toHaveBeenCalled();
+  expect(values()[0]).toBe("20/10/50");
+  emit(ongoing(), 1);
+  expect(values()[0]).toBe("40/30/40");
+  expect(votes).toHaveBeenCalledOnce();
 });
-it("keeps indexed info if the subscription fails", async () => {
+it("falls back to indexed info after a failed subscription", async () => {
+  const error = new Error("offline");
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
-  subscribe.mockRejectedValue(new Error("offline"));
-  await render(2);
-  expect(dispatch).toHaveBeenCalledWith(
-    setReferendaReferendumInfo({ indexed: true }),
-  );
-  log.mockRestore();
+  subscribe.mockRejectedValueOnce(error);
+  await render();
+  expect(values()[0]).toBe("20/10/20");
+  expect(log).toHaveBeenCalledWith(error);
+  expect(votes).not.toHaveBeenCalled();
 });
