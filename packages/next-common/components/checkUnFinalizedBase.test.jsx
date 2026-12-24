@@ -68,6 +68,42 @@ function setNode(getValue) {
 const renderReferendum = (id = "0") =>
   act(async () => root.render(<CheckUnFinalized id={id} />));
 
+it("skips lag retries for unsupported storage", async () => {
+  checkPallet.mockReturnValue(false);
+  await renderReferendum();
+  expect(container.textContent).toBe("Page Not Found");
+  await advance(15000);
+  expect(checkPallet).toHaveBeenCalledOnce();
+});
+
+it("offers retry if a previously observed record disappears before indexing", async () => {
+  const getValue = vi
+    .fn()
+    .mockResolvedValueOnce({ type: "Ongoing" })
+    .mockResolvedValue(undefined);
+  setNode(getValue);
+  backendApi.fetch.mockResolvedValue({ result: null });
+  await renderReferendum();
+  await advance(60000);
+  expect(getValue).toHaveBeenCalledTimes(2);
+  expect(container.textContent).toContain("Details temporarily unavailable");
+  await advance(60000);
+  expect(backendApi.fetch).toHaveBeenCalledTimes(10);
+});
+
+it("keeps polling after revalidation but bounds the wait for a persistent backend miss", async () => {
+  fetchChain.mockResolvedValue({});
+  backendApi.fetch.mockResolvedValue({ result: null });
+  await render();
+  await advance(60000);
+  expect(container.textContent).toContain("Waiting for indexing");
+  expect(backendApi.fetch).toHaveBeenCalledTimes(11);
+  await advance(180000);
+  expect(container.textContent).toContain("Details temporarily unavailable");
+  expect(backendApi.fetch).toHaveBeenCalledTimes(30);
+  expect(fetchChain).toHaveBeenCalledTimes(3);
+});
+
 it("finds a submitted referendum before finality and waits through backend misses", async () => {
   // PAPI defaults to the finalized block, which predates Submitted here.
   const getValue = vi.fn(async (index, { at = "finalized" } = {}) =>
