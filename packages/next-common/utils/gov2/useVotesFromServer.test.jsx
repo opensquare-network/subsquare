@@ -23,7 +23,6 @@ vi.mock("next-common/utils/constants", () => ({
 vi.mock("next-common/services/nextApi", () => ({
   backendApi: { fetch: vi.fn() },
 }));
-vi.mock("next-common/utils/gov2/votes/fetch", () => ({ default: vi.fn() }));
 vi.mock(
   "next-common/context/post/referenda/useReferendumVotingFinishHeight",
   () => ({ default: () => finished }),

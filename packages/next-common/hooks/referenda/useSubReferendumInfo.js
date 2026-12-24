@@ -1,8 +1,6 @@
 import { useOnchainData } from "next-common/context/post";
-import { useDispatch } from "react-redux";
 import { useEffect, useMemo, useState } from "react";
 import useReferendumVotingFinishHeight from "next-common/context/post/referenda/useReferendumVotingFinishHeight";
-import { triggerFetchVotes } from "next-common/store/reducers/referenda/votes";
 import { useContextApi } from "next-common/context/api";
 import { useReferendaPallet } from "next-common/context/referenda/pallet";
 
@@ -10,7 +8,6 @@ export default function useSubReferendumInfo() {
   const pallet = useReferendaPallet();
   const { referendumIndex, info: indexedInfo } = useOnchainData();
 
-  const dispatch = useDispatch();
   const votingFinishHeight = useReferendumVotingFinishHeight();
   const api = useContextApi();
 
@@ -45,9 +42,6 @@ export default function useSubReferendumInfo() {
           }
 
           setSnapshot({ source, info: info.asOngoing.toJSON() });
-          if (pallet === "referenda") {
-            dispatch(triggerFetchVotes());
-          }
         });
         if (cancelled) stop?.();
         else unsub = stop;
@@ -64,7 +58,7 @@ export default function useSubReferendumInfo() {
       cancelled = true;
       unsub?.();
     };
-  }, [source, dispatch]);
+  }, [source]);
 
   return snapshot?.source === source ? snapshot.info : null;
 }

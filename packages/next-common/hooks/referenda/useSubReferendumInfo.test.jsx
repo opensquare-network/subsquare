@@ -11,11 +11,6 @@ import {
   useReferendumTally,
 } from "./useReferendumInfo";
 
-const dispatch = vi.fn();
-vi.mock("react-redux", () => ({ useDispatch: () => dispatch }));
-vi.mock("next-common/store/reducers/referenda/votes", () => ({
-  triggerFetchVotes: () => ({ type: "votes" }),
-}));
 vi.mock("next-common/context/api", () => ({ useContextApi: () => api }));
 vi.mock("next-common/context/post", () => ({ useOnchainData: () => onchain }));
 vi.mock("next-common/context/referenda/pallet", () => ({

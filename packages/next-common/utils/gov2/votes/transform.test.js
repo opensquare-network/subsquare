@@ -1,19 +1,9 @@
-import { expect, it, vi } from "vitest";
-import { transformVotesData } from "next-common/hooks/useReferendaVotesBackend";
+import { expect, it } from "vitest";
 import {
   extractSplitAbstainVotes,
   extractSplitVotes,
-} from "../useVotesFromServer";
-
-vi.mock("next-common/services/nextApi", () => ({}));
-vi.mock("next-common/utils", () => ({}));
-vi.mock("next-common/utils/consts/settings", () => ({}));
-vi.mock("next-common/utils/constants", () => ({}));
-vi.mock("next-common/hooks/useReferendaVotesGraphQL", () => ({}));
-vi.mock(
-  "next-common/context/post/referenda/useReferendumVotingFinishHeight",
-  () => ({}),
-);
+  transformVotesData,
+} from "./transform";
 
 const split = {
   referendumIndex: 42,

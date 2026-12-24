@@ -1,27 +1,6 @@
 import { useCallback } from "react";
 import { backendApi } from "next-common/services/nextApi";
-import {
-  extractSplitVotes,
-  extractSplitAbstainVotes,
-} from "next-common/utils/gov2/useVotesFromServer";
-
-export function transformVotesData(rawVotes) {
-  const allVotes = (rawVotes || []).reduce((result, vote) => {
-    if (vote.isSplit) {
-      return [...result, ...extractSplitVotes(vote)];
-    } else if (vote.isSplitAbstain) {
-      return [...result, ...extractSplitAbstainVotes(vote)];
-    }
-    return [...result, vote];
-  }, []);
-
-  const filteredVotes = allVotes.filter(
-    (vote) =>
-      BigInt(vote.votes) > 0 || BigInt(vote?.delegations?.votes || 0) > 0,
-  );
-
-  return filteredVotes;
-}
+import { transformVotesData } from "next-common/utils/gov2/votes/transform";
 
 export default function useReferendaVotesBackend(referendumIndex) {
   const fetchVotes = useCallback(async () => {
