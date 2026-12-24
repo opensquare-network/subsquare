@@ -1,26 +1,20 @@
 import { useContextApi } from "next-common/context/api";
 import { useChainSettings } from "next-common/context/chain";
 import { getRelayChainBlockNumber } from "next-common/utils/ahm";
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
+import useBestHeight from "./chain/useBestHeight";
+import useAsyncQuery from "./useAsyncQuery";
 
 export default function useBestNumber() {
-  const [bestNumber, setBestNumber] = useState();
   const api = useContextApi();
   const { assethubMigration } = useChainSettings();
   const isMigrated = assethubMigration?.migrated;
+  const bestHeight = useBestHeight(isMigrated ? null : api);
+  const loadRelayHeight = useCallback(
+    () => getRelayChainBlockNumber(api),
+    [api],
+  );
+  const relayHeight = useAsyncQuery(isMigrated && api ? loadRelayHeight : null);
 
-  useEffect(() => {
-    if (!api) {
-      return;
-    }
-    if (isMigrated) {
-      getRelayChainBlockNumber(api).then(setBestNumber);
-    } else {
-      api?.derive?.chain
-        ?.bestNumber?.()
-        .then((result) => setBestNumber(result?.value));
-    }
-  }, [api, isMigrated]);
-
-  return bestNumber;
+  return isMigrated ? relayHeight?.value : bestHeight;
 }
