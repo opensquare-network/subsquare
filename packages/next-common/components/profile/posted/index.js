@@ -88,8 +88,8 @@ export default function Posted({ postListLoaders }) {
         onSelectCategory={selectCategory}
       />
       <List
-        key={secondCategory.categoryId}
         id={id}
+        firstCategory={firstCategory}
         secondCategory={secondCategory}
         postListLoaders={postListLoaders}
       />
