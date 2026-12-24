@@ -2,6 +2,11 @@ import { resolveMetadataName } from "next-common/utils/nft/metadata";
 
 const apiCaches = new WeakMap();
 
+export function clearNftNameCache(api) {
+  // Late batches can only write to the old maps.
+  apiCaches.delete(api);
+}
+
 function getCache(api, scope) {
   if (!apiCaches.has(api)) {
     apiCaches.set(api, new Map());
@@ -72,6 +77,7 @@ export function requestItemNames(api, ids, collectionId) {
   return requestNames(getCache(api, collectionId), ids, (missing) =>
     api.query.Nfts.ItemMetadataOf.getValues(
       missing.map((id) => [collectionId, id]),
+      { at: "best" },
     ),
   );
 }

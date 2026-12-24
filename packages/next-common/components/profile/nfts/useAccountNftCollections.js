@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useReducer, useState } from "react";
-import { useAssetHubPapi } from "next-common/hooks/chain/useAssetHubApi";
-import { useAssetHubChain } from "next-common/hooks/useAssetHubChain";
+import { useEffect, useMemo, useState } from "react";
+import useNftMetadata from "./useNftMetadata";
 import { resolveMetadataName } from "next-common/utils/nft/metadata";
 import { readAccountCollections } from "next-common/services/nft/collections";
 
@@ -15,28 +14,11 @@ import { readAccountCollections } from "next-common/services/nft/collections";
  * An item id is a unique token, so the held balance of each item is always 1.
  */
 
-const refreshListeners = new Set();
+export { invalidateNftCollections } from "./useNftMetadata";
 
-// Ask mounted lists to refetch, e.g. after an NFT transfer.
-export function invalidateNftCollections(chain) {
-  refreshListeners.forEach((listener) => listener(chain));
-}
-
-function useAccountRefresh(chain) {
-  const [version, refresh] = useReducer((n) => n + 1, 0);
-  useEffect(() => {
-    function listener(target) {
-      if (!target || target === chain) refresh();
-    }
-    refreshListeners.add(listener);
-    return () => refreshListeners.delete(listener);
-  }, [chain]);
-  return version;
-}
-
-async function safeGetValues(query, ...args) {
+async function safeGetValues(query, keys, signal) {
   try {
-    return await query.getValues(...args);
+    return await query.getValues(keys, { at: "best", signal });
   } catch {
     return [];
   }
@@ -46,7 +28,7 @@ async function loadCollectionNames(api, grouped, signal, onName) {
   const metadata = await safeGetValues(
     api.query.Nfts.CollectionMetadataOf,
     grouped.map(({ collectionId }) => [collectionId]),
-    { signal },
+    signal,
   );
   if (signal.aborted) return;
 
@@ -74,7 +56,7 @@ async function resolveCollectionDisplayName(api, collection, metadata, signal) {
   const itemMetadatas = await safeGetValues(
     api.query.Nfts.ItemMetadataOf,
     [[collection.collectionId, collection.itemIds[0]]],
-    { signal },
+    signal,
   );
   if (signal.aborted) return null;
   const itemName = await resolveMetadataName(itemMetadatas?.[0]?.data);
@@ -83,9 +65,8 @@ async function resolveCollectionDisplayName(api, collection, metadata, signal) {
 }
 
 export default function useAccountNftCollections(address) {
-  const api = useAssetHubPapi();
-  const chain = useAssetHubChain();
-  const refreshKey = useAccountRefresh(chain);
+  const refreshKey = useNftMetadata();
+  const { api, chain } = refreshKey ?? {};
   // A transfer refresh keeps the current list visible. A new visit starts empty.
   const source = useMemo(
     () => ({ api, address, chain }),

@@ -6,10 +6,15 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { resolveMetadataName } from "next-common/utils/nft/metadata";
 import useNftCollectionMetadata from "./useNftCollectionMetadata";
 import useNftItemNames from "./useNftItemNames";
+import { invalidateNftCollections } from "./useAccountNftCollections";
 
-let api, root, renders;
+let api, root, renders, client;
 vi.mock("next-common/hooks/chain/useAssetHubApi", () => ({
   useAssetHubPapi: () => api,
+  useAssetHubPapiConnection: () => ({ api, client }),
+}));
+vi.mock("next-common/hooks/useAssetHubChain", () => ({
+  useAssetHubChain: () => "polkadot-assethub",
 }));
 vi.mock("next-common/utils/nft/metadata", () => ({
   resolveMetadataName: vi.fn(),
@@ -52,6 +57,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   root = createRoot(document.createElement("div"));
   api = createApi();
+  client = null;
   resolveMetadataName
     .mockReset()
     .mockImplementation(async (data) =>
@@ -83,7 +89,7 @@ it("batches distinct collections at best and subscribes again on A-B-A", async (
   expect(renders.at(-1)).toEqual({ 0: "zero", 1: "one" });
 });
 
-it("batches only new items on overlapping pages with default block options", async () => {
+it("batches only new items on overlapping pages at best", async () => {
   const { getValues } = api.query.Nfts.ItemMetadataOf;
   const pending = Promise.withResolvers();
   getValues.mockReturnValueOnce(pending.promise);
@@ -98,9 +104,55 @@ it("batches only new items on overlapping pages with default block options", asy
         [0, 0],
         [0, 1],
       ],
+      { at: "best" },
     ],
-    [[[0, 2]]],
+    [[[0, 2]], { at: "best" }],
   ]);
+});
+
+it("drops pending item reads on a matching refresh and ignores their late bytes", async () => {
+  const pending = Promise.withResolvers();
+  const { getValues } = api.query.Nfts.ItemMetadataOf;
+  getValues.mockReturnValueOnce(pending.promise);
+  await render(<Items ids={[0]} />);
+  await act(async () => invalidateNftCollections("kusama-assethub"));
+  expect(getValues).toHaveBeenCalledOnce();
+  await act(async () => invalidateNftCollections("polkadot-assethub"));
+  expect(renders.at(-1)).toEqual({ 0: "0/0" });
+  await act(async () => pending.resolve([metadata("obsolete")]));
+  expect(renders.at(-1)).toEqual({ 0: "0/0" });
+  await render(<Items ids={[]} />);
+  expect(await render(<Items ids={[0]} />)).toEqual({ 0: "0/0" });
+  expect(getValues).toHaveBeenCalledTimes(2);
+});
+
+it("refreshes both name caches on a replaced best branch, skipping ordinary heads", async () => {
+  let emit;
+  const subscribe = vi.fn(({ next }) => {
+    emit = next;
+    next([{ hash: "a" }]);
+    return { unsubscribe: vi.fn() };
+  });
+  client = { bestBlocks$: { subscribe } };
+  const { CollectionMetadataOf, ItemMetadataOf } = api.query.Nfts;
+  const items = [];
+  await render(
+    <>
+      <Collections collections={[{ collectionId: 0 }]} />
+      <Items ids={[0]} history={items} />
+    </>,
+  );
+  expect(renders.at(-1)).toEqual({ 0: "0" });
+  expect(items.at(-1)).toEqual({ 0: "0/0" });
+  expect(subscribe).toHaveBeenCalledOnce();
+  await act(async () => emit([{ hash: "b" }, { hash: "a" }]));
+  expect(ItemMetadataOf.getValues).toHaveBeenCalledOnce();
+  expect(CollectionMetadataOf.getValues).toHaveBeenCalledOnce();
+  CollectionMetadataOf.getValues.mockResolvedValue([metadata("new")]);
+  ItemMetadataOf.getValues.mockResolvedValue([undefined]);
+  await act(async () => emit([{ hash: "c" }, { hash: "a" }]));
+  expect(renders.at(-1)).toEqual({ 0: "new" });
+  expect(items.at(-1)).toEqual({ 0: null });
 });
 
 it("streams each pending name to both subscribers and survives one unmount", async () => {
