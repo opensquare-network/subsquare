@@ -33,7 +33,7 @@ export default function EnactmentBlocks({ track, setEnactment }) {
   }, [afterBlocks, initialAt, bestNumber, tabIndex]);
 
   useEffect(() => {
-    bestNumber && setInitialAt((prev) => prev || bestNumber + 1000);
+    bestNumber && setInitialAt((prev) => prev ?? bestNumber + 1000);
   }, [bestNumber]);
 
   useEffect(() => {
