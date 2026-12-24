@@ -129,7 +129,10 @@ export default function NewFellowshipTreasuryProposalPopup() {
       </AdvanceSettings>
       <InsufficientBalanceTips byteLength={encodedLength} preimageOnly />
       <div className="flex justify-end">
-        <NotePreimageButton notePreimageTx={notePreimageTx} />
+        <NotePreimageButton
+          notePreimageTx={notePreimageTx}
+          encodedHash={encodedHash}
+        />
       </div>
     </Popup>
   );

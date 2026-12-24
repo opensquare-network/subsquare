@@ -114,7 +114,7 @@ export function NewPreimageInnerPopup({ onCreated = noop }) {
         getTxFunc={() => notePreimageTx}
         onInBlock={() => {
           onCreated(encodedHash, encodedLength);
-          dispatch(incPreImagesTrigger());
+          dispatch(incPreImagesTrigger(encodedHash));
           dispatch(
             newSuccessToast(
               "Preimage created. Data will be refreshed in seconds.",

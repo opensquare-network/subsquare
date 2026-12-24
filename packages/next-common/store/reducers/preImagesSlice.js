@@ -7,8 +7,9 @@ const preImagesSlice = createSlice({
     trigger: 0,
   },
   reducers: {
-    incTrigger(state) {
+    incTrigger(state, { payload }) {
       state.trigger += 1;
+      state.hash = payload;
     },
   },
 });
@@ -19,18 +20,17 @@ export const preImagesTriggerSelector = (state) => state.preImages.trigger;
 
 export default preImagesSlice.reducer;
 
-export const incPreImagesTrigger = () => (dispatch) => {
+export const incPreImagesTrigger = (hash) => (dispatch) => {
   if (!hasPreimagesGraphQL()) {
     dispatch(incTrigger());
     return;
   }
 
-  for (let i = 0; i < 3; i++) {
-    setTimeout(
-      () => {
-        dispatch(incTrigger());
-      },
-      5000 + i * i * 1000,
-    );
-  }
+  const target = /^0x[0-9a-f]{64}$/i.test(hash)
+    ? hash.toLowerCase()
+    : undefined;
+  setTimeout(() => dispatch(incTrigger(target)), 5000);
+  setTimeout(() => dispatch(incTrigger(target)), 6000);
+  // Reconcile concurrent changes and the rest of the list after indexing.
+  setTimeout(() => dispatch(incTrigger()), 9000);
 };

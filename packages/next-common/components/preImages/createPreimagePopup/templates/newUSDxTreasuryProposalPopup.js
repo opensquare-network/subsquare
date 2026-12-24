@@ -135,7 +135,10 @@ function PopupContent() {
         <EstimatedGas getTxFunc={() => notePreimageTx} />
       </AdvanceSettings>
       <div className="flex justify-end">
-        <NotePreimageButton notePreimageTx={notePreimageTx} />
+        <NotePreimageButton
+          notePreimageTx={notePreimageTx}
+          encodedHash={encodedHash}
+        />
       </div>
     </>
   );

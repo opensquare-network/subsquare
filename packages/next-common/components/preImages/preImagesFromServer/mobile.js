@@ -66,7 +66,9 @@ function Item({ preimage, index }) {
               hash={preimage.hash}
               count={preimage.count}
               status={statusName}
-              onUnnoteInBlock={() => dispatch(incPreImagesTrigger())}
+              onUnnoteInBlock={() =>
+                dispatch(incPreImagesTrigger(preimage.hash))
+              }
               right
             />
           )

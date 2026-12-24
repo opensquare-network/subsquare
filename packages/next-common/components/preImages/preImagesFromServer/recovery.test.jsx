@@ -138,6 +138,20 @@ function expectLists(text) {
 }
 
 const target = `0x${"ab".repeat(32)}`;
+it.each([undefined, "bad"])(
+  "keeps full refreshes without a valid hash (%s)",
+  (hash) => {
+    vi.useFakeTimers();
+    const dispatch = vi.fn();
+    incPreImagesTrigger(hash)(dispatch);
+    vi.runAllTimers();
+    expect(dispatch.mock.calls.map(([action]) => action.payload)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  },
+);
 it("limits the first two GraphQL refreshes to a known hash and reconciles the full list at nine seconds", () => {
   vi.useFakeTimers();
   let state;

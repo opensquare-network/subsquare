@@ -38,10 +38,12 @@ vi.mock("next-common/utils/hooks/useRealAddress", () => ({
 }));
 vi.mock("next-common/utils", () => ({ isSameAddress: vi.fn() }));
 vi.mock("next-common/components/proposal/preImage", () => ({}));
-vi.mock("next-common/store/reducers/preImagesSlice", () => ({
-  preImagesTriggerSelector: vi.fn(),
+vi.mock("next-common/utils/env/preimage", () => ({
+  hasPreimagesGraphQL: () => true,
 }));
-vi.mock("react-redux", () => ({ useSelector: () => 0 }));
+vi.mock("react-redux", () => ({
+  useSelector: (select) => select({ preImages: { trigger: 0 } }),
+}));
 vi.mock("next-common/components/listTitleBar", () => ({ default: () => null }));
 vi.mock("../../searchBox", () => ({ default: () => null }));
 vi.mock("../myDeposit", () => ({ default: () => null }));

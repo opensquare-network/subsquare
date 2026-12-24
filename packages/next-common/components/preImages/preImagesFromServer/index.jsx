@@ -16,7 +16,6 @@ import DesktopList from "./desktop";
 import MobileList from "./mobile";
 import ResponsiveList from "../responsiveList";
 import { getPreimageTicket } from "./common";
-import { preImagesTriggerSelector } from "next-common/store/reducers/preImagesSlice";
 import { useSelector } from "react-redux";
 import { useContextPapi } from "next-common/context/papi";
 import { useContextApi } from "next-common/context/api";
@@ -90,8 +89,18 @@ async function decodePreimages(
   });
 }
 
+function replacePreimage(rows, hash, matches) {
+  const next = rows.filter((row) => row.hash !== hash);
+  if (matches.length) {
+    // The server orders the list by hash, including newly inserted rows.
+    const index = next.findIndex((row) => row.hash > hash);
+    next.splice(index < 0 ? next.length : index, 0, matches[0]);
+  }
+  return next;
+}
+
 function useServerPreimages() {
-  const trigger = useSelector(preImagesTriggerSelector);
+  const { trigger, hash } = useSelector((state) => state.preImages);
   const { enablePapi } = useChainSettings();
   const api = useContextApi();
   const { client, connectionStatus, connectionError, retryConnection } =
@@ -105,19 +114,35 @@ function useServerPreimages() {
   );
   const [attempt, retry] = useReducer((value) => value + 1, 0);
   const [result, setResult] = useState(null);
+  const current = result?.source === source ? result : null;
+  const loading =
+    !current || current.trigger !== trigger || current.attempt !== attempt;
 
   useEffect(() => {
-    if (!source.client) {
+    if (!source.client || !loading) {
       return;
     }
+    // A skipped or superseded refresh may have changed a different hash.
+    const partial =
+      hash &&
+      current?.data &&
+      !current.failed &&
+      current.trigger + 1 === trigger &&
+      current.attempt === attempt;
     const controller = new AbortController();
     const { signal } = controller;
     async function load() {
       try {
-        const preimages = await queryPreimages();
+        const preimages = partial
+          ? await queryPreimages(hash)
+          : await queryPreimages();
         if (signal.aborted) return;
-        const data = await decodePreimages(preimages, source, signal);
-        if (!signal.aborted) setResult({ source, trigger, attempt, data });
+        const decoded = await decodePreimages(preimages, source, signal);
+        if (signal.aborted) return;
+        const data = partial
+          ? replacePreimage(current.data, hash, decoded)
+          : decoded;
+        setResult({ source, trigger, attempt, data });
       } catch {
         if (!signal.aborted) {
           setResult((previous) => ({
@@ -132,11 +157,8 @@ function useServerPreimages() {
     }
     load();
     return () => controller.abort();
-  }, [source, trigger, attempt]);
+  }, [source, trigger, attempt, current, hash, loading]);
 
-  const current = result?.source === source ? result : null;
-  const loading =
-    !current || current.trigger !== trigger || current.attempt !== attempt;
   return {
     data: current?.data,
     loading,
