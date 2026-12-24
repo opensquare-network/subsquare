@@ -4,7 +4,6 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import PageProvider from "next-common/context/page";
-import getListPageProperties from "next-common/lib/pages/list";
 import ReferendaTrack from "../../detail/common/openGov/track";
 import Gov2TrackTag from "../../gov2/trackTag";
 import PostItemTrack from "../../postList/common/postItemTrack";
@@ -78,46 +77,22 @@ const props = {
 };
 
 it.each([
-  ["/referenda", "/referenda/tracks/0", ReferendaPanel, props.tracksDetail],
-  [
-    "/fellowship",
-    "/fellowship/tracks/0",
-    FellowshipPanel,
-    props.fellowshipTracksDetail,
-  ],
-  [
-    "/fellowship/referenda",
-    "/fellowship/tracks/0",
-    FellowshipPanel,
-    props.fellowshipTracksDetail,
-  ],
-  [
-    "/ambassador/referenda",
-    "/ambassador/tracks/0",
-    AmbassadorPanel,
-    props.ambassadorTracksDetail,
-  ],
-  [
-    "/ambassador/tracks/fellows?page=2",
-    "/ambassador/tracks/0",
-    AmbassadorPanel,
-    props.ambassadorTracksDetail,
-  ],
+  ["/referenda/tracks/0", ReferendaPanel, props.tracksDetail],
+  ["/fellowship/tracks/0", FellowshipPanel, props.fellowshipTracksDetail],
+  ["/ambassador/tracks/0", AmbassadorPanel, props.ambassadorTracksDetail],
 ])(
-  "renders the list and hover details for track zero on %s",
-  (resolvedUrl, href, Panel, trackDetails) => {
+  "renders links to %s and explicit hover details without a page provider",
+  (href, Panel, trackDetails) => {
     const { description } = trackDetails[0];
     const html = renderToString(
-      <PageProvider
-        pageProperties={{ ...getListPageProperties({ resolvedUrl }), props }}
-      >
+      <>
         <Panel tracks={tracks} trackDetails={trackDetails} />
         <PostItemTrack
           data={{ track: 0, trackName: "fellows" }}
           href={href}
           description={description}
         />
-      </PageProvider>,
+      </>,
     );
     expect(html.split(`href="${href}"`)).toHaveLength(3);
     expect(html).toContain(`title="${description}"`);
@@ -140,7 +115,7 @@ it.each(["profile", "overview", "detail"])(
 
 it("never borrows a description from another list with the same id", () => {
   const html = renderToString(
-    <PageProvider pageProperties={{ listPageType: "referenda", props }}>
+    <PageProvider pageProperties={{ props }}>
       <Gov2TrackTag id={0} name="root" />
       <Gov2TrackTag id={0} name="fellows" description="Explicit" />
     </PageProvider>,

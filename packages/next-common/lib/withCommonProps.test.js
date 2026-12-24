@@ -54,6 +54,39 @@ it("redirects old Safari before fetching any data", async () => {
   expect(backendApi.fetch).not.toHaveBeenCalled();
 });
 
+it.each([
+  ["/referenda"],
+  ["/referenda/tracks/0", "0"],
+  ["/fellowship"],
+  ["/fellowship/referenda"],
+  ["/fellowship/tracks/3", "3"],
+  ["/ambassador/referenda"],
+  ["/ambassador/tracks/1", "1"],
+  ["/ambassador/tracks/fellows", "fellows"],
+  ["/treasury/bounties"],
+])(
+  "omits list metadata and preserves page data for %s",
+  async (pathname, id) => {
+    const params = id === undefined ? {} : { id };
+    const page = { posts: { items: [] }, tracks: [{ id: 0 }] };
+    const { props } = await withCommonProps(async () => ({ props: page }))(
+      request({
+        resolvedUrl: `${pathname}?page=2`,
+        params,
+        query: { ...params, page: "2" },
+      }),
+    );
+    expect(props.pathname).toBe(pathname);
+    for (const route of [props, props.pageProperties]) {
+      expect(route).not.toHaveProperty("isList");
+      expect(route).not.toHaveProperty("listPageType");
+      expect(route.id).toBe(id);
+    }
+    expect(props.pageProperties.referenceTime).toEqual(expect.any(Number));
+    expect(props.pageProperties.props).toEqual({ ...params, ...page });
+  },
+);
+
 it("starts all public and viewer reads alongside the page and keeps route and page props distinct", async () => {
   const page = Promise.withResolvers();
   const cookie =
@@ -80,13 +113,8 @@ it("starts all public and viewer reads alongside the page and keeps route and pa
   ]);
   const props = { id: "normalized", user: "author", detail: { title: "post" } };
   page.resolve({ props });
-  const route = {
-    id: "0",
-    isList: true,
-    listPageType: "referenda",
-  };
   expect((await result).props).toEqual({
-    ...route,
+    id: "0",
     pathname: "/referenda/0",
     chain: process.env.CHAIN,
     user: responses["user/profile"],
@@ -97,7 +125,7 @@ it("starts all public and viewer reads alongside the page and keeps route and pa
     navCollapsed: "false",
     navSubmenuVisible: "{}",
     pageProperties: {
-      ...route,
+      id: "0",
       referenceTime: expect.any(Number),
       userAgent: "browser",
       scanHeight: 0,

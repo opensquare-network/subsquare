@@ -1,7 +1,6 @@
 import Anchor from "next-common/components/styled/anchor";
 import { toPrecision } from "next-common/utils";
-import Tag from "next-common/components/tags/state/tag";
-import businessCategory from "next-common/utils/consts/business/category";
+import { ChildBountyTag } from "next-common/components/tags/state/treasury";
 import ValueDisplay from "next-common/components/valueDisplay";
 import { useChainSettings } from "next-common/context/chain";
 import { cn } from "next-common/utils";
@@ -27,6 +26,7 @@ export default function ChildBountiesTable({ childBounties }) {
   }
 
   const listData = childBounties.items.map((bounty) => {
+    const state = bounty.onchainData?.state?.state;
     return [
       <div
         key={bounty.index}
@@ -52,10 +52,7 @@ export default function ChildBountiesTable({ childBounties }) {
           />
         </div>
         <div className="w-[120px] text-right max-sm:text-left">
-          <Tag
-            state={bounty.onchainData?.state?.state}
-            category={businessCategory.treasuryChildBounties}
-          />
+          {state ? <ChildBountyTag state={state} /> : null}
         </div>
       </div>,
     ];
