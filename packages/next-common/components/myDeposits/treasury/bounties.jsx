@@ -4,99 +4,71 @@ import { useChain } from "next-common/context/chain";
 import { getProposalPostTitleColumn } from "next-common/components/postList/columns/title";
 import { getBondBalanceColumn } from "../columns";
 import normalizeBountyListItem from "next-common/utils/viewfuncs/treasury/normalizeBountyListItem";
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { EmptyList } from "next-common/utils/constants";
 import { backendApi } from "next-common/services/nextApi";
-import { useShallowCompareEffect } from "react-use";
 import { isNil } from "lodash-es";
-import { sum } from "lodash-es";
 import CheckableTag from "next-common/components/tags/checkable";
+
+async function fetchBounties(deposits) {
+  const items = await Promise.all(
+    deposits.map(async (deposit) => {
+      const { result } = await backendApi.fetch(
+        `treasury/bounties/${deposit.proposalIndex}`,
+      );
+      return { ...result, ...deposit };
+    }),
+  );
+  return { result: { items, total: items.length } };
+}
+
+function useBountyDetails(deposits) {
+  // Both groups share one table. Keep each request until its own input changes.
+  return useMemo(() => {
+    let request;
+    return () => {
+      if (!request) {
+        request = fetchBounties(deposits).catch((error) => {
+          request = null;
+          throw error;
+        });
+      }
+      return request;
+    };
+  }, [deposits]);
+}
+
+async function emptyDetails() {
+  return { result: EmptyList };
+}
 
 export function useDepositTreasuryBountiesTab(
   bountyBonds = [],
   bountyCuratorDeposits = [],
 ) {
   const chain = useChain();
-
   const loading = isNil(bountyBonds) || isNil(bountyCuratorDeposits);
-
   const bountyActiveCount =
-    sum([bountyBonds?.length, bountyCuratorDeposits?.length]) || 0;
-
-  const [bountyDepositsResult, setBountyDepositsResult] = useState(EmptyList);
-  const [curatorDepositsResult, setCuratorDepositsResult] = useState(EmptyList);
-
+    (bountyBonds?.length || 0) + (bountyCuratorDeposits?.length || 0);
   const subTabs = [
     {
       value: "bounty_deposits",
       label: "Bounty Deposits",
-      count: bountyBonds?.length,
-      data: bountyDepositsResult,
+      data: bountyBonds,
+      fetchData: useBountyDetails(bountyBonds),
     },
     {
       value: "curator_deposits",
       label: "Curator Deposits",
-      count: bountyCuratorDeposits?.length,
-      data: curatorDepositsResult,
+      data: bountyCuratorDeposits,
+      fetchData: useBountyDetails(bountyCuratorDeposits),
     },
-  ].filter((subTab) => subTab.count);
+  ].filter((subTab) => subTab.data?.length);
 
-  const subTabValues = subTabs.map((subTab) => subTab.value);
-  const [subTabActiveValue, setSubTabActiveValue] = useState(subTabValues[0]);
-
-  useShallowCompareEffect(() => {
-    setSubTabActiveValue(subTabValues[0]);
-  }, [subTabValues]);
-
-  useEffect(() => {
-    if (bountyBonds?.length) {
-      const fetchers = bountyBonds.map((deposit) =>
-        backendApi.fetch(`treasury/bounties/${deposit.proposalIndex}`),
-      );
-
-      Promise.all(fetchers).then((resps) => {
-        const items = resps.map((resp, idx) => {
-          const result = resp.result;
-
-          return {
-            ...result,
-            ...bountyBonds[idx],
-          };
-        });
-
-        const result = {
-          items,
-          total: bountyBonds?.length,
-        };
-
-        setBountyDepositsResult(result);
-      });
-    }
-
-    if (bountyCuratorDeposits?.length) {
-      const fetchers = bountyCuratorDeposits.map((deposit) =>
-        backendApi.fetch(`treasury/bounties/${deposit.proposalIndex}`),
-      );
-
-      Promise.all(fetchers).then((resps) => {
-        const items = resps.map((resp, idx) => {
-          const result = resp.result;
-
-          return {
-            ...result,
-            ...bountyCuratorDeposits[idx],
-          };
-        });
-
-        const result = {
-          items,
-          total: bountyCuratorDeposits?.length,
-        };
-
-        setCuratorDepositsResult(result);
-      });
-    }
-  }, [bountyBonds, bountyCuratorDeposits]);
+  const [selected, setSelected] = useState(subTabs[0]?.value);
+  const current = subTabs.find((tab) => tab.value === selected) ?? subTabs[0];
+  const subTabActiveValue = current?.value;
+  if (selected !== subTabActiveValue) setSelected(subTabActiveValue);
 
   return {
     loading,
@@ -111,23 +83,15 @@ export function useDepositTreasuryBountiesTab(
       getBondBalanceColumn(),
       getPostStatusColumn(BountyTag),
     ],
-    api: {
-      async fetchData() {
-        const result =
-          subTabs.find((subTab) => subTab.value === subTabActiveValue)?.data ??
-          EmptyList;
-
-        return { result };
-      },
-    },
+    api: { fetchData: current?.fetchData ?? emptyDetails },
     tableHead: (
       <div className="flex items-center gap-x-2 mb-4">
         {subTabs.map((subTab) => (
           <CheckableTag
             checked={subTabActiveValue === subTab.value}
             key={subTab.value}
-            count={subTab.count}
-            onClick={() => setSubTabActiveValue(subTab.value)}
+            count={subTab.data.length}
+            onClick={() => setSelected(subTab.value)}
           >
             {subTab.label}
           </CheckableTag>
