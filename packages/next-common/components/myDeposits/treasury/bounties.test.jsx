@@ -159,11 +159,19 @@ it.each(["bounty", "curator"])(
 );
 
 it("does not fetch or link an unknown index and respects a supplied bountyIndex of zero", async () => {
-  await show([{ bond: 1 }, { proposalIndex: 12, bountyIndex: 0, bond: 2 }], []);
+  await show(
+    [
+      { bond: 1, state: "Funded" },
+      { proposalIndex: 12, bountyIndex: 0, bond: 2 },
+    ],
+    [],
+  );
   const { result } = await tab.api.fetchData();
   expect(requests()).toEqual(["treasury/bounties/0"]);
   await act(async () => root.render(<Details items={result.items} />));
   expect(container.firstChild.querySelector("a")).toBeNull();
+  expect(container.firstChild.textContent).toContain("Funded");
+  expect(tab.formatter(result.items[0]).detailLink).toBeNull();
   expect(container.lastChild.querySelector("a").getAttribute("href")).toBe(
     "/treasury/bounties/0",
   );

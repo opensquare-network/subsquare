@@ -53,8 +53,8 @@ export function useDepositTreasuryBountiesTab(
   const chain = useChain();
   const formatter = (item) => {
     const bountyIndex = item.bountyIndex ?? item.proposalIndex;
-    if (isNil(bountyIndex)) return item;
-    return normalizeBountyListItem(chain, { ...item, bountyIndex });
+    const row = normalizeBountyListItem(chain, { ...item, bountyIndex });
+    return isNil(bountyIndex) ? { ...row, detailLink: null } : row;
   };
   const title = detailColumn(getProposalPostTitleColumn(), formatter);
   const loading = isNil(bountyBonds) || isNil(bountyCuratorDeposits);
