@@ -17,6 +17,10 @@ import DemocracyReferendumPostProvider from "./DemocracyReferendumPostProvider";
 import PendingDemocracyReferendum from "next-common/components/democracy/referendum/checkUnFinalized";
 
 let page;
+const getBestBlocks = vi.fn();
+vi.mock("next-common/context/papi", () => ({
+  useContextPapi: () => ({ client: { getBestBlocks } }),
+}));
 vi.mock("next-common/services/nextApi", () => ({
   backendApi: { fetch: vi.fn() },
 }));
@@ -91,19 +95,44 @@ describe("detail provider integration", () => {
         <PendingMotion id={id} />
       </MotionPostProvider>,
     );
-    const { onChainDataFetcher, serverPostUrl } =
+    const { onChainDataFetcher, serverPostUrl, missingRetries } =
       CheckUnFinalizedBase.mock.lastCall[0];
+    getBestBlocks
+      .mockReset()
+      .mockResolvedValueOnce([{ hash: "head" }])
+      .mockResolvedValueOnce([{ hash: "next" }]);
+    const signal = new AbortController().signal;
     const getValue = vi.fn();
     const CommunityCouncil = {
       ProposalOf: { getValue },
-      Proposals: { getValue: async () => ["0xabcd"] },
+      Proposals: { getValue: vi.fn(async () => ["0xabcd"]) },
       Voting: {
-        getEntries: async () => [{ keyArgs: ["0xabcd"], value: { index: 0 } }],
+        getEntries: vi.fn(async () => [
+          { keyArgs: ["0xdead"], value: { index: 0 } },
+          { keyArgs: ["0xabcd"], value: { index: 0 } },
+        ]),
       },
     };
-    await onChainDataFetcher({ query: { CommunityCouncil } }, () => true);
-    if (expected) expect(getValue).toHaveBeenCalledWith(expected);
-    else expect(getValue).not.toHaveBeenCalled();
+    const lookup = () =>
+      onChainDataFetcher({ query: { CommunityCouncil } }, () => true, signal);
+    await lookup();
+    if (id === "0") {
+      const options = { at: "head", signal };
+      expect(CommunityCouncil.Proposals.getValue).toHaveBeenCalledWith(options);
+      expect(CommunityCouncil.Voting.getEntries).toHaveBeenCalledWith(options);
+      expect(getValue).toHaveBeenCalledWith(expected, options);
+      await lookup();
+      expect(getValue).toHaveBeenLastCalledWith(expected, {
+        at: "next",
+        signal,
+      });
+    } else {
+      expect(getBestBlocks).not.toHaveBeenCalled();
+      if (expected)
+        expect(getValue).toHaveBeenCalledWith(expected, { at: "best", signal });
+      else expect(getValue).not.toHaveBeenCalled();
+    }
+    if (expected) expect(missingRetries).toBe(2);
     expect(serverPostUrl).toBe(`community-council/motions/${id}`);
   });
   it.each(["0", "631b005926905684f9e8b850", "123456789012345678901234"])(
