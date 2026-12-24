@@ -58,7 +58,7 @@ export default function ReferendaVoteSummary({
           </SummaryItem>
         ) : null}
         <SummaryItem title="Unlockable">
-          <LoadableContent isLoading={isLoading}>
+          <LoadableContent isLoading={isLoading || unLockable == null}>
             <TextSummaryContent
               value={
                 <div className="flex flex-col">

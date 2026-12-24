@@ -29,7 +29,7 @@ function useAccountUnlockBalancePrompt() {
   const { symbol, decimals } = useChainSettings();
   const isLoading = useSelector(isLoadingReferendaSummarySelector);
 
-  if (isLoading || unlockBalance.isZero() || !visible) {
+  if (isLoading || !unlockBalance?.gt(0) || !visible) {
     return {};
   }
   return {

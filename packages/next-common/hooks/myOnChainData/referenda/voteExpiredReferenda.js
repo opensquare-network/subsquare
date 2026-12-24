@@ -1,6 +1,6 @@
 import { useSelector } from "react-redux";
 import { myReferendaVotingSelector } from "next-common/store/reducers/myOnChainData/referenda/myReferendaVoting";
-import { referendaLockingPeriodSelector } from "next-common/store/reducers/referenda/meta";
+import { convictionVotingLockPeriodSelector } from "next-common/store/reducers/chainSlice";
 import { flatten } from "lodash-es";
 import { orderBy } from "lodash-es";
 import useAhmLatestHeight from "next-common/hooks/ahm/useAhmLatestheight";
@@ -45,7 +45,8 @@ function getVoteExpiredReferendaByTrack(voting, latestHeight, lockingPeriod) {
 export function useVoteExpiredReferenda() {
   const votingArr = useSelector(myReferendaVotingSelector);
   const latestHeight = useAhmLatestHeight();
-  const lockingPeriod = useSelector(referendaLockingPeriodSelector);
+  const lockingPeriod = useSelector(convictionVotingLockPeriodSelector);
+  if (lockingPeriod == null) return [];
 
   const ordered = orderBy(votingArr, ["trackId"]);
   const referendaByTracks = ordered.map((voting) =>
