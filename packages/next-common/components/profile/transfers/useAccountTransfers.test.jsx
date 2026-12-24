@@ -127,6 +127,55 @@ it("keeps the pagination summary while another page loads for the same address",
   expect(current.total).toBe(60);
 });
 
+it("retains the server's pagination on failure and retry until a confirmed zero", async () => {
+  const retry = deferred();
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(jsonResponse({ items: [], total: 63, pageSize: 20 }))
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockReturnValueOnce(retry.promise);
+  vi.stubGlobal("fetch", fetchMock);
+  const account = { apiDomain: "polkadot", address: "addr-a" };
+  await show({ ...account, page: 1 });
+  await show({ ...account, page: 2 });
+
+  expect(current.error?.message).toBe("offline");
+  expect(current).toMatchObject({ transfers: null, total: 63, pageSize: 20 });
+  await act(async () => current.retry());
+  expect(current).toMatchObject({ loading: true, total: 63, pageSize: 20 });
+  expect(fetchMock.mock.calls[2][0]).toBe(fetchMock.mock.calls[1][0]);
+
+  retry.resolve(jsonResponse({ items: [], total: 0, pageSize: 25 }));
+  await flush();
+  expect(current).toMatchObject({ error: null, total: 0, pageSize: 25 });
+});
+
+it.each([{ address: "addr-b" }, { apiDomain: "kusama" }])(
+  "clears the previous summary while loading and after failure for %o",
+  async (change) => {
+    const next = deferred();
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse({ total: 63, pageSize: 20 }))
+        .mockReturnValueOnce(next.promise),
+    );
+    const props = { apiDomain: "polkadot", address: "addr-a", page: 1 };
+    await show(props);
+    await show({ ...props, ...change });
+    expect(current.loading).toBe(true);
+    expect(current.total).toBeUndefined();
+    expect(current.pageSize).toBeUndefined();
+
+    next.resolve({ ok: false, statusText: "Service Unavailable" });
+    await flush();
+    expect(current.error?.message).toBe("Service Unavailable");
+    expect(current.total).toBeNull();
+    expect(current.pageSize).toBeUndefined();
+  },
+);
+
 it("drops a late response from the previous address", async () => {
   const firstAddress = deferred();
   const secondAddress = deferred();
@@ -167,6 +216,7 @@ it("reports request failures and retries", async () => {
   expect(current.loading).toBe(false);
   expect(current.transfers).toBeNull();
   expect(current.error?.message).toBe("Service Unavailable");
+  expect(current.total).toBeNull();
 
   await act(async () => current.retry());
   await flush();
