@@ -1,4 +1,5 @@
 import React from "react";
+import { onOpenGovDelegationInBlock } from "next-common/utils/delegationInBlock";
 import { useCallback } from "react";
 import SimpleTxPopup from "next-common/components/simpleTxPopup";
 import { useContextApi } from "next-common/context/api";
@@ -15,7 +16,7 @@ export default function UndelegatePopup({ trackId, onClose, onInBlock }) {
       title="Undelegate"
       getTxFunc={getTxFunc}
       onClose={onClose}
-      onInBlock={onInBlock}
+      onInBlock={onOpenGovDelegationInBlock(onInBlock)}
       noSwitchSigner
     />
   );

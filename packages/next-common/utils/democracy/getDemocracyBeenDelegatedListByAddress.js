@@ -1,14 +1,14 @@
 import { isSameAddress } from "..";
 import { Conviction } from "../referendumCommon";
 import { calcVotes, normalizeVotingOfEntry } from "./votes/passed/common";
+import { atBestBlock, createDelegatorList } from "../delegatorList";
 
-let votingOfEntries;
+async function scan(api) {
+  const block = await atBestBlock(api);
+  return block.query.democracy?.votingOf?.entries();
+}
 
-export async function getDemocracyBeenDelegatedListByAddress(api, address) {
-  if (!votingOfEntries) {
-    votingOfEntries = await api.query.democracy?.votingOf.entries();
-  }
-
+function selectDelegators(votingOfEntries, address) {
   const beenDelegated = [];
   for (const entry of votingOfEntries || []) {
     const { account, voting } = normalizeVotingOfEntry(entry);
@@ -32,3 +32,6 @@ export async function getDemocracyBeenDelegatedListByAddress(api, address) {
 
   return beenDelegated;
 }
+
+export const democracyDelegators = createDelegatorList(scan, selectDelegators);
+export const getDemocracyBeenDelegatedListByAddress = democracyDelegators.get;

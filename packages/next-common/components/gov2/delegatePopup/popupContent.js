@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { onOpenGovDelegationInBlock } from "next-common/utils/delegationInBlock";
 
 import { useAddressVotingBalance } from "next-common/utils/hooks/useAddressVotingBalance";
 import { checkInputValue, isSameAddress } from "next-common/utils";
@@ -202,7 +203,7 @@ export default function PopupContent({ defaultTargetAddress, targetDisabled }) {
       </AdvanceSettings>
       <TxSubmissionButton
         getTxFunc={getTxFuncForSubmit}
-        onInBlock={onInBlock}
+        onInBlock={onOpenGovDelegationInBlock(onInBlock)}
         disabled={disabled}
       />
     </>

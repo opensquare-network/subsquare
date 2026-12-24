@@ -2,8 +2,7 @@ import { isNil } from "lodash-es";
 import { calcVotes } from "next-common/utils/democracy/votes/passed/common";
 import { isSameAddress } from "..";
 import { u8aToHex } from "@polkadot/util";
-
-let votingForEntries = null;
+import { atBestBlock, createDelegatorList } from "../delegatorList";
 
 async function queryEntries(api, startKey, num = 1000) {
   return api.query.convictionVoting.votingFor.entriesPaged({
@@ -24,7 +23,8 @@ function normalizeVotingForEntry([storageKey, voting]) {
   };
 }
 
-async function queryAllDelegatingEntries(api) {
+async function queryAllDelegatingEntries(liveApi) {
+  const api = await atBestBlock(liveApi);
   let startKey = null;
   let result = [];
   let entries = await queryEntries(api, startKey, 1000);
@@ -44,11 +44,7 @@ async function queryAllDelegatingEntries(api) {
   return result;
 }
 
-export async function getGov2BeenDelegatedListByAddress(api, address, trackId) {
-  if (!votingForEntries) {
-    votingForEntries = await queryAllDelegatingEntries(api);
-  }
-
+function selectDelegators(votingForEntries, address, trackId) {
   const beenDelegated = [];
   for (const {
     account: delegator,
@@ -95,6 +91,9 @@ export async function getGov2BeenDelegatedByAddress(api, address, trackId) {
   return null;
 }
 
-export function clearVotingForEntries() {
-  votingForEntries = null;
-}
+export const gov2Delegators = createDelegatorList(
+  queryAllDelegatingEntries,
+  selectDelegators,
+);
+export const getGov2BeenDelegatedListByAddress = gov2Delegators.get;
+export const clearVotingForEntries = gov2Delegators.clear;

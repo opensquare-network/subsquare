@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { onOpenGovDelegationInBlock } from "next-common/utils/delegationInBlock";
 import { chunk, noop } from "lodash-es";
 import SimpleTxPopup from "next-common/components/simpleTxPopup";
 import { useContextApi } from "next-common/context/api";
@@ -84,7 +85,7 @@ export default function UndelegateAllPopup({
       title="Undelegate All"
       getTxFunc={getTxFunc}
       onClose={onClose}
-      onInBlock={onInBlock}
+      onInBlock={onOpenGovDelegationInBlock(onInBlock)}
     >
       {chunks.length > 1 && (
         <div className="text12Medium text-textTertiary">

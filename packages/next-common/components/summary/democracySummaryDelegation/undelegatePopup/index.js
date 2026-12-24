@@ -1,4 +1,5 @@
 import React from "react";
+import { onDemocracyDelegationInBlock } from "next-common/utils/delegationInBlock";
 import { useCallback } from "react";
 import { noop } from "lodash-es";
 import SimpleTxPopup from "next-common/components/simpleTxPopup";
@@ -16,7 +17,7 @@ export default function UndelegatePopup({ onClose, onInBlock = noop }) {
       title="Undelegate"
       getTxFunc={getTxFunc}
       onClose={onClose}
-      onInBlock={onInBlock}
+      onInBlock={onDemocracyDelegationInBlock(onInBlock)}
       noSwitchSigner
     />
   );
