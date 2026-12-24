@@ -8,6 +8,7 @@ import getPostTitleText from "next-common/utils/post/getPostTitleText";
 export default function PostItemTitle({
   data = {},
   href,
+  prefetch,
   className = "",
   ellipsis = false,
 }) {
@@ -29,6 +30,7 @@ export default function PostItemTitle({
 
       <Link
         href={href}
+        prefetch={prefetch}
         target={isExternalLink(href) ? "_blank" : null}
         className={cn(
           "cursor-pointer hover:underline",
