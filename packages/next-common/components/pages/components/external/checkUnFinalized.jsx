@@ -7,12 +7,15 @@ export default function CheckUnFinalized({ id }) {
   const apiPath = usePostApiPath();
   const proposalHash = getExternalHash(id);
   const getExternalProposal = useCallback(
-    async (api, checkPallet) => {
+    async (api, checkPallet, signal) => {
       if (!proposalHash || !checkPallet("Democracy", "NextExternal")) {
         return;
       }
 
-      const external = await api.query.Democracy.NextExternal.getValue();
+      const external = await api.query.Democracy.NextExternal.getValue({
+        at: "best",
+        signal,
+      });
       if (!external) return;
       const [proposal] = external;
       const hash =
@@ -26,6 +29,7 @@ export default function CheckUnFinalized({ id }) {
   return (
     <CheckUnFinalizedBase
       canCheck={!!proposalHash}
+      missingRetries={2}
       onChainDataFetcher={getExternalProposal}
       serverPostUrl={`${apiPath}/${id}`}
     />

@@ -9,12 +9,16 @@ export default function CheckUnFinalized({ id, storage }) {
 
   return (
     <CheckUnFinalizedBase
-      onChainDataFetcher={async (api, checkPallet) => {
+      missingRetries={2}
+      onChainDataFetcher={async (api, checkPallet, signal) => {
         if (!checkPallet(pallet, storage)) {
           return;
         }
 
-        return api.query[pallet][storage].getValue(Number(id));
+        return api.query[pallet][storage].getValue(Number(id), {
+          at: "best",
+          signal,
+        });
       }}
       serverPostUrl={`${apiPath}/${id}`}
     />

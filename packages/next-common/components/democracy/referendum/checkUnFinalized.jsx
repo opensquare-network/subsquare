@@ -8,18 +8,22 @@ export default function CheckUnFinalized({ id }) {
   const canCheck =
     !isObjectId(id) && isNumericId(id) && Number.isSafeInteger(Number(id));
   const onChainDataFetcher = useCallback(
-    async (api, checkPallet) => {
+    async (api, checkPallet, signal) => {
       if (!canCheck || !checkPallet("Democracy", "ReferendumInfoOf")) {
         return;
       }
 
-      return api.query.Democracy.ReferendumInfoOf.getValue(Number(id));
+      return api.query.Democracy.ReferendumInfoOf.getValue(Number(id), {
+        at: "best",
+        signal,
+      });
     },
     [id, canCheck],
   );
   return (
     <CheckUnFinalizedBase
       canCheck={canCheck}
+      missingRetries={2}
       onChainDataFetcher={onChainDataFetcher}
       serverPostUrl={`${apiPath}/${id}`}
     />
