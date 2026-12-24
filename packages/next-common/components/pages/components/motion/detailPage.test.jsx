@@ -17,6 +17,7 @@ vi.mock("next-common/context/page", () => ({
   usePageProperties: () => ({}),
 }));
 vi.mock("next-common/context/chain", () => ({ useChain: vi.fn() }));
+vi.mock("next-common/context/papi", () => ({ useContextPapi: () => ({}) }));
 vi.mock("next-common/services/nextApi", () => ({
   backendApi: { fetch: vi.fn() },
 }));
