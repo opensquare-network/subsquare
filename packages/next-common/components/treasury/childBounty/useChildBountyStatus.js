@@ -1,31 +1,11 @@
-import { useEffect, useState } from "react";
-import { useContextPapi } from "next-common/context/papi";
+import useBestBountyStorage from "next-common/hooks/treasury/bounty/useBestBountyStorage";
 
 export function useChildBountyStatus(parentBountyId, childBountyId) {
-  const { api: papi, checkPallet } = useContextPapi();
-  const [status, setStatus] = useState(null);
-
-  useEffect(() => {
-    setStatus(null);
-    if (
-      !papi ||
-      parentBountyId == null ||
-      childBountyId == null ||
-      !checkPallet("ChildBounties", "ChildBounties")
-    ) {
-      return;
-    }
-
-    const sub = papi.query.ChildBounties.ChildBounties.watchValue(
-      parentBountyId,
-      childBountyId,
-    ).subscribe({
-      next: ({ value }) => setStatus(value?.status ?? null),
-      error: () => setStatus(null),
-    });
-
-    return () => sub.unsubscribe();
-  }, [papi, parentBountyId, childBountyId, checkPallet]);
-
-  return status;
+  const child = useBestBountyStorage(
+    "ChildBounties",
+    "ChildBounties",
+    parentBountyId,
+    childBountyId,
+  );
+  return child?.status ?? null;
 }

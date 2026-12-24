@@ -26,7 +26,7 @@ function BountySidebar() {
       <BountyProposeCuratorButton />
       <BountyClaim />
       <BountySidebarCurator />
-      <BountyAcceptCuratorButton params={[bountyIndex]} />
+      <BountyAcceptCuratorButton status={status} params={[bountyIndex]} />
       <NewChildBountyButton />
       {showActionTip && <BountySidebarActionTip className="!mt-4" />}
     </RightBarWrapper>

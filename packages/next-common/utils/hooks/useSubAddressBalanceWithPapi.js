@@ -1,31 +1,12 @@
 import BigNumber from "bignumber.js";
-import { useEffect, useState } from "react";
-import { useContextPapiApi } from "next-common/context/papi";
+import useBestBountyStorage from "next-common/hooks/treasury/bounty/useBestBountyStorage";
 
 export default function useSubAddressBalanceWithPapi(address) {
-  const papi = useContextPapiApi();
-  const [balance, setBalance] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    if (!papi || !address) {
-      return;
-    }
-
-    const sub = papi.query.System.Account.watchValue(address).subscribe(
-      ({ value: account }) => {
-        const balance = new BigNumber(account?.data?.free || 0)
-          .plus(account?.data?.reserved || 0)
-          .toString();
-        setBalance(balance);
-        setIsLoading(false);
-      },
-    );
-
-    return () => {
-      sub?.unsubscribe?.();
-    };
-  }, [papi, address]);
-
-  return { balance, isLoading };
+  const account = useBestBountyStorage("System", "Account", address || null);
+  const { free, reserved } = account?.data ?? {};
+  const balance =
+    free == null || reserved == null
+      ? null
+      : new BigNumber(free).plus(reserved).toString();
+  return { balance, isLoading: balance == null };
 }
