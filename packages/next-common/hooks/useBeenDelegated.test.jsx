@@ -35,6 +35,7 @@ function node(scan, votingOf = vi.fn(async () => undefined)) {
   votingOf.key = (address) => `voting:${address}`;
   votingOf.entries = scan;
   return {
+    rpc: {},
     query: {
       convictionVoting: { votingFor: { entriesPaged: scan } },
       democracy: { votingOf },
@@ -119,6 +120,86 @@ function OpenGov() {
   return null;
 }
 const render = (element) => act(async () => root.render(element));
+
+const focus = () => window.dispatchEvent(new Event("focus"));
+const visibility = () => document.dispatchEvent(new Event("visibilitychange"));
+
+it("shares a stale foreground scan across mounted lists when only the delegator changes", async () => {
+  const pending = Promise.withResolvers();
+  const scan = vi
+    .fn()
+    .mockResolvedValueOnce([entry("old")])
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValue([entry("latest")]);
+  api = node(scan);
+  const lists = {};
+  function List({ id }) {
+    lists[id] = useBeenDelegated("A").beenDelegatedList;
+    return null;
+  }
+  await render([<List key="a" id="a" />, <List key="b" id="b" />]);
+  await act(async () => focus());
+  vi.advanceTimersByTime(600_000);
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+  await act(async () => {
+    visibility();
+    focus();
+  });
+  expect(scan).toHaveBeenCalledOnce();
+  vi.restoreAllMocks();
+  await act(async () => visibility());
+  await act(async () => focus());
+  expect(scan).toHaveBeenCalledTimes(2);
+  expect(lists.a[0].delegator).toBe("old");
+  await act(async () => pending.resolve([entry("new")]));
+  expect(lists.a[0].delegator).toBe("new");
+  expect(lists.b[0].delegator).toBe("new");
+  vi.advanceTimersByTime(61_000);
+  await act(async () => focus());
+  expect(lists.a[0].delegator).toBe("latest");
+  await render(null);
+  vi.advanceTimersByTime(61_000);
+  await act(async () => focus());
+  expect(scan).toHaveBeenCalledTimes(3);
+});
+
+it("reopening a stale all-track list refreshes existing views and keeps detail rows during refresh", async () => {
+  const pending = Promise.withResolvers();
+  const scan = vi
+    .fn()
+    .mockResolvedValueOnce([entry("first")])
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([entry("second")])
+    .mockResolvedValueOnce([])
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValue([]);
+  api = node(scan);
+  let detail;
+  function Detail() {
+    detail = useAllBeenDelegatedList("A");
+    return null;
+  }
+  await render(<OpenGov />);
+  vi.advanceTimersByTime(61_000);
+  await render(
+    <>
+      <OpenGov />
+      <Detail />
+    </>,
+  );
+  expect(detail.beenDelegatedList[0].beenDelegated[0].delegator).toBe("second");
+  expect(current.beenDelegatedList).toEqual(detail.beenDelegatedList);
+  await act(async () => {
+    current.refresh();
+    detail.refresh();
+  });
+  expect(current.beenDelegatedList[0].beenDelegated[0].delegator).toBe(
+    "second",
+  );
+  await act(async () => pending.resolve([entry("third")]));
+  expect(detail.beenDelegatedList[0].beenDelegated[0].delegator).toBe("third");
+  expect(scan).toHaveBeenCalledTimes(6);
+});
 
 it("refreshes mounted OpenGov lists and discards a late pre-refresh scan", async () => {
   const old = Promise.withResolvers();
@@ -214,15 +295,73 @@ it("keeps historical Democracy reads pinned without appending best", async () =>
   raw.query.Democracy.VotingOf.getValue = getValue;
   papi = new BlockPapi(raw, "fixed");
   await render(<Papi address="A" />);
+  vi.advanceTimersByTime(61_000);
+  await act(async () => {
+    focus();
+    visibility();
+    current.refresh?.();
+  });
   expect(getEntries).toHaveBeenCalledExactlyOnceWith({ at: "fixed" });
   expect(getValue).toHaveBeenCalledExactlyOnceWith("A", { at: "fixed" });
   expect(current.delegations.votes).toBe(1n);
+});
+
+it("rechecks a stale PAPI list on focus without a change to VotingOf totals", async () => {
+  const rows = (account) => [
+    {
+      keyArgs: [account],
+      value: {
+        type: "Delegating",
+        value: { target: "A", balance: 5n, conviction: { type: "Locked1x" } },
+      },
+    },
+  ];
+  const scan = vi
+    .fn()
+    .mockResolvedValueOnce(rows("old"))
+    .mockResolvedValue(rows("new"));
+  papi = node(scan);
+  let publish;
+  papi.query.Democracy.VotingOf.watchValue = () => ({
+    subscribe(observer) {
+      publish = () =>
+        observer.next({
+          value: {
+            type: "Direct",
+            value: { delegations: { votes: 5n, capital: 5n } },
+          },
+        });
+      return { unsubscribe: vi.fn() };
+    },
+  });
+  await render(<Papi address="A" />);
+  act(() => publish());
+  vi.advanceTimersByTime(61_000);
+  act(() => publish());
+  expect(scan).toHaveBeenCalledOnce();
+  await act(async () => focus());
+  expect(current.beenDelegatedList[0].delegator).toBe("new");
+  expect(scan).toHaveBeenCalledTimes(2);
 });
 
 function Legacy() {
   current = useBeenDelegated("A");
   return null;
 }
+
+it("leaves block-bound Polkadot.js lists alone on focus, refresh and reopen", async () => {
+  const scan = vi.fn(async () => [entry("fixed")]);
+  api = { query: node(scan).query };
+  await render(<Legacy />);
+  vi.advanceTimersByTime(61_000);
+  await act(async () => {
+    focus();
+    current.refresh?.();
+  });
+  await render(null);
+  await render(<Legacy />);
+  expect(scan).toHaveBeenCalledOnce();
+});
 
 it("discards an old Democracy node's late list and reads the new node at one hash", async () => {
   const old = Promise.withResolvers();
