@@ -23,7 +23,7 @@ import { CollectiveTag } from "next-common/components/tags/state/collective";
 import { getMotionStateArgs } from "next-common/utils/collective/result";
 
 export default function PostItem({ data }) {
-  const stateArgs = getMotionStateArgs(data.status);
+  const stateArgs = getMotionStateArgs(data);
   return (
     <Wrapper>
       <ContentWrapper>

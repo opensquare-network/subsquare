@@ -30,12 +30,7 @@ export default function createMotionPostResource(config) {
           },
         );
       },
-      getStateArgs(post) {
-        return getMotionStateArgs(
-          post?.onchainData?.state ?? post?.state,
-          post?.onchainData?.timeline,
-        );
-      },
+      getStateArgs: getMotionStateArgs,
     },
   };
 }

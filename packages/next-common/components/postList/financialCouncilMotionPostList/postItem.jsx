@@ -26,7 +26,7 @@ export default function PostItem({ data }) {
     return null;
   }
 
-  const stateArgs = getMotionStateArgs(data.onchainData.state);
+  const stateArgs = getMotionStateArgs(data);
 
   return (
     <Wrapper>
