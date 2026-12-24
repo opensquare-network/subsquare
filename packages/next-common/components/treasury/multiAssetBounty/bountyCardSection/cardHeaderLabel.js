@@ -1,8 +1,7 @@
 import React from "react";
 import { MenuBounties } from "@osn/icons/subsquare";
 import { cn } from "next-common/utils";
-import businessCategory from "next-common/utils/consts/business/category";
-import Tag from "next-common/components/tags/state/tag";
+import { MultiAssetBountyTag } from "next-common/components/tags/state/treasury";
 
 function MultiAssetBountyCardHeaderLabel({ className = "", data }) {
   return (
@@ -12,13 +11,7 @@ function MultiAssetBountyCardHeaderLabel({ className = "", data }) {
       <span className="flex w-10 h-10 items-center justify-center bg-neutral200 rounded-[8px]">
         <MenuBounties className="w-6 h-6 [&_path]:fill-textSecondary" />
       </span>
-      {data?.status && (
-        <Tag
-          state={data.status}
-          category={businessCategory.multiAssetBounties}
-          data={data}
-        />
-      )}
+      {data?.status && <MultiAssetBountyTag state={data.status} />}
     </span>
   );
 }
