@@ -17,8 +17,8 @@ export default function useAutoSelectTreasuryTrackField(
   const chain = useChain();
   const { treasuryTracks } = useReferendumProposal();
   const { treasuryProposalTracks } = useChainSettings();
-  const defaultTrackId = defaultValue || treasuryTracks[0]?.id;
-  const [trackId, setTrackId] = useState(defaultTrackId);
+  const [selectedTrackId, setTrackId] = useState();
+  const trackId = selectedTrackId ?? defaultValue ?? treasuryTracks?.[0]?.id;
   const [showTrackError, setShowTrackError] = useState(false);
 
   const error = useMemo(() => {
@@ -39,7 +39,7 @@ export default function useAutoSelectTreasuryTrackField(
       return;
     }
 
-    if (!requestAmount || !trackId || !treasuryProposalTracks?.length) {
+    if (!requestAmount || trackId == null || !treasuryProposalTracks?.length) {
       setShowTrackError(false);
       return;
     }
@@ -48,7 +48,7 @@ export default function useAutoSelectTreasuryTrackField(
       (track) => track.id === trackId,
     );
 
-    if (!selectedTrack?.max) {
+    if (selectedTrack?.max == null) {
       setShowTrackError(false);
       return;
     }
