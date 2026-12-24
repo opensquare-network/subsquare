@@ -95,17 +95,17 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it("uses a single subscription for child 0 and checks the curator of parent 0", () => {
+it("uses a single subscription for child 0 and checks the curator of parent 0", async () => {
   act(() => root.render(<Sidebar />));
-  expect(child.watchValue).toHaveBeenCalledWith(0, 0);
+  expect(child.watchValue).toHaveBeenCalledWith(0, 0, { at: "best" });
   child.emit({ type: "Added" });
-  expect(parent.watchValue).toHaveBeenCalledWith(0);
+  expect(parent.watchValue).toHaveBeenCalledWith(0, { at: "best" });
   parent.emit({ type: "Active", value: { curator: "Bob" } });
   expect(container.querySelector("button").disabled).toBe(true);
   parent.emit({ type: "Active", value: { curator: "Alice" } });
   expect(container.querySelector("button").disabled).toBe(false);
   child.emit({ type: "CuratorProposed" });
-  expect(parent.unsubscribe).toHaveBeenCalledOnce();
+  await vi.waitFor(() => expect(parent.unsubscribe).toHaveBeenCalledOnce());
   expect(container.textContent).toBe("Accept");
   child.emit({ type: "PendingPayout" });
   expect(container.textContent).toBe("Claim");
@@ -116,7 +116,7 @@ it("uses a single subscription for child 0 and checks the curator of parent 0", 
     state: { state: "Claimed" },
   });
   act(() => root.render(<Sidebar />));
-  expect(child.unsubscribe).toHaveBeenCalledOnce();
+  await vi.waitFor(() => expect(child.unsubscribe).toHaveBeenCalledOnce());
   expect(container.textContent).toBe("Claimed");
 });
 

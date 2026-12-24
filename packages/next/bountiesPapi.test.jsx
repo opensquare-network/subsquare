@@ -134,16 +134,16 @@ it("shares one selected client across bounty lists and child status subscription
   await render(Bounties, "A");
   await render(MultiAssetBounties, "A");
   await render(ChildBounty, "A");
-  expect(first.watchValue).toHaveBeenCalledWith(0, 0);
+  expect(first.watchValue).toHaveBeenCalledWith(0, 0, { at: "best" });
   expect(getPapi).toHaveBeenCalledOnce();
   expect(getPapiPallets).toHaveBeenCalledOnce();
 
   const second = connection("B");
   await render(ChildBounty, "B");
-  expect(first.unsubscribe).toHaveBeenCalledOnce();
+  await vi.waitFor(() => expect(first.unsubscribe).toHaveBeenCalledOnce());
   expect(first.client.destroy).toHaveBeenCalledOnce();
   await render(Bounties, "B");
-  expect(second.unsubscribe).toHaveBeenCalledOnce();
+  await vi.waitFor(() => expect(second.unsubscribe).toHaveBeenCalledOnce());
   expect(second.client.destroy).not.toHaveBeenCalled();
   expect(getPapi).toHaveBeenCalledTimes(2);
   expect(getPapiPallets).toHaveBeenCalledTimes(2);
