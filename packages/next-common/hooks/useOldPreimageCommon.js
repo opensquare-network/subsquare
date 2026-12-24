@@ -227,10 +227,7 @@ export function getPapiStorageValue(storage, key, { blockHash, signal } = {}) {
   if (blockHash) {
     return storage.getValue(key);
   }
-  if (signal) {
-    return storage.getValue(key, { signal });
-  }
-  return storage.getValue(key);
+  return storage.getValue(key, { at: "best", signal });
 }
 
 export async function fetchPapiPreimageBytes(

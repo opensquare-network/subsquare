@@ -215,7 +215,7 @@ it("bounds the correction on a lagging node and cancels it on a node switch", as
   expect(observers.size).toBe(0);
   trigger++;
   await render();
-  expect(observers.size).toBeGreaterThan(0);
+  expect(observers.size).toBe(1);
   client = null;
   api = node({});
   await render();

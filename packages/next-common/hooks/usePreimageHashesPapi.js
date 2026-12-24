@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useState } from "react";
-import { preImagesTriggerSelector } from "next-common/store/reducers/preImagesSlice";
-import { useContextPapiApi } from "next-common/context/papi";
-import { useSelector } from "react-redux";
+import { useContextPapi } from "next-common/context/papi";
+import getPreimageEntries from "./preimages/papi/getEntries";
+import usePreimageRefresh from "./preimages/papi/usePreimageRefresh";
 import { createCombinedHashes } from "./usePreimageHashesCommon";
 import { isNil } from "lodash-es";
 
@@ -132,8 +132,8 @@ function normalizePapiHash(value) {
 }
 
 export function usePapiPreimageHashesCommon(method) {
-  const trigger = useSelector(preImagesTriggerSelector);
-  const papi = useContextPapiApi();
+  const { api: papi, client, blockHash } = useContextPapi();
+  const trigger = usePreimageRefresh(blockHash ? null : client);
   const source = useMemo(() => ({ papi, method }), [papi, method]);
   const [attempt, retry] = useReducer((value) => value + 1, 0);
   const [result, setResult] = useState(null);
@@ -146,11 +146,7 @@ export function usePapiPreimageHashesCommon(method) {
     const request = { source, trigger, attempt };
     async function load() {
       try {
-        const storage = source.papi.query?.Preimage?.[storageName];
-        const entries =
-          typeof storage?.getEntries === "function"
-            ? await storage.getEntries()
-            : [];
+        const entries = await getPreimageEntries(source.papi, storageName);
         if (cancelled) return;
         const hashes = (entries || []).map(({ keyArgs, value }) => [
           normalizePapiHash(keyArgs?.[0]),

@@ -3,6 +3,7 @@ import {
   toPreimageLength,
 } from "next-common/utils/preimage/common";
 import { isSameAddress } from "next-common/utils";
+import getPreimageEntries from "next-common/hooks/preimages/papi/getEntries";
 
 function extractInfoFromUnrequested(unrequested, hash) {
   const ticket = convertPapiDepositTuple(unrequested.ticket);
@@ -42,7 +43,7 @@ export async function queryAddressPreimageDepositsWithRequestStatusForPapi(
   papi,
   address,
 ) {
-  const entries = await papi?.query.Preimage?.RequestStatusFor?.getEntries?.();
+  const entries = await getPreimageEntries(papi, "RequestStatusFor");
 
   return (entries || [])
     .reduce((result, { keyArgs, value: status }) => {
