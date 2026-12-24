@@ -4,33 +4,17 @@ import { useAcceptCuratorPopup } from "./useAcceptCuratorPopup";
 import Tooltip from "next-common/components/tooltip";
 import { isSameAddress } from "next-common/utils";
 import AddressUser from "next-common/components/user/addressUser";
-import { useContextPapiApi } from "next-common/context/papi";
-import { useEffect, useState } from "react";
 
 export default function BountyAcceptCuratorButton({
+  status,
   pallet = "Bounties",
   params = [],
 } = {}) {
-  const [result, setResult] = useState(null);
-  const storage = pallet;
-
   const address = useRealAddress();
   const { showPopupFn, component } = useAcceptCuratorPopup(
     pallet.toLocaleLowerCase(),
     params,
   );
-  const papi = useContextPapiApi();
-
-  useEffect(() => {
-    if (!papi) {
-      return;
-    }
-    papi.query[pallet]?.[storage]
-      ?.getValue(...params)
-      .then((result) => setResult(result));
-  }, [papi, pallet, storage, params]);
-
-  const { status } = result || {};
 
   if (status?.type !== "CuratorProposed") {
     return null;

@@ -24,6 +24,7 @@ function ActiveChildBounty() {
       {status?.type === "Added" && <ProposeCurator />}
       {status?.type === "CuratorProposed" && (
         <BountyAcceptCuratorButton
+          status={status}
           pallet="ChildBounties"
           params={[parentBountyId, index]}
         />

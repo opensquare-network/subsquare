@@ -1,65 +1,24 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useOnchainData } from "next-common/context/post";
 import NewChildBountyPopup from "./newChildBountyPopup";
 import SplitRoleMenuButton from "next-common/components/splitRoleMenuButton";
 import useAccountRole from "next-common/hooks/accountAuthority/useAccountRole";
-import { useContextPapi } from "next-common/context/papi";
+import { useMaxActiveChildBountyCount } from "next-common/hooks/treasury/bounty/useBestBountyStorage";
 import Tooltip from "next-common/components/tooltip";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import useMultiAssetBountyStatus from "./useMultiAssetBountyStatus";
-
-function useMultiAssetChildBountyLimit(bountyIndex) {
-  const { api: papi, checkPallet } = useContextPapi();
-  const [childBountiesCount, setChildBountiesCount] = useState(null);
-  const [maxActiveChildBountyCount, setMaxActiveChildBountyCount] =
-    useState(null);
-
-  useEffect(() => {
-    setChildBountiesCount(null);
-    setMaxActiveChildBountyCount(null);
-    if (
-      !papi ||
-      bountyIndex == null ||
-      !checkPallet("MultiAssetBounties", "ChildBountiesPerParent")
-    ) {
-      return;
-    }
-
-    let cancelled = false;
-    const countSub =
-      papi.query.MultiAssetBounties.ChildBountiesPerParent.watchValue(
-        bountyIndex,
-      ).subscribe({
-        next: ({ value }) => setChildBountiesCount(value ?? 0),
-        error: (error) => {
-          setChildBountiesCount(null);
-          console.error(error);
-        },
-      });
-    papi.constants.MultiAssetBounties.MaxActiveChildBountyCount()
-      .then((value) => {
-        if (!cancelled) {
-          setMaxActiveChildBountyCount(value);
-        }
-      })
-      .catch((error) => console.error(error));
-
-    return () => {
-      cancelled = true;
-      countSub.unsubscribe();
-    };
-  }, [papi, bountyIndex, checkPallet]);
-
-  return { childBountiesCount, maxActiveChildBountyCount };
-}
+import useMultiAssetActiveChildBountyCount from "./useMultiAssetActiveChildBountyCount";
 
 export default function NewChildBountyButton() {
   const address = useRealAddress();
   const { bountyIndex } = useOnchainData();
   const [openRole, setOpenRole] = useState(null);
   const status = useMultiAssetBountyStatus(bountyIndex);
-  const { childBountiesCount, maxActiveChildBountyCount } =
-    useMultiAssetChildBountyLimit(bountyIndex);
+  const childBountiesCount = useMultiAssetActiveChildBountyCount(bountyIndex);
+  const maxActiveChildBountyCount = useMaxActiveChildBountyCount(
+    "MultiAssetBounties",
+    bountyIndex,
+  );
 
   // The parent curator must be the origin of create_child_bounty. Read it
   // from the live on-chain bounty status (`Active { curator, update_due }`)
