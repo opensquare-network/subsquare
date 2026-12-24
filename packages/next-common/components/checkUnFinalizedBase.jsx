@@ -11,6 +11,8 @@ import { backendApi } from "next-common/services/nextApi";
 
 const lookupTimeout = 15000;
 const pollInterval = 6000;
+const recheckEvery = 10;
+const maxIndexMisses = 30;
 
 export default function CheckUnFinalizedBase({
   onChainDataFetcher,
@@ -29,6 +31,7 @@ export default function CheckUnFinalizedBase({
     const { signal } = controller;
     let timer;
     let retriesLeft = missingRetries;
+    let indexMisses = 0;
     setStatus("checking");
 
     function startTimeout(failure) {
@@ -51,7 +54,13 @@ export default function CheckUnFinalizedBase({
           const refreshed = await router.replace(router.asPath);
           if (refreshed === false && !signal.aborted) setStatus("unavailable");
         } else {
-          timer = setTimeout(checkIndex, pollInterval);
+          indexMisses += 1;
+          if (indexMisses >= maxIndexMisses) {
+            setStatus("unavailable");
+            return;
+          }
+          const recheck = indexMisses % recheckEvery === 0;
+          timer = setTimeout(recheck ? checkChain : checkIndex, pollInterval);
         }
       } catch {
         clearTimeout(timer);
@@ -64,11 +73,24 @@ export default function CheckUnFinalizedBase({
       timer = startTimeout("chainError");
       if (!api) return;
       try {
-        const record = await fetchChain(api, checkPallet, signal);
+        // A missing pallet or storage item cannot catch up on the next block.
+        const record = await fetchChain(
+          api,
+          (...args) => {
+            const supported = checkPallet(...args);
+            if (!supported) retriesLeft = 0;
+            return supported;
+          },
+          signal,
+        );
         if (signal.aborted) return;
         clearTimeout(timer);
         if (record == null) {
-          if (retriesLeft > 0) {
+          if (indexMisses > 0) {
+            // A best-head record can be reorged out or leave live storage.
+            // Neither proves that this URL never existed.
+            setStatus("unavailable");
+          } else if (retriesLeft > 0) {
             retriesLeft -= 1;
             timer = setTimeout(checkChain, pollInterval);
           } else {
