@@ -22,6 +22,7 @@ export function useDepositTreasuryProposalsTab(deposits = []) {
       getBondBalanceColumn(),
       getPostStatusColumn(TreasuryTag),
     ],
+    source: deposits,
     api: {
       fetchData: fetchAndPopulateDetail.bind(
         null,

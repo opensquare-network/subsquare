@@ -35,6 +35,7 @@ export function useDemocracyTableItems(deposits = []) {
         getPostStatusColumn(DemocracyProposalTag),
       ],
       formatter: (item) => normalizeProposalListItem(chain, item),
+      source: deposits,
       api: {
         fetchData: fetchAndPopulateDetail.bind(null, deposits, "democracy"),
       },

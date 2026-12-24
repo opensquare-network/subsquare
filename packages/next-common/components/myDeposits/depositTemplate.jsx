@@ -2,11 +2,9 @@ import AccordionCard from "next-common/components/styled/containers/accordionCar
 import { SecondaryCard } from "next-common/components/styled/containers/secondaryCard";
 import Tabs from "next-common/components/tabs";
 import { cn } from "next-common/utils";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next-common/components/link";
 import { recentProposalFetchParams } from "next-common/services/serverSide/recentProposals";
-import { isNil } from "lodash-es";
-import { useUpdateEffect } from "react-use";
 import { first } from "lodash-es";
 import Pagination from "next-common/components/pagination";
 import Loading from "next-common/components/loading";
@@ -77,31 +75,25 @@ export default function DepositTemplate({
     );
   }
 
-  const [tabTableLoaded, setTabTableLoaded] = useState({});
+  const [selection, setSelection] = useState(firstActiveItem?.name);
+  const activeTabValue = activeItems.some((item) => item.name === selection)
+    ? selection
+    : firstActiveItem?.name;
+  useEffect(() => {
+    if (selection !== activeTabValue) {
+      setSelection(activeTabValue);
+    }
+  }, [selection, activeTabValue]);
+
   const tabs = activeItems.map((m) => {
     return {
       value: m.name,
       label: m.name,
       activeCount: m.activeCount,
-      content: (
-        <TableTemplate tabTableLoaded={tabTableLoaded} label={m.name} {...m} />
-      ),
+      lazy: true,
+      content: <TableTemplate {...m} active={activeTabValue === m.name} />,
     };
   });
-
-  const [activeTabValue, setActiveTabValue] = useState(tabs[0]?.value);
-  useEffect(() => {
-    setActiveTabValue(tabs[0]?.value);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items]);
-
-  useEffect(() => {
-    setTabTableLoaded({
-      ...tabTableLoaded,
-      [activeTabValue]: true,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTabValue]);
 
   if (error) {
     return (
@@ -139,54 +131,83 @@ export default function DepositTemplate({
         <Tabs
           tabs={tabs}
           activeTabValue={activeTabValue}
-          onTabClick={(tab) => setActiveTabValue(tab.value)}
+          onTabClick={(tab) => setSelection(tab.value)}
         />
       )}
     </AccordionCard>
   );
 }
 
+function useDepositDetails(active, source, api) {
+  const [details, setDetails] = useState({ source, result: api?.initData });
+  const [attempt, setAttempt] = useState(0);
+  const pending = useRef(null);
+  const result = details.source === source ? details.result : undefined;
+  const loaded = Boolean(result);
+  const failed = details.source === source && details.failed;
+
+  useEffect(() => {
+    if (pending.current?.source !== source) {
+      pending.current = null;
+    }
+    if (!active || loaded || pending.current || !api?.fetchData) {
+      return;
+    }
+
+    const request = { source };
+    pending.current = request;
+    setDetails({ source });
+
+    function finish(response) {
+      if (pending.current !== request) {
+        return;
+      }
+      pending.current = null;
+      setDetails({
+        source,
+        result: response?.result,
+        failed: !response?.result,
+      });
+    }
+
+    Promise.resolve()
+      .then(() => api.fetchData())
+      .then(finish, () => finish());
+    // A new bound fetcher can still describe the same source.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, source, loaded, attempt]);
+
+  return { result, failed, retry: () => setAttempt((value) => value + 1) };
+}
+
 function TableTemplate({
-  tabTableLoaded = {},
-  label,
+  active,
+  source,
   columns,
   api,
   formatter = (i) => i,
   tableHead,
 }) {
   const [page, setPage] = useState(1);
-  const [result, setResult] = useState(api?.initData);
-  const [loading, setLoading] = useState(!api?.initData);
+  const { result, failed, retry } = useDepositDetails(active, source, api);
+  const loading = !result && !failed;
 
-  function fetchData() {
-    if (api?.fetchData) {
-      api
-        .fetchData()
-        .then((resp) => {
-          if (resp?.result) {
-            setResult(resp.result);
-          }
-        })
-        .finally(() => {
-          setLoading(false);
-        });
-    }
+  if (failed) {
+    return (
+      <div>
+        {tableHead}
+        <div
+          className="mt-4 flex items-center gap-3 text14 text-textTertiary"
+          role="alert"
+        >
+          Failed to load deposit details.
+          <SecondaryButton size="small" onClick={retry}>
+            Retry
+          </SecondaryButton>
+        </div>
+      </div>
+    );
   }
-
-  useEffect(() => {
-    if (!isNil(result)) {
-      return;
-    }
-
-    if (!tabTableLoaded[label]) {
-      return;
-    }
-
-    fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tabTableLoaded]);
-
-  useUpdateEffect(fetchData, [page, api?.fetchData]);
 
   const rows = result?.items?.map((item) => {
     const formattedItem = formatter(item);

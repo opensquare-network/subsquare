@@ -102,6 +102,7 @@ export function useDepositTreasuryBountiesTab(
     loading,
     name: "Bounties",
     activeCount: bountyActiveCount,
+    source: subTabs.find((tab) => tab.value === subTabActiveValue)?.data,
     formatter(item) {
       return normalizeBountyListItem(chain, item);
     },

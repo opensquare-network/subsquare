@@ -31,6 +31,7 @@ export function useReferendaTableItems(
         ...getReferendaDepositCommonColumns(decimals, symbol),
         getSubmissionDepositRefundColumn({ pallet: "referenda" }),
       ],
+      source: submissionDeposits,
       api: {
         fetchData: fetchAndPopulateDetail.bind(null, submissionDeposits),
       },
@@ -43,6 +44,7 @@ export function useReferendaTableItems(
         ...getReferendaDepositCommonColumns(decimals, symbol),
         getDecisionDepositRefundColumn({ pallet: "referenda" }),
       ],
+      source: decisionDeposits,
       api: {
         fetchData: fetchAndPopulateDetail.bind(null, decisionDeposits),
       },
