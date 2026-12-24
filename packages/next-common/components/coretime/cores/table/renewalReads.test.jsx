@@ -6,10 +6,19 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import CoretimeCoresTable from "./index";
 import RenewalColumn from "./renewalColumn";
 import MyCoretime from "../../myCoretime";
+import useRegions from "../../regions/useRegions";
+import useCoretimeRenewalInfo from "../hooks/useCoretimeRenewalInfo";
 
 let api, regionBegin, container, root;
 vi.mock("next-common/context/papi", () => ({ useContextPapiApi: () => api }));
-vi.mock("next-common/context/api", () => ({ useContextApi: () => null }));
+vi.mock("next-common/context/api", () => ({
+  useContextApi: () => ({
+    consts: { broker: { timeslicePeriod: { toNumber: () => 80 } } },
+  }),
+}));
+vi.mock("next-common/context/coretime/status", () => ({
+  default: () => ({ lastTimeslice: 90 }),
+}));
 vi.mock("next-common/context/coretime/sale/provider", () => ({
   default: () => ({
     id: 2,
@@ -65,9 +74,6 @@ vi.mock("next-common/hooks/apollo", () => ({
 vi.mock("next-common/services/gql/coretime/consts", () => ({
   GET_MY_CORETIME_PAID_CORES: {},
 }));
-vi.mock("../../regions/useRegions", () => ({
-  default: () => ({ regions: [{ core: 9, owner: "alice" }] }),
-}));
 vi.mock("next-common/components/styled/containers/neutralPanel", () => ({
   NeutralPanel: "div",
 }));
@@ -98,8 +104,8 @@ function stream() {
   });
   return {
     listeners,
-    watchValue: () => ({ subscribe }),
-    watchEntries: () => ({ subscribe }),
+    watchValue: vi.fn(() => ({ subscribe })),
+    watchEntries: vi.fn(() => ({ subscribe })),
   };
 }
 
@@ -107,11 +113,19 @@ function node() {
   return {
     query: {
       Broker: {
+        Regions: stream(),
         AutoRenewals: stream(),
         PotentialRenewals: stream(),
         InstaPoolContribution: stream(),
       },
     },
+  };
+}
+
+function region(owner = "alice") {
+  return {
+    args: [{ core: 9, begin: 80, mask: "0xff" }],
+    value: { owner, end: 100 },
   };
 }
 
@@ -152,6 +166,98 @@ afterEach(() => {
 });
 
 const labels = /Expires|Renewable|Auto-renew/;
+
+it("watches live regions and renewals at best while keeping pool contributions finalized", () => {
+  render(MyCoretime);
+  const { Regions, AutoRenewals, PotentialRenewals, InstaPoolContribution } =
+    api.query.Broker;
+  expect
+    .soft(Regions.watchEntries)
+    .toHaveBeenCalledExactlyOnceWith({ at: "best" });
+  expect
+    .soft(AutoRenewals.watchValue)
+    .toHaveBeenCalledExactlyOnceWith({ at: "best" });
+  expect
+    .soft(PotentialRenewals.watchEntries)
+    .toHaveBeenCalledExactlyOnceWith({ at: "best" });
+  expect(InstaPoolContribution.watchEntries).toHaveBeenCalledExactlyOnceWith();
+});
+
+it("replaces ownership and renewal rights on a same-height best fork", () => {
+  render(MyCoretime);
+  const { Regions, AutoRenewals, PotentialRenewals, InstaPoolContribution } =
+    api.query.Broker;
+  function update(hash, owner, auto, entries) {
+    const block = { number: 123, hash };
+    act(() => {
+      Regions.listeners[0].next({ block, entries: [region(owner)] });
+      AutoRenewals.listeners[0].next({ block, value: auto });
+      PotentialRenewals.listeners[0].next({ block, entries });
+    });
+  }
+  act(() => InstaPoolContribution.listeners[0].next({ entries: [] }));
+  update("a", "alice", [{ core: 9 }], [potential()]);
+  expect(container.textContent).toContain("Auto-renew=1");
+  update("b", "alice", [], [potential()]);
+  expect(container.textContent).toContain("Auto-renew=0");
+  expect(container.textContent).toContain("Pending Renewals=1");
+  update("c", "alice", [], []);
+  expect(container.textContent).toContain("Pending Renewals=0");
+  update("d", "bob", [], []);
+  expect(container.textContent).toContain("My Regions=0");
+  expect(container.textContent).toContain("My Cores=0");
+});
+
+it("keeps region rows and renewal indexes stable on unchanged best blocks", () => {
+  let rows, renewal, auto;
+  function View() {
+    rows = useRegions().regions;
+    const info = useCoretimeRenewalInfo();
+    renewal = info.renewalByCore;
+    auto = info.autoRenewByCore;
+    return null;
+  }
+  render(View);
+  const { Regions, AutoRenewals, PotentialRenewals } = api.query.Broker;
+  const owned = region();
+  const right = potential();
+  const value = [{ core: 9 }];
+  function emit(deltas) {
+    act(() => {
+      Regions.listeners[0].next({ entries: [owned], deltas });
+      PotentialRenewals.listeners[0].next({ entries: [right], deltas });
+      AutoRenewals.listeners[0].next({ value });
+    });
+  }
+  emit();
+  const previous = { rows, renewal, auto };
+  emit(null);
+  expect(rows).toBe(previous.rows);
+  expect(renewal).toBe(previous.renewal);
+  expect(auto).toBe(previous.auto);
+});
+
+it("hides regions immediately on node replacement and ignores late messages", () => {
+  function View() {
+    const { regions, loading } = useRegions();
+    return loading ? "Loading" : regions[0]?.owner ?? "Empty";
+  }
+  render(View);
+  const old = api.query.Broker.Regions.listeners[0];
+  act(() => old.next({ entries: [region()] }));
+  expect(container.textContent).toBe("alice");
+  api = node();
+  expect(render(View)).toBe("Loading");
+  expect(old.unsubscribe).toHaveBeenCalledOnce();
+  const current = api.query.Broker.Regions.listeners[0];
+  act(() => current.next({ entries: [region("bob")] }));
+  act(() => old.next({ entries: [region()] }));
+  expect(container.textContent).toBe("bob");
+  act(() => current.next({ entries: [] }));
+  expect(container.textContent).toBe("Empty");
+  act(() => root.render(null));
+  expect(current.unsubscribe).toHaveBeenCalledOnce();
+});
 
 it("waits for both streams, prioritizes auto-renew and re-filters on rollover without resubscribing", () => {
   const { AutoRenewals, PotentialRenewals } = api.query.Broker;
@@ -249,9 +355,10 @@ it("offers retry immediately on subscription setup failure", () => {
 
 it("keeps My Cores but hides both renewal counts after failure, then recovers on retry", () => {
   render(MyCoretime);
-  const { AutoRenewals, PotentialRenewals, InstaPoolContribution } =
+  const { Regions, AutoRenewals, PotentialRenewals, InstaPoolContribution } =
     api.query.Broker;
   act(() => {
+    Regions.listeners[0].next({ entries: [region()] });
     InstaPoolContribution.listeners[0].next({ entries: [] });
     PotentialRenewals.listeners[0].next({ entries: [potential()] });
     AutoRenewals.listeners[0].error(new Error("offline"));
