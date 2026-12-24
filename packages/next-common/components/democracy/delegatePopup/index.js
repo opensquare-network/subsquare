@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { onDemocracyDelegationInBlock } from "next-common/utils/delegationInBlock";
 import PopupWithSigner from "next-common/components/popupWithSigner";
 import { noop } from "lodash-es";
 import { useAddressVotingBalance } from "next-common/utils/hooks/useAddressVotingBalance";
@@ -94,7 +95,10 @@ function PopupContent({ defaultTargetAddress, targetDisabled }) {
       <AdvanceSettings>
         <EstimatedGas getTxFunc={getTxFunc} />
       </AdvanceSettings>
-      <TxSubmissionButton getTxFunc={getTxFunc} onInBlock={onInBlock} />
+      <TxSubmissionButton
+        getTxFunc={getTxFunc}
+        onInBlock={onDemocracyDelegationInBlock(onInBlock)}
+      />
     </>
   );
 }

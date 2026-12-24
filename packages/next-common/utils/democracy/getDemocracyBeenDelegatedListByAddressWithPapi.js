@@ -1,17 +1,16 @@
 import { isSameAddress } from "..";
 import { Conviction } from "../referendumCommon";
 import { calcVotes } from "./votes/passed/common";
+import { createDelegatorList } from "../delegatorList";
 
-let votingOfEntries;
+async function scan(papi) {
+  const storage = papi.query.Democracy.VotingOf;
+  return papi.blockHash
+    ? storage.getEntries()
+    : storage.getEntries({ at: "best" });
+}
 
-export async function getDemocracyBeenDelegatedListByAddressWithPapi(
-  papi,
-  address,
-) {
-  if (!votingOfEntries) {
-    votingOfEntries = await papi?.query.Democracy.VotingOf.getEntries();
-  }
-
+function selectDelegators(votingOfEntries, address) {
   const beenDelegated = [];
   for (const entry of votingOfEntries || []) {
     const account = entry?.keyArgs?.[0];
@@ -39,3 +38,10 @@ export async function getDemocracyBeenDelegatedListByAddressWithPapi(
 
   return beenDelegated;
 }
+
+export const democracyPapiDelegators = createDelegatorList(
+  scan,
+  selectDelegators,
+);
+export const getDemocracyBeenDelegatedListByAddressWithPapi =
+  democracyPapiDelegators.get;

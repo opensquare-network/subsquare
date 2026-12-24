@@ -2,7 +2,6 @@ import { useCallback, useState } from "react";
 import { useDispatch } from "react-redux";
 import SecondaryButton from "next-common/lib/button/secondary";
 import { SystemPlus } from "@osn/icons/subsquare";
-import { clearVotingForEntries } from "next-common/utils/gov2/gov2ReferendumVote";
 import { incMyReferendaDelegationsTrigger } from "next-common/store/reducers/myOnChainData/referenda/myReferendaDelegations";
 import { newSuccessToast } from "next-common/store/reducers/toastSlice";
 import dynamicPopup from "next-common/lib/dynamic/popup";
@@ -27,7 +26,6 @@ export default function NewDelegateButton({
   const [showDelegatePopup, setShowDelegatePopup] = useState(false);
 
   const onDelegateInBlock = useCallback(() => {
-    clearVotingForEntries();
     dispatch(incMyReferendaDelegationsTrigger());
     dispatch(newSuccessToast("Delegate success"));
   }, [dispatch]);

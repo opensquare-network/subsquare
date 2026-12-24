@@ -1,38 +1,22 @@
 import { useContextApi } from "next-common/context/api";
-import { useEffect, useState } from "react";
+import { useStorageQuery } from "next-common/hooks/common/useSubStorage";
 
 export default function useSubDemocracyDelegating(address) {
   const api = useContextApi();
-  const [delegating, setDelegating] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
-
-  useEffect(() => {
-    if (!api || !address) {
-      return;
-    }
-
-    setIsLoading(true);
-    let unsub;
-    api.query.democracy
-      ?.votingOf(address, (voting) => {
-        setIsLoading(false);
-        const jsonVoting = voting?.toJSON();
-        if (!jsonVoting) {
-          return setDelegating(null);
-        }
-
-        return setDelegating(jsonVoting?.delegating);
-      })
-      .then((result) => {
-        unsub = result;
-      });
-
-    return () => {
-      if (unsub) {
-        unsub();
-      }
-    };
-  }, [address, api]);
-
-  return { delegating, isLoading };
+  const { result, loading } = useStorageQuery(
+    api,
+    "democracy",
+    "votingOf",
+    [address],
+    {
+      mode: "query",
+      skip: !api || !address,
+    },
+  );
+  const voting = result?.toJSON();
+  return {
+    delegating: voting?.delegating ?? null,
+    delegations: (voting?.delegating ?? voting?.direct)?.delegations,
+    isLoading: loading,
+  };
 }

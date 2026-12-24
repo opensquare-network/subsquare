@@ -1,34 +1,11 @@
-import { getDemocracyBeenDelegatedByAddress } from "next-common/utils/democracy/getDemocracyBeenDelegatedByAddress";
-import { getDemocracyBeenDelegatedListByAddress } from "next-common/utils/democracy/getDemocracyBeenDelegatedListByAddress";
-import { useEffect, useState } from "react";
 import { useContextApi } from "next-common/context/api";
+import { democracyDelegators } from "next-common/utils/democracy/getDemocracyBeenDelegatedListByAddress";
+import useSubDemocracyDelegating from "next-common/utils/hooks/referenda/useSubDemocracyDelegating";
+import useDelegatorList from "./useDelegatorList";
 
 export default function useBeenDelegated(address) {
   const api = useContextApi();
-  const [delegations, setDelegations] = useState();
-  const [beenDelegatedList, setBeenDelegatedList] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
-
-  useEffect(() => {
-    setDelegations();
-    setBeenDelegatedList([]);
-
-    if (!api || !address) {
-      return;
-    }
-
-    setIsLoading(true);
-    Promise.all([
-      getDemocracyBeenDelegatedByAddress(api, address).then((result) => {
-        setDelegations(result);
-      }),
-      getDemocracyBeenDelegatedListByAddress(api, address).then((result) => {
-        setBeenDelegatedList(result);
-      }),
-    ]).finally(() => {
-      setIsLoading(false);
-    });
-  }, [api, address]);
-
-  return { delegations, beenDelegatedList, isLoading };
+  const { delegations, isLoading } = useSubDemocracyDelegating(address);
+  const list = useDelegatorList(democracyDelegators, api, address, delegations);
+  return { ...list, delegations, isLoading: isLoading || list.isLoading };
 }
