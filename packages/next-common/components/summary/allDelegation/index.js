@@ -27,7 +27,7 @@ const ButtonWrapper = styled(Flex)`
 export default function AllDelegation() {
   useFetchMyReferendaDelegations();
   const delegations = useSelector(myReferendaDelegationsSelector);
-  const { beenDelegatedList } = useAllMyBeenDelegatedList();
+  const { beenDelegatedList, refresh } = useAllMyBeenDelegatedList();
   const { hideActionButtons } = useChainSettings();
 
   return (
@@ -36,7 +36,10 @@ export default function AllDelegation() {
         {!!delegations?.length && <AllMyDelegation delegations={delegations} />}
 
         {!!beenDelegatedList?.length && (
-          <AllBeenDelegated beenDelegatedList={beenDelegatedList} />
+          <AllBeenDelegated
+            beenDelegatedList={beenDelegatedList}
+            refresh={refresh}
+          />
         )}
 
         {!hideActionButtons && (

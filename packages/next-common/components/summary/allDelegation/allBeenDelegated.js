@@ -10,7 +10,7 @@ const AllBeenDelegatedListPopup = dynamicPopup(() =>
   import("next-common/components/summary/democracyAllBeenDelegatedPopup"),
 );
 
-export default function AllBeenDelegated({ beenDelegatedList }) {
+export default function AllBeenDelegated({ beenDelegatedList, refresh }) {
   const [showAllBeenDelegatedPopup, setShowAllBeenDelegatedPopup] =
     useState(false);
 
@@ -30,6 +30,7 @@ export default function AllBeenDelegated({ beenDelegatedList }) {
 
       {showAllBeenDelegatedPopup && (
         <AllBeenDelegatedListPopup
+          refresh={refresh}
           beenDelegatedList={beenDelegatedList}
           setShow={setShowAllBeenDelegatedPopup}
         />

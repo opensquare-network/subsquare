@@ -1,5 +1,6 @@
 import { SystemMenu } from "@osn/icons/subsquare";
 import DataList from "next-common/components/dataList";
+import DelegatorRefresh from "next-common/components/delegation/delegatorRefresh";
 import Popup from "next-common/components/popup/wrapper/Popup";
 import Track from "next-common/components/referenda/track/trackTag";
 import ValueDisplay from "next-common/components/valueDisplay";
@@ -15,12 +16,13 @@ export default function ReferendaDelegateeDetailPopupBeenDelegated({
   delegate,
 }) {
   const { symbol, decimals } = useChainSettings();
-  const { isLoading, beenDelegatedList } = useMaybeServerAllBeenDelegatedList(
-    delegate.address,
-  );
+  const { isLoading, beenDelegatedList, refresh } =
+    useMaybeServerAllBeenDelegatedList(delegate.address);
 
-  const [beenDelegatedPopup, setBeenDelegatedPopup] = useState(false);
-  const [beenDelegatedPopupData, setBeenDelegatedPopupData] = useState([]);
+  const [trackId, setTrackId] = useState(null);
+  const selected = beenDelegatedList?.find(
+    (item) => item.track?.id === trackId,
+  );
 
   const columns = [
     {
@@ -67,10 +69,8 @@ export default function ReferendaDelegateeDetailPopupBeenDelegated({
         key={"detail"}
         size="small"
         className="w-7 p-0"
-        onClick={() => {
-          setBeenDelegatedPopup(true);
-          setBeenDelegatedPopupData(item);
-        }}
+        disabled={item.track?.id == null}
+        onClick={() => setTrackId(item.track?.id)}
       >
         <SystemMenu className="w-4 h-4" />
       </SecondaryButton>,
@@ -79,6 +79,7 @@ export default function ReferendaDelegateeDetailPopupBeenDelegated({
 
   return (
     <>
+      <DelegatorRefresh refresh={refresh} />
       <DataList
         loading={isLoading}
         columns={columns}
@@ -86,19 +87,14 @@ export default function ReferendaDelegateeDetailPopupBeenDelegated({
         noDataText="No been delegated"
       />
 
-      {beenDelegatedPopup && (
+      {selected && (
         <Popup
           title="Been Delegated"
-          onClose={() => {
-            setBeenDelegatedPopup(false);
-            setBeenDelegatedPopupData([]);
-          }}
+          extra={<DelegatorRefresh refresh={refresh} />}
+          onClose={() => setTrackId(null)}
         >
-          <ReferendaDelegateeDetailPopupBeenDelegatedInfo
-            delegate={beenDelegatedPopupData}
-          />
-
-          <DelegatorList delegators={beenDelegatedPopupData.beenDelegated} />
+          <ReferendaDelegateeDetailPopupBeenDelegatedInfo delegate={selected} />
+          <DelegatorList delegators={selected.beenDelegated} />
         </Popup>
       )}
     </>

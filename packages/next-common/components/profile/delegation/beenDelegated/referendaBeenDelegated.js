@@ -6,11 +6,12 @@ import ValueDisplay from "next-common/components/valueDisplay";
 import DataList from "next-common/components/dataList";
 import { toPrecision } from "next-common/utils";
 import DetailButton from "next-common/components/detailButton";
+import DelegatorRefresh from "next-common/components/delegation/delegatorRefresh";
 import dynamicPopup from "next-common/lib/dynamic/popup";
 
 const BeenDelegatedPopup = dynamicPopup(() => import("./beenDelegatedPopup"));
 
-function BeenDelegatedList({ list, isLoading }) {
+function BeenDelegatedList({ list, isLoading, refresh }) {
   const { decimals, symbol } = useChainSettings();
   const [popupTrack, setPopupTrack] = useState(null);
   const [showTrackPopup, setShowTrackPopup] = useState(false);
@@ -98,6 +99,7 @@ function BeenDelegatedList({ list, isLoading }) {
       />
       {showTrackPopup && (
         <BeenDelegatedPopup
+          refresh={refresh}
           track={popupTrack}
           beenDelegatedList={list}
           setShow={setShowTrackPopup}
@@ -108,6 +110,7 @@ function BeenDelegatedList({ list, isLoading }) {
 }
 
 export default function ReferendaBeenDelegated({
+  refresh,
   beenDelegatedList,
   isLoading,
 }) {
@@ -116,9 +119,14 @@ export default function ReferendaBeenDelegated({
       <div className="flex mx-[24px] text16Bold gap-[4px]">
         <span className="text-textPrimary">Tracks</span>
         <span className="text-textTertiary">{beenDelegatedList?.length}</span>
+        <DelegatorRefresh refresh={refresh} />
       </div>
       <SecondaryCard>
-        <BeenDelegatedList list={beenDelegatedList} isLoading={isLoading} />
+        <BeenDelegatedList
+          list={beenDelegatedList}
+          isLoading={isLoading}
+          refresh={refresh}
+        />
       </SecondaryCard>
     </>
   );

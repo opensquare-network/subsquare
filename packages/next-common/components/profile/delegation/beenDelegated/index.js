@@ -10,7 +10,7 @@ import useProfileAddress from "../../useProfileAddress";
 
 function OpenGovBeenDelegated() {
   const address = useProfileAddress();
-  const { beenDelegatedList, isLoading } =
+  const { beenDelegatedList, isLoading, refresh } =
     useMaybeServerAllBeenDelegatedList(address);
 
   return (
@@ -20,6 +20,7 @@ function OpenGovBeenDelegated() {
         isLoading={isLoading}
       />
       <ReferendaBeenDelegated
+        refresh={refresh}
         beenDelegatedList={beenDelegatedList}
         isLoading={isLoading}
       />
@@ -29,7 +30,7 @@ function OpenGovBeenDelegated() {
 
 function DemocracyBeenDelegated() {
   const address = useProfileAddress();
-  const { delegations, beenDelegatedList, isLoading } =
+  const { delegations, beenDelegatedList, isLoading, refresh } =
     useBeenDelegated(address);
 
   return (
@@ -40,6 +41,7 @@ function DemocracyBeenDelegated() {
         isLoading={isLoading}
       />
       <DemocracyDelegators
+        refresh={refresh}
         delegatorsList={beenDelegatedList}
         isLoading={isLoading}
       />

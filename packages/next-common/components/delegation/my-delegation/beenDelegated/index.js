@@ -13,7 +13,7 @@ import DemocracyBeenDelegatedSummary from "next-common/components/profile/delega
 import DemocracyDelegators from "next-common/components/profile/delegation/beenDelegated/democracyDelegators";
 
 function OpenGovBeenDelegated() {
-  const { beenDelegatedList, isLoading } =
+  const { beenDelegatedList, isLoading, refresh } =
     useMaybeServerAllMyBeenDelegatedList();
 
   return (
@@ -23,6 +23,7 @@ function OpenGovBeenDelegated() {
         isLoading={isLoading}
       />
       <ReferendaBeenDelegated
+        refresh={refresh}
         beenDelegatedList={beenDelegatedList}
         isLoading={isLoading}
       />
@@ -32,7 +33,7 @@ function OpenGovBeenDelegated() {
 
 function DemocracyBeenDelegated() {
   const address = useRealAddress();
-  const { delegations, beenDelegatedList, isLoading } =
+  const { delegations, beenDelegatedList, isLoading, refresh } =
     useBeenDelegatedWithPapi(address);
 
   return (
@@ -43,6 +44,7 @@ function DemocracyBeenDelegated() {
         isLoading={isLoading}
       />
       <DemocracyDelegators
+        refresh={refresh}
         delegatorsList={beenDelegatedList}
         isLoading={isLoading}
       />

@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import styled from "styled-components";
 import BaseVotesPopup from "next-common/components/popup/baseVotesPopup";
+import DelegatorRefresh from "next-common/components/delegation/delegatorRefresh";
 import { useTrackDelegations } from "next-common/utils/hooks/referenda/useTrackDelegations";
 import DelegationList from "next-common/components/summary/democracyBeenDelegated/beenDelegatedListPopup/delegationList";
 import DelegationSummary from "next-common/components/summary/democracyBeenDelegated/beenDelegatedListPopup/delegationSummary";
@@ -37,6 +38,7 @@ function TrackBeenDelegatedPopupList({
 }
 
 export default function BeenDelegatedPopup({
+  refresh,
   track,
   beenDelegatedList,
   setShow,
@@ -49,7 +51,11 @@ export default function BeenDelegatedPopup({
   }, [track, beenDelegatedList]);
 
   return (
-    <StyledPopup title="Been Delegated" onClose={() => setShow(false)}>
+    <StyledPopup
+      title="Been Delegated"
+      extra={<DelegatorRefresh refresh={refresh} />}
+      onClose={() => setShow(false)}
+    >
       <TrackBeenDelegatedPopupList
         track={track}
         beenDelegatedList={beenDelegatedList}

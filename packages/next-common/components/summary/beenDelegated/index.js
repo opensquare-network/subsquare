@@ -21,7 +21,7 @@ export default function BeenDelegated({ trackId }) {
   const api = useContextApi();
   const realAddress = useRealAddress();
   const { delegations } = useTrackDelegations(trackId, realAddress);
-  const { beenDelegatedList } = useDelegatorList(
+  const { beenDelegatedList, refresh } = useDelegatorList(
     gov2Delegators,
     api,
     isNil(trackId) ? null : realAddress,
@@ -40,6 +40,7 @@ export default function BeenDelegated({ trackId }) {
         addressesCount={beenDelegatedList?.length}
       />
       <BeenDelegatedListButton
+        refresh={refresh}
         delegations={delegations}
         beenDelegatedList={beenDelegatedList}
       />

@@ -11,6 +11,7 @@ const ListButton = styled(Button)`
 `;
 
 export default function BeenDelegatedListButton({
+  refresh,
   delegations,
   beenDelegatedList,
 }) {
@@ -29,6 +30,7 @@ export default function BeenDelegatedListButton({
       </Tooltip>
       {showPopup && (
         <BeenDelegatedListPopup
+          refresh={refresh}
           delegations={delegations}
           beenDelegatedList={beenDelegatedList}
           setShow={setShowPopup}
