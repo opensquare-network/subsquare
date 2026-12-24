@@ -3,7 +3,7 @@ import {
   myReferendaTrackLocksSelector,
   myReferendaVotingSelector,
 } from "next-common/store/reducers/myOnChainData/referenda/myReferendaVoting";
-import { referendaLockingPeriodSelector } from "next-common/store/reducers/referenda/meta";
+import { convictionVotingLockPeriodSelector } from "next-common/store/reducers/chainSlice";
 import getTrackRequiredLock from "./utils/getTrackRequiredLock";
 import BigNumber from "bignumber.js";
 import { orderBy } from "lodash-es";
@@ -27,7 +27,8 @@ export function useUnlockTracks() {
   const trackLocks = useSelector(myReferendaTrackLocksSelector);
   const trackVotingArr = useSelector(myReferendaVotingSelector);
   const latestHeight = useAhmLatestHeight();
-  const lockingPeriod = useSelector(referendaLockingPeriodSelector);
+  const lockingPeriod = useSelector(convictionVotingLockPeriodSelector);
+  if (lockingPeriod == null) return [];
 
   const sorted = orderBy(trackLocks, ["trackId"]);
   const tracksData = sorted.map((trackLock) => {
