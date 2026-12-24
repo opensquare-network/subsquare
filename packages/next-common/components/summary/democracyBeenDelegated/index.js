@@ -14,7 +14,8 @@ const Wrapper = styled.div`
 
 export default function DemocracyBeenDelegated() {
   const realAddress = useRealAddress();
-  const { delegations, beenDelegatedList } = useBeenDelegated(realAddress);
+  const { delegations, beenDelegatedList, refresh } =
+    useBeenDelegated(realAddress);
 
   if (!delegations || beenDelegatedList?.length === 0) {
     return null;
@@ -27,6 +28,7 @@ export default function DemocracyBeenDelegated() {
         addressesCount={beenDelegatedList?.length}
       />
       <BeenDelegatedListButton
+        refresh={refresh}
         delegations={delegations}
         beenDelegatedList={beenDelegatedList}
       />

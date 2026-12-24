@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
-import useAsyncQuery from "./useAsyncQuery";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
 export default function useDelegatorList(
   list,
@@ -8,41 +7,62 @@ export default function useDelegatorList(
   delegations,
   trackId,
 ) {
-  const read = useSyncExternalStore(
+  const source = address ? api : null;
+  const snapshot = useSyncExternalStore(
     list.subscribe,
-    () => list.getReader(api),
+    () => list.getReader(source)?.snapshot,
     () => null,
   );
-  const load = useCallback(
-    () => read(address, trackId),
-    [read, address, trackId],
-  );
-  const result = useAsyncQuery(read && address ? load : null);
-  const refresh = useCallback(() => {
-    if (api) list.clear(api);
-  }, [api, list]);
+  const reader = list.getReader(source);
+
+  useEffect(() => {
+    if (!reader) return;
+    reader.load();
+    if (!reader.refresh) return;
+    function onVisible() {
+      if (document.visibilityState === "visible") reader.load();
+    }
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [reader, address, trackId]);
 
   // VotingOf also emits on unrelated votes and unchanged best blocks.
   const totals = delegations && `${delegations.votes}:${delegations.capital}`;
   const previous = useRef();
   useEffect(() => {
     const last = previous.current;
-    previous.current = { load, totals };
+    previous.current = { reader, address, trackId, totals };
     if (
-      last?.load !== load ||
+      !reader?.refresh ||
+      last?.reader !== reader ||
+      last.address !== address ||
+      last.trackId !== trackId ||
       !last.totals ||
       !totals ||
       last.totals === totals
     )
       return;
     // Several views can observe the same change before React rerenders them.
-    if (list.getReader(api) === read) refresh();
-  }, [load, totals, refresh, list, api, read]);
+    if (list.getReader(api) === reader) list.clear(api);
+  }, [reader, address, trackId, totals, list, api]);
+
+  const result = useMemo(() => {
+    if (!snapshot?.rows) return null;
+    try {
+      return { value: list.select(snapshot.rows, address, trackId) };
+    } catch (error) {
+      return { error };
+    }
+  }, [snapshot?.rows, list, address, trackId]);
 
   return {
     beenDelegatedList: result?.value ?? [],
-    isLoading: !!api && !!address && !result,
-    error: result?.error,
-    refresh,
+    isLoading: !!source && !result && !snapshot?.error,
+    error: snapshot?.error ?? result?.error,
+    refresh: reader?.refresh,
   };
 }

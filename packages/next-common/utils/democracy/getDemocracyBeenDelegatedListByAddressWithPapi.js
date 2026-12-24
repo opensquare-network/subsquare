@@ -42,6 +42,7 @@ function selectDelegators(votingOfEntries, address) {
 export const democracyPapiDelegators = createDelegatorList(
   scan,
   selectDelegators,
+  (papi) => !papi.blockHash,
 );
 export const getDemocracyBeenDelegatedListByAddressWithPapi =
   democracyPapiDelegators.get;

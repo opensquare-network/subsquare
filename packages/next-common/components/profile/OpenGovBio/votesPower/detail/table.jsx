@@ -9,6 +9,7 @@ import { TitleContainer } from "next-common/components/styled/containers/titleCo
 import dynamicPopup from "next-common/lib/dynamic/popup";
 import { useState } from "react";
 import DetailButton from "next-common/components/detailButton";
+import DelegatorRefresh from "next-common/components/delegation/delegatorRefresh";
 
 const BeenDelegatedPopup = dynamicPopup(() =>
   import(
@@ -53,8 +54,11 @@ const VotesColumn = {
 
 export default function OpenGovVotesPowerDetailList() {
   const { address } = useOpenGovVotesPowerContext();
-  const { isLoading, beenDelegatedList: dataList } =
-    useMaybeServerAllBeenDelegatedList(address);
+  const {
+    isLoading,
+    beenDelegatedList: dataList,
+    refresh,
+  } = useMaybeServerAllBeenDelegatedList(address);
   const [showTrackPopup, setShowTrackPopup] = useState(false);
   const [popupTrack, setPopupTrack] = useState(null);
 
@@ -82,7 +86,9 @@ export default function OpenGovVotesPowerDetailList() {
 
   return (
     <>
-      <TitleContainer className="text14Bold px-0">Received</TitleContainer>
+      <TitleContainer className="text14Bold px-0">
+        Received <DelegatorRefresh refresh={refresh} />
+      </TitleContainer>
       <div className="max-h-[400px] overflow-y-scroll scrollbar-pretty">
         <MapDataList
           loading={isLoading}
@@ -93,6 +99,7 @@ export default function OpenGovVotesPowerDetailList() {
       </div>
       {showTrackPopup && (
         <BeenDelegatedPopup
+          refresh={refresh}
           track={popupTrack}
           beenDelegatedList={dataList}
           setShow={setShowTrackPopup}

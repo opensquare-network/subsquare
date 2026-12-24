@@ -1,4 +1,5 @@
 import DataList from "next-common/components/dataList";
+import DelegatorRefresh from "next-common/components/delegation/delegatorRefresh";
 import CapitalListItem from "next-common/components/dataList/capitalListItem";
 import { SecondaryCard } from "next-common/components/styled/containers/secondaryCard";
 import AddressUser from "next-common/components/user/addressUser";
@@ -69,12 +70,17 @@ function DelegatorList({ list, isLoading }) {
   );
 }
 
-export default function DemocracyDelegators({ delegatorsList, isLoading }) {
+export default function DemocracyDelegators({
+  delegatorsList,
+  isLoading,
+  refresh,
+}) {
   return (
     <>
       <div className="flex mx-[24px] text16Bold gap-[4px]">
         <span className="text-textPrimary">Delegators</span>
         <span className="text-textTertiary">{delegatorsList?.length}</span>
+        <DelegatorRefresh refresh={refresh} />
       </div>
       <SecondaryCard>
         <DelegatorList list={delegatorsList} isLoading={isLoading} />

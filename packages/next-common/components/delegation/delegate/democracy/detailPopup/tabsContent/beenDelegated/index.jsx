@@ -1,10 +1,16 @@
 import useBeenDelegated from "next-common/hooks/useBeenDelegated";
+import DelegatorRefresh from "next-common/components/delegation/delegatorRefresh";
 import DelegationTabList from "next-common/components/summary/democracyBeenDelegated/beenDelegatedListPopup/delegationTabList";
 
 export default function DemocracyDelegateeDetailPopupBeenDelegated({
   delegate,
 }) {
-  const { beenDelegatedList } = useBeenDelegated(delegate.address);
+  const { beenDelegatedList, refresh } = useBeenDelegated(delegate.address);
 
-  return <DelegationTabList beenDelegatedList={beenDelegatedList} />;
+  return (
+    <>
+      <DelegatorRefresh refresh={refresh} />
+      <DelegationTabList beenDelegatedList={beenDelegatedList} />
+    </>
+  );
 }

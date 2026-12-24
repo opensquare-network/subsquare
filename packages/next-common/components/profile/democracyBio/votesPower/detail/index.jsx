@@ -4,16 +4,18 @@ import DemocracyVotesPowerDetailHeader from "./header";
 import DemocracyVotesPowerDetailInfo from "./info";
 import Divider from "next-common/components/styled/layout/divider";
 import useBeenDelegated from "next-common/hooks/useBeenDelegated";
+import DelegatorRefresh from "next-common/components/delegation/delegatorRefresh";
 import DelegationTabList from "next-common/components/summary/democracyBeenDelegated/beenDelegatedListPopup/delegationTabList";
 import { TitleContainer } from "next-common/components/styled/containers/titleContainer";
 
 export default function DemocracyVotesPowerDetailPopup({ setDetailOpen }) {
   const { address } = useDemocracyVotesPowerContext();
-  const { beenDelegatedList } = useBeenDelegated(address);
+  const { beenDelegatedList, refresh } = useBeenDelegated(address);
 
   return (
     <Popup
       title="Votes Power Detail"
+      extra={<DelegatorRefresh refresh={refresh} />}
       className="w-[640px] max-w-full"
       onClose={() => {
         setDetailOpen(false);
