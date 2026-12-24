@@ -19,7 +19,7 @@ import {
   ReferendaPalletProvider,
   referendaPallets,
 } from "next-common/context/referenda/pallet";
-import useSubReferendumInfo from "next-common/hooks/referenda/useSubReferendumInfo";
+import { ReferendumInfoProvider } from "next-common/context/referenda/info";
 import FellowshipReferendaDetailMultiTabs from "next-common/components/pages/components/tabs/fellowshipReferendaDetailMultiTabs";
 import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
 import { useReferendumVotingFinishIndexer } from "next-common/context/post/referenda/useReferendumVotingFinishHeight";
@@ -35,8 +35,6 @@ function FellowshipContent() {
   const post = usePost();
   const { section } = usePostResource().capabilities;
   const { fellowshipParams } = usePageProps();
-
-  useSubReferendumInfo();
 
   useSubscribeReferendumDetail(post?.referendumIndex);
 
@@ -94,7 +92,9 @@ function ReferendumPageWithPost() {
   return (
     <MigrationConditionalApiProvider indexer={indexer}>
       <ReferendumPageCommon>
-        <FellowshipContent />
+        <ReferendumInfoProvider>
+          <FellowshipContent />
+        </ReferendumInfoProvider>
       </ReferendumPageCommon>
     </MigrationConditionalApiProvider>
   );

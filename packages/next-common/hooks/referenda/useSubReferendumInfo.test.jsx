@@ -4,19 +4,17 @@ import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { configureStore } from "@reduxjs/toolkit";
-import { Provider } from "react-redux";
-import referendaReferendumInfo from "next-common/store/reducers/referenda/info";
-import useSubReferendumInfo from "./useSubReferendumInfo";
+import { ReferendumInfoProvider } from "next-common/context/referenda/info";
 import {
   useDecisionDeposit,
   useReferendumInfo,
   useReferendumTally,
 } from "./useReferendumInfo";
 
-const votes = vi.fn(() => ({ type: "votes" }));
+const dispatch = vi.fn();
+vi.mock("react-redux", () => ({ useDispatch: () => dispatch }));
 vi.mock("next-common/store/reducers/referenda/votes", () => ({
-  triggerFetchVotes: () => votes(),
+  triggerFetchVotes: () => ({ type: "votes" }),
 }));
 vi.mock("next-common/context/api", () => ({ useContextApi: () => api }));
 vi.mock("next-common/context/post", () => ({ useOnchainData: () => onchain }));
@@ -34,7 +32,7 @@ const ongoing = (value = live) => ({
   isSome: true,
   unwrap: () => ({ isOngoing: true, asOngoing: { toJSON: () => value } }),
 });
-let api, subscribe, stop, onchain, pallet, finishHeight, root, host, store;
+let api, subscribe, stop, onchain, pallet, finishHeight, root, host;
 
 function Reader() {
   const info = useReferendumInfo();
@@ -42,10 +40,7 @@ function Reader() {
   const tally = useReferendumTally();
   return <output>{[info.tally.ayes, deposit, tally.ayes].join("/")}</output>;
 }
-function ReferendumInfoProvider({ children }) {
-  useSubReferendumInfo();
-  return children;
-}
+
 function Detail() {
   return (
     <ReferendumInfoProvider>
@@ -54,10 +49,9 @@ function Detail() {
     </ReferendumInfoProvider>
   );
 }
+
 function render(children = <Detail />) {
-  return act(async () =>
-    root.render(<Provider store={store}>{children}</Provider>),
-  );
+  return act(async () => root.render(children));
 }
 const values = () =>
   Array.from(host.querySelectorAll("output"), (node) => node.textContent);
@@ -70,7 +64,6 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   host = document.createElement("div");
   root = createRoot(host);
-  store = configureStore({ reducer: { referendaReferendumInfo } });
   stop = vi.fn();
   subscribe = vi.fn().mockResolvedValue(stop);
   pallet = "referenda";
@@ -92,15 +85,10 @@ afterEach(() => {
 });
 
 it("renders indexed data on the server without subscribing", () => {
-  expect(
-    renderToString(
-      <Provider store={store}>
-        <Detail />
-      </Provider>,
-    ),
-  ).toContain("20/10/50");
+  expect(renderToString(<Detail />)).toContain("20/10/50");
   expect(subscribe).not.toHaveBeenCalled();
 });
+
 it("reads a DV row from its post alone", async () => {
   await render(<Reader />);
   expect(values()).toEqual(["20/10/50"]);
@@ -109,6 +97,7 @@ it("reads a DV row from its post alone", async () => {
   expect(values()).toEqual(["20/10/20"]);
   expect(subscribe).not.toHaveBeenCalled();
 });
+
 it.each(["referenda", "fellowshipReferenda", "ambassadorReferenda"])(
   "shares one %s subscription and only refreshes OpenGov votes",
   async (name) => {
@@ -121,11 +110,14 @@ it.each(["referenda", "fellowshipReferenda", "ambassadorReferenda"])(
     emit({ isSome: false });
     emit({ isSome: true, unwrap: () => ({ isOngoing: false }) });
     expect(values()[0]).toBe("40/30/40");
-    expect(votes).toHaveBeenCalledTimes(name === "referenda" ? 1 : 0);
+    expect(dispatch).toHaveBeenCalledTimes(name === "referenda" ? 1 : 0);
+    if (name === "referenda")
+      expect(dispatch).toHaveBeenCalledWith({ type: "votes" });
     await render(null);
     expect(stop).toHaveBeenCalledOnce();
   },
 );
+
 it("uses the final tally after voting ends", async () => {
   await render();
   emit(ongoing());
@@ -138,6 +130,7 @@ it("uses the final tally after voting ends", async () => {
   expect(values()[0]).toBe("20/10/20");
   expect(subscribe).toHaveBeenCalledOnce();
 });
+
 it.each(["no api", "no storage", "no index", "finish at zero"])(
   "keeps indexed info with %s",
   async (reason) => {
@@ -150,6 +143,7 @@ it.each(["no api", "no storage", "no index", "finish at zero"])(
     expect(subscribe).not.toHaveBeenCalled();
   },
 );
+
 it("ignores late callbacks and releases a delayed handle when switching referenda", async () => {
   const pending = Promise.withResolvers(),
     oldStop = vi.fn();
@@ -161,12 +155,13 @@ it("ignores late callbacks and releases a delayed handle when switching referend
   pending.resolve(oldStop);
   await pending.promise;
   expect(oldStop).toHaveBeenCalledOnce();
-  expect(votes).not.toHaveBeenCalled();
+  expect(dispatch).not.toHaveBeenCalled();
   expect(values()[0]).toBe("20/10/50");
   emit(ongoing(), 1);
   expect(values()[0]).toBe("40/30/40");
-  expect(votes).toHaveBeenCalledOnce();
+  expect(dispatch).toHaveBeenCalledOnce();
 });
+
 it("falls back to indexed info after a failed subscription", async () => {
   const error = new Error("offline");
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -174,7 +169,7 @@ it("falls back to indexed info after a failed subscription", async () => {
   await render();
   expect(values()[0]).toBe("20/10/20");
   expect(log).toHaveBeenCalledWith(error);
-  expect(votes).not.toHaveBeenCalled();
+  expect(dispatch).not.toHaveBeenCalled();
 });
 
 it("keeps simultaneous details and an unrelated DV row isolated", async () => {
@@ -197,7 +192,6 @@ it("keeps simultaneous details and an unrelated DV row isolated", async () => {
   await render(
     <>
       <Detail />
-      {null}
       <Reader />
     </>,
   );
@@ -230,8 +224,25 @@ it.each(["api", "pallet", "index"])(
     expect(stop).toHaveBeenCalledOnce();
     emit(ongoing(), 0);
     expect(seen.at(-1)).toEqual(indexed);
-    expect(votes).toHaveBeenCalledOnce();
+    expect(dispatch).toHaveBeenCalledOnce();
     emit(ongoing(), 1);
     expect(seen.at(-1)).toEqual(live);
   },
 );
+
+it("waits for a fresh callback when returning to the same node", async () => {
+  const firstApi = api;
+  await render();
+  emit(ongoing());
+  api = { ...firstApi };
+  await render();
+  api = firstApi;
+  await render();
+  expect(values()[0]).toBe("20/10/50");
+  emit(ongoing(), 0);
+  emit(ongoing(), 1);
+  expect(values()[0]).toBe("20/10/50");
+  emit(ongoing(), 2);
+  expect(values()[0]).toBe("40/30/40");
+  expect(dispatch).toHaveBeenCalledTimes(2);
+});
