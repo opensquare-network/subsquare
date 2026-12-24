@@ -21,6 +21,7 @@
     "es-toolkit@npm:1.44.0": "1.53.2",
     "minimatch@npm:^11.0.1": "11.0.10",
     "minimatch@npm:^11.0.5": "11.0.10",
+    "next@npm:^16.4.6": "patch:next@npm%3A16.4.6#./.yarn/patches/next-16.4.6-route-loader.patch",
     "postcss": "8.5.31",
     "semver@npm:7.7.2": "7.8.6",
     "semver@npm:^7.3.5": "7.8.6",

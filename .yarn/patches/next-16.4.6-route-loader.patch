@@ -1,0 +1,24 @@
+diff --git a/dist/client/route-loader.js b/dist/client/route-loader.js
+--- a/dist/client/route-loader.js
++++ b/dist/client/route-loader.js
+@@ -56,6 +56,8 @@ function withFuture(key, map, generator) {
+         return value;
+     }).catch((err)=>{
+         map.delete(key);
++        // Give concurrent navigations the same error result as a direct load.
++        resolver({ error: err });
+         throw err;
+     }) : prom;
+ }
+diff --git a/dist/esm/client/route-loader.js b/dist/esm/client/route-loader.js
+--- a/dist/esm/client/route-loader.js
++++ b/dist/esm/client/route-loader.js
+@@ -25,6 +25,8 @@ function withFuture(key, map, generator) {
+         return value;
+     }).catch((err)=>{
+         map.delete(key);
++        // Give concurrent navigations the same error result as a direct load.
++        resolver({ error: err });
+         throw err;
+     }) : prom;
+ }

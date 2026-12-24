@@ -36,8 +36,7 @@ export default function PostItem({ data, trackDescription }) {
     <PostItemLayout
       header={
         <>
-          {/* A click sharing a timed-out Pages Router prefetch can hang. */}
-          <PostItemTitle data={data} href={data.detailLink} prefetch={false} />
+          <PostItemTitle data={data} href={data?.detailLink} />
           <ReferendumPostItemTitleValue
             data={data}
             showFaitPrice={gov2VotingStates.includes(data.status)}
