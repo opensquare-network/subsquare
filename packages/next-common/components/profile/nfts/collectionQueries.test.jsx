@@ -11,6 +11,7 @@ import useAllNftCollections from "./useAllNftCollections";
 let api, root, renders;
 vi.mock("next-common/hooks/chain/useAssetHubApi", () => ({
   useAssetHubPapi: () => api,
+  useAssetHubPapiConnection: () => ({ api }),
 }));
 vi.mock("next-common/hooks/useAssetHubChain", () => ({
   useAssetHubChain: () => "polkadot-assethub",
@@ -91,7 +92,11 @@ it("groups numeric IDs before names arrive and falls back to the first sorted it
     [2],
     [10],
   ]);
-  expect(CollectionMetadataOf.getValues.mock.calls[0][1]?.at).toBeUndefined();
+  const options = {
+    at: "best",
+    signal: Account.getEntries.mock.calls[0][1].signal,
+  };
+  expect(CollectionMetadataOf.getValues.mock.calls[0][1]).toEqual(options);
   await act(async () =>
     pending.resolve([metadata("Zero"), undefined, undefined]),
   );
@@ -104,6 +109,23 @@ it("groups numeric IDs before names arrive and falls back to the first sorted it
     [[2, 2]],
     [[10, 1]],
   ]);
+  expect(ItemMetadataOf.getValues.mock.calls.map((args) => args[1])).toEqual([
+    options,
+    options,
+  ]);
+});
+
+it("uses the best fallback even when finalized has a collection name", async () => {
+  const { Account, CollectionMetadataOf, ItemMetadataOf } = api.query.Nfts;
+  Account.getEntries.mockResolvedValue([held(0, 0)]);
+  CollectionMetadataOf.getValues.mockImplementation(async (_, { at }) => [
+    at === "best" ? undefined : metadata("Old"),
+  ]);
+  ItemMetadataOf.getValues.mockImplementation(async (_, { at }) => [
+    metadata(at === "best" ? "New #0" : "Old #0"),
+  ]);
+  await show(<Holdings address="alice" />);
+  expect(current().collections[0].name).toBe("New");
 });
 
 it("keeps the current account visible during a refresh then publishes an empty holding", async () => {
