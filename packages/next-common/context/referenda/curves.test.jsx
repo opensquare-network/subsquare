@@ -101,3 +101,54 @@ it("keeps a chart open and close control", async () => {
   act(() => button.click());
   expect(button.textContent).toBe("open");
 });
+
+it("shares a pending read and successful result across the tab and popup", async () => {
+  await show({ popup: true });
+  expect(requests).toHaveLength(1);
+  await respond(0, 8);
+  expect(values()).toEqual(["8", "8"]);
+  await show({ tab: false });
+  await show({ tab: false, popup: true });
+  expect(values()).toEqual(["8"]);
+  expect(requests).toHaveLength(1);
+});
+it("never displays the previous referendum while a new one loads", async () => {
+  await show();
+  await respond(0, 4);
+  await show({ index: 1 });
+  expect(values()).toEqual(["-"]);
+});
+it("ignores a late OpenGov request after switching to Fellowship at the same index", async () => {
+  await show();
+  await show({ pallet: pallets.fellowship });
+  await respond(1, 10);
+  await respond(0, 30);
+  expect(values()).toEqual(["10"]);
+});
+it("does not ask Fellowship for Ambassador tally history", async () => {
+  await show({ pallet: pallets.ambassador });
+  expect(requests).toHaveLength(0);
+});
+it("skips a missing index", async () => {
+  await show({ index: null });
+  expect(requests).toHaveLength(0);
+});
+it("does not carry an open popup to another referendum", async () => {
+  await show();
+  act(() => host.querySelector("button").click());
+  await show({ index: 1 });
+  expect(host.querySelector("button").textContent).toBe("open");
+});
+it("separates simultaneously mounted details", async () => {
+  await act(async () =>
+    root.render(
+      <>
+        <Detail />
+        <Detail index={1} />
+      </>,
+    ),
+  );
+  await respond(1, 15);
+  await respond(0, 9);
+  expect(values()).toEqual(["9", "15"]);
+});
