@@ -46,6 +46,7 @@ export default defineConfig({
             "/next-common/components/detail/common/openGov/track.js",
           ) ||
           id.endsWith("/next-common/components/gov2/trackTag.js") ||
+          id.endsWith("/next-common/components/referenda/track/trackTag.js") ||
           /\/next-common\/components\/summary\/new(Fellowship)?Proposal(Popup|QuickStart)\/.*\.js$/.test(
             id,
           ) ||

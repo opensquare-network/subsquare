@@ -10,7 +10,7 @@ export default function TrackTag({ id }) {
 
   return (
     <Link key="track" className="inline-flex" href={`/referenda/tracks/${id}`}>
-      <Gov2TrackTag name={name} id={id} />
+      <Gov2TrackTag name={name} />
     </Link>
   );
 }
