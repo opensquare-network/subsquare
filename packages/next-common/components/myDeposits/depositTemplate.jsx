@@ -191,6 +191,14 @@ function TableTemplate({
   const [page, setPage] = useState(1);
   const { result, failed, retry } = useDepositDetails(active, source, api);
   const loading = !result && !failed;
+  const wasActive = useRef(active);
+  useEffect(() => {
+    // Revisiting a tab retries only its unresolved details.
+    if (active && !wasActive.current) {
+      result?.items?.forEach((item) => item.retryDetail?.load());
+    }
+    wasActive.current = active;
+  }, [active, result]);
 
   if (failed) {
     return (

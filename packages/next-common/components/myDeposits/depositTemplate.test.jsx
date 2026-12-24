@@ -5,6 +5,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { backendApi } from "next-common/services/nextApi";
 import DepositTemplate from "./depositTemplate";
+import { useDemocracyTableItems } from "./democracy";
+import { useFellowshipTableItems } from "./fellowship";
 import { useReferendaTableItems } from "./referenda";
 import { useDepositTreasuryProposalsTab } from "./treasury/proposals";
 import { useDepositTreasuryBountiesTab } from "./treasury/bounties";
@@ -45,6 +47,7 @@ vi.mock("../link", () => ({ default: "a" }));
 vi.mock("../loading", () => ({ default: () => null }));
 vi.mock("next-common/lib/button/secondary", () => ({ default: "button" }));
 vi.mock("../tags/checkable", () => ({ default: "button" }));
+vi.mock("../tags/state/democracy", () => ({ DemocracyProposalTag: null }));
 vi.mock("../tags/state/treasury", () => ({
   BountyTag: null,
   TreasuryTag: null,
@@ -69,7 +72,16 @@ vi.mock("./columns", () => ({
 }));
 vi.mock("../dataList", () => ({
   default: ({ loading, rows }) => (
-    <output>{loading ? "loading" : rows?.map((row) => row[0])}</output>
+    <output>
+      {loading
+        ? "loading"
+        : rows?.map((row, i) => (
+            <React.Fragment key={i}>
+              {row[0]}
+              {row[2]}
+            </React.Fragment>
+          ))}
+    </output>
   ),
 }));
 vi.mock("../pagination", () => ({
@@ -89,6 +101,7 @@ const second = "gov2/referendums/9";
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("React", React);
   container = document.createElement("div");
   root = createRoot(container);
   requests = [];
@@ -286,4 +299,45 @@ it("shows both bounty groups without refetching proposals or loading hidden tips
   expect(urls().sort()).toEqual([proposal, bond, curator].sort());
   await click("Tips");
   expect(urls().slice(3)).toEqual(["treasury/tips/0x4"]);
+});
+
+it.each([
+  ["gov2/referendums", useReferendaTableItems, "referendumIndex"],
+  ["fellowship/referenda", useFellowshipTableItems, "referendumIndex"],
+  ["democracy/proposals", useDemocracyTableItems, "proposalIndex"],
+  ["treasury/proposals", useDepositTreasuryProposalsTab, "proposalIndex"],
+])(
+  "keeps successful %s rows and retries only the missing detail",
+  async (path, useItems, field) => {
+    const source = [{ [field]: 7 }, { [field]: 0 }];
+    function Table() {
+      const items = useItems(source);
+      return <DepositTemplate activeCount={2} items={[].concat(items)} />;
+    }
+    await act(async () => root.render(<Table />));
+    await finish(0, "retained");
+    await act(async () => requests[1].resolve({ error: { status: 503 } }));
+    expect(visible()).toContain("retained");
+    expect(visible()).not.toContain("[]");
+    expect(visible()).toContain("Details unavailable");
+    await click("Retry");
+    expect(container.querySelector("button").disabled).toBe(true);
+    await act(async () => requests[2].reject(new Error("offline")));
+    expect(visible()).toContain("retained");
+    await click("Retry");
+    await finish(3, "recovered");
+    expect(visible()).toBe("retainedrecovered");
+    expect(urls()).toEqual([7, 0, 0, 0].map((id) => `${path}/${id}`));
+  },
+);
+
+it("isolates a pending retry from a replacement source with the same id", async () => {
+  await render(submission, []);
+  await act(async () => requests[0].resolve({ error: { status: 503 } }));
+  expect(visible()).toContain("Retry");
+  await click("Retry");
+  await render([...submission], []);
+  await finish(2, "current");
+  await finish(1, "obsolete");
+  expect(visible()).toBe("current");
 });

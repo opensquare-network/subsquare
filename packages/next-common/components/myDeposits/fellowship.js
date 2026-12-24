@@ -1,3 +1,4 @@
+import { detailColumn } from "./detailColumn";
 import getReferendumStatusColumn from "next-common/components/postList/columns/referendumStatus";
 import { getProposalPostTitleColumn } from "next-common/components/postList/columns/title";
 import { useChainSettings } from "next-common/context/chain";
@@ -11,9 +12,16 @@ import { fetchAndPopulateDetail } from "next-common/components/myDeposits/refere
 
 export function getFellowshipDepositCommonColumns(decimals, symbol) {
   return [
-    getProposalPostTitleColumn(),
+    detailColumn(
+      getProposalPostTitleColumn(),
+      normalizeFellowshipReferendaListItem,
+    ),
     getDepositColumn({ decimals, symbol }),
-    getReferendumStatusColumn(),
+    detailColumn(
+      getReferendumStatusColumn(),
+      normalizeFellowshipReferendaListItem,
+      true,
+    ),
   ];
 }
 

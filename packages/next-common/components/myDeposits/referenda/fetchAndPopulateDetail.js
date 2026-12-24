@@ -1,5 +1,5 @@
 import { EmptyList } from "next-common/utils/constants";
-import { backendApi } from "next-common/services/nextApi";
+import createDetailLoader from "../createDetailLoader";
 import {
   getFellowshipReferendumUrl,
   gov2ReferendumsDetailApi,
@@ -37,15 +37,10 @@ export async function fetchAndPopulateDetail(
     } else if (treasuryProposal === pallet) {
       url = `treasury/proposals/${deposit.proposalIndex}`;
     }
-    return backendApi.fetch(url);
+    const title = deposit.referendumIndex != null ? "Referendum" : "Proposal";
+    return createDetailLoader(deposit, url, title)();
   });
-  const resps = await Promise.all(fetchers);
-  const items = resps.map((resp, idx) => {
-    return {
-      ...resp.result,
-      ...deposits[idx],
-    };
-  });
+  const items = await Promise.all(fetchers);
 
   return {
     result: {
