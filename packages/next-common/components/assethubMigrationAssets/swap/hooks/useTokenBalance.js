@@ -10,7 +10,7 @@ export default function useTokenBalance({ address, token }) {
   const papi = useAssetHubPapi();
   const canLoad = !!papi && !!address && !!token;
   const load = useCallback(
-    (signal) => getTokenAccount(papi, token, address, signal),
+    (signal) => getTokenAccount(papi, token, address, signal, "best"),
     [address, papi, token],
   );
   const normalize = useCallback(
