@@ -107,6 +107,7 @@ export function useDepositTreasuryTipsTab(deposits = []) {
 
   return {
     loading: isNil(deposits),
+    source: deposits,
     name: "Tips",
     activeCount,
     formatter(item) {

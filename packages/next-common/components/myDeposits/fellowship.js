@@ -32,6 +32,7 @@ export function useFellowshipTableItems(
         ...getFellowshipDepositCommonColumns(decimals, symbol),
         getSubmissionDepositRefundColumn({ pallet: "fellowshipReferenda" }),
       ],
+      source: submissionDeposits,
       api: {
         fetchData: fetchAndPopulateDetail.bind(
           null,
@@ -48,6 +49,7 @@ export function useFellowshipTableItems(
         ...getFellowshipDepositCommonColumns(decimals, symbol),
         getDecisionDepositRefundColumn({ pallet: "fellowshipReferenda" }),
       ],
+      source: decisionDeposits,
       api: {
         fetchData: fetchAndPopulateDetail.bind(
           null,
