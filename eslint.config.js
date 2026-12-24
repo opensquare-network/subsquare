@@ -95,8 +95,16 @@ module.exports = [
       "no-restricted-syntax": [
         "error",
         {
-          selector: "Identifier[name='detailPageCategory']",
-          message: "Keep API paths and status renderers in the owning feature.",
+          selector:
+            "Identifier[name=/^(detailPageCategory|listPageCategory|businessCategory)$/]",
+          message:
+            "Keep labels, API paths and renderers in the owning feature.",
+        },
+        {
+          selector:
+            ":matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration, ImportExpression, CallExpression[callee.name='require'])" +
+            " > Literal[value=/(^|\\/)(business\\/category|pages\\/list)(\\.jsx?)?$/]",
+          message: "Use explicit list data and keep display text local.",
         },
       ],
       "no-restricted-imports": [
