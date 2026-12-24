@@ -2,77 +2,83 @@ import { useContextPapi } from "next-common/context/papi";
 import { useEffect, useMemo, useState } from "react";
 
 export function usePapiAccount(address) {
-  const { api: papi, checkPallet } = useContextPapi();
-  const [account, setAccount] = useState(null);
-  const [locks, setLocks] = useState(null);
-  const [locksLoaded, setLocksLoaded] = useState(false);
-  const [stakingLedger, setStakingLedger] = useState(null);
-  const [stakingLoaded, setStakingLoaded] = useState(false);
+  const { api, blockHash, checkPallet } = useContextPapi();
+  const request = useMemo(() => {
+    if (!api || !address) return null;
+    const entries = [
+      api.query.System.Account,
+      checkPallet("Balances", "Locks") && api.query.Balances.Locks,
+      checkPallet("Staking", "Ledger") && api.query.Staking.Ledger,
+    ];
+    return { entries, address, blockHash };
+  }, [api, address, blockHash, checkPallet]);
+  const [result, setResult] = useState(null);
 
   useEffect(() => {
-    if (!papi || !address) {
-      return;
-    }
+    if (!request) return;
+    const { entries, address, blockHash } = request;
+    let active = true;
+    let previous;
+    const subscriptions = [];
 
-    setAccount(null);
-    setLocks(null);
-    setLocksLoaded(false);
-    setStakingLedger(null);
-    setStakingLoaded(false);
-
-    const accountSub = papi.query.System.Account.watchValue(address).subscribe(
-      (data) => {
-        setAccount(data.value);
-      },
-    );
-
-    let locksSub;
-    if (checkPallet("Balances", "Locks")) {
-      locksSub = papi.query.Balances.Locks.watchValue(address).subscribe(
-        (data) => {
-          setLocks(data.value ?? []);
-          setLocksLoaded(true);
-        },
+    function publish(values) {
+      if (!active) return;
+      // PAPI preserves the value reference when the encoded value is unchanged.
+      if (previous?.every((value, i) => value === values[i])) return;
+      previous = values;
+      const [account, locks, ledger] = values;
+      const lockedBalance = (locks ?? []).reduce(
+        (max, lock) => (lock.amount > max ? lock.amount : max),
+        0n,
       );
+      const data = account
+        ? { account, lockedBalance, stakingLedger: ledger ?? null }
+        : null;
+      setResult({ request, data });
+    }
+
+    function dispose() {
+      active = false;
+      subscriptions.splice(0).forEach((sub) => sub.unsubscribe());
+    }
+
+    function fail(error) {
+      if (!active) return;
+      dispose();
+      setResult(null);
+      console.error("Failed to load account", error);
+    }
+
+    if (blockHash) {
+      // BlockPapi supplies the pinned hash and only supports one-shot reads.
+      Promise.all(
+        entries.map((entry) => (entry ? entry.getValue(address) : null)),
+      ).then(publish, fail);
     } else {
-      setLocks([]);
-      setLocksLoaded(true);
+      // PAPI emits a block even for unchanged values. Join by hash, since a
+      // reorg can replace the head at the same height or move it backwards.
+      const latest = [];
+      entries.forEach((entry, index) => {
+        if (!entry || !active) return;
+        function receive(event) {
+          if (!active) return;
+          latest[index] = event;
+          const hash = event.block.hash;
+          if (
+            entries.every((key, i) => !key || latest[i]?.block.hash === hash)
+          ) {
+            publish(entries.map((_, i) => latest[i]?.value));
+          }
+        }
+        const sub = entry
+          .watchValue(address, { at: "best" })
+          .subscribe(receive, fail);
+        subscriptions.push(sub);
+      });
     }
+    return dispose;
+  }, [request]);
 
-    let stakingSub;
-    if (checkPallet("Staking", "Ledger")) {
-      stakingSub = papi.query.Staking.Ledger.watchValue(address).subscribe(
-        (data) => {
-          setStakingLedger(data.value ?? null);
-          setStakingLoaded(true);
-        },
-      );
-    } else {
-      setStakingLoaded(true);
-    }
-
-    return () => {
-      accountSub?.unsubscribe?.();
-      locksSub?.unsubscribe?.();
-      stakingSub?.unsubscribe?.();
-    };
-  }, [papi, address, checkPallet]);
-
-  const data = useMemo(() => {
-    if (!account || !locksLoaded || !stakingLoaded) {
-      return null;
-    }
-
-    const lockedBalance =
-      locks?.length > 0
-        ? locks.reduce(
-            (max, lock) => (lock.amount > max ? lock.amount : max),
-            0n,
-          )
-        : 0n;
-
-    return { account, lockedBalance, stakingLedger };
-  }, [account, locks, locksLoaded, stakingLedger, stakingLoaded]);
-
+  const data = result?.request === request ? result.data : null;
   return { data, isLoading: data === null };
 }
