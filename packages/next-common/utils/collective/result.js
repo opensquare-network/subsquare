@@ -29,7 +29,10 @@ export function isMotionExecutedSucceed(dispatchResult) {
   }
 }
 
-export function getMotionStateArgs(state, timeline) {
+export function getMotionStateArgs(post) {
+  // Indexed posts can flatten the execution result to just "Executed".
+  const state = post?.onchainData?.state ?? post?.state ?? post?.status;
+  const timeline = post?.onchainData?.timeline;
   const name = typeof state === "string" ? state : state?.state ?? state?.name;
   if (name !== "Executed") return null;
   const result =

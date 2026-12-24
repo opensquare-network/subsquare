@@ -24,7 +24,7 @@ import { getMotionStateArgs } from "next-common/utils/collective/result";
 import MotionElapse from "next-common/components/motionElapse";
 
 export default function PostItem({ data }) {
-  const args = getMotionStateArgs(data.onchainData.state);
+  const args = getMotionStateArgs(data);
   return (
     <Wrapper>
       <ContentWrapper>
