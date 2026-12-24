@@ -1,3 +1,4 @@
+import { detailColumn } from "../detailColumn";
 import { getPostStatusColumn } from "next-common/components/postList/columns/status";
 import { TreasuryTag } from "next-common/components/tags/state/treasury";
 import normalizeTreasuryProposalListItem from "next-common/utils/viewfuncs/treasury/normalizeProposalListItem";
@@ -9,18 +10,17 @@ import { fetchAndPopulateDetail } from "next-common/components/myDeposits/refere
 
 export function useDepositTreasuryProposalsTab(deposits = []) {
   const chain = useChain();
+  const formatter = (item) => normalizeTreasuryProposalListItem(chain, item);
 
   return {
     loading: isNil(deposits),
     name: "Proposals",
     activeCount: deposits?.length || 0,
-    formatter(item) {
-      return normalizeTreasuryProposalListItem(chain, item);
-    },
+    formatter,
     columns: [
-      getProposalPostTitleColumn(),
+      detailColumn(getProposalPostTitleColumn(), formatter),
       getBondBalanceColumn(),
-      getPostStatusColumn(TreasuryTag),
+      detailColumn(getPostStatusColumn(TreasuryTag), formatter, true),
     ],
     source: deposits,
     api: {
