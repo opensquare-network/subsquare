@@ -47,10 +47,14 @@ vi.mock("next-common/services/chain/papi", () => ({
         Treasury: { LastSpendPeriod: { getValue: vi.fn(async () => 42) } },
         Democracy: {
           VotingOf: {
-            getValue: async () => ({
-              type: "Delegating",
-              value: { target: endpoint },
-            }),
+            watchValue: vi.fn(() => ({
+              subscribe({ next }) {
+                next({
+                  value: { type: "Delegating", value: { target: endpoint } },
+                });
+                return { unsubscribe: vi.fn() };
+              },
+            })),
           },
         },
       },
@@ -207,6 +211,9 @@ it("shares the selected client and pallets across proposals, preimages and deleg
   expect(container.textContent).toBe("selected");
   await visit(Mine);
   expect(container.textContent).toBe("selected");
+  expect(
+    first.api.query.Democracy.VotingOf.watchValue,
+  ).toHaveBeenCalledExactlyOnceWith("account", { at: "best" });
   expect(getPapi).toHaveBeenCalledOnce();
   expect(getPapiPallets).toHaveBeenCalledOnce();
   expect(first.client.destroy).not.toHaveBeenCalled();
