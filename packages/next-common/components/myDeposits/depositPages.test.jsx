@@ -194,3 +194,40 @@ it("keeps separate tab pages and clamps the page when the list shrinks", async (
   await render(deposits, decision);
   expect(rows()).toHaveLength(10);
 });
+
+it.each(["Submission", "Decision"])(
+  "keeps %s refund eligibility and pagination while retrying #0",
+  async (kind) => {
+    const fetchDetail = backendApi.fetch.getMockImplementation();
+    backendApi.fetch.mockImplementation(async (url) =>
+      url.endsWith("/0") ? { error: { status: 503 } } : fetchDetail(url),
+    );
+    try {
+      await (kind === "Submission" ? render(deposits) : render([], deposits));
+      await page(2);
+      const row = rows()[0];
+      expect(row.textContent).toContain("Details unavailable");
+      const [retry, refund] = row.querySelectorAll("button");
+      expect(refund.disabled).toBe(true);
+      act(() =>
+        live.get(0)({
+          isSome: true,
+          unwrap: () => ({
+            toJSON: () => ({ approved: [1, { amount: 1 }, { amount: 1 }] }),
+          }),
+        }),
+      );
+      expect(refund.disabled).toBe(false);
+      backendApi.fetch.mockImplementation(fetchDetail);
+      await click(retry);
+      expect(row.textContent).toContain("gov2/referendums/0");
+      expect(refund.disabled).toBe(false);
+      await page(1);
+      await page(2);
+      expect(rows()[0].textContent).toContain("gov2/referendums/0");
+      expect(backendApi.fetch).toHaveBeenCalledTimes(12);
+    } finally {
+      backendApi.fetch.mockImplementation(fetchDetail);
+    }
+  },
+);
