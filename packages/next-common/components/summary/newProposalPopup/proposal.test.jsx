@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PageProvider from "next-common/context/page";
 import CollectivesProvider from "next-common/context/collectives/collectives";
-import { NewProposalInnerPopup, useNewProposalInnerPopupContent } from ".";
+import { useNewProposalInnerPopupContent } from ".";
 import { NewFellowshipProposalInnerPopup } from "../newFellowshipProposalPopup";
 import {
   NewRemarkReferendumInnerPopup,
@@ -342,33 +342,34 @@ function DirectContent(props) {
   return submit.component;
 }
 
-it.each([NewProposalInnerPopup, DirectContent])(
-  "submits an existing OpenGov preimage with Root then explicit origins in %s",
-  (Component) => {
-    const origin = { custom: "explicit" };
-    props.tracksDetail[1].origins = [origin, { other: 1 }];
-    renderProposal(
-      <Component track={{ id: 0 }} preimageHash={hash} preimageLength="0023" />,
-    );
-    expect(submit.disabled).toBe(false);
-    expect(container.querySelector("output").textContent).toBe("1");
-    submit.getTxFunc();
-    expect(api.tx.referenda.submit).toHaveBeenCalledExactlyOnceWith(
-      { system: "Root" },
-      { Lookup: { hash, len: 23 } },
-      { after: 7 },
-    );
-    act(() => field.setTrackId(2));
-    act(() => container.querySelector("#at").click());
-    submit.getTxFunc();
-    expect(api.tx.referenda.submit).toHaveBeenLastCalledWith(
-      origin,
-      { Lookup: { hash, len: 23 } },
-      { at: 1555 },
-    );
-    checkEvents(submit, "referenda", "/referenda");
-  },
-);
+it("submits an existing OpenGov preimage with Root then explicit origins", () => {
+  const origin = { custom: "explicit" };
+  props.tracksDetail[1].origins = [origin, { other: 1 }];
+  renderProposal(
+    <DirectContent
+      track={{ id: 0 }}
+      preimageHash={hash}
+      preimageLength="0023"
+    />,
+  );
+  expect(submit.disabled).toBe(false);
+  expect(container.querySelector("output").textContent).toBe("1");
+  submit.getTxFunc();
+  expect(api.tx.referenda.submit).toHaveBeenCalledExactlyOnceWith(
+    { system: "Root" },
+    { Lookup: { hash, len: 23 } },
+    { after: 7 },
+  );
+  act(() => field.setTrackId(2));
+  act(() => container.querySelector("#at").click());
+  submit.getTxFunc();
+  expect(api.tx.referenda.submit).toHaveBeenLastCalledWith(
+    origin,
+    { Lookup: { hash, len: 23 } },
+    { at: 1555 },
+  );
+  checkEvents(submit, "referenda", "/referenda");
+});
 
 it.each([
   ["fellowship", "fellowshipReferenda", "2"],
@@ -455,9 +456,27 @@ it.each([
 
 it("keeps summary tracks only as selector fallback when details are absent", () => {
   props.tracksDetail = null;
-  renderProposal(<NewProposalInnerPopup />);
+  renderProposal(<DirectContent />);
   expect(field.trackList).toBe(props.tracks);
   expect(submit.disabled).toBe(true);
+});
+
+it("updates the estimate and submission when the preimage step supplies a new lookup", () => {
+  const track = props.tracksDetail[0];
+  renderProposal(<DirectContent track={track} preimageHash={hash} />);
+  expect(submit.disabled).toBe(true);
+  const nextHash = `0x${"31".repeat(32)}`;
+  renderProposal(
+    <DirectContent track={track} preimageHash={nextHash} preimageLength={57} />,
+  );
+  expect(submit.disabled).toBe(false);
+  expect(estimate).toBe(submit.getTxFunc);
+  estimate();
+  expect(api.tx.referenda.submit).toHaveBeenCalledExactlyOnceWith(
+    { system: "Root" },
+    { Lookup: { hash: nextHash, len: 57 } },
+    { after: 7 },
+  );
 });
 
 it("keeps standalone preimage checks independent of a proposal", () => {
