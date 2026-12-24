@@ -6,7 +6,9 @@ import { Provider } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { backendApi } from "next-common/services/nextApi";
-import referendaVotes from "next-common/store/reducers/referenda/votes";
+import referendaVotes, {
+  clearVotes,
+} from "next-common/store/reducers/referenda/votes";
 import {
   useFetchVotesFromServer,
   useUpdateVotesFromServer,
@@ -88,6 +90,101 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.resetAllMocks();
   vi.unstubAllGlobals();
+});
+
+it.each(["backend", "graphql"])(
+  "stores the same expanded, filtered and sorted votes from %s",
+  async (source) => {
+    graphql = source === "graphql";
+    const direct = {
+      account: "alice",
+      isStandard: true,
+      aye: false,
+      votes: "0",
+      delegations: { votes: "12", capital: "6" },
+    };
+    const delegation = {
+      account: "bob",
+      isDelegating: true,
+      target: "alice",
+      aye: false,
+      votes: "12",
+      balance: "6",
+      conviction: 2,
+    };
+    const split = { referendumIndex: 0, account: "carol", isSplit: true };
+    const abstain = {
+      referendumIndex: 0,
+      account: "dave",
+      isSplitAbstain: true,
+    };
+    const rawVotes = [
+      direct,
+      { votes: "0" },
+      {
+        ...split,
+        ayeBalance: "30",
+        ayeVotes: "3",
+        nayBalance: "100",
+        nayVotes: "10",
+      },
+      {
+        ...abstain,
+        ayeBalance: "0",
+        ayeVotes: "0",
+        nayBalance: "20",
+        nayVotes: "2",
+        abstainBalance: "80",
+        abstainVotes: "8",
+      },
+      delegation,
+    ];
+    if (graphql) {
+      query.mockResolvedValue({ data: { referendaVotes: rawVotes } });
+    } else {
+      backendApi.fetch.mockResolvedValue({ result: rawVotes });
+    }
+
+    await show(0);
+
+    if (graphql) {
+      expect(query).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          variables: { referendumIndex: 0 },
+          fetchPolicy: "no-cache",
+        }),
+      );
+      expect(backendApi.fetch).not.toHaveBeenCalled();
+    } else {
+      expect(backendApi.fetch).toHaveBeenCalledExactlyOnceWith(
+        "gov2/referenda/0/votes",
+      );
+      expect(query).not.toHaveBeenCalled();
+    }
+    const common = { conviction: 0, isDelegating: false };
+    expect(state().allVotes).toStrictEqual([
+      delegation,
+      { ...split, ...common, aye: false, balance: "100", votes: "10" },
+      { ...abstain, ...common, isAbstain: true, balance: "80", votes: "8" },
+      { ...split, ...common, aye: true, balance: "30", votes: "3" },
+      { ...abstain, ...common, aye: false, balance: "20", votes: "2" },
+      direct,
+    ]);
+  },
+);
+
+it("reads finished votes from the backend without polling after a transaction", async () => {
+  finished = 0;
+  graphql = true;
+  backendApi.fetch.mockResolvedValue({ result: first });
+  await show(1, { popup: true });
+  await act(async () => {
+    void update();
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+  expect(query).not.toHaveBeenCalled();
+  expect(backendApi.fetch).toHaveBeenCalledOnce();
+  expect(state().allVotes).toEqual(first);
 });
 
 it("shares one read across both sidebars even if the first unmounts", async () => {
@@ -210,4 +307,20 @@ it("keeps votes on a rejected refresh and stops polling when the referendum chan
     loading: false,
     failed: false,
   });
+});
+
+it("clears the previous votes and refresh error on detail cleanup", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  backendApi.fetch
+    .mockResolvedValueOnce({ result: first })
+    .mockRejectedValueOnce(new Error("offline"));
+  await show(1, { popup: true });
+  await act(async () => {
+    void update();
+  });
+  expect(state()).toMatchObject({ allVotes: first, failed: true });
+  await act(async () => {
+    await store.dispatch(clearVotes());
+  });
+  expect(state()).toMatchObject({ allVotes: null, failed: false });
 });
