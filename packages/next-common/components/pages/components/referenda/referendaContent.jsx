@@ -4,7 +4,7 @@ import { useDispatch } from "react-redux";
 import ReferendaDetail from "next-common/components/detail/referenda";
 import { ArticleMenuProvider } from "next-common/components/articleMoreMenu/slot";
 import ReferendaArticleMoreMenu from "next-common/components/articleMoreMenu/referendaArticleMoreMenu";
-import useSubReferendumInfo from "next-common/hooks/referenda/useSubReferendumInfo";
+import { ReferendumInfoProvider } from "next-common/context/referenda/info";
 import { clearVotes } from "next-common/store/reducers/referenda/votes";
 import ContentWithComment from "next-common/components/detail/common/contentWithComment";
 import MaybeSimaContent from "next-common/components/detail/maybeSimaContent";
@@ -24,7 +24,6 @@ export function ReferendumContent() {
   const post = usePost();
   const width = useWindowWidthContext();
   const showMobileSidebar = width !== undefined && width < SM_SIZE;
-  useSubReferendumInfo();
   useSubscribeReferendumDetail(post?.referendumIndex);
   useSubActiveIssuance();
 
@@ -35,29 +34,31 @@ export function ReferendumContent() {
   }, [dispatch]);
 
   return (
-    <MaybeSimaContent>
-      <ReferendaContentWrapper hasSidebar>
-        <ContentWithComment>
-          <ReferendaAppendantsProvider>
-            <ArticleMenuProvider value={ReferendaArticleMoreMenu}>
-              <ReferendaDetail />
-            </ArticleMenuProvider>
-            <ReferendaAppendants />
-          </ReferendaAppendantsProvider>
-          <ThresholdCurvePopup />
-          {showMobileSidebar && (
-            <div className="md:hidden">
-              <Gov2Sidebar />
-            </div>
-          )}
-          <ReferendumDetailMultiTabs />
-        </ContentWithComment>
-      </ReferendaContentWrapper>
-      {!showMobileSidebar && (
-        <div className="max-md:hidden">
-          <Gov2Sidebar />
-        </div>
-      )}
-    </MaybeSimaContent>
+    <ReferendumInfoProvider>
+      <MaybeSimaContent>
+        <ReferendaContentWrapper hasSidebar>
+          <ContentWithComment>
+            <ReferendaAppendantsProvider>
+              <ArticleMenuProvider value={ReferendaArticleMoreMenu}>
+                <ReferendaDetail />
+              </ArticleMenuProvider>
+              <ReferendaAppendants />
+            </ReferendaAppendantsProvider>
+            <ThresholdCurvePopup />
+            {showMobileSidebar && (
+              <div className="md:hidden">
+                <Gov2Sidebar />
+              </div>
+            )}
+            <ReferendumDetailMultiTabs />
+          </ContentWithComment>
+        </ReferendaContentWrapper>
+        {!showMobileSidebar && (
+          <div className="max-md:hidden">
+            <Gov2Sidebar />
+          </div>
+        )}
+      </MaybeSimaContent>
+    </ReferendumInfoProvider>
   );
 }

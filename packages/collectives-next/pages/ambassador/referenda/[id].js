@@ -22,7 +22,7 @@ import {
   ReferendaPalletProvider,
   referendaPallets,
 } from "next-common/context/referenda/pallet";
-import useSubReferendumInfo from "next-common/hooks/referenda/useSubReferendumInfo";
+import { ReferendumInfoProvider } from "next-common/context/referenda/info";
 import AmbassadorReferendaDetailMultiTabs from "next-common/components/pages/components/tabs/ambassadorReferendaDetailMultiTabs";
 
 function AmbassadorContent() {
@@ -30,7 +30,6 @@ function AmbassadorContent() {
   const { section } = usePostResource().capabilities;
   const { ambassadorParams } = usePageProps();
 
-  useSubReferendumInfo();
   useSubscribeReferendumDetail(post?.referendumIndex);
 
   return (
@@ -65,7 +64,13 @@ function ReferendumPageImpl() {
       seoInfo={seoInfo}
       hasSidebar
     >
-      {detail ? <AmbassadorContent /> : <CheckUnFinalized id={id} />}
+      {detail ? (
+        <ReferendumInfoProvider>
+          <AmbassadorContent />
+        </ReferendumInfoProvider>
+      ) : (
+        <CheckUnFinalized id={id} />
+      )}
     </DetailLayout>
   );
 }

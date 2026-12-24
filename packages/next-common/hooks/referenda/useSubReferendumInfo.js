@@ -1,29 +1,33 @@
 import { useOnchainData } from "next-common/context/post";
 import { useDispatch } from "react-redux";
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import useReferendumVotingFinishHeight from "next-common/context/post/referenda/useReferendumVotingFinishHeight";
-import {
-  clearReferendaReferendumInfo,
-  setReferendaReferendumInfo,
-} from "../../store/reducers/referenda/info";
 import { triggerFetchVotes } from "next-common/store/reducers/referenda/votes";
 import { useContextApi } from "next-common/context/api";
 import { useReferendaPallet } from "next-common/context/referenda/pallet";
 
 export default function useSubReferendumInfo() {
   const pallet = useReferendaPallet();
-  const onchain = useOnchainData();
-  const { referendumIndex } = onchain;
+  const { referendumIndex, info: indexedInfo } = useOnchainData();
 
   const dispatch = useDispatch();
   const votingFinishHeight = useReferendumVotingFinishHeight();
   const api = useContextApi();
 
+  // A new visit must not render a previous subscription, even for A -> B -> A.
+  const source = useMemo(
+    () => ({ api, pallet, referendumIndex, votingFinishHeight, indexedInfo }),
+    [api, pallet, referendumIndex, votingFinishHeight, indexedInfo],
+  );
+  const [snapshot, setSnapshot] = useState(null);
+
   useEffect(() => {
+    const { api, pallet, referendumIndex, votingFinishHeight, indexedInfo } =
+      source;
     const subscribe = api?.query?.[pallet]?.referendumInfoFor;
     if (!subscribe || votingFinishHeight != null || referendumIndex == null) {
-      dispatch(setReferendaReferendumInfo(onchain.info));
-      return () => dispatch(clearReferendaReferendumInfo());
+      setSnapshot({ source, info: indexedInfo });
+      return;
     }
 
     let cancelled = false;
@@ -40,7 +44,7 @@ export default function useSubReferendumInfo() {
             return;
           }
 
-          dispatch(setReferendaReferendumInfo(info.asOngoing.toJSON()));
+          setSnapshot({ source, info: info.asOngoing.toJSON() });
           if (pallet === "referenda") {
             dispatch(triggerFetchVotes());
           }
@@ -49,7 +53,7 @@ export default function useSubReferendumInfo() {
         else unsub = stop;
       } catch (error) {
         if (!cancelled) {
-          dispatch(setReferendaReferendumInfo(onchain.info));
+          setSnapshot({ source, info: indexedInfo });
           console.error(error);
         }
       }
@@ -59,14 +63,8 @@ export default function useSubReferendumInfo() {
     return () => {
       cancelled = true;
       unsub?.();
-      dispatch(clearReferendaReferendumInfo());
     };
-  }, [
-    api,
-    votingFinishHeight,
-    referendumIndex,
-    pallet,
-    dispatch,
-    onchain.info,
-  ]);
+  }, [source, dispatch]);
+
+  return snapshot?.source === source ? snapshot.info : null;
 }

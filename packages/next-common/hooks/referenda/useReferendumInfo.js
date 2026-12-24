@@ -1,13 +1,10 @@
 import { useOnchainData } from "next-common/context/post";
-import { useSelector } from "react-redux";
-import { referendumInfoSelector } from "next-common/store/reducers/referenda/info";
+import { useSubscribedReferendumInfo } from "next-common/context/referenda/info";
 import useReferendumVotingFinishHeight from "next-common/context/post/referenda/useReferendumVotingFinishHeight";
 
 export function useReferendumInfo() {
   const onchain = useOnchainData();
-  const infoOnStore = useSelector(referendumInfoSelector);
-
-  return infoOnStore || onchain.info;
+  return useSubscribedReferendumInfo() || onchain.info;
 }
 
 export function useDecisionDeposit() {
@@ -17,14 +14,11 @@ export function useDecisionDeposit() {
 
 export function useReferendumTally() {
   const onchain = useOnchainData();
-  const infoOnStore = useSelector(referendumInfoSelector);
+  const subscribedInfo = useSubscribedReferendumInfo();
   const votingFinishHeight = useReferendumVotingFinishHeight();
 
-  if (votingFinishHeight && onchain.tally) {
-    return onchain.tally;
-  } else if (!votingFinishHeight && infoOnStore) {
-    return infoOnStore.tally;
-  } else {
-    return onchain.tally || onchain.info.tally;
+  if (!votingFinishHeight && subscribedInfo) {
+    return subscribedInfo.tally;
   }
+  return onchain.tally || onchain.info.tally;
 }
