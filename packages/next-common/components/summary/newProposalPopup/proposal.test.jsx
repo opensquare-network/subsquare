@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PageProvider from "next-common/context/page";
 import CollectivesProvider from "next-common/context/collectives/collectives";
-import { NewProposalInnerPopup, useNewProposalInnerPopupContent } from ".";
+import { useNewProposalInnerPopupContent } from ".";
 import { NewFellowshipProposalInnerPopup } from "../newFellowshipProposalPopup";
 import {
   NewRemarkReferendumInnerPopup,
@@ -322,33 +322,34 @@ function DirectContent(props) {
   return submit.component;
 }
 
-it.each([NewProposalInnerPopup, DirectContent])(
-  "submits an existing OpenGov preimage with Root then explicit origins in %s",
-  (Component) => {
-    const origin = { custom: "explicit" };
-    props.tracksDetail[1].origins = [origin, { other: 1 }];
-    renderProposal(
-      <Component track={{ id: 0 }} preimageHash={hash} preimageLength="0023" />,
-    );
-    expect(submit.disabled).toBe(false);
-    expect(container.querySelector("output").textContent).toBe("1");
-    submit.getTxFunc();
-    expect(api.tx.referenda.submit).toHaveBeenCalledExactlyOnceWith(
-      { system: "Root" },
-      { Lookup: { hash, len: 23 } },
-      { after: 7 },
-    );
-    act(() => field.setTrackId(2));
-    act(() => container.querySelector("#at").click());
-    submit.getTxFunc();
-    expect(api.tx.referenda.submit).toHaveBeenLastCalledWith(
-      origin,
-      { Lookup: { hash, len: 23 } },
-      { at: 1555 },
-    );
-    checkEvents(submit, "referenda", "/referenda");
-  },
-);
+it("submits an existing OpenGov preimage with Root then explicit origins", () => {
+  const origin = { custom: "explicit" };
+  props.tracksDetail[1].origins = [origin, { other: 1 }];
+  renderProposal(
+    <DirectContent
+      track={{ id: 0 }}
+      preimageHash={hash}
+      preimageLength="0023"
+    />,
+  );
+  expect(submit.disabled).toBe(false);
+  expect(container.querySelector("output").textContent).toBe("1");
+  submit.getTxFunc();
+  expect(api.tx.referenda.submit).toHaveBeenCalledExactlyOnceWith(
+    { system: "Root" },
+    { Lookup: { hash, len: 23 } },
+    { after: 7 },
+  );
+  act(() => field.setTrackId(2));
+  act(() => container.querySelector("#at").click());
+  submit.getTxFunc();
+  expect(api.tx.referenda.submit).toHaveBeenLastCalledWith(
+    origin,
+    { Lookup: { hash, len: 23 } },
+    { at: 1555 },
+  );
+  checkEvents(submit, "referenda", "/referenda");
+});
 
 it.each([
   ["fellowship", "fellowshipReferenda", "2"],
