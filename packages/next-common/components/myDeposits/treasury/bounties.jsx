@@ -6,17 +6,21 @@ import { getBondBalanceColumn } from "../columns";
 import normalizeBountyListItem from "next-common/utils/viewfuncs/treasury/normalizeBountyListItem";
 import { useMemo, useState } from "react";
 import { EmptyList } from "next-common/utils/constants";
-import { backendApi } from "next-common/services/nextApi";
+import createDetailLoader from "../createDetailLoader";
+import { detailColumn } from "../detailColumn";
 import { isNil } from "lodash-es";
 import CheckableTag from "next-common/components/tags/checkable";
 
 async function fetchBounties(deposits) {
   const items = await Promise.all(
-    deposits.map(async (deposit) => {
-      const { result } = await backendApi.fetch(
-        `treasury/bounties/${deposit.proposalIndex}`,
-      );
-      return { ...result, ...deposit };
+    deposits.map((deposit) => {
+      const index = deposit.bountyIndex ?? deposit.proposalIndex;
+      if (isNil(index)) return deposit;
+      return createDetailLoader(
+        deposit,
+        `treasury/bounties/${index}`,
+        "Bounty",
+      )();
     }),
   );
   return { result: { items, total: items.length } };
@@ -47,6 +51,12 @@ export function useDepositTreasuryBountiesTab(
   bountyCuratorDeposits = [],
 ) {
   const chain = useChain();
+  const formatter = (item) => {
+    const bountyIndex = item.bountyIndex ?? item.proposalIndex;
+    const row = normalizeBountyListItem(chain, { ...item, bountyIndex });
+    return isNil(bountyIndex) ? { ...row, detailLink: null } : row;
+  };
+  const title = detailColumn(getProposalPostTitleColumn(), formatter);
   const loading = isNil(bountyBonds) || isNil(bountyCuratorDeposits);
   const bountyActiveCount =
     (bountyBonds?.length || 0) + (bountyCuratorDeposits?.length || 0);
@@ -75,13 +85,14 @@ export function useDepositTreasuryBountiesTab(
     name: "Bounties",
     activeCount: bountyActiveCount,
     source: subTabs.find((tab) => tab.value === subTabActiveValue)?.data,
-    formatter(item) {
-      return normalizeBountyListItem(chain, item);
-    },
+    formatter,
     columns: [
-      getProposalPostTitleColumn(),
+      {
+        ...title,
+        cellRender: (row) => (isNil(row.index) ? "--" : title.cellRender(row)),
+      },
       getBondBalanceColumn(),
-      getPostStatusColumn(BountyTag),
+      detailColumn(getPostStatusColumn(BountyTag), formatter, true),
     ],
     api: { fetchData: current?.fetchData ?? emptyDetails },
     tableHead: (
