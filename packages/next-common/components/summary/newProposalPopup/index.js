@@ -5,7 +5,7 @@ import EnactmentBlocks from "./enactmentBlocks";
 import { isNil } from "lodash-es";
 import SubmissionDeposit from "./submissionDeposit";
 import { isValidPreimageHash } from "next-common/utils";
-import usePreimageLength from "next-common/hooks/usePreimageLength";
+import usePreimageLengthInput from "./usePreimageLengthInput";
 import DetailedTrack from "next-common/components/popup/fields/detailedTrackField";
 import SignerWithBalance from "next-common/components/signerPopup/signerWithBalance";
 import { useContextApi } from "next-common/context/api";
@@ -30,14 +30,18 @@ export function useNewProposalInnerPopupContent({
 
   const [enactment, setEnactment] = useState();
   const [preimageHash, setPreimageHash] = useState(_preimageHash || "");
-  const [preimageLength, setPreimageLength] = useState(_preimageLength || "");
+  const [preimageLength, setPreimageLength] = usePreimageLengthInput(
+    preimageHash,
+    _preimageHash,
+    _preimageLength,
+  );
   const [info, loading] = usePreimageWithHash(preimageHash);
 
   useEffect(() => {
     setTrackId(_track?.id);
     setPreimageHash(_preimageHash);
-    setPreimageLength(_preimageLength);
-  }, [_track, _preimageHash, _preimageLength]);
+    setPreimageLength(undefined);
+  }, [_track, _preimageHash, _preimageLength, setPreimageLength]);
 
   const disabled =
     isNil(trackId) ||
@@ -45,14 +49,6 @@ export function useNewProposalInnerPopupContent({
     !preimageHash ||
     !isValidPreimageHash(preimageHash) ||
     !preimageLength;
-
-  const length = usePreimageLength(preimageHash);
-
-  useEffect(() => {
-    if (length) {
-      setPreimageLength(length);
-    }
-  }, [length]);
 
   const getTxFunc = useCallback(() => {
     if (!api) {
