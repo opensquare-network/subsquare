@@ -251,9 +251,10 @@ describe("detail provider integration", () => {
       const getValue = vi.fn();
       const checkPallet = vi.fn(() => true);
       const query = { [storage]: { ReferendumInfoFor: { getValue } } };
-      await onChainDataFetcher({ query }, checkPallet);
+      const signal = new AbortController().signal;
+      await onChainDataFetcher({ query }, checkPallet, signal);
       expect(checkPallet).toHaveBeenCalledWith(storage, "ReferendumInfoFor");
-      expect(getValue).toHaveBeenCalledWith(0);
+      expect(getValue).toHaveBeenCalledWith(0, { at: "best", signal });
       expect(serverPostUrl).toBe(`${path}/0`);
     },
   );

@@ -5,6 +5,7 @@ import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { backendApi } from "next-common/services/nextApi";
 import CheckUnFinalizedBase from "./checkUnFinalizedBase";
+import CheckUnFinalized from "./referenda/checkUnFinalized";
 
 const router = {
   asPath: "/referenda/0?tab=timeline",
@@ -15,6 +16,12 @@ const fetchChain = vi.fn();
 const checkPallet = vi.fn();
 let api, root, container;
 vi.mock("next/router", () => ({ useRouter: () => router }));
+vi.mock("next-common/context/referenda/pallet", () => ({
+  useReferendaPallet: () => "referenda",
+}));
+vi.mock("next-common/context/post/usePostApiPath", () => ({
+  default: () => "gov2/referendums",
+}));
 vi.mock("next-common/context/papi", () => ({
   useContextPapi: () => ({ api, checkPallet }),
 }));
@@ -52,6 +59,105 @@ const render = async (id = 0, canCheck = true) =>
     ),
   );
 const advance = async (ms) => act(async () => vi.advanceTimersByTimeAsync(ms));
+
+function setNode(getValue) {
+  checkPallet.mockReturnValue(true);
+  api = { query: { Referenda: { ReferendumInfoFor: { getValue } } } };
+}
+
+const renderReferendum = (id = "0") =>
+  act(async () => root.render(<CheckUnFinalized id={id} />));
+
+it("finds a submitted referendum before finality and waits through backend misses", async () => {
+  // PAPI defaults to the finalized block, which predates Submitted here.
+  const getValue = vi.fn(async (index, { at = "finalized" } = {}) =>
+    at === "best" && index === 0 ? { type: "Ongoing" } : undefined,
+  );
+  setNode(getValue);
+  backendApi.fetch
+    .mockResolvedValueOnce({ error: { status: 404 } })
+    .mockResolvedValueOnce({ result: null })
+    .mockResolvedValueOnce({ result: { _id: "indexed" } });
+  await renderReferendum();
+  expect(container.textContent).toContain("Waiting for indexing");
+  await advance(11999);
+  expect(container.textContent).toContain("Waiting for indexing");
+  expect(router.replace).not.toHaveBeenCalled();
+  await advance(1);
+  expect(getValue).toHaveBeenCalledOnce();
+  expect(backendApi.fetch).toHaveBeenCalledTimes(3);
+  expect(router.replace).toHaveBeenCalledExactlyOnceWith(router.asPath);
+});
+
+it("allows a lagging best head to catch up before deciding a referendum is absent", async () => {
+  const getValue = vi
+    .fn()
+    .mockResolvedValueOnce(undefined)
+    .mockResolvedValueOnce(null)
+    .mockResolvedValue({ type: "Ongoing" });
+  setNode(getValue);
+  backendApi.fetch.mockResolvedValue({ error: { status: 404 } });
+  await renderReferendum("7");
+  await advance(11999);
+  expect(container.textContent).toContain("Checking the blockchain");
+  expect(backendApi.fetch).not.toHaveBeenCalled();
+  await advance(1);
+  expect(container.textContent).toContain("Waiting for indexing");
+  expect(backendApi.fetch).toHaveBeenCalledExactlyOnceWith(
+    "gov2/referendums/7",
+    {},
+    { signal: expect.any(AbortSignal) },
+  );
+});
+
+it("stops after three empty best-head reads for a truly missing referendum", async () => {
+  const getValue = vi.fn().mockResolvedValue(undefined);
+  setNode(getValue);
+  await renderReferendum();
+  expect(container.textContent).toContain("Checking the blockchain");
+  await advance(60000);
+  expect(getValue).toHaveBeenCalledTimes(3);
+  expect(container.textContent).toBe("Page Not Found");
+  expect(backendApi.fetch).not.toHaveBeenCalled();
+});
+
+it("cancels retries and stale best-head reads when the node or referendum changes", async () => {
+  const pending = Promise.withResolvers();
+  const first = vi.fn().mockResolvedValue(undefined);
+  setNode(first);
+  await renderReferendum("7");
+  const second = vi
+    .fn()
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValue(undefined);
+  setNode(second);
+  await renderReferendum("7");
+  await renderReferendum("9");
+  expect(second.mock.calls[0][1].signal.aborted).toBe(true);
+  await act(async () => pending.resolve({ type: "Ongoing" }));
+  act(() => root.render(null));
+  await advance(30000);
+  expect(first).toHaveBeenCalledOnce();
+  expect(second).toHaveBeenCalledTimes(2);
+  expect(backendApi.fetch).not.toHaveBeenCalled();
+  expect(router.replace).not.toHaveBeenCalled();
+});
+
+it("offers a retry if the next best-head read stalls instead of assuming absence", async () => {
+  const slow = Promise.withResolvers();
+  const getValue = vi
+    .fn()
+    .mockResolvedValueOnce(undefined)
+    .mockReturnValue(slow.promise);
+  setNode(getValue);
+  await renderReferendum();
+  await advance(21000);
+  expect(container.textContent).toContain("Couldn’t check the blockchain");
+  expect(getValue).toHaveBeenCalledTimes(2);
+  expect(getValue.mock.calls[1][1].signal.aborted).toBe(true);
+  await act(async () => slow.resolve({ type: "Ongoing" }));
+  expect(backendApi.fetch).not.toHaveBeenCalled();
+});
 
 it("checks existence before claiming indexing, then polls without overlapping and refreshes the same URL", async () => {
   const chain = Promise.withResolvers();
