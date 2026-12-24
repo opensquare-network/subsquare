@@ -8,8 +8,13 @@ export default function useCoretimeRenewalInfo() {
   const api = useContextPapiApi();
   const renewalWhen = useCoretimeSale()?.info?.regionBegin;
   const [attempt, retry] = useReducer((n) => n + 1, 0);
-  const auto = useBrokerList(api, attempt, "AutoRenewals", "value");
-  const potential = useBrokerList(api, attempt, "PotentialRenewals");
+  const auto = useBrokerList(api, attempt, "AutoRenewals", {
+    field: "value",
+    at: "best",
+  });
+  const potential = useBrokerList(api, attempt, "PotentialRenewals", {
+    at: "best",
+  });
   const failed = Boolean(auto?.failed || potential?.failed);
 
   const autoRenewByCore = useMemo(
