@@ -11,7 +11,8 @@ export default function CheckUnFinalized({ id }) {
   return (
     <CheckUnFinalizedBase
       canCheck={!!route}
-      onChainDataFetcher={async (api, checkPallet) => {
+      missingRetries={2}
+      onChainDataFetcher={async (api, checkPallet, signal) => {
         if (!route || !checkPallet(papiPallet, "ChildBounties")) {
           return;
         }
@@ -19,6 +20,7 @@ export default function CheckUnFinalized({ id }) {
         return api.query[papiPallet].ChildBounties.getValue(
           route.parentBountyId,
           route.index,
+          { at: "best", signal },
         );
       }}
       serverPostUrl={`${apiPath}/${id}`}

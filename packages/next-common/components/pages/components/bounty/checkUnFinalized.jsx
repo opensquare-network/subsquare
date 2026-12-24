@@ -8,12 +8,16 @@ export default function CheckUnFinalized({ id }) {
   const apiPath = usePostApiPath();
   return (
     <CheckUnFinalizedBase
-      onChainDataFetcher={async (api, checkPallet) => {
+      missingRetries={2}
+      onChainDataFetcher={async (api, checkPallet, signal) => {
         if (!checkPallet(papiPallet, "Bounties")) {
           return;
         }
 
-        return api.query[papiPallet].Bounties.getValue(Number(id));
+        return api.query[papiPallet].Bounties.getValue(Number(id), {
+          at: "best",
+          signal,
+        });
       }}
       serverPostUrl={`${apiPath}/${id}`}
     />
