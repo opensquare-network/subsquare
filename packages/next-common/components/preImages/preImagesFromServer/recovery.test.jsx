@@ -7,6 +7,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { RpcFailoverContext } from "next-common/context/api/rpcFailover";
 import { getCachedMetadata } from "next-common/utils/papi/getCachedMetadata";
 import { queryPreimages } from "./gql";
+import reducer, {
+  incPreImagesTrigger,
+} from "next-common/store/reducers/preImagesSlice";
 import PreImagesList from "./index";
 
 const { query } = vi.hoisted(() => ({ query: vi.fn() }));
@@ -43,10 +46,9 @@ vi.mock("next-common/utils/papi/getCachedMetadata", () => ({
 vi.mock("next-common/components/proposal/preImage", () => ({
   parsePreImageCall: vi.fn(),
 }));
-vi.mock("next-common/store/reducers/preImagesSlice", () => ({
-  preImagesTriggerSelector: vi.fn(),
+vi.mock("react-redux", () => ({
+  useSelector: (select) => select({ preImages: { trigger, hash } }),
 }));
-vi.mock("react-redux", () => ({ useSelector: () => trigger }));
 vi.mock("next-common/utils/hooks/useRealAddress", () => ({
   default: () => "me",
 }));
@@ -83,12 +85,13 @@ function List({ data, loading }) {
   );
 }
 
-let container, root, trigger, api, client, enablePapi, connection;
+let container, root, trigger, hash, api, client, enablePapi, connection;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
   root = createRoot(container);
   trigger = 0;
+  hash = undefined;
   api = { registry: {} };
   client = {};
   connection = {};
@@ -99,6 +102,7 @@ afterEach(() => {
   query.mockReset();
   getCachedMetadata.mockReset();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 async function render(failover = null) {
@@ -132,6 +136,92 @@ function expectLists(text) {
     ),
   ).toEqual([text]);
 }
+
+const target = `0x${"ab".repeat(32)}`;
+it("limits the first two GraphQL refreshes to a known hash and reconciles the full list at nine seconds", () => {
+  vi.useFakeTimers();
+  let state;
+  incPreImagesTrigger(target)((action) => {
+    state = reducer(state, action);
+  });
+  vi.advanceTimersByTime(4999);
+  expect(state).toBeUndefined();
+  vi.advanceTimersByTime(1);
+  expect(state).toMatchObject({ trigger: 1, hash: target });
+  vi.advanceTimersByTime(1000);
+  expect(state).toMatchObject({ trigger: 2, hash: target });
+  vi.advanceTimersByTime(3000);
+  expect(state.trigger).toBe(3);
+  expect(state.hash).toBeFalsy();
+});
+
+it("inserts, updates and removes one hash without losing its neighbors", async () => {
+  query
+    .mockResolvedValueOnce(response("0xaa", "0xbb"))
+    .mockResolvedValueOnce(response(target))
+    .mockResolvedValueOnce(response(target))
+    .mockResolvedValueOnce(response());
+  await render();
+  hash = target;
+  for (const rows of [
+    `0xaa,${target},0xbb`,
+    `0xaa,${target},0xbb`,
+    "0xaa,0xbb",
+  ]) {
+    trigger++;
+    await render();
+    expectLists(rows);
+    const options = query.mock.lastCall[0];
+    expect(options.variables).toEqual({ hash: target });
+    expect(options.query).toMatch(/preimages\(hash: \$hash\)/);
+  }
+});
+
+it("rejects other hashes and duplicate matches, then retries with a full read", async () => {
+  query.mockResolvedValueOnce(response(target, target));
+  await expect(queryPreimages(target)).rejects.toThrow();
+  query
+    .mockResolvedValueOnce(response("old"))
+    .mockResolvedValueOnce(response("wrong"))
+    .mockResolvedValueOnce(response("recovered"));
+  await render();
+  hash = target;
+  trigger++;
+  await render();
+  expectLists("old");
+  await retry();
+  expectLists("recovered");
+  expect(query.mock.lastCall[0].variables?.hash).toBeFalsy();
+});
+
+it("loads full rows on first visit, overlapping changes and client replacement", async () => {
+  const stale = Promise.withResolvers();
+  query
+    .mockResolvedValueOnce(response("a"))
+    .mockReturnValueOnce(stale.promise)
+    .mockResolvedValueOnce(response("a", "b"))
+    .mockResolvedValueOnce(response("c"));
+  hash = target;
+  await render();
+  expectLists("a");
+  trigger++;
+  await render();
+  trigger++;
+  hash = `0x${"bb".repeat(32)}`;
+  await render();
+  await act(async () => stale.resolve(response(target)));
+  expectLists("a,b");
+  client = {};
+  trigger++;
+  await render();
+  expectLists("c");
+  expect(query.mock.calls.map(([options]) => options.variables?.hash)).toEqual([
+    undefined,
+    target,
+    undefined,
+    undefined,
+  ]);
+});
 
 it("keeps one server list and reuses the decoded rows across breakpoints", async () => {
   query.mockResolvedValueOnce(response("ab1", "ab2", "cd1"));
