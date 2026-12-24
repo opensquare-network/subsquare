@@ -2,7 +2,7 @@ import AccordionCard from "next-common/components/styled/containers/accordionCar
 import { SecondaryCard } from "next-common/components/styled/containers/secondaryCard";
 import Tabs from "next-common/components/tabs";
 import { cn } from "next-common/utils";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next-common/components/link";
 import Pagination from "next-common/components/pagination";
 import { backendApi } from "next-common/services/nextApi";
@@ -51,27 +51,18 @@ export default function RecentProposalTemplate({
     );
   }
 
-  const [tabTableLoaded, setTabTableLoaded] = useState({});
+  const [activeTabValue, setActiveTabValue] = useState(
+    first(activeItems)?.name,
+  );
   const tabs = activeItems.map((m) => {
     return {
       value: m.name,
       label: m.name,
       tooltip: m.tooltip,
       activeCount: m.activeCount,
-      content: (
-        <TableTemplate tabTableLoaded={tabTableLoaded} label={m.name} {...m} />
-      ),
+      content: <TableTemplate {...m} active={activeTabValue === m.name} />,
     };
   });
-
-  const [activeTabValue, setActiveTabValue] = useState(tabs[0]?.value);
-  useEffect(() => {
-    setTabTableLoaded({
-      ...tabTableLoaded,
-      [activeTabValue]: true,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTabValue]);
 
   if (!activeCount) {
     return <SecondaryCard className="flex">{title}</SecondaryCard>;
@@ -88,44 +79,43 @@ export default function RecentProposalTemplate({
   );
 }
 
-function TableTemplate({
-  tabTableLoaded = {},
-  label,
-  columns,
-  api,
-  formatter = (i) => i,
-}) {
+function TableTemplate({ active, columns, api, formatter = (i) => i }) {
   const [page, setPage] = useState(1);
   const [result, setResult] = useState(api?.initData);
   const [loading, setLoading] = useState(!api?.initData);
 
-  function fetchData() {
-    if (api?.path) {
-      backendApi
-        .fetch(api?.path, { ...api.params, page, ...recentProposalFetchParams })
-        .then((resp) => {
-          if (resp.result) {
-            setResult(resp.result);
-          }
-        })
-        .finally(() => {
-          setLoading(false);
-        });
+  const pendingRequest = useRef(null);
+
+  const fetchData = useCallback(() => {
+    if (!api?.path) {
+      return;
     }
-  }
+
+    const request = backendApi.fetch(api.path, {
+      ...api.params,
+      page,
+      ...recentProposalFetchParams,
+    });
+    pendingRequest.current = request;
+    request
+      .then((resp) => {
+        if (pendingRequest.current === request && resp.result) {
+          setResult(resp.result);
+        }
+      })
+      .finally(() => {
+        if (pendingRequest.current === request) {
+          pendingRequest.current = null;
+          setLoading(false);
+        }
+      });
+  }, [api, page]);
 
   useEffect(() => {
-    if (!isNil(result)) {
-      return;
+    if (active && isNil(result) && !pendingRequest.current) {
+      fetchData();
     }
-
-    if (!tabTableLoaded[label]) {
-      return;
-    }
-
-    fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tabTableLoaded]);
+  }, [active, result, fetchData]);
 
   useUpdateEffect(fetchData, [page]);
 
