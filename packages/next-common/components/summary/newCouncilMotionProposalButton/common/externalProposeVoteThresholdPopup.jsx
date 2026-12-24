@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { capitalize, startCase } from "lodash-es";
 import { useContextApi } from "next-common/context/api";
-import usePreimageLength from "next-common/hooks/usePreimageLength";
+import usePreimageLengthInput from "../../newProposalPopup/usePreimageLengthInput";
 import { isValidPreimageHash } from "next-common/utils";
 import SignerWithBalance from "next-common/components/signerPopup/signerWithBalance";
 import Popup from "next-common/components/popup/wrapper/Popup";
@@ -23,16 +23,10 @@ export default function ExternalProposeVoteThresholdPopup({
   const title = capitalize(startCase(method));
   const api = useContextApi();
   const [preimageHash, setPreimageHash] = useState("");
-  const [preimageLength, setPreimageLength] = useState("");
+  const [preimageLength, setPreimageLength] =
+    usePreimageLengthInput(preimageHash);
 
   const disabled = !preimageHash || !isValidPreimageHash(preimageHash);
-
-  const length = usePreimageLength(preimageHash);
-  useEffect(() => {
-    if (length) {
-      setPreimageLength(length);
-    }
-  }, [length]);
 
   const getTxFunc = useCallback(() => {
     if (!api) {

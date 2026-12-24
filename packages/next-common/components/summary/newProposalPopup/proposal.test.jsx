@@ -2,6 +2,7 @@
 import { act } from "react-dom/test-utils";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import usePreimageLength from "next-common/hooks/usePreimageLength";
 import PageProvider from "next-common/context/page";
 import CollectivesProvider from "next-common/context/collectives/collectives";
 import { useNewProposalInnerPopupContent } from ".";
@@ -80,7 +81,7 @@ vi.mock("next-common/hooks/usePreimageHashes", () => ({
   usePreimageWithHash: () => [],
 }));
 vi.mock("next-common/hooks/usePreimageLength", () => ({
-  default: () => undefined,
+  default: vi.fn(),
 }));
 vi.mock("next-common/hooks/useBestNumber", () => ({ default: () => 555 }));
 vi.mock("next-common/hooks/useCheckApiConnected", () => ({
@@ -135,9 +136,10 @@ vi.mock("next-common/components/estimatedGas", () => ({
 vi.mock("next-common/components/popup/label", empty);
 vi.mock("next-common/lib/input/number", empty);
 vi.mock("./preimageField", () => ({
-  default: ({ setPreimageHash, setPreimageLength }) => (
+  default: ({ preimageLength, setPreimageHash, setPreimageLength }) => (
     <button
       id="fill"
+      value={preimageLength ?? ""}
       onClick={() => {
         setPreimageHash(hash);
         setPreimageLength("0023");
@@ -266,6 +268,7 @@ let root, container, chain, props, field, submit, estimate, cells, popupContent;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  usePreimageLength.mockReset();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
   root = createRoot(container);
@@ -341,6 +344,19 @@ function DirectContent(props) {
   submit = useNewProposalInnerPopupContent(props);
   return submit.component;
 }
+
+it("clears only automatic lengths and preserves edits when storage updates", () => {
+  const track = { id: 0 };
+  const show = (length) => {
+    usePreimageLength.mockReturnValue(length);
+    renderProposal(<DirectContent track={track} preimageHash={hash} />);
+    return container.querySelector("#fill");
+  };
+  expect(show("23").value).toBe("23");
+  expect.soft(show(undefined).value).toBe("");
+  act(() => container.querySelector("#fill").click());
+  expect(show("23").value).toBe("0023");
+});
 
 it("submits an existing OpenGov preimage with Root then explicit origins", () => {
   const origin = { custom: "explicit" };

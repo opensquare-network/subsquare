@@ -6,7 +6,7 @@ import LockedBalance from "./lockedBalance";
 import { useChainSettings } from "next-common/context/chain";
 import BigNumber from "bignumber.js";
 import { isValidPreimageHash } from "next-common/utils";
-import usePreimageLength from "next-common/hooks/usePreimageLength";
+import usePreimageLengthInput from "../newProposalPopup/usePreimageLengthInput";
 import PreimageField from "../newProposalPopup/preimageField";
 import { useContextApi } from "next-common/context/api";
 import { usePopupParams } from "next-common/components/popupWithSigner/context";
@@ -27,7 +27,11 @@ export function NewDemocracyProposalInnerPopup({
   const [deposit, setDeposit] = useState("0");
   const [lockedBalance, setLockedBalance] = useState("0");
   const [preimageHash, setPreimageHash] = useState(_preimageHash || "");
-  const [preimageLength, setPreimageLength] = useState(_preimageLength || "");
+  const [preimageLength, setPreimageLength] = usePreimageLengthInput(
+    preimageHash,
+    _preimageHash,
+    _preimageLength,
+  );
 
   useEffect(() => {
     if (!api) {
@@ -40,13 +44,6 @@ export function NewDemocracyProposalInnerPopup({
     setDeposit(deposit);
     setLockedBalance(deposit);
   }, [api, decimals]);
-
-  const length = usePreimageLength(preimageHash);
-  useEffect(() => {
-    if (length) {
-      setPreimageLength(length);
-    }
-  }, [length]);
 
   const getTxFunc = useCallback(() => {
     if (!api) {

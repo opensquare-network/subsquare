@@ -1,8 +1,8 @@
 import useReferendumSubmission from "next-common/hooks/useReferendumSubmission";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { isNil } from "lodash-es";
 import { isValidPreimageHash } from "next-common/utils";
-import usePreimageLength from "next-common/hooks/usePreimageLength";
+import usePreimageLengthInput from "../newProposalPopup/usePreimageLengthInput";
 import SubmissionDeposit from "../newProposalPopup/submissionDeposit";
 import PreimageField from "../newProposalPopup/preimageField";
 import EnactmentBlocks from "../newProposalPopup/enactmentBlocks";
@@ -25,7 +25,11 @@ export function NewFellowshipProposalInnerPopup({
 
   const [enactment, setEnactment] = useState();
   const [preimageHash, setPreimageHash] = useState(_preimageHash || "");
-  const [preimageLength, setPreimageLength] = useState(_preimageLength || "");
+  const [preimageLength, setPreimageLength] = usePreimageLengthInput(
+    preimageHash,
+    _preimageHash,
+    _preimageLength,
+  );
 
   const [trackId, setTrackId] = useState(_track?.id);
   const { proposalOrigin, pallet, onInBlock } = useReferendumSubmission(
@@ -38,13 +42,6 @@ export function NewFellowshipProposalInnerPopup({
     !preimageHash ||
     !isValidPreimageHash(preimageHash) ||
     !preimageLength;
-
-  const length = usePreimageLength(preimageHash);
-  useEffect(() => {
-    if (length) {
-      setPreimageLength(length);
-    }
-  }, [length]);
 
   const getTxFunc = useCallback(() => {
     if (!api) {
