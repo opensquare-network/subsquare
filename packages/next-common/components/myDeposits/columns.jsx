@@ -31,6 +31,7 @@ export function getSubmissionDepositRefundColumn({ pallet } = {}) {
 
       return (
         <SubmissionDepositRefundButton
+          key={`${pallet}-${referendumIndex}`}
           pallet={pallet}
           referendumIndex={referendumIndex}
         />
@@ -84,6 +85,7 @@ export function getDecisionDepositRefundColumn({ pallet } = {}) {
 
       return (
         <DecisionDepositRefundButton
+          key={`${pallet}-${referendumIndex}`}
           pallet={pallet}
           referendumIndex={referendumIndex}
         />
