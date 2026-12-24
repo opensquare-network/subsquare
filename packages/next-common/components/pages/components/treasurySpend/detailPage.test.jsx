@@ -289,7 +289,7 @@ describe.each([
   it("checks pending spends using the correct pallet and API", async () => {
     render(pallet, null);
     expect(container.querySelector("main").dataset.index).toBe("#0");
-    const { onChainDataFetcher, serverPostUrl } =
+    const { onChainDataFetcher, serverPostUrl, missingRetries } =
       CheckUnFinalizedBase.mock.calls[0][0];
     const getValue = vi.fn();
     const api = { query: { [storage]: { Spends: { getValue } } } };
@@ -297,11 +297,13 @@ describe.each([
       .fn()
       .mockReturnValueOnce(false)
       .mockReturnValueOnce(true);
-    await onChainDataFetcher(api, checkPallet);
+    const signal = new AbortController().signal;
+    await onChainDataFetcher(api, checkPallet, signal);
     expect(getValue).not.toHaveBeenCalled();
-    await onChainDataFetcher(api, checkPallet);
+    await onChainDataFetcher(api, checkPallet, signal);
     expect(checkPallet).toHaveBeenCalledWith(storage, "Spends");
-    expect(getValue).toHaveBeenCalledWith(0);
+    expect(getValue).toHaveBeenCalledWith(0, { at: "best", signal });
+    expect(missingRetries).toBe(2);
     expect(serverPostUrl).toBe(`${path}/0`);
   });
 

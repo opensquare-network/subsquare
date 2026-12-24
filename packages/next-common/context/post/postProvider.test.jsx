@@ -118,11 +118,14 @@ describe("detail provider integration", () => {
       const { onChainDataFetcher, serverPostUrl } =
         CheckUnFinalizedBase.mock.calls.at(-1)[0];
       const getValue = vi.fn();
+      const signal = new AbortController().signal;
       await onChainDataFetcher(
         { query: { Democracy: { ReferendumInfoOf: { getValue } } } },
         () => true,
+        signal,
       );
-      if (id === "0") expect(getValue).toHaveBeenCalledWith(0);
+      if (id === "0")
+        expect(getValue).toHaveBeenCalledWith(0, { at: "best", signal });
       else expect(getValue).not.toHaveBeenCalled();
       expect(serverPostUrl).toBe(`democracy/referendums/${id}`);
     },

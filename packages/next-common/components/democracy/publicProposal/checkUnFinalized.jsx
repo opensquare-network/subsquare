@@ -7,12 +7,15 @@ export default function CheckUnFinalized({ id }) {
   const apiPath = usePostApiPath();
   const proposalIndex = getPublicProposalStorageIndex(id);
   const getPublicProposal = useCallback(
-    async (api, checkPallet) => {
+    async (api, checkPallet, signal) => {
       if (proposalIndex == null || !checkPallet("Democracy", "PublicProps")) {
         return;
       }
 
-      const proposals = await api.query.Democracy.PublicProps.getValue();
+      const proposals = await api.query.Democracy.PublicProps.getValue({
+        at: "best",
+        signal,
+      });
       if (!proposals) {
         return;
       }
@@ -24,6 +27,7 @@ export default function CheckUnFinalized({ id }) {
   return (
     <CheckUnFinalizedBase
       canCheck={proposalIndex != null}
+      missingRetries={2}
       onChainDataFetcher={getPublicProposal}
       serverPostUrl={`${apiPath}/${id}`}
     />
