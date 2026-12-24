@@ -29,7 +29,6 @@ export default function ReferendaSummary() {
   const loadingSummary = useSelector(isLoadingReferendaSummarySelector);
   const failed = useSelector(referendaSummaryFailedSelector);
   const { unlockBalance, lockedBalance: locked } = useVoteBalance();
-  const unLockable = unlockBalance.toString();
 
   if (failed) {
     return (
@@ -44,9 +43,11 @@ export default function ReferendaSummary() {
   }
 
   let actionComponent = null;
-  if (loadingSummary) {
-    actionComponent = null;
-  } else if (voteExpiredReferenda.length > 0 || tracksToUnlock.length > 0) {
+  if (
+    !loadingSummary &&
+    unlockBalance != null &&
+    (voteExpiredReferenda.length > 0 || tracksToUnlock.length > 0)
+  ) {
     actionComponent = (
       <div
         className="cursor-pointer text-theme500 text-[12px]"
@@ -64,10 +65,10 @@ export default function ReferendaSummary() {
         votesLength={votesCount}
         totalLocked={locked}
         delegated={delegated}
-        unLockable={unLockable}
+        unLockable={unlockBalance?.toString()}
         actionComponent={actionComponent}
       />
-      {showClearExpired && (
+      {showClearExpired && unlockBalance != null && (
         <ClearExpiredReferendaVotePopup
           votes={voteExpiredReferenda}
           unlockTracks={tracksToUnlock}
