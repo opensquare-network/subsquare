@@ -6,11 +6,19 @@ import WindowSizeProvider from "next-common/context/windowSize";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { usePapiPreimageHashesCommon } from "next-common/hooks/usePreimageHashesPapi";
+import queryDeposits from "next-common/hooks/account/deposit/fetch/preimage/papi";
+import BlockPapi from "next-common/utils/papiUtils/blockPapi.mjs";
 import PreImagesList from "./preImagesList";
 
-vi.mock("next-common/context/papi", () => ({ useContextPapiApi: () => api }));
+vi.mock("next-common/context/papi", () => ({
+  useContextPapiApi: () => api,
+  useContextPapi: () => ({ api, client }),
+}));
 vi.mock("next-common/context/chain", () => ({
-  useChainSettings: () => ({ enablePapi }),
+  useChainSettings: () => ({
+    enablePapi,
+    subsquareGraphql: { intime: { preimage: graphql } },
+  }),
 }));
 vi.mock("next-common/hooks/usePreimageHashes", () => ({
   useCombinedPreimageHashesLegacy: () => ({ hashes: legacy }),
@@ -55,8 +63,8 @@ function List({ data, loading, layout }) {
   );
 }
 
-let api, trigger, root, container;
-let enablePapi, mounts, released;
+let api, client, trigger, root, container;
+let enablePapi, graphql, mounts, released;
 const legacy = ["ab1", "ab2", "cd1"].map((hash) => ({
   method: "statusFor",
   data: [
@@ -66,16 +74,19 @@ const legacy = ["ab1", "ab2", "cd1"].map((hash) => ({
 }));
 beforeEach(() => {
   enablePapi = true;
+  graphql = false;
   mounts = [];
   released = [];
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
   root = createRoot(container);
   api = null;
+  client = null;
   trigger = 0;
 });
 afterEach(() => {
   act(() => root.unmount());
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -104,6 +115,123 @@ function expectLists(text) {
     Array.from(container.querySelectorAll("output"), (el) => el.textContent),
   ).toEqual([text]);
 }
+
+it.each(["StatusFor", "RequestStatusFor"])(
+  "shows notes and removes unnotes before finality in the %s list and deposits",
+  async (storage) => {
+    const entry = row("ab1");
+    entry.value.value.ticket = ["me", 12n];
+    let best = [];
+    let finalized = [];
+    const getEntries = vi.fn(async (options) =>
+      options?.at === "best" ? best : finalized,
+    );
+    api = node({ [storage]: { getEntries } });
+    await render();
+    expectLists("empty");
+    best = [entry];
+    trigger++;
+    await render();
+    expect.soft(container.querySelector("output").textContent).toBe("ab1");
+    expect
+      .soft(await queryDeposits(api, "me"))
+      .toMatchObject([{ hash: "ab1", deposit: "12" }]);
+    finalized = best;
+    best = [];
+    trigger++;
+    await render();
+    expect.soft(container.querySelector("output").textContent).toBe("empty");
+    expect(await queryDeposits(api, "me")).toEqual([]);
+    expect(getEntries).toHaveBeenCalledTimes(5);
+  },
+);
+
+it("leaves the block option to BlockPapi for both enumerations", async () => {
+  const getEntries = vi.fn(async () => []);
+  api = new BlockPapi(
+    node({ StatusFor: { getEntries }, RequestStatusFor: { getEntries } }),
+    "0xblock",
+  );
+  await render();
+  await queryDeposits(api, "me");
+  expect(getEntries.mock.calls).toEqual(Array(4).fill([{ at: "0xblock" }]));
+});
+
+function mockHeads() {
+  const observers = new Set();
+  client = {
+    bestBlocks$: {
+      subscribe(observer) {
+        observers.add(observer);
+        observer.next([{ number: 10 }, { number: 8 }]);
+        return { unsubscribe: () => observers.delete(observer) };
+      },
+    },
+  };
+  const advance = (number) =>
+    act(async () => {
+      for (const observer of observers) {
+        observer.next([{ number: number + 2 }, { number }]);
+      }
+    });
+  return { advance, observers };
+}
+
+it("corrects a reverted note once at finality without rescanning each block", async () => {
+  vi.useFakeTimers();
+  const { advance, observers } = mockHeads();
+  const getEntries = vi
+    .fn()
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([row("ab1")])
+    .mockResolvedValue([]);
+  api = node({ RequestStatusFor: { getEntries } });
+  await render();
+  trigger++;
+  await render();
+  expectLists("ab1");
+  await advance(9);
+  expect(getEntries).toHaveBeenCalledTimes(2);
+  await advance(10);
+  expectLists("empty");
+  await advance(11);
+  await act(async () => vi.advanceTimersByTimeAsync(60000));
+  expect(getEntries).toHaveBeenCalledTimes(3);
+  expect(observers.size).toBe(0);
+});
+
+it("bounds the correction on a lagging node and cancels it on a node switch", async () => {
+  vi.useFakeTimers();
+  const { observers } = mockHeads();
+  const getEntries = vi.fn().mockResolvedValue([]);
+  api = node({ RequestStatusFor: { getEntries } });
+  await render();
+  trigger++;
+  await render();
+  getEntries.mockResolvedValue([row("ab1")]);
+  await act(async () => vi.advanceTimersByTimeAsync(60000));
+  expectLists("ab1");
+  expect(getEntries).toHaveBeenCalledTimes(3);
+  expect(observers.size).toBe(0);
+  trigger++;
+  await render();
+  expect(observers.size).toBeGreaterThan(0);
+  client = null;
+  api = node({});
+  await render();
+  expect(observers.size).toBe(0);
+  expectLists("empty");
+});
+
+it("does not add a finality refresh to GraphQL's delayed triggers", async () => {
+  graphql = true;
+  const { observers } = mockHeads();
+  api = node({});
+  await render();
+  trigger++;
+  await render();
+  expect(observers.size).toBe(0);
+});
 
 it.each([true, false])(
   "hydrates only the visible layout and retains filters on resize (PAPI %s)",

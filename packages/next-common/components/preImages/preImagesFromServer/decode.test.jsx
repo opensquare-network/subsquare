@@ -128,6 +128,7 @@ async function loadAccount(sample, storage) {
     root.render(<AccountProbe hash={sample.hash} storage={storage} />),
   );
   expect(status).toHaveBeenCalledExactlyOnceWith(sample.hash, {
+    at: "best",
     signal: expect.any(AbortSignal),
   });
   const { signal } = status.mock.calls[0][1];
@@ -135,6 +136,7 @@ async function loadAccount(sample, storage) {
   expect(preimage).toHaveBeenCalledExactlyOnceWith(
     [sample.hash, bytes.length],
     {
+      at: "best",
       signal,
     },
   );

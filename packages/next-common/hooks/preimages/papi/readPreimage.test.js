@@ -48,8 +48,12 @@ it.each([spend, spendLocal])(
 it("requests the stored length and retains the decoded account proposal on mismatch", async () => {
   const { status, preimage, read } = setup(forceBatch, 805);
   const result = await read();
-  expect(status).toHaveBeenCalledExactlyOnceWith(forceBatch.hash);
-  expect(preimage).toHaveBeenCalledExactlyOnceWith([forceBatch.hash, 805]);
+  expect(status).toHaveBeenCalledExactlyOnceWith(forceBatch.hash, {
+    at: "best",
+  });
+  expect(preimage).toHaveBeenCalledExactlyOnceWith([forceBatch.hash, 805], {
+    at: "best",
+  });
   expect(result.proposalWarning).toContain("804 bytes vs 805 bytes");
   expect(result.proposal.method).toBe("forceBatch");
 });
@@ -61,7 +65,10 @@ it("stops before requesting bytes when cancelled during status lookup", async ()
   const pending = Promise.withResolvers();
   status.mockReturnValueOnce(pending.promise);
   const result = read({ signal });
-  expect(status).toHaveBeenCalledExactlyOnceWith(forceBatch.hash, { signal });
+  expect(status).toHaveBeenCalledExactlyOnceWith(forceBatch.hash, {
+    at: "best",
+    signal,
+  });
   expect(status.mock.calls[0][1].signal).toBe(signal);
   controller.abort();
   pending.resolve({ type: "Unrequested", value: { len: 804 } });
@@ -88,6 +95,7 @@ it("does not try another storage key or metadata after cancellation during the b
   pending.resolve(Binary.fromHex(spendLocal.hex));
   await expect(result).rejects.toMatchObject({ name: "AbortError" });
   expect(preimage).toHaveBeenCalledExactlyOnceWith([spendLocal.hash, 43], {
+    at: "best",
     signal,
   });
   expect(loadRelayMetadata).not.toHaveBeenCalled();
