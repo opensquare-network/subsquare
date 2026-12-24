@@ -13,6 +13,12 @@ The HTTP check rejects redirects, non-200 responses, missing or invalid Next dat
 
 `--browser` also runs 22 checks in locally installed Google Chrome via `playwright-core`. Each page uses a fresh signed-out context at 1440 or 390 pixels wide. All seven routes run in Asia/Shanghai. The overview and detail also run in UTC and America/New_York. With a sale present, these pages must switch between Timeline and History and show a browser-local Sale Start time. When the current sale is explicitly `null`, the overview and sales list must show “No active sale”. The list must always show History. Uncaught page errors and hydration errors fail the check even if React recovers. Run against a production build with its API and RPC dependencies available.
 
+## Sample live storage traffic
+
+Run `node scripts/coretime/measure.mjs polkadot` or substitute `kusama` with Node 24. This optional read-only check uses the public Parity Coretime endpoint. It subscribes to Broker Regions, PotentialRenewals and AutoRenewals at best until each stream has seen five distinct block hashes. It exits with an error and partial results after two minutes. Offline tests never start the probe.
+
+`requests` counts outgoing `chainHead_v1_storage` calls, including startup. `queries` counts individual operations inside those calls. Look for `closestDescendantMerkleValue` checks and `descendantsValues` scans of both maps. A changed root can cause a fresh scan. AutoRenewals uses a single `value` query. `items` counts returned storage items and `jsonBytes` sums the serialized storage item notifications before compression. Metadata calls, WebSocket overhead and node CPU are outside this measurement. Compare runs over similar activity levels, as reorgs and runtime changes can affect the counts.
+
 ## Deployment health paths
 
 Before invoking a deployment script that accepts `DEPLOY_HEALTH_PATHS`, append these routes to the existing checks in the same shell. Set `CHAIN` to the deployment target. Run this once per deployment in a fresh shell or subshell.
