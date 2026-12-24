@@ -129,19 +129,33 @@ it("shares equivalent bounty keys and separates different key types", async () =
   await act(async () =>
     root.render(
       <>
-        <Probe index={{ id: [0] }} />
-        <Probe index={{ id: [0] }} />
+        <Probe index={{ id: [0], asset: 1 }} />
+        <Probe index={{ id: [0], asset: 1 }} />
       </>,
     ),
   );
   expect(storage.watchValue).toHaveBeenCalledExactlyOnceWith(
-    { id: [0] },
+    { id: [0], asset: 1 },
     { at: "best" },
   );
   storage.emit("first");
-  await render({ index: { id: ["0"] } });
+  await render({ index: { asset: 1, id: [0] } });
+  expect(current.bounty).toBe("first");
+  await render({ index: { asset: 1, id: ["0"] } });
   expect(current.bounty).toBeNull();
   expect(storage.watchValue).toHaveBeenCalledTimes(2);
+});
+
+it("keeps nested bigint keys distinct from strings in the same tuple", async () => {
+  const storage = api.query.Bounties.Bounties;
+  await render({ index: { id: [0n, "0"] } });
+  storage.emit("first");
+  await render({ index: { id: ["0", 0n] } });
+  expect(current.bounty).toBeNull();
+  expect(storage.watchValue.mock.calls).toEqual([
+    [{ id: [0n, "0"] }, { at: "best" }],
+    [{ id: ["0", 0n] }, { at: "best" }],
+  ]);
 });
 
 it("uses only the bound hash and never reads historical bounty actions", async () => {
