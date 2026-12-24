@@ -63,11 +63,13 @@ export function useMaybeServerAllBeenDelegatedList(address) {
   const {
     beenDelegatedList,
     isLoading: isOnchainDataLoading,
+    hasSnapshot,
     error,
     refresh,
   } = useAllBeenDelegatedList(address);
 
-  if (!isOnchainDataLoading && !error) {
+  // Only fall back to the server if there is no usable chain snapshot.
+  if (!isOnchainDataLoading && (!error || hasSnapshot)) {
     return {
       beenDelegatedList,
       isLoading: false,
@@ -88,11 +90,8 @@ export function useMaybeServerAllBeenDelegatedList(address) {
 export function useAllBeenDelegatedList(address) {
   const api = useContextApi();
   const { tracks = [] } = usePageProps();
-  const { beenDelegatedList, isLoading, refresh, error } = useDelegatorList(
-    gov2Delegators,
-    api,
-    address,
-  );
+  const { beenDelegatedList, isLoading, refresh, error, hasSnapshot } =
+    useDelegatorList(gov2Delegators, api, address);
   const loading = isLoading || (!!address && !api);
   const grouped = useMemo(() => {
     const list = beenDelegatedList.map((item) => {
@@ -133,6 +132,7 @@ export function useAllBeenDelegatedList(address) {
 
   return {
     beenDelegatedList: loading ? null : grouped,
+    hasSnapshot,
     isLoading: loading,
     refresh,
     error,

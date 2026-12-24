@@ -69,7 +69,8 @@ export default function ReferendaDelegateeDetailPopupBeenDelegated({
         key={"detail"}
         size="small"
         className="w-7 p-0"
-        onClick={() => setTrackId(item.track.id)}
+        disabled={item.track?.id == null}
+        onClick={() => setTrackId(item.track?.id)}
       >
         <SystemMenu className="w-4 h-4" />
       </SecondaryButton>,

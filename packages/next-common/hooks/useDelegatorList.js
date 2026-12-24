@@ -61,6 +61,7 @@ export default function useDelegatorList(
 
   return {
     beenDelegatedList: result?.value ?? [],
+    hasSnapshot: result?.value != null,
     isLoading: !!source && !result && !snapshot?.error,
     error: snapshot?.error ?? result?.error,
     refresh: reader?.refresh,
