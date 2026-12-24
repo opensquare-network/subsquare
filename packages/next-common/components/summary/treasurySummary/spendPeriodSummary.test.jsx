@@ -4,7 +4,9 @@ import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import useSpendPeriodSummary from "./useSpendPeriodSummary";
-import useSpendPeriodSummaryWithPapi from "./useSpendPeriodSummaryWithPapi";
+import useSpendPeriodSummaryWithPapi, {
+  useLastSpendPeriodWithPapi,
+} from "./useSpendPeriodSummaryWithPapi";
 
 let api, height, pallet, root, summary;
 vi.mock("next-common/context/migration/conditionalApi", () => ({
@@ -13,6 +15,7 @@ vi.mock("next-common/context/migration/conditionalApi", () => ({
 vi.mock("next-common/context/papi", () => ({
   useContextPapiApi: () => api,
   useContextPapi: () => ({
+    api,
     checkPallet: (name, key) => !!api?.query?.[name]?.[key],
   }),
 }));
@@ -24,6 +27,22 @@ vi.mock("next-common/context/treasury", () => ({
 vi.mock("next-common/hooks/ahm/useAhmLatestheight", () => ({
   default: () => height,
 }));
+
+function lastSpendPeriod(read) {
+  let listener;
+  return {
+    getValue: vi.fn(() => read()),
+    watchValue: vi.fn(() => ({
+      subscribe(observer) {
+        listener = observer;
+        read().then((value) => observer.next({ value }), observer.error);
+        return { unsubscribe: vi.fn() };
+      },
+    })),
+    emit: (value) => act(() => listener.next({ value })),
+    fail: () => act(() => listener.error(Error("offline"))),
+  };
+}
 
 function connection(last = 103, period = 10) {
   const read = vi.fn(async () => last);
@@ -41,9 +60,9 @@ function connection(last = 103, period = 10) {
     },
     query: {
       treasury: { lastSpendPeriod: read },
-      Treasury: { LastSpendPeriod: { getValue: read } },
+      Treasury: { LastSpendPeriod: lastSpendPeriod(read) },
       communityTreasury: { lastSpendPeriod: async () => 104 },
-      CommunityTreasury: { LastSpendPeriod: { getValue: async () => 104 } },
+      CommunityTreasury: { LastSpendPeriod: lastSpendPeriod(async () => 104) },
     },
   };
 }
@@ -178,6 +197,41 @@ for (const useSummary of [
     expect(summary.elapsedBlocks).toBe(8);
   });
 }
+
+it("shares the best spend period, follows rollbacks and keeps the burn snapshot independent", async () => {
+  const storage = api.query.Treasury.LastSpendPeriod;
+  storage.getValue.mockResolvedValue(100);
+  let burnStart;
+  function Countdown() {
+    summary = useSpendPeriodSummaryWithPapi();
+    return null;
+  }
+  function Burn() {
+    burnStart = useLastSpendPeriodWithPapi(api);
+    return null;
+  }
+  await act(async () =>
+    root.render(
+      <>
+        <Countdown />
+        <Countdown />
+        <Burn />
+      </>,
+    ),
+  );
+  expect(summary.elapsedBlocks).toBe(5);
+  expect(storage.watchValue).toHaveBeenCalledExactlyOnceWith({ at: "best" });
+  storage.emit(108);
+  expect(summary.elapsedBlocks).toBe(0);
+  storage.emit(103);
+  expect(summary.elapsedBlocks).toBe(5);
+  storage.emit(undefined);
+  expect(summary.elapsedBlocks).toBe(8);
+  storage.fail();
+  expect(summary).toEqual({});
+  expect(storage.getValue).toHaveBeenCalledExactlyOnceWith();
+  expect(burnStart).toBe("100");
+});
 
 it("ignores a late PAPI constant and drops the old period when the new read fails", async () => {
   function Probe() {

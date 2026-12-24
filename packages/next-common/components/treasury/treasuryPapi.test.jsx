@@ -10,6 +10,25 @@ import TreasuryAwardCountDown from "../detail/treasury/proposal/awardCountDown";
 import TreasuryBurnSummary from "./burn/summary";
 
 let root, container, endpoint;
+
+function approvals(initial) {
+  const unsubscribe = vi.fn();
+  let listener;
+  return {
+    getValue: vi.fn(async () => []),
+    watchValue: vi.fn(() => ({
+      subscribe(observer) {
+        listener = observer;
+        observer.next({ value: initial });
+        return { unsubscribe };
+      },
+    })),
+    emit: (value) => act(() => listener.next({ value })),
+    fail: () => act(() => listener.error(Error("offline"))),
+    unsubscribe,
+  };
+}
+
 vi.mock("react-redux", () => ({ useSelector: () => endpoint }));
 vi.mock("next-common/store/reducers/nodeSlice", () => ({
   currentNodeSelector: vi.fn(),
@@ -19,13 +38,18 @@ vi.mock("next-common/services/chain/papi", () => ({
     api: {
       name,
       query: {
-        Treasury: { Approvals: { getValue: vi.fn(async () => [0]) } },
-        CommunityTreasury: { Approvals: { getValue: vi.fn(async () => [1]) } },
+        Treasury: { Approvals: approvals([0]) },
+        CommunityTreasury: { Approvals: approvals([1]) },
+        FellowshipTreasury: { Approvals: approvals([0]) },
       },
     },
     client: { destroy: vi.fn() },
   })),
-  getPapiPallets: async () => [],
+  getPapiPallets: async () =>
+    ["Treasury", "CommunityTreasury"].map((name) => ({
+      name,
+      storage: { items: [{ name: "Approvals" }] },
+    })),
 }));
 vi.mock("next-common/context/post", () => ({
   useOnchainData: () => ({ proposalIndex: 0 }),
@@ -70,13 +94,14 @@ beforeEach(() => {
 });
 afterEach(() => {
   act(() => root.unmount());
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
-async function render(child, pallet) {
+async function render(child, pallet, blockHash) {
   await act(async () =>
     root.render(
-      <PapiProvider>
+      <PapiProvider blockHash={blockHash}>
         <TreasuryProvider pallet={pallet}>{child}</TreasuryProvider>
       </PapiProvider>,
     ),
@@ -100,12 +125,62 @@ it("keeps the global connection across burn and both treasury approval lookups",
   const { api, client } = getPapi.mock.results[0].value;
   await render(<TreasuryAwardCountDown />);
   expect(container.textContent).toBe("approved");
-  expect(api.query.Treasury.Approvals.getValue).toHaveBeenCalledOnce();
+  const regular = api.query.Treasury.Approvals;
+  expect(regular.watchValue).toHaveBeenCalledWith({ at: "best" });
+  regular.emit([]);
+  expect(container.textContent).toBe("pending");
+  regular.emit([0]);
+  expect(container.textContent).toBe("approved");
   await render(<TreasuryAwardCountDown />, "communityTreasury");
   expect(container.textContent).toBe("pending");
-  expect(api.query.CommunityTreasury.Approvals.getValue).toHaveBeenCalledOnce();
+  const community = api.query.CommunityTreasury.Approvals;
+  expect(community.watchValue).toHaveBeenCalledWith({ at: "best" });
+  regular.emit([0]);
+  expect(container.textContent).toBe("pending");
+  community.emit([0]);
+  expect(container.textContent).toBe("approved");
+  community.fail();
+  expect(container.textContent).toBe("pending");
   expect(getPapi).toHaveBeenCalledOnce();
   expect(client.destroy).not.toHaveBeenCalled();
   await act(async () => root.render(null));
   expect(client.destroy).toHaveBeenCalledOnce();
+});
+
+it("shares approvals until the last consumer leaves and ignores the previous endpoint", async () => {
+  vi.useFakeTimers();
+  await render(
+    <>
+      <TreasuryAwardCountDown />
+      <TreasuryAwardCountDown />
+    </>,
+  );
+  const first = getPapi.mock.results[0].value.api.query.Treasury.Approvals;
+  expect(container.textContent).toBe("approvedapproved");
+  expect(first.watchValue).toHaveBeenCalledOnce();
+  await render(<TreasuryAwardCountDown />);
+  vi.runOnlyPendingTimers();
+  expect(first.unsubscribe).not.toHaveBeenCalled();
+  endpoint = "node B";
+  await render(<TreasuryAwardCountDown />);
+  vi.runOnlyPendingTimers();
+  expect(first.unsubscribe).toHaveBeenCalledOnce();
+  first.emit([]);
+  expect(container.textContent).toBe("approved");
+});
+
+it("skips unsupported approvals and reads historical approvals only at the supplied hash", async () => {
+  await render(<TreasuryAwardCountDown />, "fellowshipTreasury");
+  const { query } = getPapi.mock.results[0].value.api;
+  expect(query.FellowshipTreasury.Approvals.getValue).not.toHaveBeenCalled();
+  expect(query.FellowshipTreasury.Approvals.watchValue).not.toHaveBeenCalled();
+  expect(container.textContent).toBe("pending");
+  await render(<TreasuryAwardCountDown />, "treasury", "0x01");
+  expect(query.Treasury.Approvals.getValue).toHaveBeenCalledWith({
+    at: "0x01",
+  });
+  expect(query.Treasury.Approvals.watchValue).not.toHaveBeenCalled();
+  expect(container.textContent).toBe("pending");
+  await render(<TreasuryAwardCountDown />);
+  expect(container.textContent).toBe("approved");
 });

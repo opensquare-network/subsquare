@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useTreasuryPapiPallet } from "next-common/context/treasury";
 import { useContextPapi, useContextPapiApi } from "next-common/context/papi";
+import useTreasuryCountdownValue from "next-common/hooks/treasury/useTreasuryCountdownValue";
 import useSpendPeriodProgress, {
   usePeriodValue,
 } from "./useSpendPeriodProgress";
@@ -14,6 +15,7 @@ export function useSpendPeriodWithPapi(papi) {
   return usePeriodValue(papi ? read : null);
 }
 
+// The next burn estimate still uses a snapshot alongside its balance reads.
 export function useLastSpendPeriodWithPapi(papi) {
   const pallet = useTreasuryPapiPallet();
   const { checkPallet } = useContextPapi();
@@ -29,6 +31,6 @@ export function useLastSpendPeriodWithPapi(papi) {
 export default function useSpendPeriodSummaryWithPapi() {
   const papi = useContextPapiApi();
   const periodBlocks = useSpendPeriodWithPapi(papi);
-  const lastSpendHeight = useLastSpendPeriodWithPapi(papi);
+  const lastSpendHeight = useTreasuryCountdownValue("LastSpendPeriod");
   return useSpendPeriodProgress(periodBlocks, lastSpendHeight);
 }
