@@ -16,9 +16,7 @@ import {
 } from "next-common/components/assethubMigrationAssets/context/assetHubTabsProvider";
 import Tooltip from "next-common/components/tooltip";
 import { isAssetHubMigrated } from "next-common/utils/consts/isAssetHubMigrated";
-import useAccountTransfers, {
-  DEFAULT_TRANSFERS_PAGE_SIZE,
-} from "./useAccountTransfers";
+import useAccountTransfers from "./useAccountTransfers";
 
 function TabLabel({ active, children, count, tooltip }) {
   return (
@@ -35,84 +33,64 @@ function TabLabel({ active, children, count, tooltip }) {
   );
 }
 
-function RelayTransferContent({ onTotalChange }) {
-  const chain = useChain();
-  const address = useProfileAddress();
-  const [page, setPage] = useState(1);
-  const domain = getStatescanApiDomain(chain);
-  const { transfers, loading, error, total, pageSize } = useAccountTransfers({
-    apiDomain: domain,
-    address,
-    page,
-    pageSize: DEFAULT_TRANSFERS_PAGE_SIZE,
-  });
-
-  useEffect(() => {
-    if (loading) {
-      return;
-    }
-    onTotalChange?.(error ? 0 : total);
-  }, [loading, error, total, onTotalChange]);
-
+function TransferError({ retry }) {
   return (
-    <>
-      <TransferList
-        isLoading={loading}
-        items={transfers?.items}
-        noDataText={error ? "Failed to load transfers" : undefined}
-      />
-      <Pagination
-        page={page}
-        pageSize={pageSize}
-        onPageChange={(e, page) => {
-          e.stopPropagation();
-          e.preventDefault();
-          setPage(page);
-        }}
-        total={total}
-      />
-    </>
+    <span role="alert">
+      Failed to load transfers{" "}
+      <button type="button" className="text-theme500 underline" onClick={retry}>
+        Retry
+      </button>
+    </span>
   );
 }
 
-function AssetHubTransferContent({ assethubMigration, onTotalChange }) {
-  const address = useProfileAddress();
-  const [page, setPage] = useState(1);
-  const apiDomain = assethubMigration?.statescanAssethubApiDomain;
-  const { transfers, loading, error, total, pageSize } = useAccountTransfers({
-    apiDomain,
-    address,
-    page,
-    pageSize: DEFAULT_TRANSFERS_PAGE_SIZE,
-  });
+function useNativeTransferTab({
+  value,
+  title,
+  tooltip,
+  address,
+  apiDomain,
+  statescanDomain,
+}) {
+  const [pagination, setPagination] = useState({ apiDomain, page: 1 });
+  const page = pagination.apiDomain === apiDomain ? pagination.page : 1;
+  const { transfers, loading, error, total, pageSize, retry } =
+    useAccountTransfers({ apiDomain, address, page });
 
-  useEffect(() => {
-    if (loading) {
-      return;
-    }
-    onTotalChange?.(error ? 0 : total);
-  }, [loading, error, total, onTotalChange]);
-
-  return (
-    <>
-      <TransferList
-        isLoading={loading}
-        items={transfers?.items}
-        statescanDomain={assethubMigration?.statescanAssethubDomain}
-        noDataText={error ? "Failed to load transfers" : undefined}
-      />
-      <Pagination
-        page={page}
-        pageSize={pageSize}
-        onPageChange={(e, page) => {
-          e.stopPropagation();
-          e.preventDefault();
-          setPage(page);
-        }}
-        total={total}
-      />
-    </>
-  );
+  return {
+    value,
+    label({ active }) {
+      return (
+        <TabLabel
+          active={active}
+          count={total === null ? "-" : total}
+          tooltip={tooltip}
+        >
+          {title}
+        </TabLabel>
+      );
+    },
+    content: (
+      <SecondaryCard>
+        <TransferList
+          isLoading={loading}
+          items={transfers?.items}
+          statescanDomain={statescanDomain}
+          noDataText={error ? <TransferError retry={retry} /> : undefined}
+        />
+        <Pagination
+          page={page}
+          pageSize={pageSize}
+          onPageChange={(e, page) => {
+            e.stopPropagation();
+            e.preventDefault();
+            setPagination({ apiDomain, page });
+          }}
+          total={total}
+        />
+      </SecondaryCard>
+    ),
+  };
 }
 
 function ReportTransferTotal({ address, onTotalChange }) {
@@ -156,62 +134,27 @@ function TransferTabs({ address, activeTab, setActiveTab }) {
   const { assethubMigration, supportForeignAssets, symbol } =
     useChainSettings();
   const hasAssetHub = isAssetHubMigrated();
-  const hasStatescanAssethubApiDomain =
-    !!assethubMigration?.statescanAssethubApiDomain;
-  const [relayTotal, setRelayTotal] = useState(null);
-  const [assethubTotal, setAssethubTotal] = useState(null);
+  const chain = useChain();
+  const assethubApiDomain = assethubMigration?.statescanAssethubApiDomain;
   const [assetsTotal, setAssetsTotal] = useState(null);
   const [foreignAssetsTotal, setForeignAssetsTotal] = useState(null);
 
-  let labelNativeTransfersOnRelay = symbol;
-  let labelNativeTransfersOnAssetHub = symbol;
-  if (hasStatescanAssethubApiDomain) {
-    labelNativeTransfersOnRelay = `${symbol} on Relay`;
-  }
-
-  const nativeTransfersOnRelayTabDef = {
+  const nativeTransfersOnRelayTabDef = useNativeTransferTab({
     value: "relay",
-    label({ active }) {
-      return (
-        <TabLabel
-          active={active}
-          count={relayTotal}
-          tooltip={`${symbol} transfers on Relay chain`}
-        >
-          {labelNativeTransfersOnRelay}
-        </TabLabel>
-      );
-    },
-    content: (
-      <SecondaryCard>
-        <RelayTransferContent key={address} onTotalChange={setRelayTotal} />
-      </SecondaryCard>
-    ),
-  };
+    title: assethubApiDomain ? `${symbol} on Relay` : symbol,
+    tooltip: `${symbol} transfers on Relay chain`,
+    address,
+    apiDomain: getStatescanApiDomain(chain),
+  });
 
-  const nativeTransfersOnAssethubTabDef = {
+  const nativeTransfersOnAssethubTabDef = useNativeTransferTab({
     value: "assethub",
-    label({ active }) {
-      return (
-        <TabLabel
-          active={active}
-          count={assethubTotal}
-          tooltip={`${symbol} transfers on AssetHub`}
-        >
-          {labelNativeTransfersOnAssetHub}
-        </TabLabel>
-      );
-    },
-    content: (
-      <SecondaryCard>
-        <AssetHubTransferContent
-          key={address}
-          assethubMigration={assethubMigration}
-          onTotalChange={setAssethubTotal}
-        />
-      </SecondaryCard>
-    ),
-  };
+    title: symbol,
+    tooltip: `${symbol} transfers on AssetHub`,
+    address,
+    apiDomain: assethubApiDomain,
+    statescanDomain: assethubMigration?.statescanAssethubDomain,
+  });
 
   const assetTransfersTabDef = {
     value: "assets",
@@ -259,7 +202,7 @@ function TransferTabs({ address, activeTab, setActiveTab }) {
   };
 
   const tabs = [
-    hasStatescanAssethubApiDomain && nativeTransfersOnAssethubTabDef,
+    assethubApiDomain && nativeTransfersOnAssethubTabDef,
     nativeTransfersOnRelayTabDef,
     hasAssetHub && assetTransfersTabDef,
     hasAssetHub && supportForeignAssets && foreignAssetsTransfersTabDef,

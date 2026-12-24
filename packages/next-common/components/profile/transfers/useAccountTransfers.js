@@ -17,8 +17,7 @@ export default function useAccountTransfers({
     data: null,
     error: null,
   });
-  // Keep the pagination summary while another page of the same address loads,
-  // so the pager does not collapse between page changes.
+  // Rows belong to a page, but a confirmed summary survives page changes and errors.
   const [summary, setSummary] = useState(null);
 
   useEffect(() => {
@@ -49,6 +48,7 @@ export default function useAccountTransfers({
         }
         setState({ key, status: "success", data: result, error: null });
         setSummary({
+          apiDomain,
           address,
           total: result?.total ?? 0,
           pageSize: result?.pageSize,
@@ -84,25 +84,18 @@ export default function useAccountTransfers({
   const loading = !current || state.status === "loading";
   const error = current && state.status === "error" ? state.error : null;
   const transfers = current && state.status === "success" ? state.data : null;
-  const previousSummary =
-    summary && summary.address === address ? summary : null;
-  const total = transfers
-    ? transfers.total ?? 0
-    : loading && previousSummary
-    ? previousSummary.total
-    : 0;
-  const currentPageSize = transfers
-    ? transfers.pageSize
-    : loading && previousSummary
-    ? previousSummary.pageSize
-    : undefined;
+  const confirmed =
+    summary?.apiDomain === apiDomain && summary.address === address
+      ? summary
+      : null;
 
   return {
     transfers,
     loading,
     error,
     retry,
-    total,
-    pageSize: currentPageSize,
+    // Match useTransferCount: undefined is pending, null is unavailable.
+    total: confirmed?.total ?? (loading ? undefined : null),
+    pageSize: confirmed?.pageSize,
   };
 }
