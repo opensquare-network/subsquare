@@ -56,7 +56,10 @@ export default defineConfig({
           id.endsWith(
             "/next-common/components/treasury/bounty/proposeCurator/popup.js",
           ) ||
-          /\/next-common\/components\/summary\/new(Fellowship)?ProposalButton\/submitProposalPopup\.js$/.test(
+          /\/next-common\/components\/summary\/new(Fellowship)?ProposalButton\/(submitProposalPopup|createFromPreImage)\.js$/.test(
+            id,
+          ) ||
+          /\/next-common\/context\/(stepContainer|forwardPopup)\/index\.js$/.test(
             id,
           ) ||
           id.endsWith("/next-common/context/collectives/collectives.js") ||

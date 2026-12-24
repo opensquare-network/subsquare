@@ -44,17 +44,27 @@ vi.mock("next-common/context/chain", () => ({
 vi.mock("next-common/context/post", () => ({
   useOnchainData: () => ({ bountyIndex: 81, meta: { value: 500 } }),
 }));
-vi.mock("../newProposalButton/createFromPreImage", empty);
-vi.mock("../newProposalButton/referendaProposalQuickStart", empty);
-vi.mock("../newProposalButton/common", () => ({}));
-vi.mock("../newFellowshipProposalButton/collectivesQuickStart", empty);
-vi.mock("next-common/components/preImages/newPreimagePopup", () => ({}));
-vi.mock("next-common/context/forwardPopup", () => ({
+vi.mock("../newProposalButton/referendaProposalQuickStart", () => ({
   default: () => popupContent,
 }));
-vi.mock("next-common/context/stepContainer", () => ({
-  StepContainerProvider: ({ children }) => children,
-  useStepContainer: () => ({ currentStep: { component: CurrentStep } }),
+vi.mock("../newFellowshipProposalButton/collectivesQuickStart", () => ({
+  default: () => popupContent,
+}));
+vi.mock("../newProposalButton/common", () => ({
+  NewPreimageButton: ({ onClick }) => <button id="new" onClick={onClick} />,
+  NewProposalFromPreimageButton: ({ onClick }) => (
+    <button id="existing" onClick={onClick} />
+  ),
+}));
+vi.mock("next-common/components/preImages/newPreimagePopup", () => ({
+  NewPreimageInnerPopup: ({ onCreated }) => (
+    <button id="created" onClick={() => onCreated(hash, 23)} />
+  ),
+  useNewPreimageForm: () => ({
+    encodedHash: hash,
+    encodedLength: 23,
+    notePreimageTx: note,
+  }),
 }));
 vi.mock("next-common/context/popup", () => ({ usePopupOnClose: () => close }));
 vi.mock("next/router", () => ({ useRouter: () => ({ push }) }));
@@ -124,7 +134,17 @@ vi.mock("next-common/components/estimatedGas", () => ({
 }));
 vi.mock("next-common/components/popup/label", empty);
 vi.mock("next-common/lib/input/number", empty);
-vi.mock("./preimageField", empty);
+vi.mock("./preimageField", () => ({
+  default: ({ setPreimageHash, setPreimageLength }) => (
+    <button
+      id="fill"
+      onClick={() => {
+        setPreimageHash(hash);
+        setPreimageLength("0023");
+      }}
+    />
+  ),
+}));
 vi.mock("./blocknumberTips", empty);
 vi.mock("next-common/components/tab", () => ({
   default: ({ setSelectedTabId }) => (
@@ -147,7 +167,10 @@ vi.mock("next-common/components/common/tx/txSubmissionButton", () => ({
   },
   useTxSubmissionButton: (props) => {
     submit = props;
-    return { component: null, isLoading: false };
+    return {
+      component: <button id="confirm" onClick={() => props.onInBlock()} />,
+      isLoading: false,
+    };
   },
 }));
 vi.mock("next-common/lib/dynamic/popup", () => ({
@@ -240,16 +263,13 @@ const api = {
   },
 };
 let root, container, chain, props, field, submit, estimate, cells, popupContent;
-function CurrentStep() {
-  return popupContent;
-}
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
   root = createRoot(container);
-  field = submit = estimate = cells = null;
+  field = submit = estimate = cells = popupContent = null;
   chain = "polkadot";
   const tracksDetail = [
     { id: 0, name: "root", minEnactmentPeriod: 7 },
@@ -283,7 +303,7 @@ function render(view) {
   );
 }
 
-// Exercise the real popup boundaries, replacing just the selected step.
+// Inject isolated templates in the quick start slot, or use the preimage buttons.
 function renderProposal(view, section) {
   popupContent = view;
   render(
@@ -569,3 +589,48 @@ describe.each([
     });
   },
 );
+
+function click(id) {
+  act(() => container.querySelector(`#${id}`).click());
+}
+
+describe.each(["new", "existing"])("%s preimage entry", (entry) => {
+  it.each([
+    ["opengov", "referenda", "/referenda", 7, "1"],
+    ["fellowship", "fellowshipReferenda", "/fellowship/referenda", 100, "2"],
+    ["ambassador", "ambassadorReferenda", "/ambassador/referenda", 100, "3"],
+  ])(
+    "carries the selected track and preimage through %s",
+    (section, pallet, path, after, deposit) => {
+      const openGov = section === "opengov";
+      const origin = openGov ? { system: "Root" } : { custom: section };
+      props.period = openGov
+        ? props.tracksDetail[0]
+        : props[`${section}TracksDetail`][0];
+      if (!openGov) {
+        chain = "collectives";
+        props.period.origins = [origin, { ignored: true }];
+      }
+      renderProposal(null, openGov ? undefined : section);
+      click(entry);
+      if (entry === "new") {
+        expect(container.querySelector("#fill")).toBeNull();
+        click(openGov ? "confirm" : "created");
+      } else {
+        expect(submit.disabled).toBe(true);
+        click("fill");
+      }
+      expect(field.trackId).toBe(props.period.id);
+      expect(container.querySelector("output").textContent).toBe(deposit);
+      expect(submit.disabled).toBe(false);
+      expect(estimate).toBe(submit.getTxFunc);
+      submit.getTxFunc();
+      expect(api.tx[pallet].submit).toHaveBeenCalledExactlyOnceWith(
+        origin,
+        { Lookup: { hash, len: 23 } },
+        { after },
+      );
+      checkEvents(submit, pallet, path);
+    },
+  );
+});
