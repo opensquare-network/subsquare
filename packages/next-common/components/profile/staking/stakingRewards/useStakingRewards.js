@@ -37,22 +37,32 @@ export default function useStakingRewards(
   pageSize = defaultPageSize,
 ) {
   const { graphqlApiSubDomain, assethubMigration } = useChainSettings();
-  const [list, setList] = useState([]);
-  const [total, setTotal] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [state, setState] = useState(null);
 
   const graphqlApiDomain =
     assethubMigration?.graphqlApiSubDomain || graphqlApiSubDomain;
+  const accountKey =
+    address && graphqlApiDomain ? `${graphqlApiDomain}|${address}` : null;
+  const key = `${accountKey}|${pageSize}|${page}`;
+  const total = state?.accountKey === accountKey ? state.total : null;
+  const current = state?.key === key ? state : null;
+  // A confirmed zero also answers page one when the pager resets to it.
+  const empty =
+    page === 0 && total === 0 && state.pageSize === pageSize && !state.error;
+  const loading = Boolean(accountKey && !current && !empty);
 
   useEffect(() => {
-    if (!address || !graphqlApiDomain) {
-      setLoading(false);
+    if (!accountKey) {
+      setState(null);
+      return;
+    }
+    if (!loading) {
       return;
     }
 
     let active = true;
     const url = `https://${graphqlApiDomain}.statescan.io/graphql`;
-    setLoading(true);
+    setState({ accountKey, total });
 
     request(url, stakingRewardsQuery, {
       limit: pageSize,
@@ -63,20 +73,39 @@ export default function useStakingRewards(
         if (!active) {
           return;
         }
-        setList(data?.stakingRewards?.items ?? []);
-        setTotal(data?.stakingRewards?.total ?? 0);
+        setState({
+          accountKey,
+          key,
+          pageSize,
+          total: data?.stakingRewards?.total ?? 0,
+          list: data?.stakingRewards?.items ?? [],
+        });
       })
-      .catch(console.error)
-      .finally(() => {
+      .catch((error) => {
         if (active) {
-          setLoading(false);
+          setState({ accountKey, key, total, error });
         }
       });
 
     return () => {
       active = false;
     };
-  }, [address, graphqlApiDomain, page, pageSize]);
+  }, [
+    accountKey,
+    address,
+    graphqlApiDomain,
+    key,
+    loading,
+    page,
+    pageSize,
+    total,
+  ]);
 
-  return { list, total, loading };
+  return {
+    list: current?.list ?? [],
+    total,
+    loading,
+    error: current?.error ?? null,
+    retry: () => setState({ accountKey, total }),
+  };
 }
