@@ -1,8 +1,11 @@
 import { name } from "../consts";
 import { createSelector } from "@reduxjs/toolkit";
-import BigNumber from "bignumber.js";
-import { flatten } from "lodash-es";
-import { isSameAddress } from "next-common/utils";
+import {
+  flattenGroups,
+  getNestedVotes,
+  groupVotes,
+} from "next-common/utils/gov2/votes/derive";
+export { normalizedNestedVote } from "next-common/utils/gov2/votes/derive";
 
 export const allVotesSelector = (state) => state[name].allVotes;
 export const votesLoadingSelector = (state) => state[name].loading;
@@ -17,9 +20,15 @@ export const showVotesNumberSelector = createSelector(
   },
 );
 
-export const allAyeSelector = createSelector(allVotesSelector, (allVotes) => {
-  return (allVotes || []).filter((v) => v.aye);
-});
+export const flattenVotesSelector = createSelector(
+  allVotesSelector,
+  groupVotes,
+);
+
+export const allAyeSelector = createSelector(
+  flattenVotesSelector,
+  (groups) => groups.allAye,
+);
 
 export const allAyeDelegationVotesSelector = createSelector(
   allAyeSelector,
@@ -35,9 +44,10 @@ export const allAyeDirectVotesSelector = createSelector(
   },
 );
 
-export const allNaySelector = createSelector(allVotesSelector, (allVotes) => {
-  return (allVotes || []).filter((v) => v.aye === false);
-});
+export const allNaySelector = createSelector(
+  flattenVotesSelector,
+  (groups) => groups.allNay,
+);
 
 export const allNayDelegationVotesSelector = createSelector(
   allNaySelector,
@@ -54,10 +64,8 @@ export const allNayDirectVotesSelector = createSelector(
 );
 
 export const allAbstainSelector = createSelector(
-  allVotesSelector,
-  (allVotes) => {
-    return (allVotes || []).filter((v) => v.isAbstain);
-  },
+  flattenVotesSelector,
+  (groups) => groups.allAbstain,
 );
 
 export const allAbstainDelegationVotesSelector = createSelector(
@@ -88,76 +96,12 @@ export const allDelegationVotesSelector = createSelector(
   },
 );
 
-export const normalizedNestedVote = (vote, delegations) => {
-  if (!vote.isStandard) {
-    return {
-      ...vote,
-      directVoterDelegations: [],
-      totalVotes: vote.votes,
-      totalDelegatedVotes: 0,
-      totalDelegatedCapital: 0,
-    };
-  }
-
-  let directVoterDelegations = delegations.filter((delegationVote) =>
-    isSameAddress(delegationVote.target, vote.account),
-  );
-  const allDelegationVotes = directVoterDelegations.reduce((result, d) => {
-    return new BigNumber(result).plus(d.votes).toString();
-  }, 0);
-  const totalVotes = new BigNumber(vote.votes)
-    .plus(allDelegationVotes)
-    .toString();
-  const totalDelegatedVotes = directVoterDelegations.reduce((result, d) => {
-    return BigNumber(result).plus(d.votes).toString();
-  }, 0);
-  const totalDelegatedCapital = directVoterDelegations.reduce((result, d) => {
-    return BigNumber(result).plus(d.balance).toString();
-  }, 0);
-
-  return {
-    ...vote,
-    directVoterDelegations,
-    totalVotes,
-    totalDelegatedVotes,
-    totalDelegatedCapital,
-  };
-};
-
 export const nestedVotesSelector = createSelector(
-  allDirectVotesSelector,
-  allDelegationVotesSelector,
-  (directVotes, delegations) => {
-    const directVotesWithNested = directVotes.map((v) =>
-      normalizedNestedVote(v, delegations),
-    );
-
-    const allAye = directVotesWithNested.filter((v) => v.aye);
-    const allNay = directVotesWithNested.filter((v) => v.aye === false);
-    const allAbstain = directVotesWithNested.filter((v) => v.isAbstain);
-
-    return {
-      allAye,
-      allNay,
-      allAbstain,
-    };
-  },
+  allVotesSelector,
+  getNestedVotes,
 );
 
 export const allNestedVotesSelector = createSelector(
   nestedVotesSelector,
-  ({ allAye, allNay, allAbstain }) => flatten([allAye, allNay, allAbstain]),
-);
-
-export const flattenVotesSelector = createSelector(
-  allAyeSelector,
-  allNaySelector,
-  allAbstainSelector,
-  (allAye, allNay, allAbstain) => {
-    return {
-      allAye,
-      allNay,
-      allAbstain,
-    };
-  },
+  flattenGroups,
 );

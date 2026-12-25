@@ -1,24 +1,12 @@
 import { encodeAddress } from "@polkadot/util-crypto";
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import {
-  allNestedVotesSelector,
-  flattenVotesSelector,
-  nestedVotesSelector,
+  flattenGroups,
+  getNestedVotes,
+  getVotesData,
+  groupVotes,
   normalizedNestedVote,
-} from "next-common/store/reducers/referenda/votes/selectors";
-import {
-  useAbstainVotesData,
-  useAyesVotesData,
-  useNaysVotesData,
-} from "next-common/hooks/referenda/useVotesData";
-
-vi.mock("next-common/utils", () => import("next-common/utils/isSameAddress"));
-vi.mock("react-redux", () => ({ useSelector: (selector) => selector(state) }));
-
-let state;
-function setVotes(allVotes) {
-  state = { referendaVotes: { allVotes } };
-}
+} from "./derive";
 
 const key = new Uint8Array(32).fill(1);
 const aye = {
@@ -61,22 +49,21 @@ const emptyData = {
   totalVotesValue: "0",
 };
 
-it.each([[null], [[]]])(
-  "returns empty groups and string totals for %j",
-  (input) => {
-    setVotes(input);
+it.each([{ input: null }, { input: [] }])(
+  "returns empty groups and string totals for $input",
+  ({ input }) => {
     const empty = { allAye: [], allNay: [], allAbstain: [] };
-    expect(flattenVotesSelector(state)).toStrictEqual(empty);
-    expect(nestedVotesSelector(state)).toStrictEqual(empty);
-    expect(allNestedVotesSelector(state)).toStrictEqual([]);
-    expect(useAyesVotesData()).toStrictEqual(emptyData);
+    expect(groupVotes(input)).toStrictEqual(empty);
+    expect(getNestedVotes(input)).toStrictEqual(empty);
+    expect(flattenGroups(getNestedVotes(input))).toStrictEqual([]);
+    expect(getVotesData(input)).toStrictEqual(emptyData);
   },
 );
 
 it("preserves order, duplicates and independent direction flags", () => {
   const both = { ...abstain, aye: false };
-  setVotes([...votes, { aye: null }, both]);
-  expect(flattenVotesSelector(state)).toStrictEqual({
+  const groups = groupVotes([...votes, { aye: null }, both]);
+  expect(groups).toStrictEqual({
     allAye: [delegation, aye, delegation],
     allNay: [nay, both],
     allAbstain: [abstain, both],
@@ -85,7 +72,7 @@ it("preserves order, duplicates and independent direction flags", () => {
 
 it("nests matching SS58 delegations only under standard votes", () => {
   const other = { ...delegation, target: "other" };
-  setVotes([...votes, other, aye]);
+  const nested = getNestedVotes([...votes, other, aye]);
   const nestedAye = {
     ...aye,
     directVoterDelegations: [delegation, delegation],
@@ -100,12 +87,12 @@ it("nests matching SS58 delegations only under standard votes", () => {
   };
   const nestedNay = { ...nay, ...noDelegations, totalVotes: "3" };
   const nestedAbstain = { ...abstain, ...noDelegations, totalVotes: "4" };
-  expect(nestedVotesSelector(state)).toStrictEqual({
+  expect(nested).toStrictEqual({
     allAye: [nestedAye, nestedAye],
     allNay: [nestedNay],
     allAbstain: [nestedAbstain],
   });
-  expect(allNestedVotesSelector(state)).toStrictEqual([
+  expect(flattenGroups(nested)).toStrictEqual([
     nestedAye,
     nestedAye,
     nestedNay,
@@ -140,8 +127,8 @@ it("matches EVM targets across case and keeps matching zero sums as strings", ()
 });
 
 it("sums direct and delegated capital and votes separately for each group", () => {
-  setVotes(votes);
-  expect(useAyesVotesData()).toStrictEqual({
+  const { allAye, allNay, allAbstain } = groupVotes(votes);
+  expect(getVotesData(allAye)).toStrictEqual({
     delegationVotes: [delegation, delegation],
     directVotes: [aye],
     delegationCapitalValue: "20",
@@ -151,7 +138,7 @@ it("sums direct and delegated capital and votes separately for each group", () =
     totalCapitalValue: "9007199254741013",
     totalVotesValue: "9007199254741034",
   });
-  expect(useNaysVotesData()).toStrictEqual({
+  expect(getVotesData(allNay)).toStrictEqual({
     ...emptyData,
     directVotes: [nay],
     directCapitalValue: "30",
@@ -159,7 +146,7 @@ it("sums direct and delegated capital and votes separately for each group", () =
     totalCapitalValue: "30",
     totalVotesValue: "3",
   });
-  expect(useAbstainVotesData()).toStrictEqual({
+  expect(getVotesData(allAbstain)).toStrictEqual({
     ...emptyData,
     directVotes: [abstain],
     directCapitalValue: "40",
