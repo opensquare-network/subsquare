@@ -1,14 +1,9 @@
 import { gql } from "@apollo/client";
 import { useChain } from "next-common/context/chain";
 import { useDoTreasuryEcoLazyQuery } from "next-common/hooks/apollo";
-import collectives from "next-common/utils/consts/settings/collectives";
-import polkadot from "next-common/utils/consts/settings/polkadot";
-import bifrostPolkadot from "next-common/utils/consts/settings/bifrostPolkadot";
-import bifrost from "next-common/utils/consts/settings/bifrost";
+import Chains from "next-common/utils/consts/chains";
 import { find } from "lodash-es";
 import { useEffect } from "react";
-import { setNativeTokenPrice } from "next-common/store/reducers/common";
-import { useDispatch } from "react-redux";
 
 const GET_TREASURIES = gql`
   query GetTreasuries {
@@ -29,11 +24,11 @@ const GET_PRICE = gql`
 `;
 
 const CHAIN_VALUE_TREASURY_MAP = {
-  [bifrostPolkadot.value]: bifrost.value,
-  [collectives.value]: polkadot.value,
+  [Chains.bifrostPolkadot]: Chains.bifrost,
+  [Chains.collectives]: Chains.polkadot,
 };
 
-function useLoopQueryNativeTokenPrice() {
+export function useNativeTokenPriceQuery({ poll = false } = {}) {
   const chain = useChain();
 
   const [getTreasuries, { data, loading }] =
@@ -41,13 +36,16 @@ function useLoopQueryNativeTokenPrice() {
 
   useEffect(() => {
     getTreasuries();
+    if (!poll) {
+      return;
+    }
 
     const intervalId = setInterval(() => {
       getTreasuries();
     }, 60000);
 
     return () => clearInterval(intervalId);
-  }, [getTreasuries]);
+  }, [getTreasuries, poll]);
 
   const treasury = find(data?.treasuries, {
     chain: CHAIN_VALUE_TREASURY_MAP[chain] || chain,
@@ -60,23 +58,7 @@ function useLoopQueryNativeTokenPrice() {
 }
 
 export function useFiatPriceSnapshot() {
-  const chain = useChain();
-
-  const [getTreasuries, { data, loading }] =
-    useDoTreasuryEcoLazyQuery(GET_TREASURIES);
-
-  useEffect(() => {
-    getTreasuries();
-  }, [getTreasuries]);
-
-  const treasury = find(data?.treasuries, {
-    chain: CHAIN_VALUE_TREASURY_MAP[chain] || chain,
-  });
-
-  return {
-    price: treasury?.price,
-    loading,
-  };
+  return useNativeTokenPriceQuery();
 }
 
 export function useFiatPriceBySymbol(symbol) {
@@ -117,13 +99,4 @@ export function useFiatPriceBySymbolSnapshot(symbol) {
     price: price?.price ?? 0,
     isLoading: loading,
   };
-}
-
-export function useSubNativeTokenPrice() {
-  const { price } = useLoopQueryNativeTokenPrice();
-  const dispatch = useDispatch();
-
-  useEffect(() => {
-    dispatch(setNativeTokenPrice(price));
-  }, [price, dispatch]);
 }
