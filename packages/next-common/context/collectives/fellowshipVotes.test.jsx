@@ -16,7 +16,7 @@ import FellowshipVotesProvider, {
   useFellowshipVotesContext,
 } from "./fellowshipVotes";
 
-let api, apiError, index, timeline, root, container, context;
+let api, apiError, index, timeline, root, container, context, pallet;
 const alice = encodeAddress(new Uint8Array(32).fill(1), 0);
 const account = encodeAddress(alice, 42);
 const bob = encodeAddress(new Uint8Array(32).fill(2));
@@ -40,7 +40,7 @@ vi.mock("next-common/utils/hooks/useRealAddress", () => ({
   default: () => alice,
 }));
 vi.mock("next-common/context/collectives/collectives", () => ({
-  useRankedCollectivePallet: () => "fellowshipCollective",
+  useRankedCollectivePallet: () => pallet,
 }));
 vi.mock("next-common/hooks/collectives/useRankedCollectiveMinRank", () => ({
   default: () => 2,
@@ -184,6 +184,7 @@ async function click(selector = "button") {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   api = apiError = null;
+  pallet = "fellowshipCollective";
   timeline = [];
   container = document.createElement("div");
   root = createRoot(container);
@@ -217,6 +218,8 @@ it("shares the final server read with late sidebars, comments, finished My Vote 
   await click();
   expect(backendApi.fetch).toHaveBeenCalledExactlyOnceWith(
     "fellowship/referenda/0/votes",
+    {},
+    { signal: expect.any(AbortSignal) },
   );
   expect(voting.entries).not.toHaveBeenCalled();
   expect(voting).not.toHaveBeenCalled();
@@ -244,7 +247,7 @@ it("waits for the selected API, filters voting entries and ignores stale reads a
     allAye: [{ address: account, pollIndex: 0, isAye: true, votes: 5 }],
     allNay: [{ address: bob, pollIndex: 0, isAye: false, votes: 4 }],
   });
-  expect(current.voting.entries).toHaveBeenCalledOnce();
+  expect(current.voting.entries).toHaveBeenCalledExactlyOnceWith(0);
   expect(backendApi.fetch).not.toHaveBeenCalled();
   timeline = [final];
   const response = Promise.withResolvers();
@@ -332,12 +335,24 @@ it("never shows stale popup members on a new poll or a rejected chain read", asy
   expect(members.entries).toHaveBeenCalledTimes(2);
 });
 
-it("renders the shared Ambassador sidebar without a Fellowship provider or Fellowship reads", async () => {
+it("reads Ambassador votes and members from its own pallet even for a finished poll", async () => {
   timeline = [final];
+  pallet = "ambassadorCollective";
   const { voting, members } = connect();
-  await act(async () => root.render(<Sidebar personal />));
-  expect(container.textContent).not.toContain("My Vote");
+  const ambassador = {
+    voting: {
+      entries: vi.fn().mockResolvedValue([entry(0, account, true, 7)]),
+    },
+    members: { entries: vi.fn().mockResolvedValue([member(alice, 2)]) },
+  };
+  api.query.ambassadorCollective = ambassador;
+  await show(0, { personal: true });
+  expect(container.textContent).toContain("My VoteYes7");
+  expect(ambassador.members.entries).not.toHaveBeenCalled();
   await click();
+  expect(container.textContent).toContain("voted:7");
+  expect(ambassador.voting.entries).toHaveBeenCalledExactlyOnceWith(0);
+  expect(ambassador.members.entries).toHaveBeenCalledOnce();
   expect(voting.entries).not.toHaveBeenCalled();
   expect(backendApi.fetch).not.toHaveBeenCalled();
   expect(members.entries).not.toHaveBeenCalled();

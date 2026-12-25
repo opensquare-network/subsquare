@@ -8,6 +8,7 @@ import {
 import useAsyncQuery from "next-common/hooks/useAsyncQuery";
 import { useIsReferendumFinalState } from "next-common/context/post/referenda/useReferendumVotingFinishHeight";
 import { backendApi } from "next-common/services/nextApi";
+import { useRankedCollectivePallet } from "next-common/context/collectives/collectives";
 
 /**
  * // Fellowship voting storage: (pollIndex, address, VoteRecord)
@@ -43,8 +44,8 @@ export function normalizeVotingRecord(optionalRecord) {
   };
 }
 
-export async function query(api, targetPollIndex) {
-  const voting = await api.query.fellowshipCollective.voting.entries();
+async function query(api, pallet, targetPollIndex) {
+  const voting = await api.query[pallet].voting.entries(targetPollIndex);
 
   const normalized = [];
   for (const [storageKey, votingOf] of voting) {
@@ -74,29 +75,17 @@ export const normalizeFellowshipVotes = (votes) => {
   }));
 };
 
-export const fetchFellowshipVotesFromServer = async (pollIndex) => {
+async function fetchFellowshipVotesFromServer(pollIndex, signal) {
   const { result, error } = await backendApi.fetch(
     `fellowship/referenda/${pollIndex}/votes`,
+    {},
+    { signal },
   );
   if (error || !Array.isArray(result)) {
     throw error ?? new Error("Missing Fellowship votes");
   }
   return normalizeFellowshipVotes(result);
-};
-
-export const queryFellowshipVotesOnServerOrChain = async (
-  api,
-  pollIndex,
-  isReferendumFinalState,
-) => {
-  if (isReferendumFinalState) {
-    return await fetchFellowshipVotesFromServer(pollIndex);
-  }
-  if (!api) {
-    return null;
-  }
-  return await query(api, pollIndex);
-};
+}
 
 function groupVotes(votes) {
   const [allAye, allNay] = partition(votes, (vote) => vote.isAye);
@@ -106,21 +95,25 @@ function groupVotes(votes) {
 export default function useFellowshipVotes(pollIndex) {
   const conditionalApi = useConditionalContextApi();
   const apiError = useConditionalContextApiError();
-  const final = Boolean(useIsReferendumFinalState());
+  const pallet = useRankedCollectivePallet();
+  const final = useIsReferendumFinalState();
+  const indexed = Boolean(final && pallet === "fellowshipCollective");
   // A historical API may become available after the server read has started.
-  const api = final ? null : conditionalApi;
+  const api = indexed ? null : conditionalApi;
   const load = useCallback(
     async (signal) => {
       // Skip a discarded effect during Strict Mode's initial replay.
       await Promise.resolve();
       if (signal.aborted) return;
-      return queryFellowshipVotesOnServerOrChain(api, pollIndex, final);
+      return indexed
+        ? fetchFellowshipVotesFromServer(pollIndex, signal)
+        : query(api, pallet, pollIndex);
     },
-    [api, pollIndex, final],
+    [api, pollIndex, indexed, pallet],
   );
-  const ready = pollIndex != null && (final || api);
+  const ready = pollIndex != null && (indexed || api);
   const result = useAsyncQuery(ready ? load : null, groupVotes);
-  const failed = Boolean(result?.failed || (!final && !api && apiError));
+  const failed = Boolean(result?.failed || (!indexed && !api && apiError));
   const isLoading = pollIndex != null && !failed && !result;
   const votes = result?.value ?? emptyFellowshipVotes;
   return useMemo(

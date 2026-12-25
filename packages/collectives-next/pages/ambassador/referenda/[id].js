@@ -15,6 +15,9 @@ import CheckUnFinalized from "next-common/components/referenda/checkUnFinalized"
 import AmbassadorReferendaDetail from "next-common/components/detail/ambassador";
 import FellowshipReferendumSideBar from "next-common/components/pages/components/fellowship/referendum/sidebar";
 import CollectivesProvider from "next-common/context/collectives/collectives";
+import FellowshipVotesProvider from "next-common/context/collectives/fellowshipVotes";
+import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
+import { useReferendumVotingFinishIndexer } from "next-common/context/post/referenda/useReferendumVotingFinishHeight";
 import useSubscribeReferendumDetail from "next-common/hooks/referendum/useSubscribeReferendumDetail";
 import { OffChainArticleActionsProvider } from "next-common/noSima/context/articleActionsProvider";
 import { OffChainCommentActionsProvider } from "next-common/noSima/context/commentActionsProvider";
@@ -29,6 +32,7 @@ function AmbassadorContent() {
   const post = usePost();
   const { section } = usePostResource().capabilities;
   const { ambassadorParams } = usePageProps();
+  const indexer = useReferendumVotingFinishIndexer();
 
   useSubscribeReferendumDetail(post?.referendumIndex);
 
@@ -36,11 +40,15 @@ function AmbassadorContent() {
     <OffChainArticleActionsProvider>
       <OffChainCommentActionsProvider>
         <CollectivesProvider section={section} params={ambassadorParams}>
-          <ContentWithComment>
-            <AmbassadorReferendaDetail />
-            <FellowshipReferendumSideBar />
-            <AmbassadorReferendaDetailMultiTabs />
-          </ContentWithComment>
+          <MigrationConditionalApiProvider indexer={indexer}>
+            <FellowshipVotesProvider>
+              <ContentWithComment>
+                <AmbassadorReferendaDetail />
+                <FellowshipReferendumSideBar />
+                <AmbassadorReferendaDetailMultiTabs />
+              </ContentWithComment>
+            </FellowshipVotesProvider>
+          </MigrationConditionalApiProvider>
         </CollectivesProvider>
       </OffChainCommentActionsProvider>
     </OffChainArticleActionsProvider>

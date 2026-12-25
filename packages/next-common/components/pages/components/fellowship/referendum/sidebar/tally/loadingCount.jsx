@@ -4,12 +4,12 @@ import { useFellowshipVotesContext } from "next-common/context/collectives/fello
 import { Header } from "next-common/components/referenda/tally/styled";
 
 export default function LoadingCount({ count, children }) {
-  const { isLoading } = useFellowshipVotesContext();
+  const { isLoading, failed } = useFellowshipVotesContext();
 
   return (
     <Header>
       {children}
-      {!isLoading ? <VotesCount>{count}</VotesCount> : null}
+      {!isLoading && !failed ? <VotesCount>{count}</VotesCount> : null}
     </Header>
   );
 }

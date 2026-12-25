@@ -9,6 +9,7 @@ import {
   useConditionalContextApiError,
 } from "next-common/context/migration/conditionalApi";
 import useAsyncQuery from "next-common/hooks/useAsyncQuery";
+import { useRankedCollectivePallet } from "next-common/context/collectives/collectives";
 
 function getMemberVotes(rank, minRank) {
   if (rank < minRank) {
@@ -46,6 +47,7 @@ function groupMembers(entries, minRank, { allAye, allNay }) {
 
 export default function useCollectiveEligibleVoters() {
   const api = useConditionalContextApi();
+  const pallet = useRankedCollectivePallet();
   const apiError = useConditionalContextApiError();
   const minRank = useRankedCollectiveMinRank();
   const { votes, isLoading, failed } = useFellowshipVotesContext();
@@ -53,9 +55,9 @@ export default function useCollectiveEligibleVoters() {
     async (signal) => {
       await Promise.resolve();
       if (signal.aborted) return;
-      return api.query.fellowshipCollective.members.entries();
+      return api.query[pallet].members.entries();
     },
-    [api],
+    [api, pallet],
   );
   const normalize = useCallback(
     (entries) => groupMembers(entries, minRank, votes),

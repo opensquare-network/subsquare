@@ -41,18 +41,20 @@ function FellowshipContent() {
 
   return (
     <CollectivesProvider section={section} params={fellowshipParams}>
-      <MaybeUseSwitchComment>
-        <DropdownUrlFilterProvider
-          defaultFilterValues={discussionDefaultFilterValues}
-          emptyFilterValues={discussionEmptyFilterValues}
-        >
-          <DiscussionCommentsWithFilterContent>
-            <FellowshipReferendaDetail />
-            <FellowshipReferendumSideBar />
-            <FellowshipReferendaDetailMultiTabs />
-          </DiscussionCommentsWithFilterContent>
-        </DropdownUrlFilterProvider>
-      </MaybeUseSwitchComment>
+      <FellowshipVotesProvider>
+        <MaybeUseSwitchComment>
+          <DropdownUrlFilterProvider
+            defaultFilterValues={discussionDefaultFilterValues}
+            emptyFilterValues={discussionEmptyFilterValues}
+          >
+            <DiscussionCommentsWithFilterContent>
+              <FellowshipReferendaDetail />
+              <FellowshipReferendumSideBar />
+              <FellowshipReferendaDetailMultiTabs />
+            </DiscussionCommentsWithFilterContent>
+          </DropdownUrlFilterProvider>
+        </MaybeUseSwitchComment>
+      </FellowshipVotesProvider>
     </CollectivesProvider>
   );
 }
@@ -94,9 +96,7 @@ function ReferendumPageWithPost() {
     <MigrationConditionalApiProvider indexer={indexer}>
       <ReferendumPageCommon>
         <ReferendumInfoProvider>
-          <FellowshipVotesProvider>
-            <FellowshipContent />
-          </FellowshipVotesProvider>
+          <FellowshipContent />
         </ReferendumInfoProvider>
       </ReferendumPageCommon>
     </MigrationConditionalApiProvider>
