@@ -1,6 +1,6 @@
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
-import { useEffect } from "react";
-import { useDispatch } from "react-redux";
+import { useIsomorphicLayoutEffect } from "react-use";
+import { useStore } from "react-redux";
 import { setMyDemocracyVoting } from "next-common/store/reducers/myOnChainData/democracy/myDemocracyVoting";
 import normalizePrior from "../../utils/normalizePrior";
 import getDelegatingVotesInfo from "./delegatingVotes";
@@ -24,38 +24,77 @@ async function getDirectVotesInfo(voting, api) {
   };
 }
 
+// A store has one current voting account, even when several views read it.
+const readers = new WeakMap();
+
+async function unsubscribe(stop) {
+  try {
+    await stop?.();
+  } catch (error) {
+    console.error("Failed to unsubscribe from Democracy voting", error);
+  }
+}
+
+async function subscribe(store, reader) {
+  const { api, address } = reader;
+  const isCurrent = () => readers.get(store) === reader;
+  let revision = 0;
+
+  async function onVoting(voting) {
+    if (!isCurrent()) return;
+    // Enriching an earlier snapshot may take longer than the next one.
+    const snapshot = ++revision;
+    try {
+      const info = voting.isDirect
+        ? await getDirectVotesInfo(voting, api)
+        : await getDelegatingVotesInfo(voting, api);
+      if (isCurrent() && snapshot === revision) {
+        store.dispatch(setMyDemocracyVoting(info));
+      }
+    } catch (error) {
+      if (isCurrent() && snapshot === revision) {
+        console.error("Failed to load Democracy voting details", error);
+      }
+    }
+  }
+
+  try {
+    const stop = await api.query.democracy.votingOf(address, onVoting);
+    if (isCurrent()) reader.stop = stop;
+    else unsubscribe(stop);
+  } catch (error) {
+    if (!isCurrent()) return;
+    readers.delete(store);
+    store.dispatch(setMyDemocracyVoting(null));
+    console.error("Failed to subscribe to Democracy voting", error);
+  }
+}
+
 export default function useSubMyDemocracyVoting() {
   const address = useRealAddress();
   const api = useContextApi();
-  const dispatch = useDispatch();
+  const store = useStore();
 
-  useEffect(() => {
-    if (!api || !api.query.democracy) {
-      return;
-    } else if (!address) {
-      dispatch(setMyDemocracyVoting(null));
-      return;
+  useIsomorphicLayoutEffect(() => {
+    let reader = readers.get(store);
+    if (!reader || reader.address !== address || reader.api !== api) {
+      readers.delete(store);
+      unsubscribe(reader?.stop);
+      store.dispatch(setMyDemocracyVoting(null));
+      if (!address || !api?.query?.democracy?.votingOf) return;
+
+      reader = { address, api, count: 0 };
+      readers.set(store, reader);
+      subscribe(store, reader);
     }
 
-    let unsub;
-    api.query.democracy
-      .votingOf(address, async (voting) => {
-        let info;
-        if (voting.isDirect) {
-          info = await getDirectVotesInfo(voting, api);
-        } else if (voting.isDelegating) {
-          info = await getDelegatingVotesInfo(voting, api);
-        }
-        dispatch(setMyDemocracyVoting(info));
-      })
-      .then((result) => {
-        unsub = result;
-      });
-
+    reader.count++;
     return () => {
-      if (unsub) {
-        unsub();
-      }
+      reader.count--;
+      if (reader.count || readers.get(store) !== reader) return;
+      readers.delete(store);
+      unsubscribe(reader.stop);
+      store.dispatch(setMyDemocracyVoting(null));
     };
-  }, [api, address, dispatch]);
+  }, [api, address, store]);
 }
