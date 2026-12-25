@@ -27,7 +27,7 @@ import useSplitVote from "next-common/components/pages/components/referenda/popu
 import useSplitAbstainVote from "./voteHooks/useSplitAbstainVote";
 import useTxSubmission from "next-common/components/common/tx/useTxSubmission";
 import useReferendaVotingBalance from "next-common/hooks/referenda/useReferendaVotingBalance";
-import { useUpdateVotesFromServer } from "next-common/utils/gov2/useVotesFromServer";
+import { useReferendaVotes } from "next-common/context/referenda/votes";
 import EstimatedGas from "next-common/components/estimatedGas";
 import AdvanceSettings from "next-common/components/summary/newProposalQuickStart/common/advanceSettings";
 
@@ -152,7 +152,7 @@ export default function PopupContent() {
   const { referendumIndex, trackId, onClose } = usePopupParams();
   const showVoteSuccessful = useShowVoteSuccessful();
   const signerAccount = useSignerAccount();
-  const { update } = useUpdateVotesFromServer(referendumIndex);
+  const { refreshAfterTransaction } = useReferendaVotes();
   const hasShownSuccessRef = useRef(false);
 
   const api = useContextApi();
@@ -207,7 +207,7 @@ export default function PopupContent() {
         onInBlock={() => {
           resetSuccessFlag();
           getMyVoteAndShowSuccessful();
-          update();
+          refreshAfterTransaction();
         }}
         onClose={onClose}
         votingBalance={votingBalance}

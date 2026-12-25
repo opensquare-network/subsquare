@@ -5,7 +5,6 @@ import { ReferendumContent } from "./referendaContent";
 import { useArticleMenu } from "next-common/components/articleMoreMenu/slot";
 
 const mocks = vi.hoisted(() => ({
-  dispatch: vi.fn(),
   width: vi.fn(),
   useSubActiveIssuance: vi.fn(),
   useSubReferendumInfo: vi.fn(),
@@ -13,7 +12,6 @@ const mocks = vi.hoisted(() => ({
   provider: vi.fn(({ children }) => children),
 }));
 
-vi.mock("react-redux", () => ({ useDispatch: () => mocks.dispatch }));
 vi.mock("next-common/context/windowSize", () => ({
   useWindowWidthContext: mocks.width,
 }));
@@ -28,9 +26,6 @@ vi.mock("next-common/hooks/referendum/useSubscribeReferendumDetail", () => ({
 }));
 vi.mock("next-common/context/post", () => ({
   usePost: () => ({ referendumIndex: 1 }),
-}));
-vi.mock("next-common/store/reducers/referenda/votes", () => ({
-  clearVotes: () => ({ type: "clearVotes" }),
 }));
 vi.mock("next-common/context/referenda/votes", () => ({
   ReferendaVotesProvider: (props) => {
