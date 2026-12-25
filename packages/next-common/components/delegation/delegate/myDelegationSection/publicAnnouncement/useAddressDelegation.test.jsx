@@ -1,28 +1,24 @@
 // @vitest-environment jsdom
-import { configureStore } from "@reduxjs/toolkit";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
-import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { backendApi } from "next-common/services/nextApi";
-import democracyDelegates, {
-  setDemocracyDelegatesTriggerUpdate,
-} from "next-common/store/reducers/democracy/delegates";
 import {
-  ReferendaDelegatesRefreshProvider,
-  useReferendaDelegatesRefresh,
-} from "../../referenda/refreshContext";
-import useAddressDelegation from "./useAddressDelegation";
+  DelegatesRefreshProvider,
+  useDelegatesRefresh,
+} from "../../common/refreshContext";
+import useAddressDelegation from "../../common/useAddressDelegation";
 import {
   MyDelegationProvider,
   useMyDelegation,
 } from "../../myDelegationContext";
 
-let root, store, tab, user, current, refreshReferenda;
+let root, tab, user, current, refreshReferenda, refreshDemocracyList;
 
 function RefreshProbe() {
-  refreshReferenda = useReferendaDelegatesRefresh().refresh;
+  refreshReferenda = useDelegatesRefresh("Referenda").refresh;
+  refreshDemocracyList = useDelegatesRefresh("Democracy").refresh;
   return null;
 }
 
@@ -31,7 +27,7 @@ function refreshOpenGov() {
 }
 function refreshDemocracy() {
   return act(async () => {
-    store.dispatch(setDemocracyDelegatesTriggerUpdate());
+    refreshDemocracyList();
   });
 }
 
@@ -58,12 +54,10 @@ function MyCard() {
 function render(element) {
   return act(async () => {
     root.render(
-      <Provider store={store}>
-        <ReferendaDelegatesRefreshProvider>
-          <RefreshProbe />
-          {element}
-        </ReferendaDelegatesRefreshProvider>
-      </Provider>,
+      <DelegatesRefreshProvider>
+        <RefreshProbe />
+        {element}
+      </DelegatesRefreshProvider>,
     );
   });
 }
@@ -81,9 +75,7 @@ const paths = () => backendApi.fetch.mock.calls.map(([path]) => path);
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   root = createRoot(document.createElement("div"));
-  store = configureStore({
-    reducer: { democracyDelegates },
-  });
+
   backendApi.fetch.mockReset();
   user = null;
   tab = "Referenda";

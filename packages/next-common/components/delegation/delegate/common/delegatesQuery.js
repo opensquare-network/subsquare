@@ -1,4 +1,4 @@
-export function getReferendaDelegatesQuery(query, sort) {
+export function getDelegatesQuery(query, sort) {
   const nextQuery = { ...query };
   delete nextQuery.page;
   delete nextQuery.sort;

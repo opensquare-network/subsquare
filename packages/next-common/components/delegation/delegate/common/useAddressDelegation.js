@@ -1,5 +1,4 @@
-import { useCallback } from "react";
-import { useSelector } from "react-redux";
+import { useCallback, useReducer } from "react";
 import {
   Democracy,
   Referenda,
@@ -11,8 +10,7 @@ import {
   delegationDemocracyDelegatesAddressApi,
   delegationReferendaDelegatesAddressApi,
 } from "next-common/services/url";
-import { democracyDelegatesTriggerUpdateSelector } from "next-common/store/reducers/democracy/delegates";
-import { useReferendaDelegatesRefresh } from "../../referenda/refreshContext";
+import { useDelegatesRefresh } from "./refreshContext";
 
 const paths = {
   [Referenda]: delegationReferendaDelegatesAddressApi,
@@ -21,9 +19,8 @@ const paths = {
 
 export default function useAddressDelegation(address) {
   const tab = useModuleTab();
-  const { revision } = useReferendaDelegatesRefresh();
-  const democracyTrigger = useSelector(democracyDelegatesTriggerUpdateSelector);
-  const trigger = tab === Referenda ? revision : democracyTrigger;
+  const { revision } = useDelegatesRefresh(tab);
+  const [attempt, retry] = useReducer((n) => n + 1, 0);
   const path = address ? paths[tab](address) : null;
   const load = useCallback(
     async (signal) => {
@@ -33,12 +30,13 @@ export default function useAddressDelegation(address) {
     },
     // Reload this address after a successful announcement change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [path, trigger],
+    [path, revision, attempt],
   );
   const query = useAsyncQuery(path ? load : null);
   return {
     value: query?.value ?? null,
     loading: !!path && !query,
+    retry,
     failed: query?.failed ?? false,
     error: query?.error ?? null,
   };

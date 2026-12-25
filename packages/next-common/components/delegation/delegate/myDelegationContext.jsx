@@ -1,6 +1,6 @@
 import React, { createContext, useContext } from "react";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
-import useAddressDelegation from "./myDelegationSection/publicAnnouncement/useAddressDelegation";
+import useAddressDelegation from "./common/useAddressDelegation";
 
 const MyDelegationContext = createContext(null);
 

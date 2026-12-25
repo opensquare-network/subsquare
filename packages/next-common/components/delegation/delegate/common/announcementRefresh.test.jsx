@@ -6,13 +6,12 @@ import { act } from "react-dom/test-utils";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import nextApi, { backendApi } from "next-common/services/nextApi";
-import democracyDelegates from "next-common/store/reducers/democracy/delegates";
 import toast from "next-common/store/reducers/toastSlice";
 import PublishAnnouncementPopup from "../PublishAnnouncementPopup";
-import { RevokeButton } from "../common/detailButtons";
-import useAddressDelegation from "../myDelegationSection/publicAnnouncement/useAddressDelegation";
-import { ReferendaDelegatesRefreshProvider } from "./refreshContext";
-import { useReferendaDelegatesData } from "./useReferendaDelegatesData";
+import { RevokeButton } from "./detailButtons";
+import useAddressDelegation from "./useAddressDelegation";
+import { DelegatesRefreshProvider } from "./refreshContext";
+import { useDelegatesData } from "./useDelegatesData";
 
 let tab, store, root, container;
 const signMessage = vi.fn(async () => "signature");
@@ -69,7 +68,7 @@ function Button({ onClick, children }) {
 }
 
 function List({ page = query.page }) {
-  const { data } = useReferendaDelegatesData({ ...query, page });
+  const { data } = useDelegatesData({ tab, ...query, page });
   return <output>{data?.total}</output>;
 }
 
@@ -83,7 +82,7 @@ beforeEach(() => {
   vi.stubGlobal("React", React);
   tab = "Referenda";
   store = configureStore({
-    reducer: { democracyDelegates, toast },
+    reducer: { toast },
   });
   container = document.createElement("div");
   root = createRoot(container);
@@ -99,8 +98,8 @@ async function submit(action, { sibling, announcement } = {}) {
   await act(async () =>
     root.render(
       <Provider store={store}>
-        <ReferendaDelegatesRefreshProvider>
-          {tab === "Referenda" && <List />}
+        <DelegatesRefreshProvider>
+          <List />
           {announcement}
           {action === "publish" ? (
             <PublishAnnouncementPopup
@@ -111,7 +110,7 @@ async function submit(action, { sibling, announcement } = {}) {
           ) : (
             <RevokeButton address="delegate" />
           )}
-        </ReferendaDelegatesRefreshProvider>
+        </DelegatesRefreshProvider>
         {sibling}
       </Provider>,
     ),
@@ -122,9 +121,9 @@ async function submit(action, { sibling, announcement } = {}) {
 it("refreshes only the page that published the announcement", async () => {
   await submit("publish", {
     sibling: (
-      <ReferendaDelegatesRefreshProvider>
+      <DelegatesRefreshProvider>
         <List page={3} />
-      </ReferendaDelegatesRefreshProvider>
+      </DelegatesRefreshProvider>
     ),
   });
   expect(backendApi.fetch.mock.calls.map(([, params]) => params.page)).toEqual([
@@ -182,7 +181,6 @@ it.each(["publish", "revoke"])(
       message: publish ? "Announcement published" : "Announcement revoked",
     });
     expect(onClose).toHaveBeenCalledTimes(publish ? 1 : 0);
-    expect(store.getState().democracyDelegates.trigger).toBe(0);
     expect(backendApi.fetch).toHaveBeenCalledTimes(2);
     expect(backendApi.fetch).toHaveBeenLastCalledWith(
       "delegation/referenda/delegates",
@@ -208,11 +206,45 @@ it.each(["publish", "revoke"])(
 );
 
 it.each(["publish", "revoke"])(
-  "keeps the Democracy Redux refresh after %s",
+  "refreshes the Democracy list and announcement address after %s",
   async (action) => {
     tab = "Democracy";
-    await submit(action);
-    expect(store.getState().democracyDelegates.trigger).toBe(1);
-    expect(backendApi.fetch).not.toHaveBeenCalled();
+    await submit(action, { announcement: <AnnouncementAddress /> });
+    const list = "delegation/democracy/delegates";
+    const address = list + "/delegate";
+    expect(backendApi.fetch.mock.calls.map(([path]) => path)).toEqual([
+      list,
+      address,
+      list,
+      address,
+    ]);
+    expect(backendApi.fetch.mock.calls[2][1]).toEqual({
+      page: 2,
+      pageSize: 18,
+      sort: "participation_rate",
+    });
   },
 );
+
+it("does not refresh OpenGov when a pending Democracy publish completes after a tab switch", async () => {
+  tab = "Democracy";
+  const pending = Promise.withResolvers();
+  nextApi.post.mockReturnValueOnce(pending.promise);
+  await submit("publish");
+  tab = "Referenda";
+  await act(async () =>
+    root.render(
+      <Provider store={store}>
+        <DelegatesRefreshProvider>
+          <List />
+        </DelegatesRefreshProvider>
+      </Provider>,
+    ),
+  );
+  await act(async () => pending.resolve({}));
+  expect(backendApi.fetch.mock.calls.map(([path]) => path)).toEqual([
+    "delegation/democracy/delegates",
+    "delegation/referenda/delegates",
+  ]);
+  expect(onClose).toHaveBeenCalledTimes(1);
+});

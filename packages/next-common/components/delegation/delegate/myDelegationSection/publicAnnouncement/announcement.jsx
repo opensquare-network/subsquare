@@ -3,7 +3,7 @@ import { MenuAnnouncement } from "@osn/icons/subsquare";
 import { SecondaryCard } from "next-common/components/styled/containers/secondaryCard";
 import SplitProxyMenuButton from "next-common/components/splitProxyMenuButton";
 import dynamicPopup from "next-common/lib/dynamic/popup";
-import useAddressDelegation from "./useAddressDelegation";
+import useAddressDelegation from "../../common/useAddressDelegation";
 import { useUser } from "next-common/context/user";
 import PrimaryButton from "next-common/lib/button/primary";
 
