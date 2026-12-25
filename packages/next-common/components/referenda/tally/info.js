@@ -10,12 +10,7 @@ import ValueDisplay from "../../../components/valueDisplay";
 import VotesCount from "../../../components/democracy/referendum/votesCount";
 import { useChainSettings } from "../../../context/chain";
 import useDemocracyReferendum from "next-common/context/democracy/referenda/status";
-import { useSelector } from "react-redux";
-import {
-  allAyeSelector,
-  allNaySelector,
-  showVotesNumberSelector,
-} from "next-common/store/reducers/democracy/votes/selectors";
+import { useDemocracyReferendumVotes } from "next-common/context/democracy/referenda/votesContext";
 import { usePost } from "next-common/context/post";
 import { isNil } from "lodash-es";
 
@@ -50,9 +45,11 @@ const Value = styled.span`
 
 export default function TallyInfo({ tally }) {
   const post = usePost();
-  const showVotesNumber = useSelector(showVotesNumberSelector);
-  const allAye = useSelector(allAyeSelector);
-  const allNay = useSelector(allNaySelector);
+  const {
+    allVotes,
+    flatVotes: { allAye, allNay },
+  } = useDemocracyReferendumVotes();
+  const showVotesNumber = !!allVotes;
 
   const node = useChainSettings(post.indexer?.blockHeight);
   const { electorate } = useDemocracyReferendum();

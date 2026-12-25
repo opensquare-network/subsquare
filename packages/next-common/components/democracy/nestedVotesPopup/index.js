@@ -11,11 +11,7 @@ import { toPrecision } from "next-common/utils";
 import { useChainSettings } from "next-common/context/chain";
 import EnterSVG from "next-common/assets/imgs/icons/enter.svg";
 import { sortTotalVotes } from "../../../utils/democracy/votes/passed/common";
-import { useSelector } from "react-redux";
-import {
-  nestedVotesSelector,
-  showVotesNumberSelector,
-} from "next-common/store/reducers/democracy/votes/selectors";
+import { useDemocracyReferendumVotes } from "next-common/context/democracy/referenda/votesContext";
 import useSearchVotes from "next-common/hooks/useSearchVotes";
 import SearchBtn from "next-common/components/voteSearch/searchBtn";
 import SearchBar from "next-common/components/voteSearch/searchBar";
@@ -31,8 +27,11 @@ const NestedPopupDelegatedDetailPopup = dynamicPopup(() =>
 );
 
 export default function NestedVotesPopup({ setShowVoteList = noop }) {
-  const showVotesNumber = useSelector(showVotesNumberSelector);
-  const { allAye, allNay } = useSelector(nestedVotesSelector);
+  const {
+    allVotes,
+    nestedVotes: { allAye, allNay },
+  } = useDemocracyReferendumVotes();
+  const showVotesNumber = !!allVotes;
   const [tabIndex, setTabIndex] = useState(tabs[0].tabId);
 
   const allDirectAyes = useMemo(

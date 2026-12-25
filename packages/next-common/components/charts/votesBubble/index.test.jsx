@@ -5,6 +5,8 @@ import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useReferendaVotes } from "next-common/context/referenda/votes";
 import OpenGovBubble from "../../gov2/referendum/votesBubble";
+import { DemocracyVotesContext } from "next-common/context/democracy/referenda/votesContext";
+import { deriveVotes } from "next-common/utils/democracy/votes/derive";
 import DemocracyBubble from "../../democracy/referendum/votesBubble";
 
 vi.mock("next-common/context/chain", () => ({ useChain: () => chain }));
@@ -47,9 +49,6 @@ vi.mock(
   "next-common/components/detail/detailMultiTabs/votesBubbleViewTabs",
   () => ({ useVotesBubbleView: () => [view] }),
 );
-vi.mock("react-redux", () => ({
-  useSelector: (select) => select({ democracyVotes }),
-}));
 vi.mock("next-common/context/referenda/votes", () => ({
   useReferendaVotes: vi.fn(),
 }));
@@ -64,7 +63,7 @@ const delegation = {
 };
 const nay = { account: "carol", aye: false, votes: "7" };
 const abstain = { account: "dan", isAbstain: true, votes: "1" };
-const democracyVotes = { allVotes: [direct, delegation, nay] };
+const democracyVotes = deriveVotes([direct, delegation, nay]);
 const flatVotes = {
   allAye: [direct, delegation],
   allNay: [nay],
@@ -140,9 +139,22 @@ it("distinguishes loading from an empty vote result", () => {
 });
 
 it("shows Democracy vote totals and only Aye and Nay choices", () => {
-  act(() => root.render(<DemocracyBubble />));
+  const render = () =>
+    act(() =>
+      root.render(
+        <DemocracyVotesContext.Provider value={democracyVotes}>
+          <DemocracyBubble />
+        </DemocracyVotesContext.Provider>,
+      ),
+    );
+  render();
   expect(host.querySelector("output").textContent).toBe("alice=8,carol=7");
   expect(host.querySelector("ul").textContent).toBe("AyeNay");
   expect(host.textContent).not.toContain("Decentralized Voices");
   expect(useReferendaVotes).not.toHaveBeenCalled();
+  view = "flattened";
+  render();
+  expect(host.querySelector("output").textContent).toBe(
+    "carol=7,bob=6,alice=2",
+  );
 });

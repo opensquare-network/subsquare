@@ -2,8 +2,8 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
-import { configureStore } from "@reduxjs/toolkit";
-import { Provider } from "react-redux";
+import { DemocracyVotesContext } from "next-common/context/democracy/referenda/votesContext";
+import { deriveVotes } from "next-common/utils/democracy/votes/derive";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CommentBehaviorProvider } from "next-common/context/post/commentBehavior";
 import CommentVotesProvider from "next-common/context/post/commentVotes";
@@ -93,24 +93,14 @@ it("switches voter filtering and ranking without waiting for or repeating balanc
   getAddressVotingBalance.mockReturnValue(pending.promise);
   fetchBatchIdentities.mockResolvedValue({});
   const openGov = { allVotes: [{ account: "alice", votes: 5 }] };
-  const initial = {
-    democracyVotes: {
-      allVotes: [
-        { account: "alice", votes: 2 },
-        { account: "bob", votes: 7 },
-      ],
-    },
-  };
-  const store = configureStore({
-    reducer: (state = initial, action) =>
-      action.type === "clear"
-        ? { ...state, democracyVotes: { allVotes: null } }
-        : state,
-  });
-  function show(voteTagKind) {
+  const votes = deriveVotes([
+    { account: "alice", votes: 2 },
+    { account: "bob", votes: 7 },
+  ]);
+  function show(voteTagKind, democracy = votes) {
     return act(async () =>
       root.render(
-        <Provider store={store}>
+        <DemocracyVotesContext.Provider value={democracy}>
           <CommentBehaviorProvider value={{ voteTagKind }}>
             <ReferendaVotesContext.Provider value={openGov}>
               <CommentVotesProvider>
@@ -118,7 +108,7 @@ it("switches voter filtering and ranking without waiting for or repeating balanc
               </CommentVotesProvider>
             </ReferendaVotesContext.Provider>
           </CommentBehaviorProvider>
-        </Provider>,
+        </DemocracyVotesContext.Provider>,
       ),
     );
   }
@@ -129,7 +119,7 @@ it("switches voter filtering and ranking without waiting for or repeating balanc
     { id: "bob", totalVotes: 7 },
     { id: "alice", totalVotes: 2 },
   ]);
-  await act(async () => store.dispatch({ type: "clear" }));
+  await show("democracy", deriveVotes(null));
   expect(items).toEqual([]);
   await act(async () => pending.resolve(42));
   expect(items).toEqual([]);
