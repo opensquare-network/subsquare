@@ -6,11 +6,7 @@ import SymbolValue from "next-common/components/pages/components/gov2/sidebar/ta
 import VoteChart from "./voteChart";
 import { useTheme } from "styled-components";
 import { useChainSettings } from "next-common/context/chain";
-import {
-  useAbstainVotesData,
-  useAyesVotesData,
-  useNaysVotesData,
-} from "next-common/hooks/referenda/useVotesData";
+import { getVotesData } from "next-common/utils/gov2/votes/derive";
 import BigNumber from "bignumber.js";
 import { useReferendaVotes } from "next-common/context/referenda/votes";
 
@@ -33,10 +29,10 @@ function TotalVoteItem({ className, title, numberRender, chartRender }) {
   );
 }
 function TotalVoteContent() {
-  const { allVotes } = useReferendaVotes();
-  const ayeVotesData = useAyesVotesData();
-  const nayVotesData = useNaysVotesData();
-  const abstainVotesData = useAbstainVotesData();
+  const { allVotes, flatVotes } = useReferendaVotes();
+  const ayeVotesData = getVotesData(flatVotes.allAye);
+  const nayVotesData = getVotesData(flatVotes.allNay);
+  const abstainVotesData = getVotesData(flatVotes.allAbstain);
   const totalCapital = BigNumber.sum(
     abstainVotesData.totalCapitalValue,
     ayeVotesData.totalCapitalValue,

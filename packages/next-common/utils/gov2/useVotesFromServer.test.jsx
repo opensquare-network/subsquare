@@ -13,9 +13,12 @@ import {
   useFetchVotesFromServer,
   useUpdateVotesFromServer,
 } from "./useVotesFromServer";
-import { ReferendaVotesProvider } from "next-common/context/referenda/votes";
+import {
+  ReferendaVotesProvider,
+  useReferendaVotes,
+} from "next-common/context/referenda/votes";
 
-let root, container, store, finished, graphql, retry, update;
+let root, container, store, finished, graphql, retry, update, context;
 const query = vi.fn();
 vi.mock("next-common/utils/constants", () => ({
   CHAIN: "polkadot",
@@ -50,6 +53,7 @@ const second = [{ votes: "2" }];
 const state = () => store.getState().referendaVotes;
 
 function Sidebar({ index }) {
+  context = useReferendaVotes();
   const { fetch, failed } = useFetchVotesFromServer(index);
   retry = fetch;
   return failed ? "failed" : null;
@@ -161,6 +165,25 @@ it.each(["backend", "graphql"])(
       expect(query).not.toHaveBeenCalled();
     }
     const common = { conviction: 0, isDelegating: false };
+    expect(context.allVotes).toBe(state().allVotes);
+    expect(context.flatVotes.allNay.map((v) => v.votes)).toEqual([
+      "12",
+      "10",
+      "2",
+      "0",
+    ]);
+    expect(context.nestedVotes.allNay.map((v) => v.totalVotes)).toEqual([
+      "10",
+      "2",
+      "12",
+    ]);
+    expect(context.allNestedVotes.map((v) => v.account)).toEqual([
+      "carol",
+      "carol",
+      "dave",
+      "alice",
+      "dave",
+    ]);
     expect(state().allVotes).toStrictEqual([
       delegation,
       { ...split, ...common, aye: false, balance: "100", votes: "10" },
@@ -313,6 +336,8 @@ it("clears previous votes on navigation and ignores stale failures during a new 
   await show(1);
   await show(2);
   expect(state().allVotes).toBeNull();
+  expect(context.allNestedVotes).toEqual([]);
+  expect(context.flatVotes.allNay).toEqual([]);
   await show(1);
   await act(async () => stale.reject(new Error("offline")));
   expect(state()).toMatchObject({

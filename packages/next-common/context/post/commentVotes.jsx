@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useContext } from "react";
 import { createSelector } from "@reduxjs/toolkit";
 import { useSelector } from "react-redux";
 import { memoize } from "lodash-es";
@@ -6,7 +6,7 @@ import {
   AddressVotesProvider,
   emptyVotesLookup,
 } from "next-common/hooks/useAddressVotesData";
-import * as openGov from "next-common/store/reducers/referenda/votes/selectors";
+import { ReferendaVotesContext } from "next-common/context/referenda/votesContext";
 import * as democracy from "next-common/store/reducers/democracy/votes/selectors";
 import { fellowshipVotesSelector } from "next-common/store/reducers/fellowship/votes";
 import { isSameAddress } from "next-common/utils/isSameAddress";
@@ -35,9 +35,9 @@ function referendumLookup(allVotes, nestedVotes, preferredVotes) {
 }
 
 const openGovLookup = createSelector(
-  openGov.allVotesSelector,
-  openGov.nestedVotesSelector,
-  openGov.allNestedVotesSelector,
+  (votes) => votes.allVotes,
+  (votes) => votes.nestedVotes,
+  (votes) => votes.allNestedVotes,
   referendumLookup,
 );
 const democracyLookup = createSelector(
@@ -54,25 +54,30 @@ const fellowshipLookup = createSelector(
 );
 
 const selectors = {
-  openGov: openGovLookup,
   democracy: democracyLookup,
   fellowship: fellowshipLookup,
 };
 
-function SelectedVotes({ selector, children }) {
-  const lookup = useSelector(selector);
+const noVotes = () => emptyVotesLookup;
+
+function SelectedVotes({ voteTagKind, children }) {
+  // Keep the comment subtree mounted when the source changes so ongoing
+  // balance and identity lookups can finish without starting over.
+  const votes = useContext(ReferendaVotesContext);
+  const selected = useSelector(selectors[voteTagKind] || noVotes);
+  const lookup =
+    voteTagKind === "openGov" && votes ? openGovLookup(votes) : selected;
   return <AddressVotesProvider value={lookup}>{children}</AddressVotesProvider>;
 }
 
 export default function CommentVotesProvider({ children }) {
   const { voteTagKind } = useCommentBehavior();
-  const selector = selectors[voteTagKind];
-  if (!selector) {
+  if (voteTagKind !== "openGov" && !selectors[voteTagKind]) {
     return (
       <AddressVotesProvider value={emptyVotesLookup}>
         {children}
       </AddressVotesProvider>
     );
   }
-  return <SelectedVotes selector={selector}>{children}</SelectedVotes>;
+  return <SelectedVotes voteTagKind={voteTagKind}>{children}</SelectedVotes>;
 }

@@ -2,6 +2,12 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { useSelector } from "react-redux";
+import { memoize } from "lodash-es";
+import { ReferendaVotesContext } from "next-common/context/referenda/votesContext";
+import {
+  getNestedVotes,
+  flattenGroups,
+} from "next-common/utils/gov2/votes/derive";
 import { encodeAddress } from "@polkadot/util-crypto";
 import { CommentBehaviorProvider } from "next-common/context/post/commentBehavior";
 import CommentVotesProvider from "next-common/context/post/commentVotes";
@@ -38,7 +44,12 @@ vi.mock(
   () => ({ default: () => null }),
 );
 
-function lookup(voteTagKind, sources, address = "alice") {
+const contextVotes = memoize((allVotes) => {
+  const nestedVotes = getNestedVotes(allVotes);
+  return { allVotes, nestedVotes, allNestedVotes: flattenGroups(nestedVotes) };
+});
+
+function lookup(voteTagKind, { openGov, ...sources }, address = "alice") {
   state = sources;
   author = { address };
   tooltip = null;
@@ -50,11 +61,15 @@ function lookup(voteTagKind, sources, address = "alice") {
   }
   const markup = renderToStaticMarkup(
     <CommentBehaviorProvider value={{ voteTagKind }}>
-      <CommentVotesProvider>
-        <Probe />
-        <VoteTag />
-        <VoteTag />
-      </CommentVotesProvider>
+      <ReferendaVotesContext.Provider
+        value={openGov && contextVotes(openGov.allVotes)}
+      >
+        <CommentVotesProvider>
+          <Probe />
+          <VoteTag />
+          <VoteTag />
+        </CommentVotesProvider>
+      </ReferendaVotesContext.Provider>
     </CommentBehaviorProvider>,
   );
   expect(useSelector).toHaveBeenCalledTimes(voteTagKind ? 1 : 0);
@@ -73,7 +88,7 @@ const duplicate = { ...direct, votes: 4 };
 
 it("prefers the first nested OpenGov vote and falls back to the first raw vote", () => {
   const { getVote, markup } = lookup("openGov", {
-    referendaVotes: {
+    openGov: {
       allVotes: [
         direct,
         duplicate,
@@ -91,7 +106,7 @@ it("prefers the first nested OpenGov vote and falls back to the first raw vote",
 
 it("uses the first raw Democracy vote even when both sources have votes", () => {
   const { getVote } = lookup("democracy", {
-    referendaVotes: { allVotes: [direct] },
+    openGov: { allVotes: [direct] },
     democracyVotes: { allVotes: [duplicate, direct, delegation] },
   });
   expect(getVote("alice")).toBe(duplicate);
@@ -100,7 +115,7 @@ it("uses the first raw Democracy vote even when both sources have votes", () => 
 });
 
 it.each([
-  ["openGov", "referendaVotes"],
+  ["openGov", "openGov"],
   ["democracy", "democracyVotes"],
 ])(
   "shares and replaces the %s index when its votes change or clear",
@@ -138,7 +153,7 @@ it("keeps split parts in input order and limits split abstain to OpenGov", () =>
   expect(tooltip.props.votes).toEqual(parts);
   const abstain = [{ account: "alice", isSplitAbstain: true, isAbstain: true }];
   expect(
-    lookup("openGov", { referendaVotes: { allVotes: abstain } }).markup,
+    lookup("openGov", { openGov: { allVotes: abstain } }).markup,
   ).toContain("SplitAbstain");
   expect(
     lookup("democracy", { democracyVotes: { allVotes: abstain } }).markup,
