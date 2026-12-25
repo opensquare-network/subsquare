@@ -1,44 +1,10 @@
-import { useCallback, useMemo, useReducer, useSyncExternalStore } from "react";
+import { useCallback, useReducer } from "react";
 import { useContextApi } from "next-common/context/api";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import { referendumState } from "next-common/utils/consts/referendum";
 import normalizeDemocracyVote from "next-common/components/myvotes/democracy/normalize";
 import useAsyncQuery from "next-common/hooks/useAsyncQuery";
-import {
-  createSubscriptionStore,
-  emptyStore,
-  waitingStore,
-} from "next-common/hooks/common/subscriptionStore";
-
-function useAccountVoting(api, address) {
-  const [attempt, retry] = useReducer((n) => n + 1, 0);
-  const store = useMemo(() => {
-    if (!api || !address) return emptyStore;
-    return createSubscriptionStore(
-      api,
-      `democracy:list:${address}:${attempt}`,
-      async (publish) => {
-        // A rejected attempt can still call its listener before the user retries.
-        let active = true;
-        try {
-          return await api.query.democracy.votingOf(address, (voting) => {
-            if (active) publish(voting);
-          });
-        } catch (error) {
-          active = false;
-          throw error;
-        }
-      },
-    );
-  }, [api, address, attempt]);
-
-  const snapshot = useSyncExternalStore(
-    store.subscribe,
-    store.getSnapshot,
-    waitingStore.getSnapshot,
-  );
-  return { snapshot, retry };
-}
+import useAccountVoting from "next-common/hooks/democracy/useAccountVoting";
 
 function useTargetVoting(api, snapshot) {
   const [attempt, retry] = useReducer((n) => n + 1, 0);
