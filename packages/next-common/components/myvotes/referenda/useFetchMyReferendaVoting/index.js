@@ -63,7 +63,6 @@ async function queryVotesAndReferendaInfo({
   const entries = await api.query.convictionVoting.votingFor.entries(address);
   const voting = [];
   const priors = [];
-  const delegations = [];
   for (const [storageKey, votingOf] of entries) {
     if (!isCurrent()) return;
     const trackId = storageKey.args[1].toNumber();
@@ -93,14 +92,10 @@ async function queryVotesAndReferendaInfo({
         trackId,
         ...normalizePrior(votingOf.asCasting.prior),
       });
-      delegations.push({
-        trackId,
-        ...normalized.delegations,
-      });
     }
   }
 
-  publish({ voting, priors, delegations });
+  publish({ voting, priors });
 }
 
 export default createReferendaHook(setVotingState, queryVotesAndReferendaInfo);

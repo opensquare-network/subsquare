@@ -2,21 +2,19 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
-import { configureStore } from "@reduxjs/toolkit";
-import { Provider } from "react-redux";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useContextApi } from "next-common/context/api";
 import { usePageProps } from "next-common/context/page";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import { backendApi } from "next-common/services/nextApi";
 import { extractReferendumCall } from "next-common/utils/preimage";
-import myReferendaVoting from "next-common/store/reducers/myOnChainData/referenda/myReferendaVoting";
 import {
   ActiveReferendaProvider,
   useActiveReferendaContext,
 } from "next-common/context/activeReferenda";
 import { useUnVotedOnlyContext } from "./unVotedContext";
 import { useRouter } from "next/router";
+import VoteMark from "next-common/components/postList/myVoteMark/referenda";
 import ReferendaPage from "../../../../next/pages/referenda";
 
 vi.mock("next-common/context/api", () => ({ useContextApi: vi.fn() }));
@@ -91,6 +89,30 @@ vi.mock("next-common/components/summary/newProposalButton", () => ({
 vi.mock("next-common/utils/gov2/list/normalizeReferendaListItem", () => ({
   default: (item) => item,
 }));
+vi.mock("next-common/components/postList/myVoteMark/referenda/casting", () => ({
+  default: ({ vote, delegations }) => (
+    <span>
+      direct {vote.balance} plus {delegations.votes}
+    </span>
+  ),
+}));
+vi.mock("next-common/components/postList/myVoteMark/referenda/split", () => ({
+  default: ({ vote }) => (
+    <span>
+      split {vote.ayeBalance} / {vote.nayBalance} / {vote.abstainBalance}
+    </span>
+  ),
+}));
+vi.mock(
+  "next-common/components/postList/myVoteMark/referenda/delegating",
+  () => ({
+    default: ({ vote }) => (
+      <span>
+        delegated {vote.aye ? "aye" : "nay"} {vote.balance} x{vote.conviction}
+      </span>
+    ),
+  }),
+);
 vi.mock("next-common/components/postList/referendaPostList", () => ({
   default: (props) => {
     list = props;
@@ -98,12 +120,15 @@ vi.mock("next-common/components/postList/referendaPostList", () => ({
       <>
         {props.titleCount}
         {props.titleExtra}
+        {props.items.map((data) => (
+          <VoteMark key={data.referendumIndex} data={data} />
+        ))}
       </>
     );
   },
 }));
 
-let root, node, store, list, api, entries, votes, props;
+let root, node, list, api, entries, votes, props;
 const number = (value) => ({ toNumber: () => value });
 const item = (referendumIndex) => ({ referendumIndex });
 const entry = (id, isOngoing = true) => [
@@ -119,13 +144,7 @@ function show(unVotedOnly = true, address = "Alice") {
     setUnVotedOnly: vi.fn(),
   });
   useRealAddress.mockReturnValue(address);
-  return act(async () =>
-    root.render(
-      <Provider store={store}>
-        <ReferendaPage />
-      </Provider>,
-    ),
-  );
+  return act(async () => root.render(<ReferendaPage />));
 }
 
 beforeEach(() => {
@@ -133,7 +152,6 @@ beforeEach(() => {
   vi.stubGlobal("React", React);
   node = document.createElement("div");
   root = createRoot(node);
-  store = configureStore({ reducer: { myReferendaVoting } });
   useRouter.mockReturnValue({ replace: vi.fn() });
   entries = vi.fn().mockResolvedValue([entry(0), entry(1, false), entry(2)]);
   votes = vi.fn().mockResolvedValue([]);
@@ -226,15 +244,13 @@ it("keeps filtering until active entries arrive, then loads only unvoted ongoing
       },
     ],
   ]);
-  backendApi.fetch
-    .mockResolvedValueOnce(response(2))
-    .mockResolvedValueOnce(response(0));
+  backendApi.fetch.mockResolvedValueOnce(response(0));
   await show();
   expect(list.titleCount).toBe("Filtering un-voted...");
   expect(button("Apply").disabled).toBe(true);
-  expect(backendApi.fetch).toHaveBeenCalledOnce();
+  expect(backendApi.fetch).not.toHaveBeenCalled();
   await act(async () => pending.resolve([entry(0), entry(1, false), entry(2)]));
-  expect(backendApi.fetch.mock.calls[1].slice(0, 2)).toEqual([
+  expect(backendApi.fetch.mock.calls[0].slice(0, 2)).toEqual([
     "gov2/referendums?referendum_index=0",
     {
       status: "Deciding",
@@ -437,4 +453,169 @@ it("keeps full Fellowship referenda and tolerates a failed call lookup", async (
   expect(state.activeReferenda).toBe(previous);
   await act(async () => refresh.resolve([]));
   expect(state.activeReferenda).toEqual([]);
+});
+
+const standard = {
+  isStandard: true,
+  asStandard: { balance: 15, vote: { isAye: true, conviction: number(1) } },
+};
+function casting(track, id, vote = standard) {
+  return [
+    { args: [null, number(track)] },
+    {
+      isCasting: true,
+      asCasting: {
+        votes: [[number(id), vote]],
+        delegations: { votes: 25, capital: 10 },
+        prior: [number(0), 0],
+      },
+    },
+  ];
+}
+function delegating(track) {
+  return [
+    { args: [null, number(track)] },
+    {
+      isDelegating: true,
+      asDelegating: {
+        target: "delegate",
+        balance: 37,
+        conviction: number(2),
+        prior: [number(0), 0],
+      },
+    },
+  ];
+}
+function visible(...rows) {
+  usePageProps.mockReturnValue({
+    ...props,
+    posts: {
+      ...serverPosts,
+      items: rows.map(([track, referendumIndex]) => ({
+        track,
+        referendumIndex,
+      })),
+    },
+  });
+}
+
+it("shows four tracks without reading referendum details or post metadata", async () => {
+  visible([0, 0], [1, 1], [2, 2], [3, 3]);
+  votes.mockResolvedValue([0, 1, 2, 3].map((i) => casting(i, i)));
+  await show(false);
+  expect(node.textContent.match(/direct 15 plus 25/g)).toHaveLength(4);
+  expect(votes).toHaveBeenCalledOnce();
+  expect(api.query.referenda.referendumInfoFor).not.toHaveBeenCalled();
+  expect(backendApi.fetch).not.toHaveBeenCalled();
+});
+
+it("keeps standard, split and abstain marks when referendum details are offline", async () => {
+  visible([0, 0], [1, 1], [2, 2]);
+  votes.mockResolvedValue([
+    casting(0, 0),
+    casting(1, 1, { isSplit: true, asSplit: { aye: 7, nay: 2 } }),
+    casting(2, 2, {
+      isSplitAbstain: true,
+      asSplitAbstain: { aye: 3, nay: 1, abstain: 9 },
+    }),
+  ]);
+  api.query.referenda.referendumInfoFor.mockRejectedValue(new Error("offline"));
+  await show(false);
+  expect(node.textContent).toContain("direct 15 plus 25");
+  expect(node.textContent).toContain("split 7 / 2");
+  expect(node.textContent).toContain("split 3 / 1 / 9");
+});
+
+it("shares only visible target reads and ignores split votes of the delegate", async () => {
+  visible([0, 0], [0, 1], [0, 2]);
+  votes.mockResolvedValue([delegating(0), delegating(3)]);
+  const target = vi.fn().mockResolvedValue({
+    isCasting: true,
+    asCasting: {
+      votes: [
+        [number(0), standard],
+        [number(1), { isSplit: true }],
+        [number(2), standard],
+      ],
+    },
+  });
+  api.query.convictionVoting.votingFor = Object.assign(target, {
+    entries: votes,
+  });
+  await show(false);
+  expect(target).toHaveBeenCalledExactlyOnceWith("delegate", 0);
+  expect(node.textContent.match(/delegated aye 37 x2/g)).toHaveLength(2);
+  expect(api.query.referenda.referendumInfoFor).not.toHaveBeenCalled();
+  expect(backendApi.fetch).not.toHaveBeenCalled();
+});
+
+it("discards an earlier target response and hides old marks on account or node changes", async () => {
+  visible([0, 0]);
+  const first = Promise.withResolvers();
+  const target = vi.fn().mockReturnValueOnce(first.promise);
+  api.query.convictionVoting.votingFor = Object.assign(target, {
+    entries: votes,
+  });
+  votes
+    .mockResolvedValueOnce([delegating(0)])
+    .mockResolvedValueOnce([casting(0, 0)]);
+  await show(false);
+  expect(target).toHaveBeenCalledOnce();
+  await show(false, "Bob");
+  await act(async () =>
+    first.resolve({
+      isCasting: true,
+      asCasting: { votes: [[number(0), standard]] },
+    }),
+  );
+  expect(node.textContent).toContain("direct 15 plus 25");
+  expect(node.textContent).not.toContain("delegated");
+  const next = Promise.withResolvers();
+  votes.mockReturnValueOnce(next.promise);
+  useContextApi.mockReturnValue({ ...api });
+  await show(false, "Bob");
+  expect(node.textContent).not.toContain("direct");
+  await act(async () => next.resolve([]));
+  expect(node.textContent).not.toContain("direct");
+});
+
+it("retains other marks when one target fails and retries that track on return", async () => {
+  visible([1, 1], [2, 2]);
+  votes.mockResolvedValue([casting(1, 1), delegating(2)]);
+  const target = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({
+      isCasting: true,
+      asCasting: { votes: [[number(2), standard]] },
+    });
+  api.query.convictionVoting.votingFor = Object.assign(target, {
+    entries: votes,
+  });
+  await show(false);
+  expect(node.textContent).toContain("direct 15 plus 25");
+  expect(node.textContent).not.toContain("delegated");
+  visible([1, 1]);
+  await show(false);
+  visible([1, 1], [2, 2]);
+  await show(false);
+  expect(node.textContent).toContain("delegated aye 37 x2");
+  expect(votes).toHaveBeenCalledOnce();
+  expect(target).toHaveBeenCalledTimes(2);
+});
+
+it("filters direct votes only and does not wait for a delegated track", async () => {
+  visible([0, 0], [1, 2]);
+  votes.mockResolvedValue([casting(0, 0), delegating(1)]);
+  const target = vi.fn().mockReturnValue(Promise.withResolvers().promise);
+  api.query.convictionVoting.votingFor = Object.assign(target, {
+    entries: votes,
+  });
+  backendApi.fetch.mockResolvedValue(response(2));
+  await show();
+  expect(list.items).toEqual([item(2)]);
+  expect(backendApi.fetch).toHaveBeenCalledOnce();
+  expect(backendApi.fetch.mock.calls[0][0]).toBe(
+    "gov2/referendums?referendum_index=2",
+  );
 });

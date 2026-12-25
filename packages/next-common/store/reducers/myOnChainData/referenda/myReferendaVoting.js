@@ -7,7 +7,6 @@ const myReferendaVotingSlice = createSlice({
   initialState: {
     voting: [],
     priors: [],
-    delegations: [],
     votingStatus: "idle",
     classLocks: [],
     locksStatus: "idle",
@@ -18,7 +17,6 @@ const myReferendaVotingSlice = createSlice({
       state.votingStatus = payload.status;
       state.voting = payload.voting ?? [];
       state.priors = payload.priors ?? [];
-      state.delegations = payload.delegations ?? [];
     },
     setClassLocksState(state, { payload }) {
       state.locksStatus = payload.status;
@@ -48,8 +46,6 @@ export const referendaSummaryFailedSelector = (state) =>
   state[name].locksStatus === "error";
 export const myReferendaVotesTriggerSelector = (state) => state[name].trigger;
 export const myReferendaPriorLocksSelector = (state) => state[name].priors;
-export const myReferendaDelegationsSelector = (state) =>
-  state[name].delegations;
 
 export const isLoadingReferendaSummarySelector = createSelector(
   isLoadingReferendaVotingSelector,

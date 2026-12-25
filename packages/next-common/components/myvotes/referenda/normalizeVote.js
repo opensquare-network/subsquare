@@ -17,3 +17,22 @@ export default function normalizeReferendaVote(vote) {
     `Unknown vote type when normalize referenda vote, ${vote.toJSON()}`,
   );
 }
+
+export function normalizeDelegatedVotes(trackId, votes, balance, conviction) {
+  return votes.flatMap(([index, vote]) => {
+    if (!vote.isStandard) return [];
+    return [
+      {
+        trackId,
+        referendumIndex: index.toNumber(),
+        vote: {
+          isDelegating: true,
+          isStandard: true,
+          balance,
+          conviction,
+          aye: vote.asStandard.vote.isAye,
+        },
+      },
+    ];
+  });
+}

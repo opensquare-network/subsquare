@@ -1,3 +1,4 @@
+import { ReferendaListVotesProvider } from "next-common/context/referenda/listVotes";
 import { withCommonProps } from "next-common/lib";
 import { backendApi } from "next-common/services/nextApi";
 import {
@@ -21,7 +22,6 @@ import ReferendaPostList from "next-common/components/postList/referendaPostList
 import normalizeGov2ReferendaListItem from "next-common/utils/gov2/list/normalizeReferendaListItem";
 import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
 import NewProposalButton from "next-common/components/summary/newProposalButton";
-import useFetchMyReferendaVoting from "next-common/components/myvotes/referenda/useFetchMyReferendaVoting";
 import dynamic from "next/dynamic";
 import { usePageProps } from "next-common/context/page";
 import ReferendaTrackNotFoundLayout from "next-common/components/layout/referendaLayout/trackNotFound";
@@ -71,8 +71,6 @@ export default function TrackPage({
   period,
   status,
 }) {
-  useFetchMyReferendaVoting();
-
   const router = useRouter();
 
   if (isEmpty(period)) {
@@ -110,25 +108,27 @@ export default function TrackPage({
         tracks={tracks}
         trackDetails={tracksDetail}
       />
-      <ReferendaPostList
-        trackDetails={tracksDetail}
-        titleCount={posts.total}
-        titleExtra={
-          <div className="flex gap-[12px] items-center">
-            <ReferendaStatusSelectField
-              value={status}
-              onChange={onStatusChange}
-            />
-            <NewProposalButton />
-          </div>
-        }
-        items={items}
-        pagination={{
-          page: posts.page,
-          pageSize: posts.pageSize,
-          total: posts.total,
-        }}
-      />
+      <ReferendaListVotesProvider>
+        <ReferendaPostList
+          trackDetails={tracksDetail}
+          titleCount={posts.total}
+          titleExtra={
+            <div className="flex gap-[12px] items-center">
+              <ReferendaStatusSelectField
+                value={status}
+                onChange={onStatusChange}
+              />
+              <NewProposalButton />
+            </div>
+          }
+          items={items}
+          pagination={{
+            page: posts.page,
+            pageSize: posts.pageSize,
+            total: posts.total,
+          }}
+        />
+      </ReferendaListVotesProvider>
     </ReferendaTrackLayout>
   );
 }

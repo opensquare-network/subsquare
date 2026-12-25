@@ -1,3 +1,4 @@
+import { normalizeDelegatedVotes } from "../normalizeVote";
 import { getOpenGovReferendaPosts } from "next-common/utils/posts";
 import normalizePrior from "../../utils/normalizePrior";
 import queryReferendumInfo from "../queryReferendumInfo";
@@ -29,28 +30,12 @@ export default async function getDelegatedVoting(
     };
   }
 
-  const casting = targetVoting.asCasting;
-  const votes = casting.votes.reduce((result, voteInfo) => {
-    const referendumIndex = voteInfo[0].toNumber();
-    const accountVote = voteInfo[1];
-    if (accountVote.isStandard) {
-      return [
-        ...result,
-        {
-          trackId,
-          referendumIndex,
-          vote: {
-            isDelegating: true,
-            isStandard: true,
-            balance,
-            conviction,
-            aye: accountVote.asStandard.vote.isAye,
-          },
-        },
-      ];
-    }
-    return result;
-  }, []);
+  const votes = normalizeDelegatedVotes(
+    trackId,
+    targetVoting.asCasting.votes,
+    balance,
+    conviction,
+  );
 
   const promises = [];
   for (const vote of votes) {

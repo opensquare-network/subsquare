@@ -73,11 +73,10 @@ function show(address, count = 1) {
 
 function snapshot() {
   const state = store.getState();
-  const { voting, priors, delegations, classLocks } = state.myReferendaVoting;
+  const { voting, priors, classLocks } = state.myReferendaVoting;
   return {
     voting,
     priors,
-    delegations,
     classLocks,
     loadingVotes: isLoadingReferendaVotingSelector(state),
     loadingLocks: isLoadingClassLocksSelector(state),
@@ -86,7 +85,6 @@ function snapshot() {
 const idle = {
   voting: [],
   priors: [],
-  delegations: [],
   classLocks: [],
   loadingVotes: false,
   loadingLocks: false,
@@ -158,6 +156,7 @@ it("preserves direct votes, standard delegated votes, priors, incoming delegatio
       {
         isCasting: true,
         trackId: 2,
+        delegations: { votes: "12", capital: "3" },
         votes: [
           {
             referendumIndex: 2,
@@ -183,7 +182,6 @@ it("preserves direct votes, standard delegated votes, priors, incoming delegatio
       { trackId: 2, unlockAt: 30, balance: "6" },
       { trackId: 4, unlockAt: 60, balance: "0" },
     ],
-    delegations: [{ trackId: 2, votes: "12", capital: "3" }],
     classLocks: [{ trackId: 2, locked: "123" }],
     loadingVotes: false,
     loadingLocks: false,
