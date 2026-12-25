@@ -15,14 +15,15 @@ import myReferendaVoting, {
 } from "next-common/store/reducers/myOnChainData/referenda/myReferendaVoting";
 import useFetchMyReferendaVoting from "./useFetchMyReferendaVoting";
 import useSubClassLocks from "./useSubClassLocks";
+import { getOpenGovReferendaPosts } from "next-common/utils/posts";
 
 vi.mock("next-common/context/api", () => ({ useContextApi: vi.fn() }));
 vi.mock("next-common/utils/hooks/useRealAddress", () => ({ default: vi.fn() }));
 vi.mock("next-common/utils/posts", () => ({
-  getOpenGovReferendaPosts: async (ids) =>
-    ids.map((referendumIndex) => ({ referendumIndex })),
+  getOpenGovReferendaPosts: vi.fn(),
 }));
 
+let retryVotes, retryLocks;
 let root, store, api, entries, subscribe, stop;
 const number = (value) => ({ toNumber: () => value });
 const key = (id) => ({ args: [null, number(id)] });
@@ -46,12 +47,12 @@ const cast = (id) => [
 ];
 
 function Votes() {
-  useFetchMyReferendaVoting();
+  retryVotes = useFetchMyReferendaVoting();
   return null;
 }
 
 function Locks() {
-  useSubClassLocks();
+  retryLocks = useSubClassLocks();
   return null;
 }
 
@@ -94,6 +95,9 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   root = createRoot(document.createElement("div"));
   store = configureStore({ reducer: { myReferendaVoting } });
+  getOpenGovReferendaPosts.mockImplementation(async (ids) =>
+    ids.map((referendumIndex) => ({ referendumIndex })),
+  );
   entries = vi.fn().mockResolvedValue(cast(2));
   stop = vi.fn();
   subscribe = vi.fn(async (_, emit) => {
@@ -366,4 +370,142 @@ it("releases a failed subscription once and ignores further callbacks", async ()
   expect(referendaSummaryFailedSelector(store.getState())).toBe(true);
   await show(null);
   expect(stop).toHaveBeenCalledOnce();
+});
+
+const delegation = [
+  key(3),
+  {
+    isDelegating: true,
+    asDelegating: {
+      balance: 10,
+      conviction: number(2),
+      target: "Charlie",
+      prior: [number(5), 0],
+    },
+  },
+];
+const status = () => store.getState().myReferendaVoting.votingStatus;
+it("retains direct tracks and retries only a failed delegation", async () => {
+  entries.mockResolvedValue([...cast(0), ...cast(1), delegation]);
+  const target = api.query.convictionVoting.votingFor;
+  target.mockRejectedValueOnce(Error("unavailable")).mockResolvedValueOnce({
+    isCasting: true,
+    asCasting: {
+      votes: [
+        [
+          number(7),
+          { isStandard: true, asStandard: { vote: { isAye: true } } },
+        ],
+      ],
+    },
+  });
+  await show("Alice", 3);
+  expect(snapshot().voting.map((t) => t.trackId)).toEqual([0, 1, 3]);
+  expect(snapshot().priors).toHaveLength(3);
+  expect(referendaSummaryFailedSelector(store.getState())).toBe(true);
+  expect(getOpenGovReferendaPosts.mock.calls.map(([ids]) => ids)).toEqual([
+    [0, 1],
+  ]);
+  await act(async () => {
+    retryVotes();
+    retryVotes();
+  });
+  expect(status()).toBe("ready");
+  expect(snapshot().voting[2].delegatedVotes[0].referendumIndex).toBe(7);
+  expect(getOpenGovReferendaPosts.mock.calls.map(([ids]) => ids)).toEqual([
+    [0, 1],
+    [7],
+  ]);
+  expect(target).toHaveBeenCalledTimes(2);
+  expect(entries).toHaveBeenCalledOnce();
+  expect(subscribe).toHaveBeenCalledOnce();
+});
+it("keeps cancellations distinct from unavailable outcomes and retries only missing details", async () => {
+  entries.mockResolvedValue([...cast(0), ...cast(2)]);
+  const info = vi
+    .fn()
+    .mockResolvedValueOnce({ toJSON: () => null })
+    .mockRejectedValueOnce(Error("offline"))
+    .mockResolvedValue({ toJSON: () => ({ ongoing: {} }) });
+  api.query.referenda.referendumInfoFor = info;
+  await show("Alice");
+  expect(snapshot().voting[0].votes[0].referendumInfo).toBeNull();
+  expect(snapshot().voting[1].votes[0].referendumInfo).toBeUndefined();
+  expect(status()).toBe("partial");
+  await act(async () => retryVotes());
+  expect(status()).toBe("ready");
+  expect(info.mock.calls.map(([id]) => id)).toEqual([0, 2, 2]);
+  expect(getOpenGovReferendaPosts).toHaveBeenCalledOnce();
+});
+it("retries a failed title batch without invalidating the lock summary or rereading votes", async () => {
+  entries.mockResolvedValue([...cast(0), ...cast(1)]);
+  const info = vi.fn(api.query.referenda.referendumInfoFor);
+  api.query.referenda.referendumInfoFor = info;
+  getOpenGovReferendaPosts.mockRejectedValueOnce(Error("503"));
+  await show("Alice");
+  expect(status()).toBe("postsFailed");
+  expect(referendaSummaryFailedSelector(store.getState())).toBe(false);
+  expect(snapshot().voting).toHaveLength(2);
+  await act(async () => retryVotes());
+  expect(status()).toBe("ready");
+  expect(snapshot().voting[1].votes[0].post.referendumIndex).toBe(1);
+  expect(info).toHaveBeenCalledTimes(2);
+  expect(entries).toHaveBeenCalledOnce();
+  expect(getOpenGovReferendaPosts).toHaveBeenCalledTimes(2);
+});
+it("ignores a slow partial retry after switching account", async () => {
+  const pending = Promise.withResolvers();
+  api.query.referenda.referendumInfoFor = vi
+    .fn()
+    .mockRejectedValueOnce(Error("offline"))
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValue({ toJSON: () => null });
+  await show("Alice");
+  await act(async () => {
+    retryVotes();
+  });
+  entries.mockResolvedValue(cast(7));
+  await show("Bob");
+  await act(async () => pending.resolve({ toJSON: () => null }));
+  expect(status()).toBe("ready");
+  expect(snapshot().voting[0].trackId).toBe(7);
+});
+it("restarts only a rejected lock subscription and ignores its callbacks", async () => {
+  subscribe.mockRejectedValueOnce(Error("offline"));
+  await show("Alice");
+  expect(referendaSummaryFailedSelector(store.getState())).toBe(true);
+  await act(async () => retryLocks());
+  subscribe.mock.calls[0][1](locks(4));
+  expect(snapshot().classLocks[0].trackId).toBe(2);
+  expect(entries).toHaveBeenCalledOnce();
+  expect(subscribe).toHaveBeenCalledTimes(2);
+});
+
+it("batches titles across tracks and retries only the missing batch", async () => {
+  const tracks = Array.from({ length: 51 }, (_, id) => cast(id)[0]);
+  entries.mockResolvedValue(tracks);
+  getOpenGovReferendaPosts
+    .mockResolvedValueOnce([])
+    .mockRejectedValueOnce(Error("timeout"));
+  const info = vi.fn(api.query.referenda.referendumInfoFor);
+  api.query.referenda.referendumInfoFor = info;
+  await show("Alice");
+  expect(status()).toBe("postsFailed");
+  expect(
+    getOpenGovReferendaPosts.mock.calls.map(([ids]) => ids.length),
+  ).toEqual([50, 1]);
+  await act(async () => retryVotes());
+  expect(status()).toBe("ready");
+  expect(getOpenGovReferendaPosts.mock.lastCall[0]).toEqual([50]);
+  expect(snapshot().voting[50].votes[0].post.referendumIndex).toBe(50);
+  expect(info).toHaveBeenCalledTimes(51);
+});
+it("retries the initial account lookup without restarting a healthy lock subscription", async () => {
+  entries.mockRejectedValueOnce(Error("offline"));
+  await show("Alice");
+  expect(status()).toBe("error");
+  await act(async () => retryVotes());
+  expect(status()).toBe("ready");
+  expect(subscribe).toHaveBeenCalledOnce();
+  expect(entries).toHaveBeenCalledTimes(2);
 });

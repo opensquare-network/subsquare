@@ -4,12 +4,12 @@ import useSubClassLocks from "./referenda/useSubClassLocks";
 import MyReferendaVotes from "./referenda/votes";
 
 export default function MyOpenGovVotes() {
-  useFetchMyReferendaVoting();
-  useSubClassLocks();
+  const retryVotes = useFetchMyReferendaVoting();
+  const retryLocks = useSubClassLocks();
 
   return (
     <div className="flex flex-col gap-[16px]">
-      <ReferendaSummary />
+      <ReferendaSummary retryVotes={retryVotes} retryLocks={retryLocks} />
       <MyReferendaVotes />
     </div>
   );
