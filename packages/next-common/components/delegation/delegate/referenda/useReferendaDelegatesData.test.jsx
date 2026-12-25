@@ -35,8 +35,6 @@ vi.mock("next-common/store/reducers/referenda/delegates", () => ({
 
 import { useReferendaDelegatesData } from "./useReferendaDelegatesData";
 
-global.IS_REACT_ACT_ENVIRONMENT = true;
-
 let root;
 let container;
 
@@ -46,6 +44,7 @@ function Probe({ args }) {
 }
 
 beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   mocks.dispatch.mockClear();
   mocks.fetchReferendaDelegates.mockClear();
   mocks.trigger = 0;
@@ -60,6 +59,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
+  vi.unstubAllGlobals();
 });
 
 describe("useReferendaDelegatesData request contract", () => {

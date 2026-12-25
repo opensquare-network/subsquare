@@ -27,6 +27,7 @@ export default function ReferendaDelegates() {
   } = referendaDelegatesPageData || {};
 
   const setSort = (nextSort) => {
+    if (sort === nextSort) return;
     router.push(
       { query: getReferendaDelegatesQuery(router.query, nextSort) },
       null,
@@ -65,7 +66,7 @@ export default function ReferendaDelegates() {
         <ReferendaDelegationSearchResult searchAddress={searchAddress} />
       ) : (
         <DelegatesLoadable delegates={referendaDelegatesPageData}>
-          {delegates.length <= 0 ? (
+          {delegates.length === 0 ? (
             <DelegateEmpty />
           ) : (
             <Delegates page={page} delegates={delegates} />

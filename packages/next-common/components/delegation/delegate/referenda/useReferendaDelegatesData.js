@@ -1,6 +1,5 @@
 import { useEffect } from "react";
-import { useDispatch } from "react-redux";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import {
   fetchReferendaDelegates,
   referendaDelegatesSelector,
@@ -10,7 +9,7 @@ import {
 export function useReferendaDelegatesData({ page, sort, pageSize = 18 }) {
   const dispatch = useDispatch();
 
-  const referendaDelegatesPageData = useSelector(referendaDelegatesSelector);
+  const delegates = useSelector(referendaDelegatesSelector);
 
   const triggerUpdate = useSelector(referendaDelegatesTriggerUpdateSelector);
 
@@ -18,5 +17,5 @@ export function useReferendaDelegatesData({ page, sort, pageSize = 18 }) {
     dispatch(fetchReferendaDelegates(sort, page, pageSize));
   }, [dispatch, page, sort, pageSize, triggerUpdate]);
 
-  return referendaDelegatesPageData;
+  return delegates;
 }
