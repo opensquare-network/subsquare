@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import ProfileTransfers from "./index";
 
 let root, container, hubDomain;
+vi.mock("next-common/context/api", () => ({ useContextApi: () => null }));
 vi.mock("next-common/context/chain", () => ({
   useChain: () => "polkadot",
   useChainSettings: () => ({

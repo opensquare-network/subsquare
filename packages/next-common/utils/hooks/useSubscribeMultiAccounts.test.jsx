@@ -13,7 +13,7 @@ const bob = [
   [1, "bob"],
   [2, "bob"],
 ];
-let root, query, renders, subscriptions;
+let root, query, renders, subscriptions, result;
 
 function createQuery() {
   return {
@@ -26,7 +26,8 @@ function createQuery() {
 }
 
 function Accounts({ source, keys }) {
-  renders.push(useSubscribeMultiAccounts(source, keys));
+  result = useSubscribeMultiAccounts(source, keys);
+  renders.push(result.accounts);
   return null;
 }
 
@@ -173,8 +174,24 @@ it("settles a synchronous subscription failure and recovers with another query",
   query.multi.mockImplementationOnce(() => {
     throw new Error("unavailable");
   });
-  expect(await show(alice)).toEqual([]);
+  expect(await show(alice)).toBeUndefined();
+  expect(result.failed).toBe(true);
   await show(alice, createQuery());
   act(() => subscriptions[0].update([1, 2]));
   expect(renders.at(-1)).toEqual([1, 2]);
+});
+
+it("rejects late data from a failed attempt and releases the replacement", async () => {
+  query.multi.mockRejectedValueOnce(new Error("offline"));
+  await show(alice);
+  const stale = query.multi.mock.calls[0][1];
+  expect(result.failed).toBe(true);
+  await act(async () => result.retry());
+  expect(result.failed).toBe(false);
+  expect(result.accounts).toBeUndefined();
+  act(() => subscriptions[0].update([1, 2]));
+  act(() => stale([3, 4]));
+  expect(result.accounts).toEqual([1, 2]);
+  await show(null);
+  expect(subscriptions[0].unsubscribe).toHaveBeenCalledOnce();
 });

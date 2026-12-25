@@ -2,7 +2,7 @@ import React from "react";
 import TabsList from "next-common/components/tabs/list";
 import {
   useActiveTab,
-  useTotalCounts,
+  useAssetCount,
   useTransferCount,
   TABS,
 } from "next-common/components/assethubMigrationAssets/context/assetHubTabsProvider";
@@ -20,9 +20,15 @@ export const TabLabel = ({ label, count, isActive }) => (
   </span>
 );
 
-export default function AssetHubTabs({ children, customLabels, address }) {
+export default function AssetHubTabs({
+  children,
+  customLabels,
+  address,
+  assetKind = "assets",
+  assetAddress = address,
+}) {
   const [activeTabId, setActiveTabId] = useActiveTab();
-  const [totalCounts] = useTotalCounts();
+  const [count] = useAssetCount(assetAddress, assetKind);
   const [transfers] = useTransferCount(address);
 
   const defaultLabels = {
@@ -38,7 +44,7 @@ export default function AssetHubTabs({ children, customLabels, address }) {
       label: (
         <TabLabel
           label={labels[TABS.assets]}
-          count={totalCounts.assets}
+          count={count ?? "-"}
           isActive={activeTabId === TABS.assets}
         />
       ),

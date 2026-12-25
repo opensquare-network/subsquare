@@ -1,3 +1,4 @@
+import AssetReadError from "./assetReadError";
 import { useContextApi } from "next-common/context/api";
 import { useMemo } from "react";
 import useSortedAssetMetadata from "./useSortedAssetMetadata";
@@ -8,8 +9,8 @@ import useSubscribeMultiAccounts from "next-common/utils/hooks/useSubscribeMulti
 
 export default function SubscribedAssetsList({ address, columnsDef }) {
   const api = useContextApi();
-  const { data, failed, loading: metadataLoading } = useAllAssetMetadata();
-  const sortedMetadata = useSortedAssetMetadata(data);
+  const metadataQuery = useAllAssetMetadata();
+  const sortedMetadata = useSortedAssetMetadata(metadataQuery.data);
   const multiAccountKey = useMemo(() => {
     if (!sortedMetadata || !address) {
       return null;
@@ -17,24 +18,27 @@ export default function SubscribedAssetsList({ address, columnsDef }) {
 
     return sortedMetadata.map((asset) => [asset.assetId, address]);
   }, [address, sortedMetadata]);
-  const multiAccounts = useSubscribeMultiAccounts(
+  const balances = useSubscribeMultiAccounts(
     api?.query?.assets?.account,
     multiAccountKey,
+    api,
   );
 
-  const { assets, loading } = useAssetTableRows({
+  const { assets, loading, retry } = useAssetTableRows({
     metadata: sortedMetadata,
-    metadataLoading,
-    accounts: multiAccounts,
+    address,
+    kind: "assets",
+    metadataQuery,
+    balances,
     transferableField: "transferrable",
   });
 
+  if (retry) return <AssetReadError retry={retry} />;
   return (
     <DynamicAssetsTable
       assets={assets}
       columnsDef={columnsDef}
       loading={loading}
-      noDataText={failed ? "Failed to load assets" : undefined}
     />
   );
 }

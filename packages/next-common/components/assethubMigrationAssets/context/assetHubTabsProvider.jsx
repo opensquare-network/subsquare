@@ -1,5 +1,6 @@
 import { createStateContext } from "react-use";
 import { useCallback } from "react";
+import { useContextApi } from "next-common/context/api";
 
 export const TABS = Object.freeze({
   assets: 1,
@@ -11,7 +12,7 @@ const [useActiveTabContext, ActiveTabProvider] = createStateContext(
 );
 
 const [useTotalCountsContext, TotalCountsProvider] = createStateContext({
-  assets: 0,
+  assets: null,
   transfers: null,
 });
 
@@ -24,21 +25,22 @@ export const useActiveTab = () => {
   return [activeTabId, setActiveTabId];
 };
 
-export const useTotalCounts = () => {
-  const [totalCounts, setTotalCounts] = useTotalCountsContext();
-
-  const setTotalCount = useCallback(
-    (tabKey, count) => {
-      setTotalCounts((prev) => ({
-        ...prev,
-        [tabKey]: count,
-      }));
+export function useAssetCount(address, kind = "assets") {
+  const api = useContextApi();
+  const [{ assets }, setTotals] = useTotalCountsContext();
+  const current =
+    assets &&
+    assets.address === address &&
+    assets.api === api &&
+    assets.kind === kind;
+  const setCount = useCallback(
+    (total) => {
+      setTotals((prev) => ({ ...prev, assets: { address, api, kind, total } }));
     },
-    [setTotalCounts],
+    [address, api, kind, setTotals],
   );
-
-  return [totalCounts, setTotalCount];
-};
+  return [current ? assets.total : undefined, setCount];
+}
 
 // Undefined means pending, null means unavailable. Zero is a confirmed count.
 export function useTransferCount(address) {

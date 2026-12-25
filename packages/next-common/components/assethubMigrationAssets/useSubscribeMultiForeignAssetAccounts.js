@@ -17,5 +17,5 @@ export default function useSubscribeMultiForeignAssetAccounts(
     return metadata.map((asset) => [asset.storageLocation, address]);
   }, [address, metadata]);
 
-  return useSubscribeMultiAccounts(query, keys);
+  return useSubscribeMultiAccounts(query, keys, api);
 }

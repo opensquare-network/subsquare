@@ -18,16 +18,23 @@ function useAssetsManagePrompt() {
     true,
   );
 
-  const assets = useAssetsFromAssetHub();
+  const { assets, retry } = useAssetsFromAssetHub();
   const assetsAmount = assets?.length || 0;
 
   return useMemo(() => {
-    if (!visible || !assetsAmount) {
+    if (!visible || (!assetsAmount && !retry)) {
       return {};
     }
     return {
       key: CACHE_KEY.assetsPromptVisible,
-      message: (
+      message: retry ? (
+        <span>
+          Failed to load asset balances.{" "}
+          <button type="button" className="text-theme500" onClick={retry}>
+            Retry
+          </button>
+        </span>
+      ) : (
         <div>
           You have {assetsAmount} assets. Manage{" "}
           {assetsAmount > 1 ? "them" : "it"}
@@ -40,7 +47,7 @@ function useAssetsManagePrompt() {
       type: PromptTypes.NEUTRAL,
       close: () => setVisible(false, { expires: 15 }),
     };
-  }, [assetsAmount, setVisible, visible]);
+  }, [assetsAmount, retry, setVisible, visible]);
 }
 
 export default function AssetsManagePrompt({ onClose }) {
