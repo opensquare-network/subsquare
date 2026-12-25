@@ -9,8 +9,9 @@ import { Deferred } from "next-common/utils/deferred";
 import { backendApi } from "next-common/services/nextApi";
 import myDemocracyVoting from "next-common/store/reducers/myOnChainData/democracy/myDemocracyVoting";
 import useSubMyDemocracyVoting from "./index";
+import VotingError from "../votingError";
 
-let api, address, root, store;
+let api, address, root, store, retry;
 vi.mock("next-common/context/api", () => ({ useContextApi: () => api }));
 vi.mock("next-common/utils/hooks/useRealAddress", () => ({
   default: () => address,
@@ -20,7 +21,7 @@ vi.mock("next-common/services/nextApi", () => ({
 }));
 
 function Reader() {
-  useSubMyDemocracyVoting();
+  retry = useSubMyDemocracyVoting();
   return null;
 }
 
@@ -197,7 +198,146 @@ it("recovers after a failed enrichment and cleans up after a rejected subscripti
   await emit(direct(1));
   backendApi.fetch.mockRejectedValueOnce(new Error("unavailable"));
   await emit(direct(2));
-  expect(current().votes[0].vote.ayeBalance).toBe("1");
+  // New chain data remains authoritative even if its title is unavailable.
+  expect(current().votes[0].vote.ayeBalance).toBe("2");
+  expect(status()).toBe("postsFailed");
   await emit(direct(3));
   expect(current().votes[0].vote.ayeBalance).toBe("3");
+});
+
+const status = () => store.getState().myDemocracyVoting.status;
+it("retries a rejected subscription once with two readers and ignores its old callback", async () => {
+  const source = node();
+  source.votingOf.mockRejectedValueOnce(new Error("offline"));
+  await show("Alice", source, 2);
+  expect(status()).toBe("subscriptionFailed");
+  const old = source.votingOf.mock.calls[0][1];
+  await act(async () => {
+    retry();
+    retry();
+  });
+  expect(source.votingOf).toHaveBeenCalledTimes(2);
+  await source.votingOf.mock.calls[1][1](direct(10));
+  await old(direct(1));
+  expect(current().votes[0].vote.ayeBalance).toBe("10");
+  expect(status()).toBe("ready");
+  await show("Alice", source, 0);
+  expect(source.stop).toHaveBeenCalledOnce();
+});
+
+it("retries only missing details and keeps confirmed cancellations distinct", async () => {
+  const source = node();
+  const query = source.query.democracy.referendumInfoOf;
+  query
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({ toJSON: () => null });
+  const voting = direct(12);
+  voting.asDirect.votes.push([number(2), voting.asDirect.votes[0][1]]);
+  await show("Alice", source);
+  await source.votingOf.mock.calls[0][1](voting);
+  expect(status()).toBe("detailsFailed");
+  expect(current().votes[0].referendumInfo).toBeNull();
+  expect(current().votes[1].referendumInfo).toBeUndefined();
+  expect(current().votes[1].post.title).toBe("Vote");
+  await retry();
+  expect(status()).toBe("ready");
+  expect(query.mock.calls.map(([index]) => index)).toEqual([0, 2, 0]);
+  expect(backendApi.fetch).toHaveBeenCalledOnce();
+  expect(source.votingOf).toHaveBeenCalledOnce();
+});
+
+it("keeps delegated votes on a post error and retries without repeating chain reads", async () => {
+  const source = node();
+  backendApi.fetch.mockResolvedValueOnce({ error: { status: 503 } });
+  await show("Alice", source);
+  source.votingOf.mockResolvedValueOnce(direct(4));
+  await source.votingOf.mock.calls[0][1](delegated);
+  expect(status()).toBe("postsFailed");
+  expect(current().delegatedVotes[0].vote.ayeBalance).toBe("4");
+  await retry();
+  expect(current().delegatedVotes[0].post.title).toBe("Vote");
+  expect(source.votingOf).toHaveBeenCalledTimes(2);
+  expect(source.query.democracy.referendumInfoOf).toHaveBeenCalledOnce();
+  expect(backendApi.fetch).toHaveBeenCalledTimes(2);
+});
+
+it("settles an empty account without requesting details", async () => {
+  const source = node();
+  await show("Alice", source);
+  const empty = direct(0);
+  empty.asDirect.votes = [];
+  await source.votingOf.mock.calls[0][1](empty);
+  expect(status()).toBe("ready");
+  expect(current().votes).toEqual([]);
+  expect(backendApi.fetch).not.toHaveBeenCalled();
+});
+
+it("discards a slow retry when the subscription emits a newer snapshot", async () => {
+  const source = node();
+  await show("Alice", source);
+  const emit = source.votingOf.mock.calls[0][1];
+  backendApi.fetch.mockRejectedValueOnce(new Error("timeout"));
+  await emit(direct(4));
+  const old = Promise.withResolvers();
+  backendApi.fetch.mockReturnValueOnce(old.promise);
+  const first = retry();
+  await emit(direct(9));
+  old.resolve(posts);
+  await first;
+  expect(current().votes[0].vote.ayeBalance).toBe("9");
+  expect(status()).toBe("ready");
+});
+
+it("retries the target lookup on the existing subscription", async () => {
+  const source = node();
+  await show("Alice", source);
+  source.votingOf
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(direct(6));
+  await source.votingOf.mock.calls[0][1](delegated);
+  expect(status()).toBe("detailsFailed");
+  await retry();
+  expect(current().delegatedVotes[0].vote.ayeBalance).toBe("6");
+  expect(source.votingOf.mock.calls.map((args) => args[0])).toEqual([
+    "Alice",
+    "Charlie",
+    "Charlie",
+  ]);
+});
+
+it("replaces an error with a working subscription from the retry button", async () => {
+  const source = node();
+  source.votingOf.mockRejectedValueOnce(new Error("offline"));
+  const host = document.createElement("div");
+  act(() => root.unmount());
+  root = createRoot(host);
+  address = "Alice";
+  api = source;
+  function Notice() {
+    const refresh = useSubMyDemocracyVoting();
+    return <VotingError retry={refresh} />;
+  }
+  await act(async () =>
+    root.render(
+      <Provider store={store}>
+        <Notice />
+      </Provider>,
+    ),
+  );
+  expect(host.textContent).toContain("Failed to subscribe");
+  await act(async () => host.querySelector("button").click());
+  expect(host.textContent).toBe("");
+  await act(async () => source.votingOf.mock.calls[1][1](direct(5)));
+  expect(status()).toBe("ready");
+});
+
+it("can recover when voting storage becomes available on the current API", async () => {
+  const source = node();
+  delete source.query.democracy.votingOf;
+  await show("Alice", source);
+  expect(status()).toBe("subscriptionFailed");
+  source.query.democracy.votingOf = source.votingOf;
+  await retry();
+  await source.votingOf.mock.calls[0][1](direct(0));
+  expect(status()).toBe("ready");
 });

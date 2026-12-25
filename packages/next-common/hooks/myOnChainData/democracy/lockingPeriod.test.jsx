@@ -9,7 +9,7 @@ import chain, {
   setLatestHeight,
 } from "next-common/store/reducers/chainSlice";
 import myDemocracyVoting, {
-  setMyDemocracyVoting,
+  setVotingResult,
 } from "next-common/store/reducers/myOnChainData/democracy/myDemocracyVoting";
 import useDelegatedVoteLock from "next-common/components/myvotes/democracy/delegatedVotes/useDelegatedVoteLock";
 import useDemocracyVoteExpiredReferenda from "./expiredReferenda";
@@ -27,6 +27,7 @@ function read({
   approved = true,
   aye = true,
   conviction = 2,
+  status = "ready",
 } = {}) {
   const store = configureStore({
     reducer: { chain, myDemocracyVoting },
@@ -39,9 +40,12 @@ function read({
   const vote = { isStandard: true, balance: "80", aye, conviction };
   const referendumInfo = { finished: { approved, end: 100 } };
   store.dispatch(
-    setMyDemocracyVoting({
-      prior: { balance: "0", unlockAt: 0 },
-      votes: [{ referendumIndex: 0, vote, referendumInfo }],
+    setVotingResult({
+      status,
+      voting: {
+        prior: { balance: "0", unlockAt: 0 },
+        votes: [{ referendumIndex: 0, vote, referendumInfo }],
+      },
     }),
   );
 
@@ -94,3 +98,19 @@ it.each([{ period: 0 }, { conviction: 0 }, { aye: false }])(
     expect(read(options)).toMatchObject({ required: "0", expired: [0] });
   },
 );
+
+it.each(["loading", "subscriptionFailed", "detailsFailed"])(
+  "withholds unlocks and expired votes while status is %s",
+  (status) => {
+    expect(read({ at: 130, status })).toMatchObject({
+      required: null,
+      expired: [],
+    });
+  },
+);
+it("continues to use confirmed locks when title lookup fails", () => {
+  expect(read({ at: 130, status: "postsFailed" })).toMatchObject({
+    required: "0",
+    expired: [0],
+  });
+});
