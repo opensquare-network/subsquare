@@ -1,6 +1,6 @@
 import { backendApi } from "next-common/services/nextApi";
 import { gov2ReferendumsVoteCallsApi } from "next-common/services/url";
-import { classifyVoteCalls } from "next-common/store/reducers/gov2ReferendumSlice";
+import { classifyVoteCalls } from "next-common/utils/gov2/votes/classifyVoteCalls";
 import { openGovEmptyVotes as emptyVotes } from "next-common/utils/democracy/votes/passed/common";
 import {
   getOrCreateStorage,
