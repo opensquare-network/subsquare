@@ -6,12 +6,14 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import getAddressTrackDelegations from "./addressDelegations";
 import useFetchProfileReferendaDelegations from "./index";
 
-let api, root, renders;
+let api, root, renders, failed;
 vi.mock("next-common/context/api", () => ({ useContextApi: () => api }));
 vi.mock("./addressDelegations", () => ({ default: vi.fn() }));
 
 function Profile({ address }) {
-  renders.push(useFetchProfileReferendaDelegations(address));
+  const result = useFetchProfileReferendaDelegations(address);
+  renders.push(result.delegations);
+  failed = result.failed;
   return null;
 }
 
@@ -44,6 +46,7 @@ it("waits for the API, skips a missing address and loads an empty profile once",
   expect(await show("alice")).toBeNull();
   expect(renders.at(-1)).toEqual([]);
   expect(await show("alice")).toEqual([]);
+  expect(failed).toBe(false);
   expect(getAddressTrackDelegations).toHaveBeenCalledExactlyOnceWith(
     api,
     "alice",
@@ -94,5 +97,6 @@ it("settles a failed read without keeping the previous profile's rows", async ()
     .mockRejectedValueOnce(new Error("offline"));
   await show("alice");
   expect(await show("bob")).toBeNull();
-  expect(renders.at(-1)).toEqual([]);
+  expect(renders.at(-1)).toBeNull();
+  expect(failed).toBe(true);
 });

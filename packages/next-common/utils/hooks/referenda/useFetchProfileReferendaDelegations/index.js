@@ -11,7 +11,8 @@ export default function useFetchProfileReferendaDelegations(address) {
   );
   const result = useAsyncQuery(api && address ? load : null);
 
-  if (!api) return null;
-  if (!address || result?.failed) return [];
-  return result?.value ?? null;
+  return {
+    delegations: api && !address ? [] : result?.value ?? null,
+    failed: result?.failed ?? false,
+  };
 }
