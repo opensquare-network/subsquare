@@ -10,6 +10,8 @@ import {
   incMyReferendaVotesTrigger,
   isLoadingReferendaSummarySelector,
   referendaSummaryFailedSelector,
+  votingStatusSelector,
+  myReferendaVotingSelector,
 } from "next-common/store/reducers/myOnChainData/referenda/myReferendaVoting";
 import dynamicPopup from "next-common/lib/dynamic/popup";
 
@@ -17,9 +19,11 @@ const ClearExpiredReferendaVotePopup = dynamicPopup(() =>
   import("../clearExpiredReferendaVotePopup"),
 );
 
-export default function ReferendaSummary() {
+export default function ReferendaSummary({ retryVotes, retryLocks }) {
   const dispatch = useDispatch();
-  const [showClearExpired, setShowClearExpired] = useState(false);
+  const [dialog, setDialog] = useState(null);
+  const voting = useSelector(myReferendaVotingSelector);
+  const status = useSelector(votingStatusSelector);
 
   // Locked balance calculated from on-chain voting data
   const voteExpiredReferenda = useVoteExpiredReferenda();
@@ -35,9 +39,15 @@ export default function ReferendaSummary() {
       <button
         type="button"
         className="text-theme500 text14Medium"
-        onClick={() => dispatch(incMyReferendaVotesTrigger())}
+        onClick={() => {
+          retryVotes();
+          retryLocks();
+        }}
       >
-        Failed to load votes or locks. Retry
+        {status === "partial"
+          ? "Some votes are unavailable."
+          : "Failed to load votes or locks."}{" "}
+        Retry
       </button>
     );
   }
@@ -51,7 +61,7 @@ export default function ReferendaSummary() {
     actionComponent = (
       <div
         className="cursor-pointer text-theme500 text-[12px]"
-        onClick={() => setShowClearExpired(true)}
+        onClick={() => setDialog(voting)}
       >
         {voteExpiredReferenda.length <= 0 ? "Unlock" : "Clear expired votes"}
       </div>
@@ -60,6 +70,15 @@ export default function ReferendaSummary() {
 
   return (
     <>
+      {status === "postsFailed" && (
+        <button
+          type="button"
+          className="text-theme500 text14Medium"
+          onClick={retryVotes}
+        >
+          Failed to load referendum titles. Retry
+        </button>
+      )}
       <VoteSummary
         isLoading={loadingSummary}
         votesLength={votesCount}
@@ -68,11 +87,11 @@ export default function ReferendaSummary() {
         unLockable={unlockBalance?.toString()}
         actionComponent={actionComponent}
       />
-      {showClearExpired && unlockBalance != null && (
+      {dialog === voting && actionComponent && (
         <ClearExpiredReferendaVotePopup
           votes={voteExpiredReferenda}
           unlockTracks={tracksToUnlock}
-          onClose={() => setShowClearExpired(false)}
+          onClose={() => setDialog(null)}
           onInBlock={() => dispatch(incMyReferendaVotesTrigger())}
         />
       )}

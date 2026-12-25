@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useSelector, useStore } from "react-redux";
 import { useIsomorphicLayoutEffect } from "react-use";
 import { useContextApi } from "next-common/context/api";
@@ -52,28 +53,53 @@ export default function createReferendaHook(setState, start) {
 
       const reader = { api, address, trigger, count: 1 };
       readers.set(store, reader);
-      const isCurrent = () =>
-        readers.get(store) === reader &&
-        trigger === myReferendaVotesTriggerSelector(store.getState()) &&
-        !reader.failed;
-      function publish(data) {
-        if (isCurrent()) store.dispatch(setState({ status: "ready", ...data }));
+      function begin() {
+        let active = true;
+        reader.retry = null;
+        const isCurrent = () =>
+          active &&
+          readers.get(store) === reader &&
+          trigger === myReferendaVotesTriggerSelector(store.getState());
+        function publish(data, retry) {
+          if (!isCurrent()) return;
+          reader.retry = retry;
+          store.dispatch(setState({ status: "ready", ...data }));
+        }
+        function fail() {
+          if (!isCurrent()) return;
+          active = false;
+          unsubscribe(reader.stop);
+          reader.stop = undefined;
+          reader.retry = begin;
+          store.dispatch(setState({ status: "error" }));
+        }
+        store.dispatch(setState({ status: "loading" }));
+        return start({ api, address, isCurrent, publish, fail }).then(
+          (stop) => {
+            if (isCurrent()) reader.stop = stop;
+            else unsubscribe(stop);
+          },
+          fail,
+        );
       }
-      function fail() {
-        if (!isCurrent()) return;
-        reader.failed = true;
-        unsubscribe(reader.stop);
-        reader.stop = undefined;
-        store.dispatch(setState({ status: "error" }));
-      }
-
-      store.dispatch(setState({ status: "loading" }));
-      start({ api, address, isCurrent, publish, fail }).then((stop) => {
-        if (isCurrent()) reader.stop = stop;
-        else unsubscribe(stop);
-      }, fail);
+      begin();
 
       return () => release(reader);
+    }, [store, api, address, trigger]);
+
+    return useCallback(() => {
+      const reader = readers.get(store);
+      if (
+        !reader ||
+        reader.api !== api ||
+        reader.address !== address ||
+        reader.trigger !== trigger ||
+        trigger !== myReferendaVotesTriggerSelector(store.getState())
+      )
+        return;
+      const retry = reader.retry;
+      reader.retry = null;
+      return retry?.();
     }, [store, api, address, trigger]);
   };
 }

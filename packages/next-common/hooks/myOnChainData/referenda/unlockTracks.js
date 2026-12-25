@@ -2,6 +2,7 @@ import { useSelector } from "react-redux";
 import {
   myReferendaTrackLocksSelector,
   myReferendaVotingSelector,
+  referendaLocksReadySelector,
 } from "next-common/store/reducers/myOnChainData/referenda/myReferendaVoting";
 import { convictionVotingLockPeriodSelector } from "next-common/store/reducers/chainSlice";
 import getTrackRequiredLock from "./utils/getTrackRequiredLock";
@@ -28,7 +29,8 @@ export function useUnlockTracks() {
   const trackVotingArr = useSelector(myReferendaVotingSelector);
   const latestHeight = useAhmLatestHeight();
   const lockingPeriod = useSelector(convictionVotingLockPeriodSelector);
-  if (lockingPeriod == null) return [];
+  const ready = useSelector(referendaLocksReadySelector);
+  if (!ready || latestHeight == null || lockingPeriod == null) return [];
 
   const sorted = orderBy(trackLocks, ["trackId"]);
   const tracksData = sorted.map((trackLock) => {

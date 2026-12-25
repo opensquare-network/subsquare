@@ -2,7 +2,10 @@ import { useMemo } from "react";
 import { useSelector } from "react-redux";
 import BigNumber from "bignumber.js";
 import { maxTracksLockSelector } from "next-common/store/reducers/myOnChainData/referenda/selectors/classLocks";
-import { myReferendaVotingSelector } from "next-common/store/reducers/myOnChainData/referenda/myReferendaVoting";
+import {
+  myReferendaVotingSelector,
+  referendaLocksReadySelector,
+} from "next-common/store/reducers/myOnChainData/referenda/myReferendaVoting";
 import { convictionVotingLockPeriodSelector } from "next-common/store/reducers/chainSlice";
 import getTrackRequiredLock from "../myOnChainData/referenda/utils/getTrackRequiredLock";
 import getOnChainVoteLock from "../myOnChainData/referenda/utils/getOnChainVoteLock";
@@ -34,5 +37,7 @@ export function useTrackVoteBalance(voting = []) {
 
 export default function useVoteBalance() {
   const voting = useSelector(myReferendaVotingSelector);
-  return useTrackVoteBalance(voting);
+  const ready = useSelector(referendaLocksReadySelector);
+  const summary = useTrackVoteBalance(voting);
+  return ready ? summary : { ...summary, unlockBalance: null };
 }

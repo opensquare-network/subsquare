@@ -12,8 +12,6 @@ import MyReferendaVoteTag from "../stateTag";
 import RemoveVoteButton from "./remove";
 import ListWrapper from "../../../mobile/listWrapper";
 import { convictionVotingLockPeriodSelector } from "next-common/store/reducers/chainSlice";
-import { useEffect, useState } from "react";
-import { isNil } from "lodash-es";
 import calcReferendaVoteLock from "../calcReferendaVoteLock";
 import VoteLock from "../../../vote/lock";
 import { EmptyList } from "next-common/components/emptyList";
@@ -42,14 +40,10 @@ function ItemHeader({ vote }) {
 
 function VoteListItem({ vote }) {
   const lockPeriod = useSelector(convictionVotingLockPeriodSelector);
-  const [lockInfo, setLockInfo] = useState();
-  useEffect(() => {
-    if (!isNil(lockPeriod)) {
-      setLockInfo(
-        calcReferendaVoteLock(vote?.vote, vote?.referendumInfo, lockPeriod),
-      );
-    }
-  }, [lockPeriod, vote]);
+  const lockInfo =
+    lockPeriod == null
+      ? null
+      : calcReferendaVoteLock(vote.vote, vote.referendumInfo, lockPeriod);
 
   return (
     <ListCard>

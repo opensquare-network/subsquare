@@ -43,8 +43,12 @@ export const classLocksStatusSelector = (state) => state[name].locksStatus;
 export const isLoadingClassLocksSelector = (state) =>
   state[name].locksStatus === "loading";
 export const referendaSummaryFailedSelector = (state) =>
+  votingStatusSelector(state) === "partial" ||
   votingStatusSelector(state) === "error" ||
   state[name].locksStatus === "error";
+export const referendaLocksReadySelector = (state) =>
+  ["ready", "postsFailed"].includes(votingStatusSelector(state)) &&
+  classLocksStatusSelector(state) === "ready";
 export const myReferendaVotesTriggerSelector = (state) => state[name].trigger;
 export const myReferendaPriorLocksSelector = (state) => state[name].priors;
 

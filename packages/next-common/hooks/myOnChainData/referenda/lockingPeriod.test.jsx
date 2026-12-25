@@ -27,6 +27,7 @@ const expired = [{ trackId: 1, referendumIndex: 0 }];
 
 function read({
   period = 10,
+  status = "ready",
   at = 119,
   aye = true,
   outcome = "approved",
@@ -48,13 +49,13 @@ function read({
   ];
   store.dispatch(
     setVotingState({
-      status: "success",
+      status,
       voting: [{ trackId: 1, prior: { balance: "0", unlockAt: 0 }, votes }],
     }),
   );
   store.dispatch(
     setClassLocksState({
-      status: "success",
+      status: "ready",
       classLocks: [{ trackId: 1, locked: "80" }],
     }),
   );
@@ -107,4 +108,12 @@ it("uses the chain period on Overview before visiting My Votes", () => {
 
 it("does not offer unlocks or expired votes before the constant arrives", () => {
   expect(read({ period: null })).toEqual({ ...locked, available: undefined });
+});
+
+it("withholds actions during partial results but accepts missing titles", () => {
+  expect(read({ at: 120, status: "partial" })).toEqual({
+    ...locked,
+    available: undefined,
+  });
+  expect(read({ at: 120, status: "postsFailed" })).toEqual(unlocked);
 });
