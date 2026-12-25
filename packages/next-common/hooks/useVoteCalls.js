@@ -1,98 +1,68 @@
+import { useCallback } from "react";
 import { backendApi } from "next-common/services/nextApi";
 import { gov2ReferendumsVoteCallsApi } from "next-common/services/url";
-import { classifyVoteCalls } from "next-common/store/reducers/gov2ReferendumSlice";
+import { classifyVoteCalls } from "next-common/utils/gov2/votes/classifyVoteCalls";
 import { openGovEmptyVotes as emptyVotes } from "next-common/utils/democracy/votes/passed/common";
 import {
   getOrCreateStorage,
   STORAGE_ITEM_KEY,
   STORAGE_NAMES,
 } from "next-common/utils/indexedDB/voteCalls";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import useAsyncQuery from "./useAsyncQuery";
+
+const { ALLAYE, ALLNAY, ALLABSTAIN } = STORAGE_ITEM_KEY;
+
+function storageFor(index) {
+  return getOrCreateStorage(`${STORAGE_NAMES.REFERENDA_CALLS}-${index}`);
+}
+
+async function cacheCalls(index, { allAye, allNay, allAbstain }) {
+  const storage = storageFor(index);
+  if (!storage) return;
+  await Promise.all([
+    storage.setItem(ALLAYE, allAye),
+    storage.setItem(ALLNAY, allNay),
+    storage.setItem(ALLABSTAIN, allAbstain),
+  ]);
+}
 
 export default function useVoteCalls(referendumIndex) {
-  const [result, setResult] = useState(emptyVotes);
-  const [apiResult, setApiResult] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const readCache = useCallback(async () => {
+    const storage = storageFor(referendumIndex);
+    if (!storage) return emptyVotes;
+    const [allAye, allNay, allAbstain] = await Promise.all([
+      storage.getItem(ALLAYE),
+      storage.getItem(ALLNAY),
+      storage.getItem(ALLABSTAIN),
+    ]);
+    return {
+      allAye: allAye ?? [],
+      allNay: allNay ?? [],
+      allAbstain: allAbstain ?? [],
+    };
+  }, [referendumIndex]);
 
-  const voteCallsStorage = useMemo(
-    () =>
-      getOrCreateStorage(`${STORAGE_NAMES.REFERENDA_CALLS}-${referendumIndex}`),
+  const readCalls = useCallback(
+    async (signal) => {
+      const { result } = await backendApi.fetch(
+        gov2ReferendumsVoteCallsApi(referendumIndex),
+        {},
+        { signal },
+      );
+      if (signal.aborted || !Array.isArray(result)) return emptyVotes;
+      const calls = classifyVoteCalls(result);
+      cacheCalls(referendumIndex, calls).catch(console.error);
+      return calls;
+    },
     [referendumIndex],
   );
 
-  const getVoteCallsFromSetorage = useCallback(
-    async function () {
-      const keys = await voteCallsStorage?.keys();
-      if (!voteCallsStorage || !keys?.length) {
-        return emptyVotes;
-      }
-      try {
-        return {
-          allAye:
-            (await voteCallsStorage.getItem(STORAGE_ITEM_KEY.ALLAYE)) || [],
-          allNay:
-            (await voteCallsStorage.getItem(STORAGE_ITEM_KEY.ALLNAY)) || [],
-          allAbstain:
-            (await voteCallsStorage.getItem(STORAGE_ITEM_KEY.ALLABSTAIN)) || [],
-        };
-      } catch (error) {
-        console.error(error);
-        return emptyVotes;
-      }
-    },
-    [voteCallsStorage],
-  );
-
-  const getVoteCallsFromApi = useCallback(
-    async function () {
-      return backendApi
-        .fetch(gov2ReferendumsVoteCallsApi(referendumIndex))
-        .then(({ result: apiResult }) => {
-          if (!apiResult) {
-            return emptyVotes;
-          }
-
-          const { allAye, allNay, allAbstain } = classifyVoteCalls(apiResult);
-
-          try {
-            voteCallsStorage.setItem(STORAGE_ITEM_KEY.ALLAYE, allAye);
-            voteCallsStorage.setItem(STORAGE_ITEM_KEY.ALLNAY, allNay);
-            voteCallsStorage.setItem(STORAGE_ITEM_KEY.ALLABSTAIN, allAbstain);
-          } catch (error) {
-            console.error(error);
-          }
-          return { allAye, allNay, allAbstain };
-        });
-    },
-    [referendumIndex, voteCallsStorage],
-  );
-
-  useEffect(() => {
-    if (apiResult) {
-      return;
-    }
-    getVoteCallsFromSetorage().then((result) => {
-      if (!apiResult) {
-        setResult(result);
-      }
-    });
-  }, [getVoteCallsFromSetorage, apiResult]);
-
-  useEffect(() => {
-    setIsLoading(true);
-
-    try {
-      voteCallsStorage?.clear();
-    } catch (error) {
-      console.error(error);
-    }
-    getVoteCallsFromApi()
-      .then((res) => {
-        setResult(res);
-        setApiResult(res);
-      })
-      .finally(() => setIsLoading(false));
-  }, [getVoteCallsFromApi, voteCallsStorage]);
-
-  return { isLoading, result };
+  const enabled = referendumIndex != null;
+  const cached = useAsyncQuery(enabled ? readCache : null);
+  const server = useAsyncQuery(enabled ? readCalls : null);
+  // A slow cache read must never overwrite a completed request, even an empty one.
+  return {
+    result: (server ? server.value : cached?.value) ?? emptyVotes,
+    isLoading: enabled && !server,
+  };
 }
