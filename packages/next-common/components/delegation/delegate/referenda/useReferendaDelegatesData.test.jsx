@@ -68,14 +68,10 @@ describe("useReferendaDelegatesData request contract", () => {
       root.render(<Probe args={{ page: 2, sort: "votes" }} />);
     });
 
-    expect(mocks.fetchReferendaDelegates).toHaveBeenCalledWith(
-      "votes",
-      "2",
-      18,
-    );
+    expect(mocks.fetchReferendaDelegates).toHaveBeenCalledWith("votes", 2, 18);
     expect(mocks.dispatch).toHaveBeenCalledWith({
       type: "fetchReferendaDelegates",
-      args: ["votes", "2", 18],
+      args: ["votes", 2, 18],
     });
   });
 
@@ -84,11 +80,7 @@ describe("useReferendaDelegatesData request contract", () => {
       root.render(<Probe args={{ page: 3, sort: "", pageSize: 24 }} />);
     });
 
-    expect(mocks.fetchReferendaDelegates).toHaveBeenCalledWith(
-      "votes",
-      "2",
-      24,
-    );
+    expect(mocks.fetchReferendaDelegates).toHaveBeenCalledWith("", 3, 24);
   });
 
   it("uses the hook arguments as the request source", async () => {

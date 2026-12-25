@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Delegates from "next-common/components/delegation/delegate/referenda/members";
 import { TitleContainer } from "next-common/components/styled/containers/titleContainer";
 import DelegationSortSelect from "../common/sortSelect";
@@ -11,13 +11,13 @@ import DelegationSearchInput from "../common/searchInput";
 import NewDelegateButton from "next-common/components/summary/allDelegation/newDelegateButton";
 import { SystemPlus } from "@osn/icons/subsquare";
 import Pagination from "next-common/components/pagination";
-import { omit } from "lodash-es";
+import { getReferendaDelegatesQuery } from "./referendaDelegatesQuery";
 
 export default function ReferendaDelegates() {
   const router = useRouter();
 
   const page = Number(router.query.page) || 1;
-  const [sort, setSort] = useState(router.query.sort || "");
+  const sort = router.query.sort || "";
   const [searchAddress, setSearchAddress] = useState("");
   const referendaDelegatesPageData = useReferendaDelegatesData({ page, sort });
   const {
@@ -26,18 +26,13 @@ export default function ReferendaDelegates() {
     pageSize,
   } = referendaDelegatesPageData || {};
 
-  useEffect(() => {
-    setSort(router.query.sort || "");
-  }, [router.query.sort]);
-
-  useEffect(() => {
-    const q = omit(router.query, ["page"]);
-    router.replace({ query: q }, null, {
-      shallow: true,
-    });
-
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sort]);
+  const setSort = (nextSort) => {
+    router.push(
+      { query: getReferendaDelegatesQuery(router.query, nextSort) },
+      null,
+      { shallow: true },
+    );
+  };
 
   return (
     <>
@@ -70,7 +65,7 @@ export default function ReferendaDelegates() {
         <ReferendaDelegationSearchResult searchAddress={searchAddress} />
       ) : (
         <DelegatesLoadable delegates={referendaDelegatesPageData}>
-          {delegates <= 0 ? (
+          {delegates.length <= 0 ? (
             <DelegateEmpty />
           ) : (
             <Delegates page={page} delegates={delegates} />
