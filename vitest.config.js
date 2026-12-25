@@ -12,7 +12,7 @@ export default defineConfig({
           /\/next\/pages\/democracy\/(proposals|externals)\/\[id\]\.js$/.test(
             id,
           ) ||
-          /\/next\/pages\/(council\/motions|techcomm\/proposals)\/index\.js$/.test(
+          /\/next\/pages\/(council\/motions|techcomm\/proposals|democracy\/referenda)\/index\.js$/.test(
             id,
           ) ||
           id.endsWith("/next-common/components/emptyList.js") ||

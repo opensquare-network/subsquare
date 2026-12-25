@@ -1,17 +1,16 @@
-import VotingError from "next-common/components/myvotes/democracy/votingError";
+import { VotingErrorNotice } from "next-common/components/myvotes/democracy/votingError";
 import DemocracyReferendaPostList from "next-common/components/postList/democracyReferendaPostList";
 import { withCommonProps } from "next-common/lib";
 import normalizeReferendaListItem from "next-common/utils/viewfuncs/democracy/normalizeReferendaListItem";
 import DemocracyReferendaLayout from "next-common/components/layout/democracyLayout/referenda";
 import { fetchListWithOverviewSummary } from "next-common/services/list";
-import useSubMyDemocracyVoting from "next-common/components/myvotes/democracy/useSubMyDemocracyVoting";
+import useVoteMarks from "next-common/components/postList/democracyReferendaPostList/useVoteMarks";
 
 export default function DemocracyReferendaPage({ posts, chain, summary }) {
-  const retry = useSubMyDemocracyVoting();
-
   const items = (posts.items || []).map((item) =>
     normalizeReferendaListItem(chain, item),
   );
+  const { marks, status, retry } = useVoteMarks(items);
   const title = "Democracy Referenda";
   const seoInfo = { title, desc: title };
 
@@ -21,8 +20,9 @@ export default function DemocracyReferendaPage({ posts, chain, summary }) {
       seoInfo={seoInfo}
       summaryData={summary}
     >
-      <VotingError retry={retry} />
+      <VotingErrorNotice status={status} retry={retry} />
       <DemocracyReferendaPostList
+        voteMarks={marks}
         titleCount={posts.total}
         items={items}
         pagination={{
