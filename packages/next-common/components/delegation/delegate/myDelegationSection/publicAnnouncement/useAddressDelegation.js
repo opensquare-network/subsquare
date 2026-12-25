@@ -1,113 +1,47 @@
+import { useCallback } from "react";
+import { useSelector } from "react-redux";
 import {
   Democracy,
   Referenda,
   useModuleTab,
 } from "next-common/components/profile/votingHistory/common";
+import useAsyncQuery from "next-common/hooks/useAsyncQuery";
 import { backendApi } from "next-common/services/nextApi";
 import {
   delegationDemocracyDelegatesAddressApi,
   delegationReferendaDelegatesAddressApi,
 } from "next-common/services/url";
-import {
-  democracyDelegatesTriggerUpdateSelector,
-  democracyMyDelegateSelector,
-  setDemocracyMyDelegate,
-} from "next-common/store/reducers/democracy/delegates";
-import {
-  referendaDelegatesTriggerUpdateSelector,
-  referendaMyDelegateSelector,
-  setReferendaMyDelegate,
-} from "next-common/store/reducers/referenda/delegates";
-import useRealAddress from "next-common/utils/hooks/useRealAddress";
-import { useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { useAsync } from "react-use";
+import { democracyDelegatesTriggerUpdateSelector } from "next-common/store/reducers/democracy/delegates";
+import { referendaDelegatesTriggerUpdateSelector } from "next-common/store/reducers/referenda/delegates";
 
-function useGetAddressDelegationApiPath(realAddress) {
-  const moduleTab = useModuleTab();
-
-  if (moduleTab === Referenda) {
-    return delegationReferendaDelegatesAddressApi(realAddress);
-  } else if (moduleTab === Democracy) {
-    return delegationDemocracyDelegatesAddressApi(realAddress);
-  } else {
-    throw new Error("Invalid module tab");
-  }
-}
-
-function useRefreshDataTrigger() {
-  const moduleTab = useModuleTab();
-  const democracyTriggerUpdate = useSelector(
-    democracyDelegatesTriggerUpdateSelector,
-  );
-  const referendaTriggerUpdate = useSelector(
-    referendaDelegatesTriggerUpdateSelector,
-  );
-
-  if (moduleTab === Referenda) {
-    return referendaTriggerUpdate;
-  } else if (moduleTab === Democracy) {
-    return democracyTriggerUpdate;
-  } else {
-    throw new Error("Invalid module tab");
-  }
-}
+const paths = {
+  [Referenda]: delegationReferendaDelegatesAddressApi,
+  [Democracy]: delegationDemocracyDelegatesAddressApi,
+};
 
 export default function useAddressDelegation(address) {
-  const apiPath = useGetAddressDelegationApiPath(address);
-  const triggerUpdate = useRefreshDataTrigger();
-  return useAsync(async () => {
-    if (!address) {
-      return null;
-    }
-    return await backendApi.fetch(apiPath).then((resp) => {
-      if (resp.result) {
-        return resp.result;
-      }
-    });
-  }, [apiPath, triggerUpdate]);
-}
-
-export function useMyReferendaDelegation() {
-  const dispatch = useDispatch();
-  const realAddress = useRealAddress();
-  const triggerUpdate = useSelector(referendaDelegatesTriggerUpdateSelector);
-  const myDelegate = useSelector(referendaMyDelegateSelector);
-
-  useEffect(() => {
-    if (!realAddress) {
-      return;
-    }
-    backendApi
-      .fetch(delegationReferendaDelegatesAddressApi(realAddress))
-      .then((resp) => {
-        if (resp.result) {
-          dispatch(setReferendaMyDelegate(resp.result));
-        }
-      });
-  }, [dispatch, realAddress, triggerUpdate]);
-
-  return myDelegate;
-}
-
-export function useMyDemocracyDelegation() {
-  const dispatch = useDispatch();
-  const realAddress = useRealAddress();
-  const triggerUpdate = useSelector(democracyDelegatesTriggerUpdateSelector);
-  const myDelegate = useSelector(democracyMyDelegateSelector);
-
-  useEffect(() => {
-    if (!realAddress) {
-      return;
-    }
-    backendApi
-      .fetch(delegationDemocracyDelegatesAddressApi(realAddress))
-      .then((resp) => {
-        if (resp.result) {
-          dispatch(setDemocracyMyDelegate(resp.result));
-        }
-      });
-  }, [dispatch, realAddress, triggerUpdate]);
-
-  return myDelegate;
+  const tab = useModuleTab();
+  const trigger = useSelector(
+    tab === Referenda
+      ? referendaDelegatesTriggerUpdateSelector
+      : democracyDelegatesTriggerUpdateSelector,
+  );
+  const path = address ? paths[tab](address) : null;
+  const load = useCallback(
+    async (signal) => {
+      const { result, error } = await backendApi.fetch(path, {}, { signal });
+      if (error) throw error;
+      return result ?? null;
+    },
+    // Reload this address after a successful announcement change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [path, trigger],
+  );
+  const query = useAsyncQuery(path ? load : null);
+  return {
+    value: query?.value ?? null,
+    loading: !!path && !query,
+    failed: query?.failed ?? false,
+    error: query?.error ?? null,
+  };
 }

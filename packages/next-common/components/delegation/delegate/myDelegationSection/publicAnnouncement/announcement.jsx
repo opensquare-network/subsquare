@@ -16,7 +16,10 @@ export default function Announcement({ myDelegation }) {
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const [proxyAddress, setProxyAddress] = useState();
 
-  const { value: proxyAddressDelegation } = useAddressDelegation(proxyAddress);
+  const hasSelectedProxy = proxyAddress && proxyAddress !== user?.proxyAddress;
+  const { value: proxyAddressDelegation } = useAddressDelegation(
+    isPopupOpen && hasSelectedProxy ? proxyAddress : null,
+  );
 
   const onClickPublish = (proxyAddress) => {
     setProxyAddress(proxyAddress);
@@ -54,7 +57,9 @@ export default function Announcement({ myDelegation }) {
       {isPopupOpen && (
         <AnnouncementPublishPopup
           onClose={() => setIsPopupOpen(false)}
-          myDelegation={proxyAddress ? proxyAddressDelegation : myDelegation}
+          myDelegation={
+            hasSelectedProxy ? proxyAddressDelegation : myDelegation
+          }
           proxyAddress={proxyAddress}
         />
       )}

@@ -3,11 +3,11 @@ import ReferendaDelegateCard from "next-common/components/delegation/delegate/re
 import { AvatarContextProvider } from "next-common/context/avatar";
 import { useMemo } from "react";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
-import { useMyReferendaDelegation } from "../myDelegationSection/publicAnnouncement/useAddressDelegation";
+import { useMyDelegation } from "../myDelegationContext";
 import { isSameAddress } from "next-common/utils";
 
 function MyDelegationCard() {
-  const myDelegation = useMyReferendaDelegation();
+  const myDelegation = useMyDelegation();
   if (!myDelegation) {
     return null;
   }

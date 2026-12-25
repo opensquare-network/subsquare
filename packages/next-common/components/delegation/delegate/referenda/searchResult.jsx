@@ -1,44 +1,22 @@
 import NoData from "next-common/components/noData";
 import NewDelegateButton from "next-common/components/summary/allDelegation/newDelegateButton";
-import { backendApi } from "next-common/services/nextApi";
-import { delegationReferendaDelegatesAddressApi } from "next-common/services/url";
-import React, { useMemo, useState } from "react";
+import useAddressDelegation from "../myDelegationSection/publicAnnouncement/useAddressDelegation";
+import React, { useState } from "react";
 import { useDebounce } from "react-use";
 import Delegates from "./members";
 import DelegatesLoadable from "../common/loadable";
-import { isNil } from "lodash-es";
 
 export default function ReferendaDelegationSearchResult({
   searchAddress = "",
 }) {
-  const [result, setResult] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const delegates = useMemo(() => [result], [result]);
-
-  useDebounce(
-    () => {
-      setIsLoading(true);
-      setResult(null);
-
-      backendApi
-        .fetch(delegationReferendaDelegatesAddressApi(searchAddress))
-        .then((resp) => {
-          if (resp.result) {
-            setResult(resp.result);
-          }
-          if (resp.error) {
-            setResult(null);
-          }
-        })
-        .finally(() => {
-          setIsLoading(false);
-        });
-    },
-    500,
-    [searchAddress],
+  const [address, setAddress] = useState("");
+  useDebounce(() => setAddress(searchAddress), 500, [searchAddress]);
+  const pending = address !== searchAddress;
+  const { value: result, loading } = useAddressDelegation(
+    pending ? null : address,
   );
-
-  if ((isNil(result) && !isLoading) || !result?.address) {
+  if (pending || loading) return <DelegatesLoadable delegates={null} />;
+  if (!result?.address) {
     return (
       <NoData
         text={
@@ -57,9 +35,5 @@ export default function ReferendaDelegationSearchResult({
     );
   }
 
-  return (
-    <DelegatesLoadable delegates={result}>
-      <Delegates delegates={delegates} />
-    </DelegatesLoadable>
-  );
+  return <Delegates delegates={[result]} />;
 }

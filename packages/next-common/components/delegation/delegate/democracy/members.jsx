@@ -3,11 +3,11 @@ import DemocracyDelegateCard from "./card";
 import { useMemo } from "react";
 import { AvatarContextProvider } from "next-common/context/avatar";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
-import { useMyDemocracyDelegation } from "../myDelegationSection/publicAnnouncement/useAddressDelegation";
+import { useMyDelegation } from "../myDelegationContext";
 import { isSameAddress } from "next-common/utils";
 
 function MyDelegationCard() {
-  const myDelegation = useMyDemocracyDelegation();
+  const myDelegation = useMyDelegation();
   if (!myDelegation) {
     return null;
   }
