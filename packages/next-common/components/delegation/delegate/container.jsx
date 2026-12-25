@@ -5,6 +5,7 @@ import {
 } from "next-common/components/profile/votingHistory/common";
 import useDelegationModuleTabs from "next-common/components/delegation/delegate/useModuleTabs";
 import DelegatesSection from "next-common/components/delegation/delegate/delegatesSection";
+import { MyDelegationProvider } from "./myDelegationContext";
 import MyDelegationSection from "./myDelegationSection";
 
 export default function DelegateContainer() {
@@ -18,9 +19,10 @@ export default function DelegateContainer() {
           <ModuleTab />
         </TitleContainer>
 
-        <MyDelegationSection />
-
-        <DelegatesSection />
+        <MyDelegationProvider>
+          <MyDelegationSection />
+          <DelegatesSection />
+        </MyDelegationProvider>
       </div>
     </ModuleTabProvider>
   );

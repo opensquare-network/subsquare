@@ -7,18 +7,16 @@ import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { backendApi } from "next-common/services/nextApi";
 import democracyDelegates, {
-  democracyMyDelegateSelector,
   setDemocracyDelegatesTriggerUpdate,
 } from "next-common/store/reducers/democracy/delegates";
 import referendaDelegates, {
-  referendaMyDelegateSelector,
   setReferendaDelegatesTriggerUpdate,
 } from "next-common/store/reducers/referenda/delegates";
-import useAddressDelegation, {
-  useMyDemocracyDelegation,
-  useMyReferendaDelegation,
-} from "./useAddressDelegation";
-
+import useAddressDelegation from "./useAddressDelegation";
+import {
+  MyDelegationProvider,
+  useMyDelegation,
+} from "../../myDelegationContext";
 let root, store, tab, user, current;
 vi.mock("next-common/components/profile/votingHistory/common", () => ({
   Referenda: "Referenda",
@@ -35,15 +33,23 @@ function Announcement({ address }) {
   return null;
 }
 
-function MyCard({ useMine }) {
-  current = useMine();
-  return null;
+function MyCard() {
+  current = useMyDelegation();
+  return <output>{current?.address}</output>;
 }
 
 function render(element) {
   return act(async () => {
     root.render(<Provider store={store}>{element}</Provider>);
   });
+}
+
+function showCard() {
+  return render(
+    <MyDelegationProvider>
+      <MyCard />
+    </MyDelegationProvider>,
+  );
 }
 
 function dispatch(action) {
@@ -70,7 +76,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("reads the announcement from the active tab without replacing my card", async () => {
+it("reads the announcement from the active tab", async () => {
   const result = { address: "proxy" };
   backendApi.fetch.mockResolvedValue({ result });
   await render(<Announcement address="proxy" />);
@@ -86,8 +92,6 @@ it("reads the announcement from the active tab without replacing my card", async
     "delegation/democracy/delegates/proxy",
     "delegation/democracy/delegates/proxy",
   ]);
-  expect(referendaMyDelegateSelector(store.getState())).toBeNull();
-  expect(democracyMyDelegateSelector(store.getState())).toBeNull();
 });
 
 it("skips a null announcement address", async () => {
@@ -136,38 +140,33 @@ it("clears a failed announcement and recovers on the next refresh", async () => 
 describe.each([
   {
     module: "referenda",
-    otherTab: "Democracy",
-    useMine: useMyReferendaDelegation,
-    select: referendaMyDelegateSelector,
     refresh: setReferendaDelegatesTriggerUpdate,
     otherRefresh: setDemocracyDelegatesTriggerUpdate,
   },
   {
     module: "democracy",
-    otherTab: "Referenda",
-    useMine: useMyDemocracyDelegation,
-    select: democracyMyDelegateSelector,
     refresh: setDemocracyDelegatesTriggerUpdate,
     otherRefresh: setReferendaDelegatesTriggerUpdate,
   },
 ])("$module card", (config) => {
-  const { module, otherTab, useMine, select, refresh, otherRefresh } = config;
+  const { module, refresh, otherRefresh } = config;
 
+  beforeEach(() => {
+    tab = module === "referenda" ? "Referenda" : "Democracy";
+  });
   it("uses its own module and refreshes the current real address", async () => {
-    tab = otherTab;
-    await render(<MyCard useMine={useMine} />);
+    await showCard();
     expect(current).toBeNull();
     expect(backendApi.fetch).not.toHaveBeenCalled();
 
     user = { address: "A" };
     backendApi.fetch.mockResolvedValueOnce({ result: user });
-    await render(<MyCard useMine={useMine} />);
+    await showCard();
     expect(current).toEqual(user);
-    expect(select(store.getState())).toEqual(user);
 
     user = { address: "A", proxyAddress: "B" };
     backendApi.fetch.mockResolvedValueOnce({ result: { address: "B" } });
-    await render(<MyCard useMine={useMine} />);
+    await showCard();
     await dispatch(otherRefresh());
     expect(backendApi.fetch).toHaveBeenCalledTimes(2);
 
@@ -180,7 +179,6 @@ describe.each([
       `delegation/${module}/delegates/B`,
     ]);
     expect(current).toEqual(updated);
-    expect(select(store.getState())).toEqual(updated);
   });
 
   it("clears the previous card while switching accounts and on logout", async () => {
@@ -189,44 +187,40 @@ describe.each([
     backendApi.fetch
       .mockResolvedValueOnce({ result: user })
       .mockReturnValueOnce(pending.promise);
-    await render(<MyCard useMine={useMine} />);
+    await showCard();
     user = { address: "B" };
-    await render(<MyCard useMine={useMine} />);
+    await showCard();
     expect(current).toBeNull();
-    expect(select(store.getState())).toBeNull();
     await act(async () => pending.resolve({ result: user }));
     expect(current).toEqual(user);
 
     user = null;
-    await render(<MyCard useMine={useMine} />);
+    await showCard();
     expect(backendApi.fetch).toHaveBeenCalledTimes(2);
     expect(current).toBeNull();
-    expect(select(store.getState())).toBeNull();
   });
 
-  it("clears the card and Redux when a refresh returns no delegate", async () => {
+  it("clears the card when a refresh returns no delegate", async () => {
     user = { address: "A" };
     backendApi.fetch
       .mockResolvedValueOnce({ result: user })
       .mockResolvedValueOnce({ result: null });
-    await render(<MyCard useMine={useMine} />);
+    await showCard();
     expect(current).toEqual(user);
     await dispatch(refresh());
     expect(current).toBeNull();
-    expect(select(store.getState())).toBeNull();
   });
 
   it("ignores A's late response after B has loaded", async () => {
     const pending = Promise.withResolvers();
     user = { address: "A" };
     backendApi.fetch.mockReturnValueOnce(pending.promise);
-    await render(<MyCard useMine={useMine} />);
+    await showCard();
     user = { address: "B" };
     backendApi.fetch.mockResolvedValueOnce({ result: user });
-    await render(<MyCard useMine={useMine} />);
+    await showCard();
     await act(async () => pending.resolve({ result: { address: "A" } }));
     expect(current).toEqual(user);
-    expect(select(store.getState())).toEqual(user);
   });
 
   it("ignores a late response from before a refresh", async () => {
@@ -235,17 +229,22 @@ describe.each([
     backendApi.fetch
       .mockReturnValueOnce(pending.promise)
       .mockResolvedValueOnce({ result: null });
-    await render(<MyCard useMine={useMine} />);
+    await showCard();
     await dispatch(refresh());
     await act(async () => pending.resolve({ result: user }));
     expect(current).toBeNull();
-    expect(select(store.getState())).toBeNull();
   });
 });
 
 it("reads the active address only once for the publisher and pinned card", async () => {
- user = { address:"A" };
- backendApi.fetch.mockResolvedValue({result:user});
- await render(<><Announcement address="A"/><MyCard useMine={useMyReferendaDelegation}/></>);
- expect(paths()).toEqual(["delegation/referenda/delegates/A"]);
+  user = { address: "A" };
+  backendApi.fetch.mockResolvedValue({ result: user });
+  await render(
+    <MyDelegationProvider>
+      <MyCard />
+      <MyCard />
+    </MyDelegationProvider>,
+  );
+  expect(current).toEqual(user);
+  expect(paths()).toEqual(["delegation/referenda/delegates/A"]);
 });

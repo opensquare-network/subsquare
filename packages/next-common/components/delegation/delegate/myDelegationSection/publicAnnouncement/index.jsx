@@ -1,10 +1,16 @@
 import Announcement from "./announcement";
-import useAddressDelegation from "./useAddressDelegation";
-import useRealAddress from "next-common/utils/hooks/useRealAddress";
+import { useMyDelegation } from "../../myDelegationContext";
+import { useModuleTab } from "next-common/components/profile/votingHistory/common";
+import { useUser } from "next-common/context/user";
 
 export default function PublicAnnouncement() {
-  const realAddress = useRealAddress();
-  const { value: myDelegation } = useAddressDelegation(realAddress);
-
-  return <Announcement myDelegation={myDelegation} />;
+  const user = useUser();
+  const tab = useModuleTab();
+  const myDelegation = useMyDelegation();
+  return (
+    <Announcement
+      key={`${tab}:${user?.address}:${user?.proxyAddress}`}
+      myDelegation={myDelegation}
+    />
+  );
 }
