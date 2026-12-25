@@ -102,13 +102,13 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-it.each([undefined, 1024, 768, 767, 375])(
+it.each([undefined, 1024, 1023, 900, 768, 767, 375])(
   "renders a single sidebar for viewport width %s",
   (width) => {
     mocks.width.mockReturnValue(width);
     const markup = renderToStaticMarkup(<ReferendumContent />);
     expect(markup).toContain("OpenGov actions");
-    const isMobile = width !== undefined && width < 768;
+    const isMobile = width !== undefined && width < 1024;
 
     expect(markup.match(/data-testid="gov2-sidebar"/g)).toHaveLength(1);
     expect(/class="max-md:hidden"/.test(markup)).toBe(!isMobile);
