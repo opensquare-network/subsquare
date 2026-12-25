@@ -1,15 +1,11 @@
-import { useEffect } from "react";
-import { isNil } from "lodash-es";
-import { useDispatch, useSelector } from "react-redux";
-import {
-  clearFellowshipVotes,
-  clearFellowshipVotesTrigger,
-  fellowshipVotesTriggerSelector,
-  setFellowshipVotes,
-  setIsLoadingFellowshipVotes,
-} from "next-common/store/reducers/fellowship/votes";
+import { useCallback, useMemo } from "react";
 import { partition } from "lodash-es";
-import { useConditionalContextApi } from "next-common/context/migration/conditionalApi";
+import { emptyFellowshipVotes } from "next-common/context/collectives/fellowshipVotesContext";
+import {
+  useConditionalContextApi,
+  useConditionalContextApiError,
+} from "next-common/context/migration/conditionalApi";
+import useAsyncQuery from "next-common/hooks/useAsyncQuery";
 import { useIsReferendumFinalState } from "next-common/context/post/referenda/useReferendumVotingFinishHeight";
 import { backendApi } from "next-common/services/nextApi";
 
@@ -79,10 +75,13 @@ export const normalizeFellowshipVotes = (votes) => {
 };
 
 export const fetchFellowshipVotesFromServer = async (pollIndex) => {
-  const votes = await backendApi
-    .fetch(`fellowship/referenda/${pollIndex}/votes`)
-    .then((res) => res.result);
-  return normalizeFellowshipVotes(votes || []);
+  const { result, error } = await backendApi.fetch(
+    `fellowship/referenda/${pollIndex}/votes`,
+  );
+  if (error || !Array.isArray(result)) {
+    throw error ?? new Error("Missing Fellowship votes");
+  }
+  return normalizeFellowshipVotes(result);
 };
 
 export const queryFellowshipVotesOnServerOrChain = async (
@@ -99,34 +98,33 @@ export const queryFellowshipVotesOnServerOrChain = async (
   return await query(api, pollIndex);
 };
 
+function groupVotes(votes) {
+  const [allAye, allNay] = partition(votes, (vote) => vote.isAye);
+  return { allAye, allNay };
+}
+
 export default function useFellowshipVotes(pollIndex) {
-  const api = useConditionalContextApi();
-  const dispatch = useDispatch();
-  const votesTrigger = useSelector(fellowshipVotesTriggerSelector);
-  const isReferendumFinalState = useIsReferendumFinalState();
-
-  useEffect(() => {
-    if (isNil(pollIndex)) {
-      return;
-    }
-
-    if (votesTrigger <= 1) {
-      dispatch(setIsLoadingFellowshipVotes(true));
-    }
-
-    queryFellowshipVotesOnServerOrChain(api, pollIndex, isReferendumFinalState)
-      .then((votes) => {
-        if (isNil(votes)) {
-          return;
-        }
-        const [allAye = [], allNay = []] = partition(votes, (v) => v.isAye);
-        dispatch(setFellowshipVotes({ allAye, allNay }));
-      })
-      .finally(() => dispatch(setIsLoadingFellowshipVotes(false)));
-
-    return () => {
-      dispatch(clearFellowshipVotes());
-      dispatch(clearFellowshipVotesTrigger());
-    };
-  }, [api, pollIndex, votesTrigger, dispatch, isReferendumFinalState]);
+  const conditionalApi = useConditionalContextApi();
+  const apiError = useConditionalContextApiError();
+  const final = Boolean(useIsReferendumFinalState());
+  // A historical API may become available after the server read has started.
+  const api = final ? null : conditionalApi;
+  const load = useCallback(
+    async (signal) => {
+      // Skip a discarded effect during Strict Mode's initial replay.
+      await Promise.resolve();
+      if (signal.aborted) return;
+      return queryFellowshipVotesOnServerOrChain(api, pollIndex, final);
+    },
+    [api, pollIndex, final],
+  );
+  const ready = pollIndex != null && (final || api);
+  const result = useAsyncQuery(ready ? load : null, groupVotes);
+  const failed = Boolean(result?.failed || (!final && !api && apiError));
+  const isLoading = pollIndex != null && !failed && !result;
+  const votes = result?.value ?? emptyFellowshipVotes;
+  return useMemo(
+    () => ({ votes, isLoading, failed }),
+    [votes, isLoading, failed],
+  );
 }

@@ -1,15 +1,15 @@
-import { useSelector } from "react-redux";
+import React from "react";
 import VotesCount from "next-common/components/democracy/referendum/votesCount";
-import { isLoadingFellowshipVotesSelector } from "next-common/store/reducers/fellowship/votes";
+import { useFellowshipVotesContext } from "next-common/context/collectives/fellowshipVotesContext";
 import { Header } from "next-common/components/referenda/tally/styled";
 
 export default function LoadingCount({ count, children }) {
-  const isLoadingVotes = useSelector(isLoadingFellowshipVotesSelector);
+  const { isLoading } = useFellowshipVotesContext();
 
   return (
     <Header>
       {children}
-      {!isLoadingVotes ? <VotesCount>{count}</VotesCount> : null}
+      {!isLoading ? <VotesCount>{count}</VotesCount> : null}
     </Header>
   );
 }

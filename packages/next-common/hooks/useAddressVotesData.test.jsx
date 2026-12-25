@@ -5,6 +5,10 @@ import { useSelector } from "react-redux";
 import { memoize } from "lodash-es";
 import { ReferendaVotesContext } from "next-common/context/referenda/votesContext";
 import {
+  FellowshipVotesContext,
+  emptyFellowshipVotes,
+} from "next-common/context/collectives/fellowshipVotesContext";
+import {
   getNestedVotes,
   flattenGroups,
 } from "next-common/utils/gov2/votes/derive";
@@ -49,7 +53,11 @@ const contextVotes = memoize((allVotes) => {
   return { allVotes, nestedVotes, allNestedVotes: flattenGroups(nestedVotes) };
 });
 
-function lookup(voteTagKind, { openGov, ...sources }, address = "alice") {
+function lookup(
+  voteTagKind,
+  { openGov, fellowship = emptyFellowshipVotes, ...sources },
+  address = "alice",
+) {
   state = sources;
   author = { address };
   tooltip = null;
@@ -64,15 +72,19 @@ function lookup(voteTagKind, { openGov, ...sources }, address = "alice") {
       <ReferendaVotesContext.Provider
         value={openGov && contextVotes(openGov.allVotes)}
       >
-        <CommentVotesProvider>
-          <Probe />
-          <VoteTag />
-          <VoteTag />
-        </CommentVotesProvider>
+        <FellowshipVotesContext.Provider value={{ votes: fellowship }}>
+          <CommentVotesProvider>
+            <Probe />
+            <VoteTag />
+            <VoteTag />
+          </CommentVotesProvider>
+        </FellowshipVotesContext.Provider>
       </ReferendaVotesContext.Provider>
     </CommentBehaviorProvider>,
   );
-  expect(useSelector).toHaveBeenCalledTimes(voteTagKind ? 1 : 0);
+  expect(useSelector).toHaveBeenCalledTimes(
+    ["democracy", "openGov"].includes(voteTagKind) ? 1 : 0,
+  );
   return { getVote, markup };
 }
 
@@ -169,15 +181,21 @@ it("uses the Fellowship proposer for tags only, with aye before nay", () => {
     ],
   };
   const { getVote, markup } = lookup("fellowship", {
-    fellowshipReferendumVotes: { votes },
+    fellowship: votes,
   });
   expect(getVote("alice")).toBeNull();
   expect(markup).toContain("Aye");
   expect(tooltip).toBe("Votes: 3");
+  expect(
+    lookup("fellowship", { fellowship: { ...votes, allAye: [] } }).markup,
+  ).toContain("Nay");
+  expect(lookup("fellowship", {}).markup).toBe("");
 });
 
 it("does not subscribe or show a vote for Ambassador and other discussions", () => {
-  const { getVote, markup } = lookup(null, {});
+  const { getVote, markup } = lookup(null, {
+    fellowship: { allAye: [{ address: "bob", isAye: true }], allNay: [] },
+  });
   expect(getVote("alice")).toBeNull();
   expect(markup).toBe("");
 });

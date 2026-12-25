@@ -15,6 +15,7 @@ import useSubscribeReferendumDetail from "next-common/hooks/referendum/useSubscr
 import DetailLayout from "next-common/components/layout/DetailLayout";
 import { usePageProps } from "next-common/context/page";
 import CollectivesProvider from "next-common/context/collectives/collectives";
+import FellowshipVotesProvider from "next-common/context/collectives/fellowshipVotes";
 import {
   ReferendaPalletProvider,
   referendaPallets,
@@ -93,7 +94,9 @@ function ReferendumPageWithPost() {
     <MigrationConditionalApiProvider indexer={indexer}>
       <ReferendumPageCommon>
         <ReferendumInfoProvider>
-          <FellowshipContent />
+          <FellowshipVotesProvider>
+            <FellowshipContent />
+          </FellowshipVotesProvider>
         </ReferendumInfoProvider>
       </ReferendumPageCommon>
     </MigrationConditionalApiProvider>
