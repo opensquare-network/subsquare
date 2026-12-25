@@ -1,5 +1,4 @@
 import React, {
-  createContext,
   useCallback,
   useContext,
   useMemo,
@@ -23,7 +22,12 @@ import {
   votesLoadFailed,
 } from "next-common/store/reducers/referenda/votes";
 
-const ReferendaVotesContext = createContext(null);
+import { ReferendaVotesContext } from "./votesContext";
+import {
+  groupVotes,
+  getNestedVotes,
+  flattenGroups,
+} from "next-common/utils/gov2/votes/derive";
 
 const emptyState = {
   allVotes: null,
@@ -131,9 +135,17 @@ export function ReferendaVotesProvider({ children, referendumIndex }) {
 
   const { allVotes, loading, failed } =
     state.source === source ? state : emptyState;
+  const groups = useMemo(() => {
+    const nestedVotes = getNestedVotes(allVotes);
+    return {
+      flatVotes: groupVotes(allVotes),
+      nestedVotes,
+      allNestedVotes: flattenGroups(nestedVotes),
+    };
+  }, [allVotes]);
   const value = useMemo(
-    () => ({ allVotes, loading, failed, fetch, update }),
-    [allVotes, loading, failed, fetch, update],
+    () => ({ allVotes, loading, failed, fetch, update, ...groups }),
+    [allVotes, loading, failed, fetch, update, groups],
   );
 
   return (

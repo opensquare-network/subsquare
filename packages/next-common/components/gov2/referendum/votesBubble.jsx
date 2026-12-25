@@ -1,39 +1,23 @@
-import {
-  nestedVotesSelector,
-  flattenVotesSelector,
-  votesLoadingSelector,
-} from "next-common/store/reducers/referenda/votes/selectors";
-import { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
+import { useReferendaVotes } from "next-common/context/referenda/votes";
+import { useChain } from "next-common/context/chain";
+import Chains from "next-common/utils/consts/chains";
 import VotesBubble from "../../charts/votesBubble";
+import DVBubbleLegend from "../../charts/votesBubble/DVBubbleLegend";
 import { useVotesBubbleView } from "next-common/components/detail/detailMultiTabs/votesBubbleViewTabs";
 
 export default function Gov2ReferendaVotesBubble() {
-  const flattenVotes = useSelector(flattenVotesSelector);
-  const nestedVotes = useSelector(nestedVotesSelector);
-  const loading = useSelector(votesLoadingSelector);
-
-  const [votesObj, setVotesObj] = useState({});
-  const [sizeField, setSizeField] = useState("votes");
+  const { flatVotes, nestedVotes, loading } = useReferendaVotes();
+  const chain = useChain();
   const [viewMode] = useVotesBubbleView();
-
-  useEffect(() => {
-    if (viewMode === "flattened") {
-      setVotesObj(flattenVotes);
-      setSizeField("votes");
-    } else {
-      setVotesObj(nestedVotes);
-      setSizeField("totalVotes");
-    }
-  }, [viewMode, flattenVotes, nestedVotes]);
+  const flattened = viewMode === "flattened";
+  const showDV = !flattened && [Chains.polkadot, Chains.kusama].includes(chain);
 
   return (
     <VotesBubble
-      allAye={votesObj.allAye}
-      allNay={votesObj.allNay}
-      allAbstain={votesObj.allAbstain}
-      sizeField={sizeField}
+      {...(flattened ? flatVotes : nestedVotes)}
+      sizeField={flattened ? "votes" : "totalVotes"}
       loading={loading}
+      extraLegend={showDV && <DVBubbleLegend className="mt-6" />}
     />
   );
 }

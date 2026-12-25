@@ -7,10 +7,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useEvent } from "react-use";
 import VoteBubbleContent from "./bubbleContent";
 import VotesBubbleLegend from "./legend";
-import DVBubbleLegend from "./DVBubbleLegend";
 import NoData from "next-common/components/noData";
-import { useChain } from "next-common/context/chain";
-import Chains from "next-common/utils/consts/chains";
 
 export default function VotesBubble({
   allAye,
@@ -18,15 +15,11 @@ export default function VotesBubble({
   allAbstain,
   sizeField,
   loading,
+  extraLegend,
   ...props
 }) {
-  const hasVotes = !![
-    allAye?.length,
-    allNay?.length,
-    allAbstain?.length,
-  ].filter(Boolean).length;
+  const hasVotes = [allAye, allNay, allAbstain].some((group) => group?.length);
 
-  const chain = useChain();
   const [showVotes, setShowVotes] = useState({
     aye: true,
     nay: true,
@@ -119,10 +112,7 @@ export default function VotesBubble({
           setShowVotes={setShowVotes}
         />
 
-        {[Chains.polkadot, Chains.kusama].includes(chain) &&
-          sizeField === "totalVotes" && (
-            <DVBubbleLegend className="mt-6" allAye={allAye} allNay={allNay} />
-          )}
+        {extraLegend}
       </div>
     </>
   );

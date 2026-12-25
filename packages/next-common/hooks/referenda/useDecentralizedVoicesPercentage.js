@@ -1,10 +1,9 @@
-import { allNestedVotesSelector } from "next-common/store/reducers/referenda/votes/selectors";
+import { useReferendaVotes } from "next-common/context/referenda/votes";
 import { bnSumBy, bnToPercentage } from "next-common/utils/bn";
-import { useSelector } from "react-redux";
 import { useDecentralizedVoicesValue } from "./useDecentralizedVoicesValue";
 
 export function useDecentralizedVoicesPercentage() {
-  const allNestedVotes = useSelector(allNestedVotesSelector);
+  const { allNestedVotes } = useReferendaVotes();
   const allNestedTotalVotesValue = bnSumBy(allNestedVotes, "totalVotes");
 
   const { dvVotesValue, abstainVotesValue, nayVotesValue, ayeVotesValue } =

@@ -1,7 +1,6 @@
 import { Doughnut } from "react-chartjs-2";
 import { cn, formatNum } from "next-common/utils";
-import { useSelector } from "react-redux";
-import { allVotesSelector } from "next-common/store/reducers/referenda/votes/selectors";
+import { useReferendaVotes } from "next-common/context/referenda/votes";
 import { ConvictionSupport } from "next-common/utils/referendumCommon";
 import { groupBy } from "lodash-es";
 
@@ -57,7 +56,7 @@ const options = {
 };
 
 export default function AccountsRingChart({ className }) {
-  const allVotes = useSelector(allVotesSelector);
+  const { allVotes } = useReferendaVotes();
   const totalVotesCount = allVotes?.length || 0;
   const groupedConviction = groupBy(allVotes, "conviction");
 

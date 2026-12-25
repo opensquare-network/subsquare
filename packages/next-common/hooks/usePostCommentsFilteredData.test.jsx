@@ -7,6 +7,7 @@ import { Provider } from "react-redux";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CommentBehaviorProvider } from "next-common/context/post/commentBehavior";
 import CommentVotesProvider from "next-common/context/post/commentVotes";
+import { ReferendaVotesContext } from "next-common/context/referenda/votesContext";
 import fetchBatchIdentities from "next-common/components/data/common/fetchBatchIdentities";
 import { getAddressVotingBalance } from "next-common/utils/democracy/getAddressVotingBalance";
 import { usePostCommentsFilteredData } from "./usePostCommentsFilteredData";
@@ -91,8 +92,8 @@ it("switches voter filtering and ranking without waiting for or repeating balanc
   const pending = Promise.withResolvers();
   getAddressVotingBalance.mockReturnValue(pending.promise);
   fetchBatchIdentities.mockResolvedValue({});
+  const openGov = { allVotes: [{ account: "alice", votes: 5 }] };
   const initial = {
-    referendaVotes: { allVotes: [{ account: "alice", votes: 5 }] },
     democracyVotes: {
       allVotes: [
         { account: "alice", votes: 2 },
@@ -111,9 +112,11 @@ it("switches voter filtering and ranking without waiting for or repeating balanc
       root.render(
         <Provider store={store}>
           <CommentBehaviorProvider value={{ voteTagKind }}>
-            <CommentVotesProvider>
-              <Probe />
-            </CommentVotesProvider>
+            <ReferendaVotesContext.Provider value={openGov}>
+              <CommentVotesProvider>
+                <Probe />
+              </CommentVotesProvider>
+            </ReferendaVotesContext.Provider>
           </CommentBehaviorProvider>
         </Provider>,
       ),

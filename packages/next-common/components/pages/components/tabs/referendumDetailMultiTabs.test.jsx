@@ -7,10 +7,9 @@ import Tabs from "next-common/components/tabs";
 import ReferendumDetailMultiTabs from "./referendumDetailMultiTabs";
 
 let votes = { failed: false };
-vi.mock("react-redux", () => ({
-  useSelector: (select) => select({ referendaVotes: votes }),
+vi.mock("next-common/context/referenda/votes", () => ({
+  useReferendaVotes: () => votes,
 }));
-vi.mock("next-common/utils", () => ({ isSameAddress: vi.fn() }));
 vi.mock("next/router", () => ({ useRouter: vi.fn() }));
 vi.mock("next-common/context/post", () => ({ useOnchainData: vi.fn() }));
 vi.mock("next-common/context/chain", () => ({

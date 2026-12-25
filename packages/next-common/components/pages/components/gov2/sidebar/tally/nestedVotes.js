@@ -1,11 +1,7 @@
 import { useMemo, useState } from "react";
-import { useSelector } from "react-redux";
+import { useReferendaVotes } from "next-common/context/referenda/votes";
 import { Button } from "./styled";
 import { sortTotalVotes } from "next-common/utils/democracy/votes/passed/common";
-import {
-  nestedVotesSelector,
-  showVotesNumberSelector,
-} from "next-common/store/reducers/referenda/votes/selectors";
 import dynamicPopup from "next-common/lib/dynamic/popup";
 import Tooltip from "next-common/components/tooltip";
 
@@ -13,13 +9,8 @@ const NestedVotesPopup = dynamicPopup(() => import("./nestedVotesPopup"));
 
 export default function NestedVotes() {
   const [showNestedVotes, setShowNestedVotes] = useState(false);
-  const showVotesNum = useSelector(showVotesNumberSelector);
-
-  const {
-    allAye = [],
-    allNay = [],
-    allAbstain = [],
-  } = useSelector(nestedVotesSelector);
+  const { allVotes, nestedVotes } = useReferendaVotes();
+  const { allAye, allNay, allAbstain } = nestedVotes;
 
   const directAyes = useMemo(
     () => sortTotalVotes(allAye.filter((v) => !v.isDelegating)),
@@ -45,7 +36,7 @@ export default function NestedVotes() {
           allNay={directNays}
           allAbstain={allAbstain}
           setShowVoteList={setShowNestedVotes}
-          isLoadingVotes={!showVotesNum}
+          isLoadingVotes={allVotes == null}
         />
       )}
     </>
