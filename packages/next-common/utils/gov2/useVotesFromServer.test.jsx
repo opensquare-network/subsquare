@@ -13,6 +13,7 @@ import {
   useFetchVotesFromServer,
   useUpdateVotesFromServer,
 } from "./useVotesFromServer";
+import { ReferendaVotesProvider } from "next-common/context/referenda/votes";
 
 let root, container, store, finished, graphql, retry, update;
 const query = vi.fn();
@@ -66,9 +67,11 @@ async function show(index, { both = true, popup = false } = {}) {
   await act(async () =>
     root.render(
       <Provider store={store}>
-        {both && <Sidebar index={index} />}
-        <Sidebar index={index} />
-        {popup && <Popup index={index} />}
+        <ReferendaVotesProvider referendumIndex={index}>
+          {both && <Sidebar index={index} />}
+          <Sidebar index={index} />
+          {popup && <Popup index={index} />}
+        </ReferendaVotesProvider>
       </Provider>,
     ),
   );
