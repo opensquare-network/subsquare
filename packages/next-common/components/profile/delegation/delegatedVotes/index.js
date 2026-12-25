@@ -10,12 +10,12 @@ import useSubDemocracyDelegating from "next-common/utils/hooks/referenda/useSubD
 
 function OpenGovDelegated() {
   const address = useProfileAddress();
-  useFetchProfileReferendaDelegations(address);
+  const delegations = useFetchProfileReferendaDelegations(address);
 
   return (
     <TabContentWrapper>
-      <OpenGovDelegationSummary />
-      <OpenGovDelegationList />
+      <OpenGovDelegationSummary delegations={delegations} />
+      <OpenGovDelegationList delegations={delegations} />
     </TabContentWrapper>
   );
 }
