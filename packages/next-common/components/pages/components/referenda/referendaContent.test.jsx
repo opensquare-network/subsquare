@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   useSubActiveIssuance: vi.fn(),
   useSubReferendumInfo: vi.fn(),
   useSubscribeReferendumDetail: vi.fn(),
+  provider: vi.fn(({ children }) => children),
 }));
 
 vi.mock("react-redux", () => ({ useDispatch: () => mocks.dispatch }));
@@ -30,6 +31,12 @@ vi.mock("next-common/context/post", () => ({
 }));
 vi.mock("next-common/store/reducers/referenda/votes", () => ({
   clearVotes: () => ({ type: "clearVotes" }),
+}));
+vi.mock("next-common/context/referenda/votes", () => ({
+  ReferendaVotesProvider: (props) => {
+    mocks.provider(props);
+    return props.children;
+  },
 }));
 vi.mock("next-common/components/pages/components/gov2/sidebar", async () => {
   const React = await import("react");
@@ -142,4 +149,11 @@ it("starts the active issuance subscription once per referendum page", () => {
   expect(mocks.useSubActiveIssuance).toHaveBeenCalledOnce();
   expect(mocks.useSubReferendumInfo).toHaveBeenCalledOnce();
   expect(mocks.useSubscribeReferendumDetail).toHaveBeenCalledWith(1);
+});
+
+it("places the vote provider around the complete referendum content", () => {
+  mocks.width.mockReturnValue(375);
+  renderToStaticMarkup(<ReferendumContent />);
+  expect(mocks.provider).toHaveBeenCalledOnce();
+  expect(mocks.provider.mock.calls[0][0].referendumIndex).toBe(1);
 });
