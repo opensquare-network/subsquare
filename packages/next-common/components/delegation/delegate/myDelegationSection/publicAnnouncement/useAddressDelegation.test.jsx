@@ -96,6 +96,43 @@ it("skips a null announcement address", async () => {
   expect(backendApi.fetch).not.toHaveBeenCalled();
 });
 
+it("hides the previous proxy and ignores a late response after a tab switch", async () => {
+  const pending = Promise.withResolvers();
+  backendApi.fetch
+    .mockResolvedValueOnce({ result: { address: "A" } })
+    .mockReturnValueOnce(pending.promise);
+  await render(<Announcement address="A" />);
+  await render(<Announcement address="B" />);
+  expect(current).toMatchObject({ value: null, loading: true });
+
+  tab = "Democracy";
+  const result = { address: "B", manifesto: { text: "Democracy" } };
+  backendApi.fetch.mockResolvedValueOnce({ result });
+  await render(<Announcement address="B" />);
+  await act(async () => pending.resolve({ result: { address: "B" } }));
+  expect(current).toMatchObject({ value: result, loading: false });
+});
+
+it("clears a failed announcement and recovers on the next refresh", async () => {
+  const result = { address: "A" };
+  const error = { status: 500, message: "offline" };
+  backendApi.fetch
+    .mockResolvedValueOnce({ result })
+    .mockResolvedValueOnce({ error })
+    .mockResolvedValueOnce({ result });
+  await render(<Announcement address="A" />);
+  expect(current.value).toEqual(result);
+  await dispatch(setReferendaDelegatesTriggerUpdate());
+  expect(current).toMatchObject({
+    value: null,
+    loading: false,
+    failed: true,
+    error,
+  });
+  await dispatch(setReferendaDelegatesTriggerUpdate());
+  expect(current).toMatchObject({ value: result, failed: false, error: null });
+});
+
 describe.each([
   {
     module: "referenda",
@@ -144,5 +181,64 @@ describe.each([
     ]);
     expect(current).toEqual(updated);
     expect(select(store.getState())).toEqual(updated);
+  });
+
+  it("clears the previous card while switching accounts and on logout", async () => {
+    const pending = Promise.withResolvers();
+    user = { address: "A" };
+    backendApi.fetch
+      .mockResolvedValueOnce({ result: user })
+      .mockReturnValueOnce(pending.promise);
+    await render(<MyCard useMine={useMine} />);
+    user = { address: "B" };
+    await render(<MyCard useMine={useMine} />);
+    expect(current).toBeNull();
+    expect(select(store.getState())).toBeNull();
+    await act(async () => pending.resolve({ result: user }));
+    expect(current).toEqual(user);
+
+    user = null;
+    await render(<MyCard useMine={useMine} />);
+    expect(backendApi.fetch).toHaveBeenCalledTimes(2);
+    expect(current).toBeNull();
+    expect(select(store.getState())).toBeNull();
+  });
+
+  it("clears the card and Redux when a refresh returns no delegate", async () => {
+    user = { address: "A" };
+    backendApi.fetch
+      .mockResolvedValueOnce({ result: user })
+      .mockResolvedValueOnce({ result: null });
+    await render(<MyCard useMine={useMine} />);
+    expect(current).toEqual(user);
+    await dispatch(refresh());
+    expect(current).toBeNull();
+    expect(select(store.getState())).toBeNull();
+  });
+
+  it("ignores A's late response after B has loaded", async () => {
+    const pending = Promise.withResolvers();
+    user = { address: "A" };
+    backendApi.fetch.mockReturnValueOnce(pending.promise);
+    await render(<MyCard useMine={useMine} />);
+    user = { address: "B" };
+    backendApi.fetch.mockResolvedValueOnce({ result: user });
+    await render(<MyCard useMine={useMine} />);
+    await act(async () => pending.resolve({ result: { address: "A" } }));
+    expect(current).toEqual(user);
+    expect(select(store.getState())).toEqual(user);
+  });
+
+  it("ignores a late response from before a refresh", async () => {
+    const pending = Promise.withResolvers();
+    user = { address: "A" };
+    backendApi.fetch
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValueOnce({ result: null });
+    await render(<MyCard useMine={useMine} />);
+    await dispatch(refresh());
+    await act(async () => pending.resolve({ result: user }));
+    expect(current).toBeNull();
+    expect(select(store.getState())).toBeNull();
   });
 });

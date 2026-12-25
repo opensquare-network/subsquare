@@ -3,6 +3,7 @@ import {
   Referenda,
   useModuleTab,
 } from "next-common/components/profile/votingHistory/common";
+import useAsyncQuery from "next-common/hooks/useAsyncQuery";
 import { backendApi } from "next-common/services/nextApi";
 import {
   delegationDemocracyDelegatesAddressApi,
@@ -10,104 +11,80 @@ import {
 } from "next-common/services/url";
 import {
   democracyDelegatesTriggerUpdateSelector,
-  democracyMyDelegateSelector,
   setDemocracyMyDelegate,
 } from "next-common/store/reducers/democracy/delegates";
 import {
   referendaDelegatesTriggerUpdateSelector,
-  referendaMyDelegateSelector,
   setReferendaMyDelegate,
 } from "next-common/store/reducers/referenda/delegates";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useAsync } from "react-use";
 
-function useGetAddressDelegationApiPath(realAddress) {
-  const moduleTab = useModuleTab();
+const modules = {
+  [Referenda]: {
+    getPath: delegationReferendaDelegatesAddressApi,
+    selectTrigger: referendaDelegatesTriggerUpdateSelector,
+    setMyDelegate: setReferendaMyDelegate,
+  },
+  [Democracy]: {
+    getPath: delegationDemocracyDelegatesAddressApi,
+    selectTrigger: democracyDelegatesTriggerUpdateSelector,
+    setMyDelegate: setDemocracyMyDelegate,
+  },
+};
 
-  if (moduleTab === Referenda) {
-    return delegationReferendaDelegatesAddressApi(realAddress);
-  } else if (moduleTab === Democracy) {
-    return delegationDemocracyDelegatesAddressApi(realAddress);
-  } else {
+function useDelegationQuery(address, moduleTab) {
+  const config = modules[moduleTab];
+  if (!config) {
     throw new Error("Invalid module tab");
   }
-}
 
-function useRefreshDataTrigger() {
-  const moduleTab = useModuleTab();
-  const democracyTriggerUpdate = useSelector(
-    democracyDelegatesTriggerUpdateSelector,
+  const trigger = useSelector(config.selectTrigger);
+  const path = address ? config.getPath(address) : null;
+  const load = useCallback(
+    async (signal) => {
+      const { result, error } = await backendApi.fetch(path, {}, { signal });
+      if (error) throw error;
+      return result || null;
+    },
+    // Publishing or revoking starts a new request for the same path.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [path, trigger],
   );
-  const referendaTriggerUpdate = useSelector(
-    referendaDelegatesTriggerUpdateSelector,
-  );
+  const query = useAsyncQuery(path ? load : null);
 
-  if (moduleTab === Referenda) {
-    return referendaTriggerUpdate;
-  } else if (moduleTab === Democracy) {
-    return democracyTriggerUpdate;
-  } else {
-    throw new Error("Invalid module tab");
-  }
+  return {
+    value: query?.value ?? null,
+    loading: !!path && !query,
+    failed: query?.failed ?? false,
+    error: query?.error ?? null,
+  };
 }
 
 export default function useAddressDelegation(address) {
-  const apiPath = useGetAddressDelegationApiPath(address);
-  const triggerUpdate = useRefreshDataTrigger();
-  return useAsync(async () => {
-    if (!address) {
-      return null;
-    }
-    return await backendApi.fetch(apiPath).then((resp) => {
-      if (resp.result) {
-        return resp.result;
-      }
-    });
-  }, [apiPath, triggerUpdate]);
+  const moduleTab = useModuleTab();
+  return useDelegationQuery(address, moduleTab);
+}
+
+function useMyDelegation(moduleTab) {
+  const dispatch = useDispatch();
+  const realAddress = useRealAddress();
+  const { value } = useDelegationQuery(realAddress, moduleTab);
+  const { setMyDelegate } = modules[moduleTab];
+
+  // Keep Redux in sync without rendering a previous account's delegate.
+  useEffect(() => {
+    dispatch(setMyDelegate(value));
+  }, [dispatch, setMyDelegate, value]);
+
+  return value;
 }
 
 export function useMyReferendaDelegation() {
-  const dispatch = useDispatch();
-  const realAddress = useRealAddress();
-  const triggerUpdate = useSelector(referendaDelegatesTriggerUpdateSelector);
-  const myDelegate = useSelector(referendaMyDelegateSelector);
-
-  useEffect(() => {
-    if (!realAddress) {
-      return;
-    }
-    backendApi
-      .fetch(delegationReferendaDelegatesAddressApi(realAddress))
-      .then((resp) => {
-        if (resp.result) {
-          dispatch(setReferendaMyDelegate(resp.result));
-        }
-      });
-  }, [dispatch, realAddress, triggerUpdate]);
-
-  return myDelegate;
+  return useMyDelegation(Referenda);
 }
 
 export function useMyDemocracyDelegation() {
-  const dispatch = useDispatch();
-  const realAddress = useRealAddress();
-  const triggerUpdate = useSelector(democracyDelegatesTriggerUpdateSelector);
-  const myDelegate = useSelector(democracyMyDelegateSelector);
-
-  useEffect(() => {
-    if (!realAddress) {
-      return;
-    }
-    backendApi
-      .fetch(delegationDemocracyDelegatesAddressApi(realAddress))
-      .then((resp) => {
-        if (resp.result) {
-          dispatch(setDemocracyMyDelegate(resp.result));
-        }
-      });
-  }, [dispatch, realAddress, triggerUpdate]);
-
-  return myDelegate;
+  return useMyDelegation(Democracy);
 }
