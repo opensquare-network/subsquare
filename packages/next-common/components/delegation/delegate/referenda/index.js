@@ -19,7 +19,11 @@ export default function ReferendaDelegates() {
   const page = Number(router.query.page) || 1;
   const sort = router.query.sort || "";
   const [searchAddress, setSearchAddress] = useState("");
-  const referendaDelegatesPageData = useReferendaDelegatesData({ page, sort });
+  const {
+    data: referendaDelegatesPageData,
+    error,
+    refresh,
+  } = useReferendaDelegatesData({ page, sort });
   const {
     items: delegates = [],
     total = 0,
@@ -64,6 +68,20 @@ export default function ReferendaDelegates() {
 
       {searchAddress ? (
         <ReferendaDelegationSearchResult searchAddress={searchAddress} />
+      ) : error ? (
+        <div
+          role="alert"
+          className="text-center text14Medium text-textSecondary"
+        >
+          Failed to load delegates.
+          <button
+            type="button"
+            className="ml-2 text-textLink"
+            onClick={refresh}
+          >
+            Retry
+          </button>
+        </div>
       ) : (
         <DelegatesLoadable delegates={referendaDelegatesPageData}>
           {delegates.length === 0 ? (

@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
-import {
-  Referenda,
-  useModuleTab,
-} from "next-common/components/profile/votingHistory/common";
 import { useSignMessage } from "next-common/hooks/useSignMessage";
 import nextApi from "next-common/services/nextApi";
-import { setDemocracyDelegatesTriggerUpdate } from "next-common/store/reducers/democracy/delegates";
-import { setReferendaDelegatesTriggerUpdate } from "next-common/store/reducers/referenda/delegates";
 import {
   newErrorToast,
   newSuccessToast,
@@ -20,6 +14,7 @@ import PrimaryButton from "next-common/lib/button/primary";
 import { PopupButtonWrapper } from "next-common/components/popup/wrapper";
 import { useSignerAccount } from "next-common/components/popupWithSigner/context";
 import { announcementText } from "../common/announcementText";
+import useRefreshDelegates from "../common/useRefreshDelegates";
 
 function PopupContent({ onClose, myDelegation, proxyAddress }) {
   const dispatch = useDispatch();
@@ -29,8 +24,7 @@ function PopupContent({ onClose, myDelegation, proxyAddress }) {
   const [isLoading, setIsLoading] = useState(false);
   const signerAccount = useSignerAccount();
 
-  const tab = useModuleTab();
-  const moduleName = tab === Referenda ? "referenda" : "democracy";
+  const refreshDelegates = useRefreshDelegates();
 
   useEffect(() => {
     if (!myDelegation) {
@@ -56,14 +50,6 @@ function PopupContent({ onClose, myDelegation, proxyAddress }) {
         break;
     }
   }, [myDelegation]);
-
-  const triggerUpdate = useCallback(() => {
-    if (moduleName === "referenda") {
-      dispatch(setReferendaDelegatesTriggerUpdate());
-    } else if (moduleName === "democracy") {
-      dispatch(setDemocracyDelegatesTriggerUpdate());
-    }
-  }, [dispatch, moduleName]);
 
   const handleSubmit = useCallback(async () => {
     if (!shortDescription) {
@@ -98,7 +84,7 @@ function PopupContent({ onClose, myDelegation, proxyAddress }) {
         return;
       }
       dispatch(newSuccessToast("Announcement published"));
-      triggerUpdate();
+      refreshDelegates();
       onClose();
     } catch (e) {
       dispatch(newErrorToast(e.message));
@@ -111,7 +97,7 @@ function PopupContent({ onClose, myDelegation, proxyAddress }) {
     longDescription,
     signMessage,
     onClose,
-    triggerUpdate,
+    refreshDelegates,
     proxyAddress,
     signerAccount,
   ]);

@@ -25,6 +25,9 @@ vi.mock("next-common/components/profile/votingHistory/common", () => ({
   Democracy: "Democracy",
   useModuleTab: () => "Referenda",
 }));
+vi.mock("./refreshContext", () => ({
+  useReferendaDelegatesRefresh: () => ({ revision: 0 }),
+}));
 vi.mock("react-redux", () => ({ useSelector: () => 0 }));
 
 let root, host;

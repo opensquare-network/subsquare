@@ -9,14 +9,9 @@ import {
 } from "next-common/store/reducers/toastSlice";
 import nextApi from "next-common/services/nextApi";
 import { getRealField } from "next-common/sima/actions/common";
-import { setReferendaDelegatesTriggerUpdate } from "next-common/store/reducers/referenda/delegates";
-import { setDemocracyDelegatesTriggerUpdate } from "next-common/store/reducers/democracy/delegates";
+import useRefreshDelegates from "./useRefreshDelegates";
 import { useDispatch } from "react-redux";
 import { useSignMessage } from "next-common/hooks/useSignMessage";
-import {
-  Referenda,
-  useModuleTab,
-} from "next-common/components/profile/votingHistory/common";
 import { useSignerAccount } from "next-common/components/popupWithSigner/context";
 import { useMyProxied } from "next-common/context/proxy";
 import { isAddressInGroup, isSameAddress } from "next-common/utils";
@@ -25,16 +20,7 @@ function RevokeContent({ address }) {
   const dispatch = useDispatch();
   const signerAccount = useSignerAccount();
   const signMessage = useSignMessage();
-  const tab = useModuleTab();
-  const moduleName = tab === Referenda ? "referenda" : "democracy";
-
-  const triggerUpdate = useCallback(() => {
-    if (moduleName === "referenda") {
-      dispatch(setReferendaDelegatesTriggerUpdate());
-    } else if (moduleName === "democracy") {
-      dispatch(setDemocracyDelegatesTriggerUpdate());
-    }
-  }, [dispatch, moduleName]);
+  const refreshDelegates = useRefreshDelegates();
 
   const revokeAnnouncement = useCallback(async () => {
     const proxyAddress = !isSameAddress(address, signerAccount.address)
@@ -69,11 +55,11 @@ function RevokeContent({ address }) {
         return;
       }
       dispatch(newSuccessToast("Announcement revoked"));
-      triggerUpdate();
+      refreshDelegates();
     } catch (e) {
       dispatch(newErrorToast(e.message));
     }
-  }, [dispatch, address, triggerUpdate, signerAccount, signMessage]);
+  }, [dispatch, address, refreshDelegates, signerAccount, signMessage]);
 
   return (
     <SecondaryButton

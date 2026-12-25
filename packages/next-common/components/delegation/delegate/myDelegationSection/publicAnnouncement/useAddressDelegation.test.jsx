@@ -9,15 +9,32 @@ import { backendApi } from "next-common/services/nextApi";
 import democracyDelegates, {
   setDemocracyDelegatesTriggerUpdate,
 } from "next-common/store/reducers/democracy/delegates";
-import referendaDelegates, {
-  setReferendaDelegatesTriggerUpdate,
-} from "next-common/store/reducers/referenda/delegates";
+import {
+  ReferendaDelegatesRefreshProvider,
+  useReferendaDelegatesRefresh,
+} from "../../referenda/refreshContext";
 import useAddressDelegation from "./useAddressDelegation";
 import {
   MyDelegationProvider,
   useMyDelegation,
 } from "../../myDelegationContext";
-let root, store, tab, user, current;
+
+let root, store, tab, user, current, refreshReferenda;
+
+function RefreshProbe() {
+  refreshReferenda = useReferendaDelegatesRefresh().refresh;
+  return null;
+}
+
+function refreshOpenGov() {
+  return act(async () => refreshReferenda());
+}
+function refreshDemocracy() {
+  return act(async () => {
+    store.dispatch(setDemocracyDelegatesTriggerUpdate());
+  });
+}
+
 vi.mock("next-common/components/profile/votingHistory/common", () => ({
   Referenda: "Referenda",
   Democracy: "Democracy",
@@ -40,7 +57,14 @@ function MyCard() {
 
 function render(element) {
   return act(async () => {
-    root.render(<Provider store={store}>{element}</Provider>);
+    root.render(
+      <Provider store={store}>
+        <ReferendaDelegatesRefreshProvider>
+          <RefreshProbe />
+          {element}
+        </ReferendaDelegatesRefreshProvider>
+      </Provider>,
+    );
   });
 }
 
@@ -52,19 +76,13 @@ function showCard() {
   );
 }
 
-function dispatch(action) {
-  return act(async () => {
-    store.dispatch(action);
-  });
-}
-
 const paths = () => backendApi.fetch.mock.calls.map(([path]) => path);
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   root = createRoot(document.createElement("div"));
   store = configureStore({
-    reducer: { democracyDelegates, referendaDelegates },
+    reducer: { democracyDelegates },
   });
   backendApi.fetch.mockReset();
   user = null;
@@ -81,12 +99,12 @@ it("reads the announcement from the active tab", async () => {
   backendApi.fetch.mockResolvedValue({ result });
   await render(<Announcement address="proxy" />);
   expect(current).toMatchObject({ value: result, loading: false });
-  await dispatch(setDemocracyDelegatesTriggerUpdate());
+  await refreshDemocracy();
   expect(backendApi.fetch).toHaveBeenCalledOnce();
 
   tab = "Democracy";
   await render(<Announcement address="proxy" />);
-  await dispatch(setDemocracyDelegatesTriggerUpdate());
+  await refreshDemocracy();
   expect(paths()).toEqual([
     "delegation/referenda/delegates/proxy",
     "delegation/democracy/delegates/proxy",
@@ -126,27 +144,27 @@ it("clears a failed announcement and recovers on the next refresh", async () => 
     .mockResolvedValueOnce({ result });
   await render(<Announcement address="A" />);
   expect(current.value).toEqual(result);
-  await dispatch(setReferendaDelegatesTriggerUpdate());
+  await refreshOpenGov();
   expect(current).toMatchObject({
     value: null,
     loading: false,
     failed: true,
     error,
   });
-  await dispatch(setReferendaDelegatesTriggerUpdate());
+  await refreshOpenGov();
   expect(current).toMatchObject({ value: result, failed: false, error: null });
 });
 
 describe.each([
   {
     module: "referenda",
-    refresh: setReferendaDelegatesTriggerUpdate,
-    otherRefresh: setDemocracyDelegatesTriggerUpdate,
+    refresh: refreshOpenGov,
+    otherRefresh: refreshDemocracy,
   },
   {
     module: "democracy",
-    refresh: setDemocracyDelegatesTriggerUpdate,
-    otherRefresh: setReferendaDelegatesTriggerUpdate,
+    refresh: refreshDemocracy,
+    otherRefresh: refreshOpenGov,
   },
 ])("$module card", (config) => {
   const { module, refresh, otherRefresh } = config;
@@ -167,12 +185,12 @@ describe.each([
     user = { address: "A", proxyAddress: "B" };
     backendApi.fetch.mockResolvedValueOnce({ result: { address: "B" } });
     await showCard();
-    await dispatch(otherRefresh());
+    await otherRefresh();
     expect(backendApi.fetch).toHaveBeenCalledTimes(2);
 
     const updated = { address: "B", manifesto: { text: "updated" } };
     backendApi.fetch.mockResolvedValueOnce({ result: updated });
-    await dispatch(refresh());
+    await refresh();
     expect(paths()).toEqual([
       `delegation/${module}/delegates/A`,
       `delegation/${module}/delegates/B`,
@@ -207,7 +225,7 @@ describe.each([
       .mockResolvedValueOnce({ result: null });
     await showCard();
     expect(current).toEqual(user);
-    await dispatch(refresh());
+    await refresh();
     expect(current).toBeNull();
   });
 
@@ -230,7 +248,7 @@ describe.each([
       .mockReturnValueOnce(pending.promise)
       .mockResolvedValueOnce({ result: null });
     await showCard();
-    await dispatch(refresh());
+    await refresh();
     await act(async () => pending.resolve({ result: user }));
     expect(current).toBeNull();
   });

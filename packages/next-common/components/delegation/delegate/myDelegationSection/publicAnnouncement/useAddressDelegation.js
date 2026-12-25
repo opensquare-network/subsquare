@@ -12,7 +12,7 @@ import {
   delegationReferendaDelegatesAddressApi,
 } from "next-common/services/url";
 import { democracyDelegatesTriggerUpdateSelector } from "next-common/store/reducers/democracy/delegates";
-import { referendaDelegatesTriggerUpdateSelector } from "next-common/store/reducers/referenda/delegates";
+import { useReferendaDelegatesRefresh } from "../../referenda/refreshContext";
 
 const paths = {
   [Referenda]: delegationReferendaDelegatesAddressApi,
@@ -21,11 +21,9 @@ const paths = {
 
 export default function useAddressDelegation(address) {
   const tab = useModuleTab();
-  const trigger = useSelector(
-    tab === Referenda
-      ? referendaDelegatesTriggerUpdateSelector
-      : democracyDelegatesTriggerUpdateSelector,
-  );
+  const { revision } = useReferendaDelegatesRefresh();
+  const democracyTrigger = useSelector(democracyDelegatesTriggerUpdateSelector);
+  const trigger = tab === Referenda ? revision : democracyTrigger;
   const path = address ? paths[tab](address) : null;
   const load = useCallback(
     async (signal) => {
