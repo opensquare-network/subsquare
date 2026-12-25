@@ -1,5 +1,5 @@
 import React from "react";
-import Signer from "next-common/components/popup/fields/signerField";
+import VotingBalanceSigner from "next-common/components/popup/fields/votingBalanceSigner";
 import { useContextApi } from "next-common/context/api";
 import { useSignerAccount } from "next-common/components/popupWithSigner/context";
 import { useChainSettings } from "next-common/context/chain";
@@ -10,17 +10,13 @@ export default function SignerWithVotingBalance({ title, noSwitchSigner }) {
   const api = useContextApi();
   const signerAccount = useSignerAccount();
 
-  const { balance, isLoading: loadingBalance } = useAddressVotingBalance(
-    api,
-    signerAccount?.realAddress,
-  );
+  const query = useAddressVotingBalance(api, signerAccount?.realAddress);
 
   return (
-    <Signer
+    <VotingBalanceSigner
+      query={query}
       title={title}
-      balance={balance}
       symbol={voteSymbol || symbol}
-      isBalanceLoading={loadingBalance}
       noSwitchSigner={noSwitchSigner}
     />
   );

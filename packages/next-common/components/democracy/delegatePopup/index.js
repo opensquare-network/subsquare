@@ -4,7 +4,7 @@ import PopupWithSigner from "next-common/components/popupWithSigner";
 import { noop } from "lodash-es";
 import { useAddressVotingBalance } from "next-common/utils/hooks/useAddressVotingBalance";
 import { checkInputValue, isSameAddress } from "next-common/utils";
-import Signer from "next-common/components/popup/fields/signerField";
+import VotingBalanceSigner from "next-common/components/popup/fields/votingBalanceSigner";
 import { useChainSettings } from "next-common/context/chain";
 import Conviction from "./conviction";
 import VoteValue from "./voteValue";
@@ -33,13 +33,14 @@ function PopupContent({ defaultTargetAddress, targetDisabled }) {
   const api = useContextApi();
   const node = useChainSettings();
 
-  const { balance: votingBalance, isLoading: votingIsLoading } =
-    useAddressVotingBalance(api, signerAccount?.realAddress);
+  const query = useAddressVotingBalance(api, signerAccount?.realAddress);
+  const votingBalance = query.balance;
 
   const [inputVoteBalance, setInputVoteBalance] = useState("0");
   const [conviction, setConviction] = useState(0);
 
   const getTxFunc = useCallback(async () => {
+    if (votingBalance == null) throw new Error("Voting balance unavailable");
     const bnVoteBalance = checkInputValue(
       inputVoteBalance,
       node.decimals,
@@ -65,15 +66,21 @@ function PopupContent({ defaultTargetAddress, targetDisabled }) {
       conviction,
       bnVoteBalance.toString(),
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inputVoteBalance, api, conviction, targetAddress, node.decimals]);
+  }, [
+    inputVoteBalance,
+    api,
+    conviction,
+    targetAddress,
+    node.decimals,
+    votingBalance,
+    signerAccount?.realAddress,
+  ]);
 
   return (
     <>
-      <Signer
+      <VotingBalanceSigner
+        query={query}
         balanceName="Voting balance"
-        balance={votingBalance}
-        isBalanceLoading={votingIsLoading}
         symbol={node.voteSymbol || node.symbol}
       />
       <Target
@@ -96,6 +103,7 @@ function PopupContent({ defaultTargetAddress, targetDisabled }) {
         <EstimatedGas getTxFunc={getTxFunc} />
       </AdvanceSettings>
       <TxSubmissionButton
+        disabled={votingBalance == null}
         getTxFunc={getTxFunc}
         onInBlock={onDemocracyDelegationInBlock(onInBlock)}
       />

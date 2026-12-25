@@ -3,7 +3,7 @@ import { onOpenGovDelegationInBlock } from "next-common/utils/delegationInBlock"
 
 import { useAddressVotingBalance } from "next-common/utils/hooks/useAddressVotingBalance";
 import { checkInputValue, isSameAddress } from "next-common/utils";
-import Signer from "next-common/components/popup/fields/signerField";
+import VotingBalanceSigner from "next-common/components/popup/fields/votingBalanceSigner";
 
 import { useChainSettings } from "next-common/context/chain";
 import Conviction from "next-common/components/popup/fields/convictionField";
@@ -41,8 +41,8 @@ export default function PopupContent({ defaultTargetAddress, targetDisabled }) {
   const api = useContextApi();
   const node = useChainSettings();
 
-  const { balance: votingBalance, isLoading: votingIsLoading } =
-    useAddressVotingBalance(api, signerAccount?.realAddress);
+  const query = useAddressVotingBalance(api, signerAccount?.realAddress);
+  const votingBalance = query.balance;
 
   const [inputVoteBalance, setInputVoteBalance] = useState("0");
   const [conviction, setConviction] = useState(0);
@@ -89,6 +89,10 @@ export default function PopupContent({ defaultTargetAddress, targetDisabled }) {
         return;
       }
 
+      if (votingBalance == null) {
+        toastError("Voting balance unavailable");
+        return;
+      }
       let bnVoteBalance;
       try {
         bnVoteBalance = checkInputValue(
@@ -154,19 +158,17 @@ export default function PopupContent({ defaultTargetAddress, targetDisabled }) {
       inputVoteBalance,
       conviction,
       callsPerTx,
+      votingBalance,
+      node.decimals,
     ],
   );
 
-  const disabled = !(selectedTracks?.length > 0);
+  const disabled = votingBalance == null || !(selectedTracks?.length > 0);
   const txCount = Math.ceil((selectedTracks?.length || 0) / callsPerTx);
 
   return (
     <>
-      <Signer
-        balanceName="Voting balance"
-        balance={votingBalance}
-        isBalanceLoading={votingIsLoading}
-      />
+      <VotingBalanceSigner query={query} balanceName="Voting balance" />
 
       <Target
         disabled={targetDisabled}

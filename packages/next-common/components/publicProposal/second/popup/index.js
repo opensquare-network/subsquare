@@ -1,12 +1,11 @@
 import React, { useState } from "react";
 import PopupWithSigner from "../../../popupWithSigner";
-import Signer from "next-common/components/popup/fields/signerField";
+import VotingBalanceSigner from "next-common/components/popup/fields/votingBalanceSigner";
 import DepositRequired from "./depositRequired";
 import useDeposit from "./useDeposit";
 import { isNil, noop } from "lodash-es";
 import SecondPopupInputTimes from "./inputTimes";
 import { useSignerAccount } from "next-common/components/popupWithSigner/context";
-import useIsLoaded from "next-common/hooks/useIsLoaded";
 import { usePopupParams } from "next-common/components/popupWithSigner/context";
 import { useContextApi } from "next-common/context/api";
 import TxSubmissionButton from "next-common/components/common/tx/txSubmissionButton";
@@ -25,20 +24,17 @@ function PopupContent() {
 
   const [submitDisabled, setSubmitDisabled] = useState(false);
   const api = useContextApi();
-  const { balance, isLoading: loadingBalance } = useAddressVotingBalance(
-    api,
-    signerAccount?.realAddress,
-  );
-  const isBalanceLoaded = useIsLoaded(loadingBalance);
+  const query = useAddressVotingBalance(api, signerAccount?.realAddress);
+  const { balance } = query;
   const {
     deposit,
     balanceInsufficient,
     isLoading: isCheckingDeposit,
-  } = useDeposit(depositRequired, balance, isBalanceLoaded);
+  } = useDeposit(depositRequired, balance, balance != null);
   const [times, setTimes] = useState(1);
 
   const getTxFunc = async () => {
-    if (isNil(proposalIndex)) {
+    if (isNil(proposalIndex) || isCheckingDeposit || balanceInsufficient) {
       return;
     }
 
@@ -59,11 +55,7 @@ function PopupContent() {
 
   return (
     <>
-      <Signer
-        balanceName="Voting balance"
-        balance={balance}
-        isBalanceLoading={loadingBalance}
-      />
+      <VotingBalanceSigner query={query} balanceName="Voting balance" />
       <DepositRequired
         deposit={deposit}
         balanceInsufficient={balanceInsufficient}

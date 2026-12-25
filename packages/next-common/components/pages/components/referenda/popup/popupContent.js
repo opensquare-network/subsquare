@@ -5,7 +5,7 @@ import StandardVoteStatus from "./standardVoteStatus";
 import SplitVoteStatus from "./splitVoteStatus";
 import { VotingErrorNotice } from "next-common/components/myvotes/democracy/votingError";
 import Delegating from "./delegating";
-import Signer from "next-common/components/popup/fields/signerField";
+import VotingBalanceSigner from "next-common/components/popup/fields/votingBalanceSigner";
 import { Aye, Nay, Split } from "./ayeNaySplitTab";
 import PrimaryButton from "next-common/lib/button/primary";
 import useSubMyDemocracyVote, {
@@ -132,8 +132,8 @@ export default function PopupContent() {
   const signerAccount = useSignerAccount();
 
   const api = useContextApi();
-  const { balance: votingBalance, isLoading: votingIsLoading } =
-    useAddressVotingBalance(api, signerAccount?.realAddress);
+  const query = useAddressVotingBalance(api, signerAccount?.realAddress);
+  const votingBalance = query.balance;
   const {
     vote: addressVote,
     status,
@@ -160,7 +160,10 @@ export default function PopupContent() {
     <LoadingPanel />
   );
 
-  if (addressVoteIsLoaded) {
+  if (
+    addressVoteIsLoaded &&
+    (votingBalance != null || addressVote?.delegating)
+  ) {
     content = (
       <VotePanel
         referendumIndex={referendumIndex}
@@ -177,12 +180,10 @@ export default function PopupContent() {
 
   return (
     <>
-      <Signer
-        balanceName="Voting balance"
-        balance={votingBalance}
-        isBalanceLoading={votingIsLoading}
-      />
-      {content}
+      <VotingBalanceSigner query={query} balanceName="Voting balance" />
+      {query.failed && addressVoteIsLoaded && !addressVote?.delegating
+        ? null
+        : content}
     </>
   );
 }
