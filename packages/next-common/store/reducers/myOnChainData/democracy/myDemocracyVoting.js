@@ -4,30 +4,25 @@ const name = "myDemocracyVoting";
 
 const myDemocracyVotingSlice = createSlice({
   name,
-  initialState: {
-    voting: null,
-  },
+  initialState: { voting: null, status: "idle" },
   reducers: {
-    setVoting(state, { payload }) {
-      state.voting = payload;
+    setVotingResult(state, { payload }) {
+      state.status = payload.status;
+      state.voting = payload.voting ?? null;
     },
   },
 });
 
-export const { setVoting: setMyDemocracyVoting } =
-  myDemocracyVotingSlice.actions;
+export const { setVotingResult } = myDemocracyVotingSlice.actions;
 
 export const myDemocracyVotingSelector = (state) => state[name].voting;
+export const democracyVotingStatusSelector = (state) => state[name].status;
+export const democracyDetailsReadySelector = (state) =>
+  ["ready", "postsFailed"].includes(democracyVotingStatusSelector(state));
 
 export const isMyDemocracyDelegatingSelector = createSelector(
   myDemocracyVotingSelector,
-  (voting) => {
-    if (!voting) {
-      return false;
-    }
-
-    return voting.isDelegating;
-  },
+  (voting) => !!voting?.isDelegating,
 );
 
 export default myDemocracyVotingSlice.reducer;

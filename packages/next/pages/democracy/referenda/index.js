@@ -1,3 +1,4 @@
+import VotingError from "next-common/components/myvotes/democracy/votingError";
 import DemocracyReferendaPostList from "next-common/components/postList/democracyReferendaPostList";
 import { withCommonProps } from "next-common/lib";
 import normalizeReferendaListItem from "next-common/utils/viewfuncs/democracy/normalizeReferendaListItem";
@@ -6,7 +7,7 @@ import { fetchListWithOverviewSummary } from "next-common/services/list";
 import useSubMyDemocracyVoting from "next-common/components/myvotes/democracy/useSubMyDemocracyVoting";
 
 export default function DemocracyReferendaPage({ posts, chain, summary }) {
-  useSubMyDemocracyVoting();
+  const retry = useSubMyDemocracyVoting();
 
   const items = (posts.items || []).map((item) =>
     normalizeReferendaListItem(chain, item),
@@ -20,6 +21,7 @@ export default function DemocracyReferendaPage({ posts, chain, summary }) {
       seoInfo={seoInfo}
       summaryData={summary}
     >
+      <VotingError retry={retry} />
       <DemocracyReferendaPostList
         titleCount={posts.total}
         items={items}

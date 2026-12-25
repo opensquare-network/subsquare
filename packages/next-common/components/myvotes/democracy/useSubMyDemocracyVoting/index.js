@@ -1,25 +1,21 @@
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
+import { useCallback } from "react";
 import { useIsomorphicLayoutEffect } from "react-use";
 import { useStore } from "react-redux";
-import { setMyDemocracyVoting } from "next-common/store/reducers/myOnChainData/democracy/myDemocracyVoting";
+import { setVotingResult } from "next-common/store/reducers/myOnChainData/democracy/myDemocracyVoting";
 import normalizePrior from "../../utils/normalizePrior";
 import getDelegatingVotesInfo from "./delegatingVotes";
-import getDemocracyRichVotes from "./getRichVotes";
+import createVoteRead from "./getRichVotes";
 import { useContextApi } from "next-common/context/api";
 
-async function getDirectVotesInfo(voting, api) {
-  const direct = voting.asDirect;
-  const richVotes = await getDemocracyRichVotes(api, voting);
-
-  const delegations = {
-    votes: direct.delegations.votes.toString(),
-    capital: direct.delegations.capital.toString(),
-  };
-
+function getDirectVotesInfo(direct, votes) {
   return {
     isDirect: true,
-    votes: richVotes,
-    delegations,
+    votes,
+    delegations: {
+      votes: direct.delegations.votes.toString(),
+      capital: direct.delegations.capital.toString(),
+    },
     prior: normalizePrior(direct.prior),
   };
 }
@@ -37,36 +33,55 @@ async function unsubscribe(stop) {
 
 async function subscribe(store, reader) {
   const { api, address } = reader;
-  const isCurrent = () => readers.get(store) === reader;
+  let active = true;
+  const isCurrent = () => active && readers.get(store) === reader;
   let revision = 0;
+  reader.retry = null;
+  store.dispatch(setVotingResult({ status: "loading" }));
 
-  async function onVoting(voting) {
+  function onVoting(voting) {
     if (!isCurrent()) return;
-    // Enriching an earlier snapshot may take longer than the next one.
     const snapshot = ++revision;
-    try {
-      const info = voting.isDirect
-        ? await getDirectVotesInfo(voting, api)
-        : await getDelegatingVotesInfo(voting, api);
-      if (isCurrent() && snapshot === revision) {
-        store.dispatch(setMyDemocracyVoting(info));
+    const read = createVoteRead(api, voting);
+    const current = () => isCurrent() && snapshot === revision;
+    async function load() {
+      if (!current()) return;
+      reader.retry = null;
+      store.dispatch(
+        setVotingResult({
+          status: "loading",
+          voting: store.getState().myDemocracyVoting.voting,
+        }),
+      );
+      let result;
+      try {
+        const { votes, status } = await read();
+        if (!current()) return;
+        result = {
+          status,
+          voting: voting.isDirect
+            ? getDirectVotesInfo(voting.asDirect, votes)
+            : getDelegatingVotesInfo(voting.asDelegating, votes),
+        };
+      } catch {
+        if (!current()) return;
+        result = { status: "detailsFailed" };
       }
-    } catch (error) {
-      if (isCurrent() && snapshot === revision) {
-        console.error("Failed to load Democracy voting details", error);
-      }
+      if (result.status !== "ready") reader.retry = load;
+      store.dispatch(setVotingResult(result));
     }
+    return load();
   }
 
   try {
     const stop = await api.query.democracy.votingOf(address, onVoting);
     if (isCurrent()) reader.stop = stop;
     else unsubscribe(stop);
-  } catch (error) {
+  } catch {
     if (!isCurrent()) return;
-    readers.delete(store);
-    store.dispatch(setMyDemocracyVoting(null));
-    console.error("Failed to subscribe to Democracy voting", error);
+    active = false;
+    reader.retry = () => subscribe(store, reader);
+    store.dispatch(setVotingResult({ status: "subscriptionFailed" }));
   }
 }
 
@@ -80,8 +95,8 @@ export default function useSubMyDemocracyVoting() {
     if (!reader || reader.address !== address || reader.api !== api) {
       readers.delete(store);
       unsubscribe(reader?.stop);
-      store.dispatch(setMyDemocracyVoting(null));
-      if (!address || !api?.query?.democracy?.votingOf) return;
+      store.dispatch(setVotingResult({ status: "idle" }));
+      if (!address || !api) return;
 
       reader = { address, api, count: 0 };
       readers.set(store, reader);
@@ -94,7 +109,13 @@ export default function useSubMyDemocracyVoting() {
       if (reader.count || readers.get(store) !== reader) return;
       readers.delete(store);
       unsubscribe(reader.stop);
-      store.dispatch(setMyDemocracyVoting(null));
+      store.dispatch(setVotingResult({ status: "idle" }));
     };
   }, [api, address, store]);
+
+  return useCallback(() => {
+    const reader = readers.get(store);
+    if (reader && reader.address === address && reader.api === api)
+      return reader.retry?.();
+  }, [store, address, api]);
 }

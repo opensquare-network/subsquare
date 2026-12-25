@@ -19,7 +19,7 @@ const ClearExpiredDemocracyVotePopup = dynamicPopup(() =>
 );
 
 export default function DemocracySummary() {
-  const [showClearExpired, setShowClearExpired] = useState(false);
+  const [dialog, setDialog] = useState(null);
 
   const prior = useSelector(myDemocracyPriorLockSelector);
 
@@ -32,13 +32,10 @@ export default function DemocracySummary() {
   const democracyVoting = useSelector(myDemocracyVotingSelector);
 
   // This value indicate the total balance locked by democracy vote
-  const democracLockBalance = useBalanceDemocracLock();
-  const totalLocked = BigNumber.max(
-    lockFromOnChain,
-    democracLockBalance,
-  ).toString();
+  const { balance, failed, retry } = useBalanceDemocracLock();
+  const totalLocked = BigNumber.max(lockFromOnChain, balance ?? 0).toString();
   const unLockable =
-    lockRequired == null
+    lockRequired == null || balance == null
       ? null
       : BigNumber(totalLocked).minus(lockRequired).toString();
 
@@ -47,7 +44,7 @@ export default function DemocracySummary() {
     actionComponent = (
       <div
         className="cursor-pointer text-theme500 text-[12px]"
-        onClick={() => setShowClearExpired(true)}
+        onClick={() => setDialog(democracyVoting)}
       >
         {voteExpiredReferenda.length <= 0 ? "Unlock" : "Clear expired votes"}
       </div>
@@ -56,6 +53,14 @@ export default function DemocracySummary() {
 
   return (
     <>
+      {failed && (
+        <div role="alert">
+          Failed to load Democracy locks.{" "}
+          <button type="button" className="text-theme500" onClick={retry}>
+            Retry
+          </button>
+        </div>
+      )}
       <VoteSummary
         votesLength={votesCount}
         totalLocked={totalLocked}
@@ -63,12 +68,12 @@ export default function DemocracySummary() {
         delegated={delegated}
         unLockable={democracyVoting ? unLockable : 0}
         actionComponent={actionComponent}
-        isLoading={!democracyVoting}
+        isLoading={!democracyVoting || balance == null}
       />
-      {showClearExpired && unLockable != null && (
+      {dialog && dialog === democracyVoting && unLockable != null && (
         <ClearExpiredDemocracyVotePopup
           votes={voteExpiredReferenda}
-          onClose={() => setShowClearExpired(false)}
+          onClose={() => setDialog(null)}
         />
       )}
     </>

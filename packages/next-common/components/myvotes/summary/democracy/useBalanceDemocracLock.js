@@ -1,37 +1,42 @@
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useReducer, useState } from "react";
 import { useContextApi } from "next-common/context/api";
 
 export default function useBalanceDemocracLock() {
   const api = useContextApi();
-  const realAddress = useRealAddress();
-  const [democracyLock, setDemocracLock] = useState(0);
+  const address = useRealAddress();
+  const [attempt, retry] = useReducer((n) => n + 1, 0);
+  const source = useMemo(
+    () => ({ api, address, attempt }),
+    [api, address, attempt],
+  );
+  const [result, setResult] = useState(null);
 
   useEffect(() => {
-    if (!api || !realAddress) {
-      return;
-    }
-
-    let unsub;
-    api.query.balances
-      .locks(realAddress, (rawLocks) => {
-        const democracLock = rawLocks.find(
-          (lock) => lock.id.toHuman() === "democrac",
+    if (!source.api || !source.address) return;
+    let active = true;
+    let stop;
+    async function start() {
+      try {
+        stop = await source.api.query.balances.locks(
+          source.address,
+          (locks) => {
+            if (!active) return;
+            const lock = locks.find((item) => item.id.toHuman() === "democrac");
+            setResult({ source, balance: lock?.amount.toString() ?? "0" });
+          },
         );
-        if (democracLock) {
-          setDemocracLock(democracLock.amount.toString());
-        }
-      })
-      .then((result) => {
-        unsub = result;
-      });
-
-    return () => {
-      if (unsub) {
-        unsub();
+        if (!active) stop?.();
+      } catch {
+        if (active) setResult({ source, failed: true });
+        active = false;
       }
+    }
+    start();
+    return () => {
+      active = false;
+      stop?.();
     };
-  }, [api, realAddress]);
-
-  return democracyLock;
+  }, [source]);
+  return { ...(result?.source === source ? result : null), retry };
 }

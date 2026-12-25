@@ -3,7 +3,7 @@ import { getDemocracyStateArgs } from "next-common/utils/democracy/result";
 import { capitalize } from "lodash-es";
 
 export default function DemocracyTag({ post, onchainInfo }) {
-  if (post) {
+  if (post?.onchainData?.state) {
     const onchainData = post.onchainData;
     return (
       <DemocracyReferendumTag
