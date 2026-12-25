@@ -3,7 +3,7 @@ import { gql, ApolloClient, InMemoryCache } from "@apollo/client";
 import { CHAIN } from "next-common/utils/constants";
 import getChainSettings from "next-common/utils/consts/settings";
 import { hasReferendaVotesGraphQL } from "next-common/utils/env/referendaVotes";
-import { transformVotesData } from "next-common/hooks/useReferendaVotesBackend";
+import { transformVotesData } from "next-common/utils/gov2/votes/transform";
 
 const REFERENDA_VOTES_QUERY = gql`
   query ReferendaVotesQuery($referendumIndex: Int!) {

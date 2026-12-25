@@ -1,5 +1,4 @@
-import { backendApi } from "next-common/services/nextApi";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useCallback } from "react";
 import { sortVotes } from "next-common/utils/democracy/votes/passed/common";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -7,10 +6,7 @@ import {
   setLoading,
   votesLoadFailed,
 } from "next-common/store/reducers/referenda/votes";
-import {
-  allVotesSelector,
-  votesLoadFailedSelector,
-} from "next-common/store/reducers/referenda/votes/selectors";
+import { votesLoadFailedSelector } from "next-common/store/reducers/referenda/votes/selectors";
 import useReferendumVotingFinishHeight from "next-common/context/post/referenda/useReferendumVotingFinishHeight";
 import getChainSettings from "next-common/utils/consts/settings";
 import { CHAIN, defaultBlockTime } from "next-common/utils/constants";
@@ -18,93 +14,6 @@ import { sleep } from "next-common/utils";
 import { hasReferendaVotesGraphQL } from "next-common/utils/env/referendaVotes";
 import useReferendaVotesGraphQL from "next-common/hooks/useReferendaVotesGraphQL";
 import useReferendaVotesBackend from "next-common/hooks/useReferendaVotesBackend";
-
-export function extractSplitVotes(vote = {}) {
-  const {
-    referendumIndex,
-    account,
-    ayeBalance,
-    ayeVotes,
-    nayBalance,
-    nayVotes,
-  } = vote;
-  const common = {
-    referendumIndex,
-    account,
-    isDelegating: false,
-    isSplit: true,
-    conviction: 0,
-  };
-
-  let result = [];
-  if (BigInt(ayeBalance) > 0) {
-    result.push({
-      ...common,
-      balance: ayeBalance,
-      aye: true,
-      votes: ayeVotes,
-    });
-  }
-  if (BigInt(nayBalance) > 0) {
-    result.push({
-      ...common,
-      balance: nayBalance,
-      aye: false,
-      votes: nayVotes,
-    });
-  }
-  return result;
-}
-
-export function extractSplitAbstainVotes(vote = {}) {
-  const {
-    referendumIndex,
-    account,
-    ayeBalance,
-    ayeVotes,
-    nayBalance,
-    nayVotes,
-    abstainBalance,
-    abstainVotes,
-  } = vote;
-  const common = {
-    referendumIndex,
-    account,
-    isDelegating: false,
-    isSplitAbstain: true,
-  };
-
-  const result = [
-    {
-      ...common,
-      balance: abstainBalance,
-      isAbstain: true,
-      conviction: 0,
-      votes: abstainVotes,
-    },
-  ];
-
-  if (BigInt(ayeBalance) > 0) {
-    result.push({
-      ...common,
-      balance: ayeBalance,
-      aye: true,
-      conviction: 0,
-      votes: ayeVotes,
-    });
-  }
-  if (BigInt(nayBalance) > 0) {
-    result.push({
-      ...common,
-      balance: nayBalance,
-      aye: false,
-      conviction: 0,
-      votes: nayVotes,
-    });
-  }
-
-  return result;
-}
 
 // Each Redux store has one current referendum. The sidebars and transaction
 // popup share its request until the last subscriber leaves.
@@ -208,37 +117,4 @@ export function useUpdateVotesFromServer(referendumIndex) {
   }, [getRequest, finished]);
 
   return { update };
-}
-
-export default function useVotesFromServer(referendumIndex) {
-  const [votes, setVotes] = useState();
-  const dispatch = useDispatch();
-  const reduxVotes = useSelector(allVotesSelector);
-
-  useEffect(() => {
-    if (!reduxVotes) {
-      backendApi
-        .fetch(`gov2/referenda/${referendumIndex}/votes`)
-        .then(({ result: votes }) => setVotes(votes));
-    }
-  }, [referendumIndex, reduxVotes]);
-
-  useEffect(() => {
-    if (!votes || reduxVotes) {
-      return;
-    }
-
-    const allVotes = (votes || []).reduce((result, vote) => {
-      if (vote.isSplit) {
-        return [...result, ...extractSplitVotes(vote)];
-      } else if (vote.isSplitAbstain) {
-        return [...result, ...extractSplitAbstainVotes(vote)];
-      }
-      return [...result, vote];
-    }, []);
-    const filteredVotes = allVotes.filter(
-      (vote) => BigInt(vote.votes) > 0 || BigInt(vote?.delegations?.votes) > 0,
-    );
-    dispatch(setAllVotes(sortVotes(filteredVotes)));
-  }, [votes, reduxVotes, dispatch]);
 }

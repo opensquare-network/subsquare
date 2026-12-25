@@ -84,7 +84,6 @@ vi.mock("next-common/utils", async () => ({
   cn: () => "",
   ...(await import("next-common/utils/isSameAddress")),
 }));
-vi.mock("next-common/utils/gov2/votes/fetch", () => ({}));
 vi.mock("next-common/lib", () => ({}));
 vi.mock("next-common/context/api", () => ({ default: Wrapper }));
 vi.mock("next-common/context/papi", () => ({ PapiProvider: Wrapper }));

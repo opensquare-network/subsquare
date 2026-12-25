@@ -11,11 +11,6 @@ import {
   useReferendumTally,
 } from "./useReferendumInfo";
 
-const dispatch = vi.fn();
-vi.mock("react-redux", () => ({ useDispatch: () => dispatch }));
-vi.mock("next-common/store/reducers/referenda/votes", () => ({
-  triggerFetchVotes: () => ({ type: "votes" }),
-}));
 vi.mock("next-common/context/api", () => ({ useContextApi: () => api }));
 vi.mock("next-common/context/post", () => ({ useOnchainData: () => onchain }));
 vi.mock("next-common/context/referenda/pallet", () => ({
@@ -99,7 +94,7 @@ it("reads a DV row from its post alone", async () => {
 });
 
 it.each(["referenda", "fellowshipReferenda", "ambassadorReferenda"])(
-  "shares one %s subscription and only refreshes OpenGov votes",
+  "shares successive live updates from one %s subscription",
   async (name) => {
     pallet = name;
     await render();
@@ -109,10 +104,10 @@ it.each(["referenda", "fellowshipReferenda", "ambassadorReferenda"])(
     expect(values()).toEqual(["40/30/40", "40/30/40"]);
     emit({ isSome: false });
     emit({ isSome: true, unwrap: () => ({ isOngoing: false }) });
-    expect(values()[0]).toBe("40/30/40");
-    expect(dispatch).toHaveBeenCalledTimes(name === "referenda" ? 1 : 0);
-    if (name === "referenda")
-      expect(dispatch).toHaveBeenCalledWith({ type: "votes" });
+    expect(values()).toEqual(["40/30/40", "40/30/40"]);
+    emit(ongoing({ decisionDeposit: 60, tally: { ayes: 70 } }));
+    expect(values()).toEqual(["70/60/70", "70/60/70"]);
+    expect(subscribe).toHaveBeenCalledOnce();
     await render(null);
     expect(stop).toHaveBeenCalledOnce();
   },
@@ -155,11 +150,11 @@ it("ignores late callbacks and releases a delayed handle when switching referend
   pending.resolve(oldStop);
   await pending.promise;
   expect(oldStop).toHaveBeenCalledOnce();
-  expect(dispatch).not.toHaveBeenCalled();
-  expect(values()[0]).toBe("20/10/50");
+  expect(values()).toEqual(["20/10/50", "20/10/50"]);
   emit(ongoing(), 1);
-  expect(values()[0]).toBe("40/30/40");
-  expect(dispatch).toHaveBeenCalledOnce();
+  expect(values()).toEqual(["40/30/40", "40/30/40"]);
+  emit(ongoing(indexed), 0);
+  expect(values()).toEqual(["40/30/40", "40/30/40"]);
 });
 
 it("falls back to indexed info after a failed subscription", async () => {
@@ -167,9 +162,9 @@ it("falls back to indexed info after a failed subscription", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   subscribe.mockRejectedValueOnce(error);
   await render();
-  expect(values()[0]).toBe("20/10/20");
+  expect(values()).toEqual(["20/10/20", "20/10/20"]);
   expect(log).toHaveBeenCalledWith(error);
-  expect(dispatch).not.toHaveBeenCalled();
+  expect(subscribe).toHaveBeenCalledOnce();
 });
 
 it("keeps simultaneous details and an unrelated DV row isolated", async () => {
@@ -224,7 +219,7 @@ it.each(["api", "pallet", "index"])(
     expect(stop).toHaveBeenCalledOnce();
     emit(ongoing(), 0);
     expect(seen.at(-1)).toEqual(indexed);
-    expect(dispatch).toHaveBeenCalledOnce();
+    expect(subscribe).toHaveBeenCalledTimes(2);
     emit(ongoing(), 1);
     expect(seen.at(-1)).toEqual(live);
   },
@@ -244,5 +239,6 @@ it("waits for a fresh callback when returning to the same node", async () => {
   expect(values()[0]).toBe("20/10/50");
   emit(ongoing(), 2);
   expect(values()[0]).toBe("40/30/40");
-  expect(dispatch).toHaveBeenCalledTimes(2);
+  expect(subscribe).toHaveBeenCalledTimes(3);
+  expect(stop).toHaveBeenCalledTimes(2);
 });
