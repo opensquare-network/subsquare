@@ -15,6 +15,7 @@ import useSubscribeReferendumDetail from "next-common/hooks/referendum/useSubscr
 import DetailLayout from "next-common/components/layout/DetailLayout";
 import { usePageProps } from "next-common/context/page";
 import CollectivesProvider from "next-common/context/collectives/collectives";
+import FellowshipVotesProvider from "next-common/context/collectives/fellowshipVotes";
 import {
   ReferendaPalletProvider,
   referendaPallets,
@@ -40,18 +41,20 @@ function FellowshipContent() {
 
   return (
     <CollectivesProvider section={section} params={fellowshipParams}>
-      <MaybeUseSwitchComment>
-        <DropdownUrlFilterProvider
-          defaultFilterValues={discussionDefaultFilterValues}
-          emptyFilterValues={discussionEmptyFilterValues}
-        >
-          <DiscussionCommentsWithFilterContent>
-            <FellowshipReferendaDetail />
-            <FellowshipReferendumSideBar />
-            <FellowshipReferendaDetailMultiTabs />
-          </DiscussionCommentsWithFilterContent>
-        </DropdownUrlFilterProvider>
-      </MaybeUseSwitchComment>
+      <FellowshipVotesProvider>
+        <MaybeUseSwitchComment>
+          <DropdownUrlFilterProvider
+            defaultFilterValues={discussionDefaultFilterValues}
+            emptyFilterValues={discussionEmptyFilterValues}
+          >
+            <DiscussionCommentsWithFilterContent>
+              <FellowshipReferendaDetail />
+              <FellowshipReferendumSideBar />
+              <FellowshipReferendaDetailMultiTabs />
+            </DiscussionCommentsWithFilterContent>
+          </DropdownUrlFilterProvider>
+        </MaybeUseSwitchComment>
+      </FellowshipVotesProvider>
     </CollectivesProvider>
   );
 }

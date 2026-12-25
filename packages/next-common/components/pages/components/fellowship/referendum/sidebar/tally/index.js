@@ -8,8 +8,6 @@ import MaxVoters from "./maxVoters";
 import SupportBar from "../../../../gov2/sidebar/tally/supportBar";
 import { useApprovalThreshold } from "next-common/context/post/gov2/threshold";
 import VoteBar from "next-common/components/referenda/voteBar";
-import useFellowshipVotes from "next-common/utils/hooks/fellowship/useFellowshipVotes";
-import { useOnchainData } from "next-common/context/post";
 import useFellowshipPerbill from "next-common/utils/hooks/fellowship/useFellowshipPerbill";
 import FellowshipCurvePopupOpener from "next-common/components/fellowship/referenda/curvePopup";
 import { useFellowshipReferendumTally } from "next-common/hooks/fellowship/useFellowshipReferendumInfo";
@@ -37,8 +35,6 @@ export default function FellowshipTally() {
   const tally = useFellowshipReferendumTally();
   const approvalThreshold = useApprovalThreshold();
 
-  const { referendumIndex } = useOnchainData();
-  useFellowshipVotes(referendumIndex);
   const supportPerbill = useFellowshipPerbill();
 
   const approvalPercentage = useApprovalPercentage(tally);

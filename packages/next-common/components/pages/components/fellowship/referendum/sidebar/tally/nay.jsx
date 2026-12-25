@@ -3,16 +3,16 @@ import {
   Value,
 } from "next-common/components/referenda/tally/styled";
 import NayIcon from "next-common/assets/imgs/icons/nay.svg";
-import { useSelector } from "react-redux";
-import { fellowshipVotesSelector } from "next-common/store/reducers/fellowship/votes";
+import React from "react";
+import { useFellowshipVotesContext } from "next-common/context/collectives/fellowshipVotesContext";
 import LoadingCount from "./loadingCount";
 
 export default function Nay({ value = 0 }) {
-  const { allNay } = useSelector(fellowshipVotesSelector);
+  const { votes } = useFellowshipVotesContext();
 
   return (
     <BorderedRow>
-      <LoadingCount count={allNay.length}>
+      <LoadingCount count={votes.allNay.length}>
         <NayIcon />
         Nay
       </LoadingCount>

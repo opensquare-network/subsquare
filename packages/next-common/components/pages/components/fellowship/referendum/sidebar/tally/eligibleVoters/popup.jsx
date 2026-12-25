@@ -1,4 +1,6 @@
+import React from "react";
 import Popup from "next-common/components/popup/wrapper/Popup";
+import NoDataStatusBox from "next-common/components/popup/noDataStatusBox";
 import { GreyPanel } from "next-common/components/styled/containers/greyPanel";
 import UnVoted from "./unVoted";
 import Voted from "./voted";
@@ -20,16 +22,20 @@ function HeaderPrompt() {
 }
 
 export default function EligibleVotersPopup({ onClose = noop }) {
-  const { votedMembers, unVotedMembers, isLoading } =
+  const { votedMembers, unVotedMembers, isLoading, failed } =
     useCollectiveEligibleVoters();
 
   return (
     <Popup title="All votes" onClose={onClose} className="max-h-[640px]">
       <HeaderPrompt />
-      <div className="max-h-[450px] overflow-auto">
-        <Voted votedMembers={votedMembers} isLoading={isLoading} />
-        <UnVoted unVotedMembers={unVotedMembers} isLoading={isLoading} />
-      </div>
+      {failed ? (
+        <NoDataStatusBox text="Votes are unavailable" />
+      ) : (
+        <div className="max-h-[450px] overflow-auto">
+          <Voted votedMembers={votedMembers} isLoading={isLoading} />
+          <UnVoted unVotedMembers={unVotedMembers} isLoading={isLoading} />
+        </div>
+      )}
     </Popup>
   );
 }

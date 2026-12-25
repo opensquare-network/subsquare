@@ -1,11 +1,15 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import { orderBy } from "lodash-es";
 import { normalizeRankedCollectiveEntries } from "next-common/utils/rankedCollective/normalize";
 import useRankedCollectiveMinRank from "next-common/hooks/collectives/useRankedCollectiveMinRank";
-import { isSameAddress } from "next-common/utils";
 import { encodeAddress } from "@polkadot/util-crypto";
-import { useFellowshipVotesContext } from "next-common/context/collectives/fellowshipVotes";
-import { useConditionalContextApi } from "next-common/context/migration/conditionalApi";
+import { useFellowshipVotesContext } from "next-common/context/collectives/fellowshipVotesContext";
+import {
+  useConditionalContextApi,
+  useConditionalContextApiError,
+} from "next-common/context/migration/conditionalApi";
+import useAsyncQuery from "next-common/hooks/useAsyncQuery";
+import { useRankedCollectivePallet } from "next-common/context/collectives/collectives";
 
 function getMemberVotes(rank, minRank) {
   if (rank < minRank) {
@@ -16,73 +20,59 @@ function getMemberVotes(rank, minRank) {
   return Math.floor((v * (v + 1)) / 2);
 }
 
+function groupMembers(entries, minRank, { allAye, allNay }) {
+  const members = normalizeRankedCollectiveEntries(entries).filter(
+    (member) => member.rank >= minRank,
+  );
+  const byAddress = new Map();
+  for (const vote of [...allAye, ...allNay]) {
+    const address = encodeAddress(vote.address);
+    if (!byAddress.has(address)) byAddress.set(address, vote);
+  }
+  const votedMembers = [];
+  const unVotedMembers = [];
+  for (const member of orderBy(members, ["rank"], ["desc"])) {
+    const vote = byAddress.get(encodeAddress(member.address));
+    if (vote) {
+      votedMembers.push({ ...member, votes: vote.votes, isAye: vote.isAye });
+    } else {
+      unVotedMembers.push({
+        ...member,
+        votes: getMemberVotes(member.rank, minRank),
+      });
+    }
+  }
+  return { votedMembers, unVotedMembers };
+}
+
 export default function useCollectiveEligibleVoters() {
   const api = useConditionalContextApi();
-
-  const [voters, setVoters] = useState({
-    votedMembers: [],
-    unVotedMembers: [],
-  });
-  const [loading, setLoading] = useState(true);
-
+  const pallet = useRankedCollectivePallet();
+  const apiError = useConditionalContextApiError();
   const minRank = useRankedCollectiveMinRank();
-
-  const {
-    votes: { allAye, allNay },
-    isLoading: isLoadingVotes,
-  } = useFellowshipVotesContext();
-
-  useEffect(() => {
-    if (!api || isLoadingVotes) {
-      return;
-    }
-
-    (async () => {
-      try {
-        const memberEntries =
-          await api.query.fellowshipCollective.members.entries();
-        const normalizedMembers =
-          normalizeRankedCollectiveEntries(memberEntries);
-        const voters = normalizedMembers.filter(
-          (member) => member?.rank >= minRank,
-        );
-        const sortedVoters = orderBy(voters, ["rank"], ["desc"]);
-        const votersWithPower = sortedVoters.map((m) => ({
-          ...m,
-          votes: getMemberVotes(m.rank, minRank),
-        }));
-
-        const allVotes = [...allAye, ...allNay];
-        const votedSet = new Set(allVotes.map((i) => encodeAddress(i.address)));
-        const votedMembers = votersWithPower.filter((m) =>
-          votedSet.has(encodeAddress(m.address)),
-        );
-        const unVotedMembers = votersWithPower.filter(
-          (m) => !votedSet.has(encodeAddress(m.address)),
-        );
-        setVoters({
-          votedMembers: votedMembers.map((m) => {
-            const vote = allVotes.find((i) =>
-              isSameAddress(i.address, m.address),
-            );
-            return {
-              ...m,
-              votes: vote.votes,
-              isAye: vote.isAye,
-            };
-          }),
-          unVotedMembers,
-        });
-      } catch (error) {
-        console.error("Failed to fetch fellowship voters:", error);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [api, isLoadingVotes, allAye, allNay, minRank]);
+  const { votes, isLoading, failed } = useFellowshipVotesContext();
+  const load = useCallback(
+    async (signal) => {
+      await Promise.resolve();
+      if (signal.aborted) return;
+      return api.query[pallet].members.entries();
+    },
+    [api, pallet],
+  );
+  const normalize = useCallback(
+    (entries) => groupMembers(entries, minRank, votes),
+    [minRank, votes],
+  );
+  const result = useAsyncQuery(
+    api && !isLoading && !failed ? load : null,
+    normalize,
+  );
+  const unavailable = Boolean(failed || apiError || result?.failed);
 
   return {
-    ...voters,
-    isLoading: loading,
+    votedMembers: result?.value?.votedMembers ?? [],
+    unVotedMembers: result?.value?.unVotedMembers ?? [],
+    isLoading: !unavailable && !result,
+    failed: unavailable,
   };
 }

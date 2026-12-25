@@ -1,7 +1,7 @@
 import { SecondaryCardDetail } from "next-common/components/styled/containers/secondaryCard";
 import { Title } from "next-common/components/myvotes/styled";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useOnchainData } from "next-common/context/post";
 import { useRankedCollectivePallet } from "next-common/context/collectives/collectives";
 import { Aye, Nay } from "next-common/components/profile/votingHistory/common";
@@ -9,9 +9,8 @@ import ValueDisplay from "next-common/components/valueDisplay";
 import WithAddress from "next-common/components/common/withAddress";
 import { useConditionalContextApi } from "next-common/context/migration/conditionalApi";
 import useReferendumVotingFinishHeight from "next-common/context/post/referenda/useReferendumVotingFinishHeight";
-import { useSelector } from "react-redux";
-import { fellowshipVotesSelector } from "next-common/store/reducers/fellowship/votes";
-import { isSameAddress } from "next-common/utils";
+import { useFellowshipVotesContext } from "next-common/context/collectives/fellowshipVotesContext";
+import { isSameAddress } from "next-common/utils/isSameAddress";
 
 function normalizeVote(unwrapped) {
   const isAye = unwrapped.isAye;
@@ -58,8 +57,9 @@ function useMyVote() {
 
 function VoteContentWithFinishedReferendum() {
   const address = useRealAddress();
-  const { allAye = [], allNay = [] } =
-    useSelector(fellowshipVotesSelector) || {};
+  const {
+    votes: { allAye, allNay },
+  } = useFellowshipVotesContext();
   const myVote = [...allAye, ...allNay].find((vote) =>
     isSameAddress(vote.address, address),
   );
