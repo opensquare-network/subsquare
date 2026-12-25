@@ -22,10 +22,9 @@ import { DemocracyReferendumTag } from "next-common/components/tags/state/democr
 import Flex from "next-common/components/styled/flex";
 import PostListMyDemocracyReferendaVoteMark from "../myVoteMark/democracy";
 import { getDemocracyStateArgs } from "next-common/utils/democracy/result";
-import { referendumState } from "next-common/utils/consts/referendum";
 import ReferendumElapse from "next-common/components/democracy/referendum/referendumElapse.js";
 
-export default function PostItem({ data }) {
+export default function PostItem({ data, voteMark }) {
   const stateArgs = getDemocracyStateArgs(
     data?.onchainData?.state,
     data?.onchainData?.timeline,
@@ -54,9 +53,7 @@ export default function PostItem({ data }) {
             <PostItemAISummary data={data} />
           </Footer>
           <Flex className="gap-x-2">
-            {data?.status === referendumState.Started && (
-              <PostListMyDemocracyReferendaVoteMark data={data} />
-            )}
+            {voteMark && <PostListMyDemocracyReferendaVoteMark {...voteMark} />}
             <DemocracyReferendumTag state={data.status} args={stateArgs} />
           </Flex>
         </FooterWrapper>

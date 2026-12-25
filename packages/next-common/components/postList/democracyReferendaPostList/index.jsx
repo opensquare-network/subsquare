@@ -8,6 +8,7 @@ export default function DemocracyReferendaPostList({
   title = "List",
   titleCount = null,
   items,
+  voteMarks,
   pagination,
   link,
 }) {
@@ -16,7 +17,11 @@ export default function DemocracyReferendaPostList({
       <ListTitleBar title={title} titleCount={titleCount} link={link} />
       <MaybeEmpty items={items} type="Democracy Referenda">
         {items.map((data, index) => (
-          <PostItem key={index} data={data} />
+          <PostItem
+            key={index}
+            data={data}
+            voteMark={voteMarks?.get(data.referendumIndex)}
+          />
         ))}
       </MaybeEmpty>
       <Pagination {...pagination} />
