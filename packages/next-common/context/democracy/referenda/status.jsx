@@ -11,6 +11,8 @@ import useDemocracyVotes from "next-common/hooks/democracy/referendum/useDemocra
 import useElectorate from "next-common/hooks/democracy/referendum/useElectorate";
 import useSubscribeDemocracyReferendum from "next-common/hooks/democracy/referendum/useSubscribeDemocracyReferendum";
 
+import { DemocracyVotesContext } from "./votesContext";
+
 const StatusContext = createContext(null);
 
 export function DemocracyReferendumStatusProvider({ children }) {
@@ -27,7 +29,7 @@ export function DemocracyReferendumStatusProvider({ children }) {
   );
   // Keep refreshing the post until the scanner has recorded the chain result.
   useSubscribeDemocracyReferendum(index, indexed);
-  useDemocracyVotes({
+  const votes = useDemocracyVotes({
     api,
     index,
     finished: voteFinished,
@@ -50,7 +52,11 @@ export function DemocracyReferendumStatusProvider({ children }) {
     awaitingExecution: indexed.awaitingExecution,
   };
   return (
-    <StatusContext.Provider value={value}>{children}</StatusContext.Provider>
+    <StatusContext.Provider value={value}>
+      <DemocracyVotesContext.Provider value={votes}>
+        {children}
+      </DemocracyVotesContext.Provider>
+    </StatusContext.Provider>
   );
 }
 

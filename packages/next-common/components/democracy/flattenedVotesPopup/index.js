@@ -7,12 +7,7 @@ import { toPrecision } from "next-common/utils";
 import ValueDisplay from "next-common/components/valueDisplay";
 import { useChainSettings } from "next-common/context/chain";
 import Annotation from "./annotation";
-import { useSelector } from "react-redux";
-import {
-  allAyeSelector,
-  allNaySelector,
-  showVotesNumberSelector,
-} from "next-common/store/reducers/democracy/votes/selectors";
+import { useDemocracyReferendumVotes } from "next-common/context/democracy/referenda/votesContext";
 import useSearchVotes from "next-common/hooks/useSearchVotes";
 import SearchBtn from "next-common/components/voteSearch/searchBtn";
 import SearchBar from "next-common/components/voteSearch/searchBar";
@@ -23,9 +18,11 @@ import VirtualList from "next-common/components/dataList/virtualList";
 import usePopupItemHeight from "next-common/components/democracy/democracyCallsVotesPopup/usePopupItemHeight";
 
 export default function VotesPopup({ setShowVoteList }) {
-  const showVotesNumber = useSelector(showVotesNumberSelector);
-  const allAye = useSelector(allAyeSelector);
-  const allNay = useSelector(allNaySelector);
+  const {
+    allVotes,
+    flatVotes: { allAye, allNay },
+  } = useDemocracyReferendumVotes();
+  const showVotesNumber = !!allVotes;
   const [tabIndex, setTabIndex] = useState(tabs[0].tabId);
 
   const [search, setSearch] = useState("");

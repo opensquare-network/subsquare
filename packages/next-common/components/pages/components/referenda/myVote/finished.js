@@ -1,12 +1,11 @@
-import { allVotesSelector } from "next-common/store/reducers/democracy/votes/selectors";
+import { useDemocracyReferendumVotes } from "next-common/context/democracy/referenda/votesContext";
 import useMyVotes from "next-common/components/myReferendumVote/useMyVotes";
-import { useSelector } from "react-redux";
 import MyVoteCommon from "next-common/components/myReferendumVote";
 import { Democracy } from "next-common/components/profile/votingHistory/common";
 
 export default function MyVoteOnFinishedDemocracyReferendum() {
-  const allVotes = useSelector(allVotesSelector);
-  let votes = useMyVotes(allVotes);
+  const { allVotes } = useDemocracyReferendumVotes();
+  const votes = useMyVotes(allVotes);
 
   //  Here we don't show remove my vote operation on finished referendum
   return (

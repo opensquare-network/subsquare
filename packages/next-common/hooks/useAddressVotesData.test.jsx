@@ -1,7 +1,8 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
-import { useSelector } from "react-redux";
+import { DemocracyVotesContext } from "next-common/context/democracy/referenda/votesContext";
+import { deriveVotes } from "next-common/utils/democracy/votes/derive";
 import { memoize } from "lodash-es";
 import { ReferendaVotesContext } from "next-common/context/referenda/votesContext";
 import {
@@ -18,10 +19,8 @@ import CommentVotesProvider from "next-common/context/post/commentVotes";
 import VoteTag from "next-common/components/comment/voteTag";
 import { useGetAddressVotesDataFn } from "./useAddressVotesData";
 
-let state, tooltip, author;
-vi.mock("react-redux", () => ({
-  useSelector: vi.fn((selector) => selector(state)),
-}));
+let tooltip, author;
+const democracyData = memoize(deriveVotes);
 vi.mock("next-common/utils", async () => ({
   ...(await import("next-common/utils/isSameAddress")),
   cn: () => "tag",
@@ -55,13 +54,11 @@ const contextVotes = memoize((allVotes) => {
 
 function lookup(
   voteTagKind,
-  { openGov, fellowship = emptyFellowshipVotes, ...sources },
+  { openGov, fellowship = emptyFellowshipVotes, democracyVotes },
   address = "alice",
 ) {
-  state = sources;
   author = { address };
   tooltip = null;
-  useSelector.mockClear();
   let getVote;
   function Probe() {
     getVote = useGetAddressVotesDataFn();
@@ -73,17 +70,18 @@ function lookup(
         value={openGov && contextVotes(openGov.allVotes)}
       >
         <FellowshipVotesContext.Provider value={{ votes: fellowship }}>
-          <CommentVotesProvider>
-            <Probe />
-            <VoteTag />
-            <VoteTag />
-          </CommentVotesProvider>
+          <DemocracyVotesContext.Provider
+            value={democracyVotes && democracyData(democracyVotes.allVotes)}
+          >
+            <CommentVotesProvider>
+              <Probe />
+              <VoteTag />
+              <VoteTag />
+            </CommentVotesProvider>
+          </DemocracyVotesContext.Provider>
         </FellowshipVotesContext.Provider>
       </ReferendaVotesContext.Provider>
     </CommentBehaviorProvider>,
-  );
-  expect(useSelector).toHaveBeenCalledTimes(
-    ["democracy", "openGov"].includes(voteTagKind) ? 1 : 0,
   );
   return { getVote, markup };
 }

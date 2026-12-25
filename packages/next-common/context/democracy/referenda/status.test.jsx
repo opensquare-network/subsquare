@@ -12,7 +12,7 @@ import { useScanHeight } from "next-common/hooks/scanHeight";
 import useSubscribePost from "next-common/hooks/useSubscribePost";
 import getVotes from "next-common/utils/democracy/votes";
 import getElectorate from "next-common/utils/democracy/electorate";
-import reducer from "next-common/store/reducers/democracy/votes";
+import { useDemocracyReferendumVotes } from "./votesContext";
 import useDemocracyReferendum, {
   DemocracyReferendumStatusProvider,
 } from "./status";
@@ -45,9 +45,10 @@ vi.mock("next-common/services/nextApi", () => ({
 vi.mock("next-common/utils/democracy/votes", () => ({ default: vi.fn() }));
 vi.mock("next-common/utils/democracy/electorate", () => ({ default: vi.fn() }));
 
-let root, store, status, api, subscribe, stop;
+let root, host, store, status, snapshot, api, subscribe, stop;
 function Probe() {
   status = useDemocracyReferendum();
+  snapshot = useDemocracyReferendumVotes();
   return null;
 }
 
@@ -73,8 +74,9 @@ function notify(call, value, finished = false) {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.useFakeTimers();
-  root = createRoot(document.createElement("div"));
-  store = configureStore({ reducer });
+  host = document.createElement("div");
+  root = createRoot(host);
+  store = configureStore({ reducer: () => ({}) });
   stop = vi.fn();
   subscribe = vi.fn().mockResolvedValue(stop);
   api = { query: { democracy: { referendumInfoOf: subscribe } } };
@@ -117,7 +119,7 @@ it("keeps split and delegated archive votes and skips RPC for finished index zer
     isFinal: false,
   });
   expect(backendApi.fetch.mock.calls[0][0]).toBe("democracy/referenda/0/votes");
-  expect(store.getState().allVotes).toMatchObject([
+  expect(snapshot.allVotes).toMatchObject([
     { aye: true, votes: 5, balance: 50 },
     delegation,
     { aye: false, votes: 1, balance: 10 },
@@ -145,7 +147,7 @@ it("switches referenda while requests and the unsubscribe handle are pending", a
   getElectorate.mockReturnValueOnce(issuance.promise);
   subscribe.mockReturnValueOnce(handle.promise);
   await render(0);
-  expect(store.getState().loading).toBe(true);
+  expect(snapshot.loading).toBe(true);
   await render(1);
   expect(backendApi.fetch.mock.calls[0][2].signal.aborted).toBe(true);
   await notify(0, { tally: { ayes: 1 } });
@@ -156,7 +158,7 @@ it("switches referenda while requests and the unsubscribe handle are pending", a
     issuance.resolve("1");
   });
   expect(lateStop).toHaveBeenCalledOnce();
-  expect(store.getState()).toEqual({
+  expect(snapshot).toMatchObject({
     loading: false,
     allVotes: [{ account: "new" }],
   });
@@ -179,7 +181,7 @@ it("keeps one live refresh in flight across status changes and cancels its timer
   expect(status.status.tally.ayes).toBe(3);
   await act(async () => votes.resolve([{ account: "live" }]));
   await act(async () => server.resolve({ result: [{ account: "fallback" }] }));
-  expect(store.getState().allVotes).toEqual([{ account: "live" }]);
+  expect(snapshot.allVotes).toEqual([{ account: "live" }]);
   await act(async () => vi.advanceTimersByTimeAsync(6000));
   expect(getVotes).toHaveBeenCalledTimes(2);
   await act(async () => vi.advanceTimersByTimeAsync(60000));
@@ -193,7 +195,7 @@ it("keeps one live refresh in flight across status changes and cancels its timer
   await vi.advanceTimersByTimeAsync(60000);
   expect(getVotes).toHaveBeenCalledTimes(3);
   expect(stop).toHaveBeenCalledOnce();
-  expect(store.getState()).toEqual({ loading: false, allVotes: null });
+  expect(subscribe).toHaveBeenCalledOnce();
 });
 
 it("retains the final live snapshot if the archive is unavailable", async () => {
@@ -201,7 +203,7 @@ it("retains the final live snapshot if the archive is unavailable", async () => 
   await render(3);
   backendApi.fetch.mockResolvedValue({ error: { status: 500 } });
   await render(3, { isVoteFinished: true });
-  expect(store.getState()).toEqual({
+  expect(snapshot).toMatchObject({
     loading: false,
     allVotes: [{ account: "live" }],
   });
@@ -225,7 +227,7 @@ it("ends live voting before the scanner catches up and then reloads archived vot
   backendApi.fetch.mockResolvedValue({ result: [{ account: "archived" }] });
   await render(2, { state: { state: "NotPassed" }, isFinal: false });
   await act(async () => old.resolve([{ account: "stale" }]));
-  expect(store.getState().allVotes).toEqual([{ account: "archived" }]);
+  expect(snapshot.allVotes).toEqual([{ account: "archived" }]);
   expect(backendApi.fetch).toHaveBeenCalledTimes(2);
   expect(useSubscribePost).toHaveBeenLastCalledWith(
     "democracy/referendums/2",
@@ -253,3 +255,120 @@ it.each([
     expect(subscribe).not.toHaveBeenCalled();
   },
 );
+
+it.each([true, false])(
+  "hides the previous votes on the first commit (remount %s)",
+  async (remount) => {
+    const commits = [];
+    function Snapshot() {
+      const { index } = useDemocracyReferendum();
+      const vote = useDemocracyReferendumVotes().allVotes?.[0]?.account;
+      React.useLayoutEffect(() => {
+        commits.push([index, vote ?? null]);
+      });
+      return null;
+    }
+    async function detail(index) {
+      usePost.mockReturnValue({
+        referendumIndex: index,
+        onchainData: {
+          state: { state: "Executed" },
+          tally: { electorate: "318" },
+        },
+      });
+      await act(async () =>
+        root.render(
+          <Provider store={store}>
+            <DemocracyReferendumStatusProvider key={remount ? index : null}>
+              <Snapshot />
+            </DemocracyReferendumStatusProvider>
+          </Provider>,
+        ),
+      );
+    }
+    backendApi.fetch
+      .mockResolvedValueOnce({ result: [{ account: "A", votes: 5 }] })
+      .mockResolvedValueOnce({ result: [{ account: "B", votes: 8 }] });
+    await detail(1);
+    expect(commits.at(-1)).toEqual([1, "A"]);
+    await detail(2);
+    expect(commits.at(-1)).toEqual([2, "B"]);
+    expect(commits.find(([idx]) => idx === 2)).toEqual([2, null]);
+  },
+);
+
+it("keeps simultaneous referenda independent when one unmounts", async () => {
+  const Post = React.createContext(null);
+  usePost.mockImplementation(function useTestPost() {
+    return React.useContext(Post);
+  });
+  backendApi.fetch.mockImplementation(async (path) => ({
+    result: [{ account: path }],
+  }));
+  function Voter() {
+    const { allVotes } = useDemocracyReferendumVotes();
+    return <span>{allVotes?.[0]?.account}</span>;
+  }
+  const show = (...indexes) =>
+    act(async () =>
+      root.render(
+        <Provider store={store}>
+          {indexes.map((index) => (
+            <Post.Provider
+              key={index}
+              value={{
+                referendumIndex: index,
+                onchainData: { isVoteFinished: true },
+              }}
+            >
+              <DemocracyReferendumStatusProvider>
+                <Voter />
+              </DemocracyReferendumStatusProvider>
+            </Post.Provider>
+          ))}
+        </Provider>,
+      ),
+    );
+  await show(0, 1);
+  expect(Array.from(host.children, (e) => e.textContent)).toEqual([
+    "democracy/referenda/0/votes",
+    "democracy/referenda/1/votes",
+  ]);
+  await show(1);
+  expect(host.textContent).toBe("democracy/referenda/1/votes");
+  expect(backendApi.fetch).toHaveBeenCalledTimes(2);
+});
+
+it("keeps a confirmed empty live result ahead of late indexed votes", async () => {
+  const pending = Promise.withResolvers();
+  backendApi.fetch.mockReturnValueOnce(pending.promise);
+  await render(1);
+  expect(snapshot).toMatchObject({ loading: false, allVotes: [] });
+  await act(async () => pending.resolve({ result: [{ account: "old" }] }));
+  expect(snapshot.allVotes).toEqual([]);
+});
+
+it("drops the old node's result while a new node is pending", async () => {
+  backendApi.fetch.mockReturnValueOnce(Promise.withResolvers().promise);
+  getVotes.mockResolvedValueOnce([{ account: "previous" }]);
+  await render(5);
+  expect(snapshot.allVotes[0].account).toBe("previous");
+  const pending = Promise.withResolvers();
+  useConditionalContextApi.mockReturnValue({ ...api });
+  getVotes.mockReturnValueOnce(pending.promise);
+  await render(5);
+  expect(backendApi.fetch).toHaveBeenCalledOnce();
+  expect(snapshot).toMatchObject({ loading: true, allVotes: null });
+  await act(async () => pending.resolve([{ account: "new" }]));
+  expect(snapshot.allVotes[0].account).toBe("new");
+});
+
+it("does not refetch an archived vote when the node connects", async () => {
+  useConditionalContextApi.mockReturnValue(null);
+  backendApi.fetch.mockResolvedValueOnce({ result: [{ account: "archive" }] });
+  await render(8, { isVoteFinished: true });
+  useConditionalContextApi.mockReturnValue(api);
+  await render(8, { isVoteFinished: true });
+  expect(snapshot.allVotes[0].account).toBe("archive");
+  expect(backendApi.fetch).toHaveBeenCalledOnce();
+});

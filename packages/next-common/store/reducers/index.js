@@ -4,7 +4,6 @@ import toastReducer from "./toastSlice";
 import nodeReducer from "./nodeSlice";
 import chainReducer from "./chainSlice";
 import userReducer from "./userSlice";
-import democracy from "./democracy";
 import preImagesReducer from "./preImagesSlice";
 import myOnChainData from "./myOnChainData";
 import multisigSlice from "./multisigSlice";
@@ -20,7 +19,6 @@ export const commonReducers = {
 };
 
 const businessReducers = {
-  ...democracy,
   preImages: preImagesReducer,
   ...myOnChainData,
   multisig: multisigSlice,

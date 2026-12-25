@@ -1,38 +1,17 @@
-import {
-  nestedVotesSelector,
-  flattenVotesSelector,
-  votesLoadingSelector,
-} from "next-common/store/reducers/democracy/votes/selectors";
-import { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
+import { useDemocracyReferendumVotes } from "next-common/context/democracy/referenda/votesContext";
 import VotesBubble from "../../charts/votesBubble";
 import { useVotesBubbleView } from "next-common/components/detail/detailMultiTabs/votesBubbleViewTabs";
 
 export default function DemocracyReferendaVotesBubble() {
-  const flattenVotes = useSelector(flattenVotesSelector);
-  const nestedVotes = useSelector(nestedVotesSelector);
-  const loading = useSelector(votesLoadingSelector);
-
-  const [votesObj, setVotesObj] = useState({});
-  const [sizeField, setSizeField] = useState("votes");
+  const { flatVotes, nestedVotes, loading } = useDemocracyReferendumVotes();
   const [viewMode] = useVotesBubbleView();
-
-  useEffect(() => {
-    if (viewMode === "flattened") {
-      setVotesObj(flattenVotes);
-      setSizeField("votes");
-    } else {
-      setVotesObj(nestedVotes);
-      setSizeField("totalVotes");
-    }
-  }, [viewMode, flattenVotes, nestedVotes]);
-
+  const flattened = viewMode === "flattened";
+  const { allAye, allNay } = flattened ? flatVotes : nestedVotes;
   return (
     <VotesBubble
-      allAye={votesObj.allAye}
-      allNay={votesObj.allNay}
-      allAbstain={votesObj.allAbstain}
-      sizeField={sizeField}
+      allAye={allAye}
+      allNay={allNay}
+      sizeField={flattened ? "votes" : "totalVotes"}
       loading={loading}
     />
   );

@@ -1,13 +1,12 @@
 import React, { useContext } from "react";
 import { createSelector } from "@reduxjs/toolkit";
-import { useSelector } from "react-redux";
 import { memoize } from "lodash-es";
 import {
   AddressVotesProvider,
   emptyVotesLookup,
 } from "next-common/hooks/useAddressVotesData";
 import { ReferendaVotesContext } from "next-common/context/referenda/votesContext";
-import * as democracy from "next-common/store/reducers/democracy/votes/selectors";
+import { useDemocracyReferendumVotes } from "next-common/context/democracy/referenda/votesContext";
 import { useFellowshipVotesContext } from "next-common/context/collectives/fellowshipVotesContext";
 import { isSameAddress } from "next-common/utils/isSameAddress";
 import { useCommentBehavior } from "./commentBehavior";
@@ -34,15 +33,10 @@ function referendumLookup(allVotes, nestedVotes, preferredVotes) {
   };
 }
 
-const openGovLookup = createSelector(
+const votesLookup = createSelector(
   (votes) => votes.allVotes,
   (votes) => votes.nestedVotes,
   (votes) => votes.allNestedVotes,
-  referendumLookup,
-);
-const democracyLookup = createSelector(
-  democracy.allVotesSelector,
-  democracy.nestedVotesSelector,
   referendumLookup,
 );
 const fellowshipLookup = createSelector(
@@ -63,17 +57,13 @@ function FellowshipCommentVotes({ children }) {
   );
 }
 
-const noVotes = () => emptyVotesLookup;
-
 function SelectedVotes({ voteTagKind, children }) {
   // Keep the comment subtree mounted when the source changes so ongoing
   // balance and identity lookups can finish without starting over.
-  const votes = useContext(ReferendaVotesContext);
-  const selected = useSelector(
-    voteTagKind === "democracy" ? democracyLookup : noVotes,
-  );
-  const lookup =
-    voteTagKind === "openGov" && votes ? openGovLookup(votes) : selected;
+  const openGov = useContext(ReferendaVotesContext);
+  const democracy = useDemocracyReferendumVotes();
+  const votes = voteTagKind === "openGov" ? openGov : democracy;
+  const lookup = votes ? votesLookup(votes) : emptyVotesLookup;
   return <AddressVotesProvider value={lookup}>{children}</AddressVotesProvider>;
 }
 

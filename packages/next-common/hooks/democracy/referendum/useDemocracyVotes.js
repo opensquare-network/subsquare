@@ -1,44 +1,13 @@
-import { useEffect, useRef } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSelector } from "react-redux";
 import { backendApi } from "next-common/services/nextApi";
 import { usePostResource } from "next-common/context/post";
 import { blockTimeSelector } from "next-common/store/reducers/chainSlice";
-import {
-  clearVotes,
-  setAllVotes,
-  setIndexedVotes,
-  setLoading,
-} from "next-common/store/reducers/democracy/votes";
 import getReferendumVotes from "next-common/utils/democracy/votes";
-import { sortVotes } from "next-common/utils/democracy/votes/passed/common";
-
-function normalizeVotes(votes) {
-  return sortVotes(
-    votes.flatMap((vote) => {
-      if (!vote.isSplit) return [vote];
-      const common = {
-        account: vote.account,
-        isDelegating: false,
-        isSplit: true,
-        conviction: 0,
-      };
-      return [
-        {
-          ...common,
-          balance: vote.ayeBalance,
-          aye: true,
-          votes: vote.ayeVotes,
-        },
-        {
-          ...common,
-          balance: vote.nayBalance,
-          aye: false,
-          votes: vote.nayVotes,
-        },
-      ];
-    }),
-  );
-}
+import {
+  deriveVotes,
+  normalizeVotes,
+} from "next-common/utils/democracy/votes/derive";
 
 export default function useDemocracyVotes({
   api,
@@ -47,43 +16,49 @@ export default function useDemocracyVotes({
   ongoing,
   indexedFinished,
 }) {
-  const dispatch = useDispatch();
   const blockTime = useSelector(blockTimeSelector);
   const { votesPath } = usePostResource().capabilities;
   const liveApi = finished ? null : api;
   const requestRefresh = useRef(null);
 
-  useEffect(
-    () => () => {
-      dispatch(clearVotes());
-    },
-    [dispatch, index],
-  );
+  // A new visit must hide the previous votes before effect cleanup. Finishing
+  // the same referendum keeps its last chain snapshot until indexing catches up.
+  const source = useMemo(() => ({ index, votesPath }), [index, votesPath]);
+  const node = useMemo(() => ({ source, api }), [source, api]);
+  const [indexed, setIndexed] = useState(null);
+  const [live, setLive] = useState(null);
 
   useEffect(() => {
-    if (index == null) return;
+    if (source.index == null) return;
     const controller = new AbortController();
     const { signal } = controller;
-    dispatch(setLoading(true));
-    backendApi
-      .fetch(`${votesPath}/${index}/votes`, {}, { signal })
-      .then(({ result }) => {
-        if (signal.aborted) return;
-        // The server is a fallback during voting. A late response must not
-        // replace a newer chain snapshot. Reload it when voting ends.
-        if (Array.isArray(result)) {
-          const update = indexedFinished ? setAllVotes : setIndexedVotes;
-          dispatch(update(normalizeVotes(result)));
-        }
-      })
-      .catch((error) => {
+    async function load() {
+      let votes = null;
+      try {
+        const { result } = await backendApi.fetch(
+          `${source.votesPath}/${source.index}/votes`,
+          {},
+          { signal },
+        );
+        if (!signal.aborted && Array.isArray(result))
+          votes = normalizeVotes(result);
+      } catch (error) {
         if (!signal.aborted) console.error(error);
-      })
-      .finally(() => {
-        if (!signal.aborted) dispatch(setLoading(false));
+      }
+      if (signal.aborted) return;
+      setIndexed((previous) => {
+        const current = previous?.source === source ? previous.allVotes : null;
+        return {
+          source,
+          allVotes: votes ?? current,
+          indexedFinished,
+          final: indexedFinished && !!votes,
+        };
       });
+    }
+    load();
     return () => controller.abort();
-  }, [dispatch, index, votesPath, indexedFinished]);
+  }, [source, indexedFinished]);
 
   useEffect(() => {
     if (index == null || !liveApi?.query?.democracy) return;
@@ -102,7 +77,7 @@ export default function useDemocracyVotes({
       pending = false;
       try {
         const votes = await getReferendumVotes(liveApi, index);
-        if (!cancelled && Array.isArray(votes)) dispatch(setAllVotes(votes));
+        if (!cancelled && Array.isArray(votes)) setLive({ node, votes });
       } catch (error) {
         if (!cancelled) console.error(error);
       }
@@ -118,9 +93,22 @@ export default function useDemocracyVotes({
       clearTimeout(timer);
       requestRefresh.current = null;
     };
-  }, [dispatch, liveApi, index, blockTime]);
+  }, [node, liveApi, index, blockTime]);
 
   useEffect(() => {
     requestRefresh.current?.();
-  }, [dispatch, liveApi, index, ongoing, blockTime]);
+  }, [node, liveApi, index, ongoing, blockTime]);
+
+  const archive = indexed?.source === source ? indexed : null;
+  const chainVotes = live?.node === node ? live.votes : null;
+  // A live empty list is authoritative. Only a final archive supersedes it.
+  const allVotes = archive?.final
+    ? archive.allVotes
+    : chainVotes ?? archive?.allVotes ?? null;
+  const loading =
+    index != null &&
+    archive?.indexedFinished !== indexedFinished &&
+    (indexedFinished || !chainVotes);
+  const votes = useMemo(() => deriveVotes(allVotes), [allVotes]);
+  return useMemo(() => ({ ...votes, loading }), [votes, loading]);
 }
