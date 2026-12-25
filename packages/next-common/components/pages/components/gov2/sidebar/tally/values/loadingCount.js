@@ -1,15 +1,14 @@
-import { useSelector } from "react-redux";
+import { useReferendaVotes } from "next-common/context/referenda/votes";
 import VotesCount from "next-common/components/democracy/referendum/votesCount";
 import { Header } from "next-common/components/referenda/tally/styled";
-import { showVotesNumberSelector } from "next-common/store/reducers/referenda/votes/selectors";
 
 export default function LoadingCount({ count, children }) {
-  const shouldShow = useSelector(showVotesNumberSelector);
+  const { allVotes } = useReferendaVotes();
 
   return (
     <Header>
       {children}
-      {shouldShow ? <VotesCount>{count}</VotesCount> : null}
+      {allVotes != null && <VotesCount>{count}</VotesCount>}
     </Header>
   );
 }

@@ -1,16 +1,15 @@
-import { useSelector } from "react-redux";
+import { useReferendaVotes } from "next-common/context/referenda/votes";
 import NayIcon from "next-common/assets/imgs/icons/nay.svg";
 import LoadingCount from "./loadingCount";
 import SymbolValue from "./symbolValue";
 import { BorderedRow } from "next-common/components/referenda/tally/styled";
-import { allNaySelector } from "next-common/store/reducers/referenda/votes/selectors";
 
 export default function Nay({ value = 0 }) {
-  const allNay = useSelector(allNaySelector);
+  const { flatVotes } = useReferendaVotes();
 
   return (
     <BorderedRow>
-      <LoadingCount count={allNay.length}>
+      <LoadingCount count={flatVotes.allNay.length}>
         <NayIcon />
         Nay
       </LoadingCount>

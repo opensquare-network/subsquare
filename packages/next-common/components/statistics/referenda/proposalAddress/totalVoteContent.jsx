@@ -12,8 +12,7 @@ import {
   useNaysVotesData,
 } from "next-common/hooks/referenda/useVotesData";
 import BigNumber from "bignumber.js";
-import { useSelector } from "react-redux";
-import { allVotesSelector } from "next-common/store/reducers/referenda/votes/selectors";
+import { useReferendaVotes } from "next-common/context/referenda/votes";
 
 const processData = (data, decimals) => {
   return data.map((value) => Number(toPrecision(value || 0, decimals)));
@@ -34,7 +33,7 @@ function TotalVoteItem({ className, title, numberRender, chartRender }) {
   );
 }
 function TotalVoteContent() {
-  const allVotes = useSelector(allVotesSelector);
+  const { allVotes } = useReferendaVotes();
   const ayeVotesData = useAyesVotesData();
   const nayVotesData = useNaysVotesData();
   const abstainVotesData = useAbstainVotesData();

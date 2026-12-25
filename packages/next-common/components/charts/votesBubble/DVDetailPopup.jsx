@@ -4,8 +4,7 @@ import DVDetailDelegates from "./dv/delegates";
 import DVDetailGuardians from "./dv/guardians";
 import DVDetailInfo from "./dv/info";
 import DVCohortDetailLink from "./DVCohortDetailLink";
-import { useSelector } from "react-redux";
-import { allNestedVotesSelector } from "next-common/store/reducers/referenda/votes/selectors";
+import { useReferendaVotes } from "next-common/context/referenda/votes";
 import { bnSumBy } from "next-common/utils/bn";
 
 export default function DVDetailPopup({
@@ -18,7 +17,7 @@ export default function DVDetailPopup({
   nayVotesValue,
   nayPercentage,
 }) {
-  const allNestedVotes = useSelector(allNestedVotesSelector);
+  const { allNestedVotes } = useReferendaVotes();
   const allNestedVotesValue = bnSumBy(allNestedVotes, "totalVotes");
   const delegatesVotes = useMemo(
     () => dvVotes.filter((v) => v.role !== "guardian"),

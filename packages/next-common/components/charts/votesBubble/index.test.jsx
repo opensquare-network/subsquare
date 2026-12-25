@@ -3,6 +3,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { useReferendaVotes } from "next-common/context/referenda/votes";
 import OpenGovBubble from "../../gov2/referendum/votesBubble";
 import DemocracyBubble from "../../democracy/referendum/votesBubble";
 
@@ -15,9 +16,26 @@ vi.mock("next-common/utils", () => ({
 vi.mock("@osn/icons/subsquare", () => ({
   SystemLoading: () => "Loading",
   SystemEmptyBox: () => null,
+  SystemMenu: () => null,
 }));
 vi.mock("./bubbleContent", () => ({ default: () => null }));
-vi.mock("./DVBubbleLegend", () => ({ default: () => "Decentralized Voices" }));
+vi.mock("next-common/context/post", () => ({ usePost: () => ({ track: 0 }) }));
+vi.mock(
+  "next-common/context/post/referenda/useReferendumVotingFinishHeight",
+  () => ({
+    useReferendumVotingFinishIndexer: () => undefined,
+  }),
+);
+vi.mock("next-common/utils/dv", () => ({
+  getDvCandidates: () => [{ address: "alice", role: "delegate" }],
+}));
+vi.mock("next-common/lib/dynamic/popup", () => ({ default: () => () => null }));
+vi.mock("next-common/lib/button/secondary", () => ({ default: () => null }));
+vi.mock("next-common/components/styled/lineStatistic", () => ({
+  default: ({ children }) => children,
+  LineStatisticDecimalsItem: ({ label, value, percentage }) =>
+    `${label} ${value} (${percentage}%)`,
+}));
 vi.mock("next-common/components/charts/circlePacking", () => ({
   default: ({ data, sizeField }) => (
     <output>
@@ -30,7 +48,10 @@ vi.mock(
   () => ({ useVotesBubbleView: () => [view] }),
 );
 vi.mock("react-redux", () => ({
-  useSelector: (select) => select({ referendaVotes, democracyVotes }),
+  useSelector: (select) => select({ democracyVotes }),
+}));
+vi.mock("next-common/context/referenda/votes", () => ({
+  useReferendaVotes: vi.fn(),
 }));
 
 const direct = { account: "alice", aye: true, votes: "2", isStandard: true };
@@ -44,7 +65,17 @@ const delegation = {
 const nay = { account: "carol", aye: false, votes: "7" };
 const abstain = { account: "dan", isAbstain: true, votes: "1" };
 const democracyVotes = { allVotes: [direct, delegation, nay] };
-let host, root, chain, view, referendaVotes;
+const flatVotes = {
+  allAye: [direct, delegation],
+  allNay: [nay],
+  allAbstain: [abstain],
+};
+const nestedVotes = {
+  allAye: [{ ...direct, totalVotes: "8" }],
+  allNay: [{ ...nay, totalVotes: "7" }],
+  allAbstain: [{ ...abstain, totalVotes: "1" }],
+};
+let host, root, chain, view;
 
 beforeEach(() => {
   vi.stubGlobal("React", React);
@@ -53,7 +84,12 @@ beforeEach(() => {
   root = createRoot(host);
   chain = "polkadot";
   view = "nested";
-  referendaVotes = { allVotes: [direct, delegation, nay, abstain] };
+  useReferendaVotes.mockReset().mockReturnValue({
+    flatVotes,
+    nestedVotes,
+    allNestedVotes: Object.values(nestedVotes).flat(),
+    loading: false,
+  });
 });
 
 afterEach(() => {
@@ -70,7 +106,7 @@ it.each(["polkadot", "kusama", "westend"])(
       "alice=8,carol=7,dan=1",
     );
     expect(host.textContent).toContain("AyeNayAbstain");
-    expect(host.textContent.includes("Decentralized Voices")).toBe(
+    expect(host.textContent.includes("Decentralized Voices 8 (50%)")).toBe(
       network !== "westend",
     );
 
@@ -84,11 +120,21 @@ it.each(["polkadot", "kusama", "westend"])(
 );
 
 it("distinguishes loading from an empty vote result", () => {
-  referendaVotes = { loading: true, allVotes: null };
+  const empty = { allAye: [], allNay: [], allAbstain: [] };
+  const groups = { flatVotes: empty, nestedVotes: empty, allNestedVotes: [] };
+  useReferendaVotes.mockReturnValue({
+    ...groups,
+    loading: true,
+    allVotes: null,
+  });
   act(() => root.render(<OpenGovBubble />));
   expect(host.textContent).toContain("Loading");
   expect(host.textContent).not.toContain("No votes data");
-  referendaVotes = { loading: false, allVotes: [] };
+  useReferendaVotes.mockReturnValue({
+    ...groups,
+    loading: false,
+    allVotes: [],
+  });
   act(() => root.render(<OpenGovBubble />));
   expect(host.textContent).toBe("No votes data");
 });
@@ -97,4 +143,6 @@ it("shows Democracy vote totals and only Aye and Nay choices", () => {
   act(() => root.render(<DemocracyBubble />));
   expect(host.querySelector("output").textContent).toBe("alice=8,carol=7");
   expect(host.querySelector("ul").textContent).toBe("AyeNay");
+  expect(host.textContent).not.toContain("Decentralized Voices");
+  expect(useReferendaVotes).not.toHaveBeenCalled();
 });

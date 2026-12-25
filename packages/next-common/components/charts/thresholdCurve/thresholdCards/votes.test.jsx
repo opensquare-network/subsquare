@@ -22,30 +22,29 @@ vi.mock("next-common/utils", () => ({ toPrecision: (value) => value }));
 vi.mock("next-common/hooks/referenda/useReferendumInfo", () => ({
   useReferendumTally: () => ({ ayes: 120, nays: 30 }),
 }));
-vi.mock("react-redux", () => ({
-  useSelector: (select) => select({ referendaVotes: { allVotes } }),
+vi.mock("next-common/context/referenda/votes", () => ({
+  useReferendaVotes: () => ({ flatVotes }),
 }));
 
-let allVotes;
+let flatVotes;
 
 afterEach(() => vi.unstubAllGlobals());
 
 it.each([
-  [null, "Aye(0)120 DOTNay(0)30 DOT"],
+  [{ allAye: [], allNay: [], allAbstain: [] }, "Aye(0)120 DOTNay(0)30 DOT"],
   [
-    [
-      { aye: true },
-      { aye: true, isDelegating: true },
-      { aye: false },
-      { isAbstain: true },
-    ],
+    {
+      allAye: [{ aye: true }, { aye: true, isDelegating: true }],
+      allNay: [{ aye: false }],
+      allAbstain: [{ isAbstain: true }],
+    },
     "Aye(2)120 DOTNay(1)30 DOT",
   ],
 ])(
   "shows individual vote counts beside on-chain totals for %j",
   (votes, expected) => {
     vi.stubGlobal("React", React);
-    allVotes = votes;
+    flatVotes = votes;
     const markup = renderToStaticMarkup(<ThresholdVotesCard />);
     expect(markup.replace(/<[^>]+>/g, "")).toBe(expected);
   },

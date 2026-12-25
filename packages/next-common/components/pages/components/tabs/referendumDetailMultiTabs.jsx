@@ -1,7 +1,6 @@
 import { useOnchainData } from "next-common/context/post";
 import React from "react";
-import { useSelector } from "react-redux";
-import { votesUnavailableSelector } from "next-common/store/reducers/referenda/votes/selectors";
+import { useReferendaVotes } from "next-common/context/referenda/votes";
 import { useReferendumInfo } from "next-common/hooks/referenda/useReferendumInfo";
 import VotesBubbleViewTabs from "next-common/components/detail/detailMultiTabs/votesBubbleViewTabs";
 import Tabs from "next-common/components/tabs";
@@ -41,7 +40,8 @@ export default function ReferendumDetailMultiTabs() {
     useTimelineTabSwitch();
   const timelineData = useReferendumTimelineData();
   const indexer = onchainData?.indexer;
-  const votesError = useSelector(votesUnavailableSelector) && (
+  const { allVotes, failed } = useReferendaVotes();
+  const votesError = failed && allVotes == null && (
     <div role="status" className="text-textTertiary">
       Failed to load votes.
     </div>

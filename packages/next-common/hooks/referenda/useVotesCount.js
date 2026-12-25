@@ -2,12 +2,7 @@ import BigNumber from "bignumber.js";
 import { inRange, map, set } from "lodash-es";
 import { useChain, useChainSettings } from "next-common/context/chain";
 import { toPrecision } from "next-common/utils";
-import {
-  allAbstainSelector,
-  allAyeSelector,
-  allNaySelector,
-} from "next-common/store/reducers/referenda/votes/selectors";
-import { useSelector } from "react-redux";
+import { useReferendaVotes } from "next-common/context/referenda/votes";
 import { VOTES_RANGE } from "next-common/utils/statistics/range";
 
 function distribute(votesValues = [], range = []) {
@@ -42,23 +37,18 @@ function toLengths(votes) {
 export function useVotesCount() {
   const chain = useChain();
   const { decimals } = useChainSettings();
-  const allAyeVotes = useSelector(allAyeSelector);
-  const allNayVotes = useSelector(allNaySelector);
-  const allAbstainVotes = useSelector(allAbstainSelector);
+  const { flatVotes } = useReferendaVotes();
   const range = VOTES_RANGE[chain];
 
-  const ayesVoteValues = distribute(toVoteValues(allAyeVotes, decimals), range);
-  const naysVoteValues = distribute(toVoteValues(allNayVotes, decimals), range);
-  const abstainsVoteValues = distribute(
-    toVoteValues(allAbstainVotes, decimals),
-    range,
-  );
+  function countsByRange(votes) {
+    return toLengths(distribute(toVoteValues(votes, decimals), range));
+  }
 
   return {
     range,
 
-    ayes: toLengths(ayesVoteValues),
-    nays: toLengths(naysVoteValues),
-    abstains: toLengths(abstainsVoteValues),
+    ayes: countsByRange(flatVotes.allAye),
+    nays: countsByRange(flatVotes.allNay),
+    abstains: countsByRange(flatVotes.allAbstain),
   };
 }

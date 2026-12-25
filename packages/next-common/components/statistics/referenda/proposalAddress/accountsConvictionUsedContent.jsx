@@ -2,18 +2,12 @@ import { StatisticsItemDiv } from "./style";
 import VoteChart from "next-common/components/statistics/referenda/proposalAddress/voteChart";
 import AccountsRingChart from "./accountsRingChart";
 import { useTheme } from "styled-components";
-import { useSelector } from "react-redux";
-import {
-  allAbstainSelector,
-  allAyeSelector,
-  allNaySelector,
-} from "next-common/store/reducers/referenda/votes/selectors";
+import { useReferendaVotes } from "next-common/context/referenda/votes";
 import { groupBy } from "lodash-es";
 import { ConvictionSupport } from "next-common/utils/referendumCommon";
 import { useNavCollapsed } from "next-common/context/nav";
 import { cn } from "next-common/utils";
 import { useWindowWidthContext } from "next-common/context/windowSize";
-import { useEffect, useState } from "react";
 
 const convictions = Object.values(ConvictionSupport);
 
@@ -23,16 +17,9 @@ function resolveChartDatasetData(votes = []) {
 }
 
 export default function AccountsConvictionUsedContent() {
-  const allAyeVotes = useSelector(allAyeSelector);
-  const allNayVotes = useSelector(allNaySelector);
-  const allAbstainVotes = useSelector(allAbstainSelector);
+  const { flatVotes } = useReferendaVotes();
   const [navCollapsed] = useNavCollapsed();
   const width = useWindowWidthContext();
-  const [barChartKey, setBarChartKey] = useState(0);
-
-  useEffect(() => {
-    setBarChartKey((k) => k + 1);
-  }, [width, navCollapsed]);
 
   const theme = useTheme();
   const categoryPercentage = 0.2;
@@ -42,21 +29,21 @@ export default function AccountsConvictionUsedContent() {
     datasets: [
       {
         label: "Aye",
-        data: resolveChartDatasetData(allAyeVotes),
+        data: resolveChartDatasetData(flatVotes.allAye),
         backgroundColor: theme.green300,
         categoryPercentage,
         barPercentage,
       },
       {
         label: "Nay",
-        data: resolveChartDatasetData(allNayVotes),
+        data: resolveChartDatasetData(flatVotes.allNay),
         backgroundColor: theme.red300,
         categoryPercentage,
         barPercentage,
       },
       {
         label: "Abstain",
-        data: resolveChartDatasetData(allAbstainVotes),
+        data: resolveChartDatasetData(flatVotes.allAbstain),
         backgroundColor: theme.neutral400,
         categoryPercentage,
         barPercentage,
@@ -81,7 +68,7 @@ export default function AccountsConvictionUsedContent() {
         )}
       >
         <VoteChart
-          key={barChartKey}
+          key={`${width}-${navCollapsed}`}
           data={dataAccounts}
           className="h-[184px]"
         />
