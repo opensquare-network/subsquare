@@ -6,7 +6,6 @@ import React, {
   useState,
   useEffect,
 } from "react";
-import { useDispatch } from "react-redux";
 import { sortVotes } from "next-common/utils/democracy/votes/passed/common";
 import useReferendumVotingFinishHeight from "next-common/context/post/referenda/useReferendumVotingFinishHeight";
 import getChainSettings from "next-common/utils/consts/settings";
@@ -16,18 +15,11 @@ import { hasReferendaVotesGraphQL } from "next-common/utils/env/referendaVotes";
 import useReferendaVotesGraphQL from "next-common/hooks/useReferendaVotesGraphQL";
 import useReferendaVotesBackend from "next-common/hooks/useReferendaVotesBackend";
 import {
-  clearVotes,
-  setAllVotes,
-  setLoading,
-  votesLoadFailed,
-} from "next-common/store/reducers/referenda/votes";
-
-import { ReferendaVotesContext } from "./votesContext";
-import {
   groupVotes,
   getNestedVotes,
   flattenGroups,
 } from "next-common/utils/gov2/votes/derive";
+import { ReferendaVotesContext } from "./votesContext";
 
 const emptyState = {
   allVotes: null,
@@ -38,7 +30,6 @@ const emptyState = {
 export function ReferendaVotesProvider({ children, referendumIndex }) {
   const finished = useReferendumVotingFinishHeight() != null;
   const graphql = !finished && hasReferendaVotesGraphQL();
-  const dispatch = useDispatch();
   const { fetchVotes: fetchGraphQLVotes } =
     useReferendaVotesGraphQL(referendumIndex);
   const { fetchVotes: fetchBackendVotes } =
@@ -67,7 +58,6 @@ export function ReferendaVotesProvider({ children, referendumIndex }) {
         loading: true,
         failed: false,
       }));
-      dispatch(setLoading(true));
 
       const isCurrent = () =>
         requestRef.current === request && request.promise === promise;
@@ -83,8 +73,6 @@ export function ReferendaVotesProvider({ children, referendumIndex }) {
             loading: false,
             failed: false,
           });
-          dispatch(setAllVotes(sortedVotes));
-          dispatch(setLoading(false));
           return sortedVotes;
         })
         .catch(() => {
@@ -92,13 +80,12 @@ export function ReferendaVotesProvider({ children, referendumIndex }) {
 
           request.promise = null;
           setState((current) => ({ ...current, loading: false, failed: true }));
-          dispatch(votesLoadFailed());
         });
 
       request.promise = promise;
       return promise;
     },
-    [dispatch, source],
+    [source],
   );
 
   useEffect(() => {
@@ -107,13 +94,11 @@ export function ReferendaVotesProvider({ children, referendumIndex }) {
     load();
     return () => {
       requestRef.current = null;
-      dispatch(clearVotes());
-      dispatch(setLoading(false));
     };
-  }, [dispatch, load, source]);
+  }, [load, source]);
 
-  const fetch = useCallback(() => load(), [load]);
-  const update = useCallback(async () => {
+  const retry = useCallback(() => load(), [load]);
+  const refreshAfterTransaction = useCallback(async () => {
     const request = requestRef.current;
     if (source.finished || request?.source !== source) {
       return;
@@ -144,8 +129,15 @@ export function ReferendaVotesProvider({ children, referendumIndex }) {
     };
   }, [allVotes]);
   const value = useMemo(
-    () => ({ allVotes, loading, failed, fetch, update, ...groups }),
-    [allVotes, loading, failed, fetch, update, groups],
+    () => ({
+      allVotes,
+      loading,
+      failed,
+      retry,
+      refreshAfterTransaction,
+      ...groups,
+    }),
+    [allVotes, loading, failed, retry, refreshAfterTransaction, groups],
   );
 
   return (

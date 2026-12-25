@@ -16,7 +16,7 @@ import Request from "./request";
 import dynamicPopup from "next-common/lib/dynamic/popup";
 import AllSpendsRequest from "./request/allSpendsRequest";
 import AllFundBountiesRequest from "./request/allFundBountiesRequest";
-import { useFetchVotesFromServer } from "next-common/utils/gov2/useVotesFromServer";
+import { useReferendaVotes } from "next-common/context/referenda/votes";
 import useIsScrolling from "next-common/hooks/useIsScrolling";
 import { useIsMobile } from "next-common/components/overview/accountInfo/components/accountBalances";
 
@@ -31,8 +31,7 @@ export default function Gov2Sidebar() {
   const trackId = detail?.track;
   const isVoting = gov2VotingStates.includes(detail?.state?.name);
   const { hideActionButtons } = useChainSettings();
-  const { fetch: fetchVotesFromServer, failed: votesFailed } =
-    useFetchVotesFromServer(referendumIndex);
+  const { retry, failed: votesFailed } = useReferendaVotes();
 
   return (
     <RightBarWrapper className="relative">
@@ -44,11 +43,7 @@ export default function Gov2Sidebar() {
       {votesFailed && (
         <div role="alert" className="text14Medium text-textTertiary">
           Failed to load votes.
-          <button
-            type="button"
-            className="ml-2 text-textLink"
-            onClick={fetchVotesFromServer}
-          >
+          <button type="button" className="ml-2 text-textLink" onClick={retry}>
             Retry
           </button>
         </div>
