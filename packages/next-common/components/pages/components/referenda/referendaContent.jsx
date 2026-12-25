@@ -17,13 +17,13 @@ import { usePost } from "next-common/context/post";
 import useSubscribeReferendumDetail from "next-common/hooks/referendum/useSubscribeReferendumDetail";
 import useSubActiveIssuance from "next-common/hooks/referenda/useSubActiveIssuance";
 import { useWindowWidthContext } from "next-common/context/windowSize";
-import { SM_SIZE } from "next-common/utils/responsive";
+import { MD_SIZE } from "next-common/utils/responsive";
 
 export function ReferendumContent() {
   const dispatch = useDispatch();
   const post = usePost();
   const width = useWindowWidthContext();
-  const showMobileSidebar = width !== undefined && width < SM_SIZE;
+  const showMobileSidebar = width !== undefined && width < MD_SIZE;
   useSubscribeReferendumDetail(post?.referendumIndex);
   useSubActiveIssuance();
 
