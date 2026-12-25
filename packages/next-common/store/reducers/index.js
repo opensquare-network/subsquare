@@ -8,7 +8,6 @@ import democracy from "./democracy";
 import preImagesReducer from "./preImagesSlice";
 import myOnChainData from "./myOnChainData";
 import multisigSlice from "./multisigSlice";
-import avatarReducer from "./avatarSlice";
 import multiAccountsSlice from "./multiAccountsSlice";
 
 export const commonReducers = {
@@ -18,7 +17,6 @@ export const commonReducers = {
   // baseLayout global
   user: userReducer, // global connect popup
   toast: toastReducer,
-  avatar: avatarReducer,
 };
 
 const businessReducers = {
