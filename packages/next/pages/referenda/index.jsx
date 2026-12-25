@@ -9,7 +9,6 @@ import {
 import { camelCase, upperFirst } from "lodash-es";
 import ReferendaLayout from "next-common/components/layout/referendaLayout";
 import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
-import useFetchMyReferendaVoting from "next-common/components/myvotes/referenda/useFetchMyReferendaVoting";
 import { ReferendaList } from "next-common/components/referenda/list";
 import TrackPanel from "next-common/components/referenda/trackPanel/referendaTrackPanel";
 
@@ -19,8 +18,6 @@ export default function ReferendaPage({
   tracks,
   tracksDetail,
 }) {
-  useFetchMyReferendaVoting();
-
   const seoInfo = { title, desc: title };
 
   return (

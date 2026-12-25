@@ -2,14 +2,15 @@ import ReferendaPostList from "next-common/components/postList/referendaPostList
 import normalizeGov2ReferendaListItem from "next-common/utils/gov2/list/normalizeReferendaListItem";
 import { usePageProps } from "next-common/context/page";
 import { useCallback, useMemo, useReducer, useState } from "react";
-import { useDispatch } from "react-redux";
 import { useActiveReferendaIndexes } from "next-common/hooks/useOnChainActiveReferenda";
 import useAsyncQuery from "next-common/hooks/useAsyncQuery";
-import { incMyReferendaVotesTrigger } from "next-common/store/reducers/myOnChainData/referenda/myReferendaVoting";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import { defaultPageSize } from "next-common/utils/constants";
 import { getOpenGovReferendaPosts } from "next-common/utils/posts";
-import useMyReferendaVotes from "next-common/hooks/referenda/useMyReferendaVotes";
+import {
+  useReferendaListVotes,
+  ReferendaListVotesProvider,
+} from "next-common/context/referenda/listVotes";
 import { UnVotedOnlyProvider, useUnVotedOnlyContext } from "./unVotedContext";
 import ReferendaListFilter from "next-common/components/referenda/list/filter";
 import NewProposalButton from "next-common/components/summary/newProposalButton";
@@ -17,15 +18,15 @@ import SortButton from "next-common/components/referenda/list/sortButton";
 
 function useMyUnVotedReferendaPosts() {
   const active = useActiveReferendaIndexes();
-  const votes = useMyReferendaVotes();
-  const dispatch = useDispatch();
+  const votes = useReferendaListVotes();
   const [attempt, retryPosts] = useReducer((id) => id + 1, 0);
   const { status, isTreasury, ongoing } = usePageProps();
 
   const load = useCallback(
     (signal) => {
-      const voted = new Set(votes.myVotedReferenda);
-      const indexes = active.value.filter((id) => !voted.has(id));
+      const indexes = active.value.filter(
+        (id) => !votes.myVotedReferenda.has(id),
+      );
       return getOpenGovReferendaPosts(
         indexes,
         {
@@ -54,7 +55,7 @@ function useMyUnVotedReferendaPosts() {
 
   function retry() {
     if (active.failed) active.fetch();
-    if (votes.failed) dispatch(incMyReferendaVotesTrigger());
+    if (votes.failed) votes.retry();
     if (result?.failed) retryPosts();
   }
 
@@ -165,7 +166,9 @@ function ReferendaListImpl() {
 export function ReferendaList() {
   return (
     <UnVotedOnlyProvider>
-      <ReferendaListImpl />
+      <ReferendaListVotesProvider>
+        <ReferendaListImpl />
+      </ReferendaListVotesProvider>
     </UnVotedOnlyProvider>
   );
 }
