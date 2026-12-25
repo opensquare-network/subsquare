@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import React, { useEffect } from "react";
+import React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { Provider } from "react-redux";
@@ -52,9 +52,6 @@ const state = () => store.getState().referendaVotes;
 function Sidebar({ index }) {
   const { fetch, failed } = useFetchVotesFromServer(index);
   retry = fetch;
-  useEffect(() => {
-    fetch();
-  }, [fetch]);
   return failed ? "failed" : null;
 }
 
@@ -189,6 +186,45 @@ it("reads finished votes from the backend without polling after a transaction", 
   expect(state().allVotes).toEqual(first);
 });
 
+it("starts loading before a sidebar mounts", async () => {
+  backendApi.fetch.mockResolvedValue({ result: first });
+  await act(async () =>
+    root.render(
+      <Provider store={store}>
+        <ReferendaVotesProvider referendumIndex={0} />
+      </Provider>,
+    ),
+  );
+  expect(state().allVotes).toEqual(first);
+  await show(0);
+  expect(backendApi.fetch).toHaveBeenCalledOnce();
+});
+
+it("keeps the error across layout changes until an explicit retry", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  backendApi.fetch
+    .mockResolvedValueOnce({ error: { message: "offline" } })
+    .mockResolvedValue({ result: second });
+  for (const layout of ["desktop", "mobile"]) {
+    await act(async () =>
+      root.render(
+        <Provider store={store}>
+          <ReferendaVotesProvider referendumIndex={1}>
+            <Sidebar key={layout} index={1} />
+          </ReferendaVotesProvider>
+        </Provider>,
+      ),
+    );
+  }
+  expect(backendApi.fetch).toHaveBeenCalledOnce();
+  expect(container.textContent).toBe("failed");
+  await act(async () => {
+    await retry();
+  });
+  expect(backendApi.fetch).toHaveBeenCalledTimes(2);
+  expect(state().allVotes).toEqual(second);
+});
+
 it("shares one read across both sidebars even if the first unmounts", async () => {
   const pending = Promise.withResolvers();
   backendApi.fetch.mockReturnValue(pending.promise);
@@ -235,6 +271,25 @@ it.each([
     expect(container.textContent).toBe("");
   },
 );
+
+it("ignores an active vote response after the same referendum finishes", async () => {
+  const late = Promise.withResolvers();
+  graphql = true;
+  query.mockReturnValueOnce(late.promise);
+  await show(1, { popup: true });
+  const oldUpdate = update;
+  finished = 100;
+  backendApi.fetch.mockResolvedValue({ result: second });
+  await show(1);
+  await act(async () => {
+    void oldUpdate();
+    late.resolve({ data: { referendaVotes: first } });
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+  expect(state().allVotes).toEqual(second);
+  expect(query).toHaveBeenCalledOnce();
+  expect(backendApi.fetch).toHaveBeenCalledOnce();
+});
 
 it("ignores a late response for the previous referendum", async () => {
   const late = Promise.withResolvers();

@@ -1,5 +1,5 @@
 import { gov2VotingStates } from "next-common/utils/consts/state";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Gov2Status from "./status";
 import Gov2Tally from "./tally";
 import { RightBarWrapper } from "next-common/components/layout/sidebar/rightBarWrapper";
@@ -33,10 +33,6 @@ export default function Gov2Sidebar() {
   const { hideActionButtons } = useChainSettings();
   const { fetch: fetchVotesFromServer, failed: votesFailed } =
     useFetchVotesFromServer(referendumIndex);
-
-  useEffect(() => {
-    fetchVotesFromServer();
-  }, [fetchVotesFromServer]);
 
   return (
     <RightBarWrapper className="relative">
