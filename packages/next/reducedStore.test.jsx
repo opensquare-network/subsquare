@@ -34,6 +34,7 @@ import Sale from "./pages/coretime/sales/[id]";
 import People from "./pages/people";
 
 let pathname, user, pageStore, login, refresh, root, container, client;
+const getTreasuries = vi.fn();
 
 // Use the real page stores, layouts, notification, login and account hooks.
 // Replace RPC, server data, and presentation components containing JSX in .js.
@@ -121,7 +122,9 @@ vi.mock("next-common/components/cookiesConsent", empty);
 vi.mock("next-common/components/SEO", empty);
 vi.mock("next-common/components/toast", empty);
 vi.mock("next-common/components/layout/footer", empty);
-vi.mock("next-common/components/common/price/subscriber", empty);
+vi.mock("next-common/hooks/apollo", () => ({
+  useDoTreasuryEcoLazyQuery: () => [getTreasuries, {}],
+}));
 vi.mock("next-common/components/init", empty);
 vi.mock("next-common/components/scanHeightSubscriber", () => ({
   ScanHeightSubscriber: () => null,
@@ -283,6 +286,9 @@ it.each([
     expect(Object.keys(pageStore.getState()).sort()).toEqual(
       Object.keys(commonReducers).sort(),
     );
+    expect(pageStore.getState()).not.toHaveProperty("common");
+    expect(outer).not.toHaveProperty("common");
+    expect(getTreasuries).not.toHaveBeenCalled();
     expect(pageStore.getState().node.currentNode).toBe(chain);
     user = { address: "Alice", proxyAddress: "Bob" };
     await visit(Page);
@@ -332,6 +338,14 @@ it("closes the pending login when leaving the nested store", async () => {
   pathname = "/people";
   await visit(People);
   expect(local.getState().user.loginOpen).toBe(false);
+});
+
+it("starts one native price query when returning to the main chain layout", async () => {
+  await visit(Coretime);
+  expect(getTreasuries).not.toHaveBeenCalled();
+  await visit(BaseLayout);
+  await visit(BaseLayout);
+  expect(getTreasuries).toHaveBeenCalledOnce();
 });
 
 it("keeps full-store notifications working and hides the old account during a new read", async () => {
