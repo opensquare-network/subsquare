@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 import VotesTab, { tabs } from "./tab";
-import { useSelector } from "react-redux";
-import { isLoadingVoteCallsSelector } from "next-common/store/reducers/democracy/voteCalls";
 import PopupListWrapper from "next-common/components/styled/popupListWrapper";
 import ExplorerLink from "next-common/components/links/explorerLink";
 import formatTime from "next-common/utils/viewfuncs/formatDate";
@@ -39,9 +37,8 @@ const getVoter = (vote) => vote.voter;
 
 export default function DemocracyCallsVotesPopup({ setShowVoteList }) {
   const { referendumIndex } = useOnchainData();
-  const { allAye = [], allNay = [] } =
+  const { allAye, allNay, isLoading, failed } =
     useDemocracyFetchVoteCalls(referendumIndex);
-  const isLoading = useSelector(isLoadingVoteCallsSelector);
   const [tabIndex, setTabIndex] = useState(tabs[0].tabId);
 
   const [search, setSearch] = useState("");
@@ -88,12 +85,12 @@ export default function DemocracyCallsVotesPopup({ setShowVoteList }) {
         ayesCount={filteredAye?.length || 0}
         naysCount={filteredNay?.length || 0}
       />
-      <VotesList items={votes} loading={isLoading} />
+      <VotesList items={votes} loading={isLoading} failed={failed} />
     </BaseVotesPopup>
   );
 }
 
-function VotesList({ items = [], loading }) {
+function VotesList({ items = [], loading, failed }) {
   const post = usePost();
   const chainSettings = useChainSettings(post.indexer?.blockHeight);
   const itemHeight = usePopupItemHeight();
@@ -143,6 +140,7 @@ function VotesList({ items = [], loading }) {
       <VirtualList
         scrollToFirstRowOnChange
         loading={loading}
+        noDataText={failed ? "Failed to load vote calls." : undefined}
         columns={columns}
         rows={rows}
         itemHeight={itemHeight}
