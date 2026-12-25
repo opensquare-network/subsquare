@@ -1,15 +1,15 @@
 import { useSelector } from "react-redux";
 import { myDemocracyVotingSelector } from "next-common/store/reducers/myOnChainData/democracy/myDemocracyVoting";
-import { democracyLockingPeriodSelector } from "next-common/store/reducers/democracy/info";
+import { democracyLockPeriodSelector } from "next-common/store/reducers/chainSlice";
 import isVoteLockExpired from "next-common/store/reducers/myOnChainData/democracy/selectors/utils/isVoteLockExpired";
 import useChainOrScanHeight from "next-common/hooks/height";
 
 export default function useDemocracyVoteExpiredReferenda() {
   const voting = useSelector(myDemocracyVotingSelector);
   const latestHeight = useChainOrScanHeight();
-  const lockingPeriod = useSelector(democracyLockingPeriodSelector);
+  const lockingPeriod = useSelector(democracyLockPeriodSelector);
 
-  if (!voting) {
+  if (!voting || lockingPeriod == null) {
     return [];
   }
 

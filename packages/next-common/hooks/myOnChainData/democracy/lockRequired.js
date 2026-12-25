@@ -2,14 +2,18 @@ import { useSelector } from "react-redux";
 import { myDemocracyVotingSelector } from "next-common/store/reducers/myOnChainData/democracy/myDemocracyVoting";
 import getOnChainVoteLock from "next-common/store/reducers/myOnChainData/democracy/selectors/utils/getOngoingVoteLock";
 import BigNumber from "bignumber.js";
-import { democracyLockingPeriodSelector } from "next-common/store/reducers/democracy/info";
+import { democracyLockPeriodSelector } from "next-common/store/reducers/chainSlice";
 import getFinishedVoteLock from "next-common/store/reducers/myOnChainData/democracy/selectors/utils/getFinishedVoteLock";
 import useChainOrScanHeight from "next-common/hooks/height";
 
 export function useDemocracyLockRequired() {
   const voting = useSelector(myDemocracyVotingSelector);
   const latestHeight = useChainOrScanHeight();
-  const lockingPeriod = useSelector(democracyLockingPeriodSelector);
+  const lockingPeriod = useSelector(democracyLockPeriodSelector);
+
+  if (lockingPeriod == null) {
+    return null;
+  }
 
   if (!voting) {
     return 0;

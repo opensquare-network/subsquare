@@ -1,26 +1,18 @@
-import { useEffect } from "react";
-import getAddressTrackDelegations from "./addressDelegations";
-import { useDispatch } from "react-redux";
-import { setProfileReferendaDelegations } from "next-common/store/reducers/profile/referendaDelegations";
+import { useCallback } from "react";
 import { useContextApi } from "next-common/context/api";
+import useAsyncQuery from "next-common/hooks/useAsyncQuery";
+import getAddressTrackDelegations from "./addressDelegations";
 
-export default function useFetchReferendaDelegations(address) {
+export default function useFetchProfileReferendaDelegations(address) {
   const api = useContextApi();
-  const dispatch = useDispatch();
+  const load = useCallback(
+    () => getAddressTrackDelegations(api, address),
+    [api, address],
+  );
+  const result = useAsyncQuery(api && address ? load : null);
 
-  useEffect(() => {
-    if (!api) {
-      return;
-    }
-
-    if (!address) {
-      dispatch(setProfileReferendaDelegations([]));
-      return;
-    }
-
-    dispatch(setProfileReferendaDelegations(null));
-    getAddressTrackDelegations(api, address).then((delegations) => {
-      dispatch(setProfileReferendaDelegations(delegations));
-    });
-  }, [api, address, dispatch]);
+  return {
+    delegations: api && !address ? [] : result?.value ?? null,
+    failed: result?.failed ?? false,
+  };
 }

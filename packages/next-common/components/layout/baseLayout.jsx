@@ -10,7 +10,7 @@ import Footer from "./footer";
 import LoginGlobalPopup from "../login/globalPopup";
 import GlobalNotification from "next-common/components/globalNotification";
 import { ScanHeightSubscriber } from "../scanHeightSubscriber";
-import NativeTokenPriceSubscriber from "next-common/components/common/price/subscriber";
+import { NativeTokenPriceProvider } from "next-common/context/fiatPrice";
 import BaseInit from "next-common/components/init";
 
 /**
@@ -24,7 +24,7 @@ export default function BaseLayout({
   const { sm } = useScreenSize();
 
   return (
-    <>
+    <NativeTokenPriceProvider>
       <BaseInit />
       <SEO {...seoInfo} />
 
@@ -57,8 +57,7 @@ export default function BaseLayout({
       <Toast />
       <CookiesConsent />
       <LoginGlobalPopup />
-      <NativeTokenPriceSubscriber />
       <ScanHeightSubscriber />
-    </>
+    </NativeTokenPriceProvider>
   );
 }
