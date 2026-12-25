@@ -27,8 +27,6 @@ const referendaVotesSlice = createSlice({
 export const { setAllVotes, setLoading, votesLoadFailed } =
   referendaVotesSlice.actions;
 
-export const clearVotes = () => async (dispatch) => {
-  dispatch(setAllVotes(null));
-};
+export const clearVotes = () => setAllVotes(null);
 
 export default referendaVotesSlice.reducer;

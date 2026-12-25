@@ -86,19 +86,17 @@ export function extractSplitAbstainVotes(vote = {}) {
 }
 
 export function transformVotesData(rawVotes) {
-  const allVotes = (rawVotes || []).reduce((result, vote) => {
+  const allVotes = (rawVotes || []).flatMap((vote) => {
     if (vote.isSplit) {
-      return [...result, ...extractSplitVotes(vote)];
+      return extractSplitVotes(vote);
     } else if (vote.isSplitAbstain) {
-      return [...result, ...extractSplitAbstainVotes(vote)];
+      return extractSplitAbstainVotes(vote);
     }
-    return [...result, vote];
-  }, []);
+    return [vote];
+  });
 
-  const filteredVotes = allVotes.filter(
+  return allVotes.filter(
     (vote) =>
       BigInt(vote.votes) > 0 || BigInt(vote?.delegations?.votes || 0) > 0,
   );
-
-  return filteredVotes;
 }
