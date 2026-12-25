@@ -6,7 +6,6 @@ import chainReducer from "./chainSlice";
 import gov2ReferendumReducer from "./gov2ReferendumSlice";
 import userReducer from "./userSlice";
 import fellowship from "./fellowship";
-import referenda from "./referenda";
 import democracy from "./democracy";
 import preImagesReducer from "./preImagesSlice";
 import myOnChainData from "./myOnChainData";
@@ -30,7 +29,6 @@ export const commonReducers = {
 const businessReducers = {
   gov2Referendum: gov2ReferendumReducer,
   ...fellowship,
-  ...referenda,
   ...democracy,
   preImages: preImagesReducer,
   ...myOnChainData,

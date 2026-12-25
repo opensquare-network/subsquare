@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 import {
-  setReferendaInActive,
-  setReferendaIssuance,
-} from "../../store/reducers/referenda/issuance";
+  setInactiveIssuance,
+  setTotalIssuance,
+} from "../../store/reducers/chainSlice";
 import { useContextApi } from "next-common/context/api";
 
 export default function useSubActiveIssuance() {
@@ -57,10 +57,10 @@ export default function useSubActiveIssuance() {
 
     const balances = api.query?.balances;
     subscribe(balances?.totalIssuance, (issuance) => {
-      dispatch(setReferendaIssuance(issuance.toString()));
+      dispatch(setTotalIssuance(issuance.toString()));
     });
     subscribe(balances?.inactiveIssuance, (inactive) => {
-      dispatch(setReferendaInActive(inactive.toString()));
+      dispatch(setInactiveIssuance(inactive.toString()));
     });
 
     return () => {

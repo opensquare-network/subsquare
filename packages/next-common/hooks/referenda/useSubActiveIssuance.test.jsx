@@ -5,10 +5,15 @@ import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useContextApi } from "next-common/context/api";
 import {
-  setReferendaInActive,
-  setReferendaIssuance,
-} from "next-common/store/reducers/referenda/issuance";
+  setInactiveIssuance,
+  setTotalIssuance,
+} from "next-common/store/reducers/chainSlice";
 import useSubActiveIssuance from "./useSubActiveIssuance";
+
+vi.mock("next-common/utils/consts/settings", () => ({
+  default: () => ({ blockTime: 6000 }),
+}));
+vi.mock("next-common/utils/constants", () => ({ defaultBlockTime: 6000 }));
 
 const dispatch = vi.fn();
 vi.mock("react-redux", () => ({ useDispatch: () => dispatch }));
@@ -71,8 +76,8 @@ it("subscribes, dispatches updates and unsubscribes on unmount", async () => {
     onTotal(balance("100"));
     onInactive(balance("40"));
   });
-  expect(dispatch).toHaveBeenCalledWith(setReferendaIssuance("100"));
-  expect(dispatch).toHaveBeenCalledWith(setReferendaInActive("40"));
+  expect(dispatch).toHaveBeenCalledWith(setTotalIssuance("100"));
+  expect(dispatch).toHaveBeenCalledWith(setInactiveIssuance("40"));
 
   unmount();
   expect(stopTotal).toHaveBeenCalledOnce();
@@ -135,7 +140,7 @@ it("replaces subscriptions when the API changes and ignores old callbacks", asyn
   expect(dispatch).not.toHaveBeenCalled();
 
   act(() => nextTotal.mock.calls[0][0](balance("200")));
-  expect(dispatch).toHaveBeenCalledWith(setReferendaIssuance("200"));
+  expect(dispatch).toHaveBeenCalledWith(setTotalIssuance("200"));
 });
 
 it("logs failed subscriptions without breaking the other one", async () => {
@@ -152,7 +157,7 @@ it("logs failed subscriptions without breaking the other one", async () => {
   );
 
   act(() => inactiveIssuance.mock.calls[0][0](balance("40")));
-  expect(dispatch).toHaveBeenCalledWith(setReferendaInActive("40"));
+  expect(dispatch).toHaveBeenCalledWith(setInactiveIssuance("40"));
 
   unmount();
   expect(stopInactive).toHaveBeenCalledOnce();
