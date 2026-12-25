@@ -9,7 +9,6 @@ import democracy from "./democracy";
 import preImagesReducer from "./preImagesSlice";
 import myOnChainData from "./myOnChainData";
 import multisigSlice from "./multisigSlice";
-import profile from "./profile";
 import avatarReducer from "./avatarSlice";
 import multiAccountsSlice from "./multiAccountsSlice";
 import commonReducer from "./common";
@@ -32,7 +31,6 @@ const businessReducers = {
   ...myOnChainData,
   multisig: multisigSlice,
   multiAccounts: multiAccountsSlice,
-  ...profile,
 };
 
 export default combineReducers({

@@ -3,10 +3,8 @@ import { toPrecision } from "next-common/utils";
 import { useChainSettings } from "next-common/context/chain";
 import CapitalListItem from "next-common/components/dataList/capitalListItem";
 import AddressUser from "next-common/components/user/addressUser";
-import { useSelector } from "react-redux";
 import Track from "next-common/components/referenda/track/trackTag";
 import ValueDisplay from "next-common/components/valueDisplay";
-import { profileReferendaDelegationsSelector } from "next-common/store/reducers/profile/referendaDelegations";
 import DelegationList from "../common/delegationList";
 
 export function useColumnsDef() {
@@ -86,8 +84,7 @@ export function Title({ delegations }) {
   );
 }
 
-export default function OpenGovDelegationList() {
-  const delegations = useSelector(profileReferendaDelegationsSelector);
+export default function OpenGovDelegationList({ delegations }) {
   const columnsDef = useColumnsDef();
   return (
     <>
