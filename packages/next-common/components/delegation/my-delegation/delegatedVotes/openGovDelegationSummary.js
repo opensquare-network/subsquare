@@ -3,9 +3,7 @@ import LoadableContent from "next-common/components/common/loadableContent";
 import { TracksItem } from "next-common/components/profile/delegation/delegatedVotes/openGovDelegationSummary";
 import ValueDisplay from "next-common/components/valueDisplay";
 import { useChainSettings } from "next-common/context/chain";
-import { myReferendaDelegationsSelector } from "next-common/store/reducers/myOnChainData/referenda/myReferendaDelegations";
 import { toPrecision } from "next-common/utils";
-import { useSelector } from "react-redux";
 import { SecondaryCard } from "next-common/components/styled/containers/secondaryCard";
 import SummaryLayout from "next-common/components/summary/layout/layout";
 import SummaryItem from "next-common/components/summary/layout/item";
@@ -27,8 +25,7 @@ function DelegatedVotesItem({ isLoading, delegations, decimals, symbol }) {
   );
 }
 
-export default function OpenGovDelegationSummary() {
-  const delegations = useSelector(myReferendaDelegationsSelector);
+export default function OpenGovDelegationSummary({ delegations }) {
   const { decimals, symbol } = useChainSettings();
   const isLoading = !delegations;
 

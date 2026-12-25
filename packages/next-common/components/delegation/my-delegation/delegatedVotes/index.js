@@ -1,3 +1,4 @@
+import DelegationsError from "next-common/components/summary/allDelegation/delegationsError";
 import OpenGovDelegationSummary from "./openGovDelegationSummary";
 import OpenGovDelegationList from "./openGovDelegationList";
 import {
@@ -13,12 +14,15 @@ import { TabContentWrapper } from "next-common/components/profile/delegation/com
 import useSubDemocracyDelegatingWithPapi from "next-common/utils/hooks/referenda/useSubDemocracyDelegatingWithPapi";
 
 function OpenGovDelegated() {
-  useFetchMyReferendaDelegationsWithPapi();
+  const { delegations, failed, retry } =
+    useFetchMyReferendaDelegationsWithPapi();
+  const address = useRealAddress();
+  if (failed) return <DelegationsError retry={retry} />;
 
   return (
     <TabContentWrapper>
-      <OpenGovDelegationSummary />
-      <OpenGovDelegationList />
+      <OpenGovDelegationSummary delegations={delegations} />
+      <OpenGovDelegationList key={address} delegations={delegations} />
     </TabContentWrapper>
   );
 }

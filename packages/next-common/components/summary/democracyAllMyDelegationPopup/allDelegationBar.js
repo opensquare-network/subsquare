@@ -1,14 +1,10 @@
+import { useRefreshMyDelegations } from "next-common/utils/hooks/referenda/useFetchMyReferendaDelegations/query";
 import React, { useMemo, useState } from "react";
 import styled from "styled-components";
 import HStack from "next-common/components/styled/hStack";
 import GreyInfoPanel from "../styled/greyInfoPanel";
 import Tooltip from "next-common/components/tooltip";
 import RemoveButton from "next-common/components/removeButton";
-import {
-  incMyReferendaDelegationsTrigger,
-  myReferendaDelegationsSelector,
-} from "next-common/store/reducers/myOnChainData/referenda/myReferendaDelegations";
-import { useDispatch, useSelector } from "react-redux";
 import dynamicPopup from "next-common/lib/dynamic/popup";
 
 const UndelegateAllPopup = dynamicPopup(() =>
@@ -19,9 +15,8 @@ const Count = styled.span`
   color: var(--textSecondary);
 `;
 
-export default function AllDelegationsBar() {
-  const dispatch = useDispatch();
-  const delegations = useSelector(myReferendaDelegationsSelector);
+export default function AllDelegationsBar({ delegations }) {
+  const refresh = useRefreshMyDelegations();
   const [showPopup, setShowPopup] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -51,9 +46,7 @@ export default function AllDelegationsBar() {
           onClose={() => setShowPopup(false)}
           isLoading={isLoading}
           setIsLoading={setIsLoading}
-          onInBlock={() => {
-            dispatch(incMyReferendaDelegationsTrigger());
-          }}
+          onInBlock={refresh}
         />
       )}
     </>

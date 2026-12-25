@@ -29,7 +29,10 @@ export default function AllMyDelegation({ delegations }) {
       </HStack>
 
       {showAllMyDelegationPopup && (
-        <AllMyDelegationPopup setShow={setShowAllMyDelegationPopup} />
+        <AllMyDelegationPopup
+          delegations={delegations}
+          setShow={setShowAllMyDelegationPopup}
+        />
       )}
     </>
   );
