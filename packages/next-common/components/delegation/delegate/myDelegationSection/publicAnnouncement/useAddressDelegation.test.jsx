@@ -242,3 +242,10 @@ describe.each([
     expect(select(store.getState())).toBeNull();
   });
 });
+
+it("reads the active address only once for the publisher and pinned card", async () => {
+ user = { address:"A" };
+ backendApi.fetch.mockResolvedValue({result:user});
+ await render(<><Announcement address="A"/><MyCard useMine={useMyReferendaDelegation}/></>);
+ expect(paths()).toEqual(["delegation/referenda/delegates/A"]);
+});
