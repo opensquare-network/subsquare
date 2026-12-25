@@ -1,6 +1,4 @@
 import { SecondaryCard } from "next-common/components/styled/containers/secondaryCard";
-import { useSelector } from "react-redux";
-import { myReferendaDelegationsSelector } from "next-common/store/reducers/myOnChainData/referenda/myReferendaDelegations";
 import {
   useColumnsDef,
   Title,
@@ -9,8 +7,7 @@ import DelegationList from "next-common/components/profile/delegation/common/del
 import RemoveDelegation from "next-common/components/summary/democracyAllMyDelegationPopup/remove";
 import AllDelegationsBar from "next-common/components/summary/democracyAllMyDelegationPopup/allDelegationBar";
 
-export default function OpenGovDelegationList() {
-  const delegations = useSelector(myReferendaDelegationsSelector);
+export default function OpenGovDelegationList({ delegations }) {
   const sharedColumnsDef = useColumnsDef();
 
   const columnsDef = [
@@ -33,7 +30,9 @@ export default function OpenGovDelegationList() {
       <Title delegations={delegations} />
       <SecondaryCard>
         <div className="flex flex-col gap-[16px]">
-          {delegations?.length > 0 && <AllDelegationsBar />}
+          {delegations?.length > 0 && (
+            <AllDelegationsBar delegations={delegations} />
+          )}
           <DelegationList
             isLoading={!delegations}
             delegations={delegations}

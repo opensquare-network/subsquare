@@ -3,15 +3,12 @@ import { toPrecision } from "next-common/utils";
 import { useChainSettings } from "../../../context/chain";
 import CapitalListItem from "next-common/components/dataList/capitalListItem";
 import AddressUser from "next-common/components/user/addressUser";
-import { useSelector } from "react-redux";
-import { myReferendaDelegationsSelector } from "next-common/store/reducers/myOnChainData/referenda/myReferendaDelegations";
 import Track from "next-common/components/referenda/track/trackTag";
 import RemoveDelegation from "next-common/components/summary/democracyAllMyDelegationPopup/remove";
 import DataList from "next-common/components/dataList";
 
-export default function AllMyDelegationPopupList() {
+export default function AllMyDelegationPopupList({ delegations }) {
   const { decimals } = useChainSettings();
-  const delegations = useSelector(myReferendaDelegationsSelector);
 
   const colWidths = {
     track: 160,

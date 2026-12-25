@@ -1,7 +1,6 @@
+import { useRefreshMyDelegations } from "next-common/utils/hooks/referenda/useFetchMyReferendaDelegations/query";
 import RemoveButton from "next-common/components/removeButton";
 import { useCallback, useState } from "react";
-import { useDispatch } from "react-redux";
-import { incMyReferendaDelegationsTrigger } from "next-common/store/reducers/myOnChainData/referenda/myReferendaDelegations";
 import Tooltip from "next-common/components/tooltip";
 import dynamicPopup from "next-common/lib/dynamic/popup";
 import getChainSettings from "next-common/utils/consts/settings";
@@ -13,7 +12,7 @@ const UndelegatePopup = dynamicPopup(() =>
 );
 
 export default function RemoveDelegation({ trackId }) {
-  const dispatch = useDispatch();
+  const refresh = useRefreshMyDelegations();
   const [showPopup, setShowPopup] = useState(false);
 
   const updateDelegationsFn = useCallback(async () => {
@@ -22,10 +21,10 @@ export default function RemoveDelegation({ trackId }) {
       defaultBlockTime;
 
     for (let i = 0; i < 3; i++) {
-      dispatch(incMyReferendaDelegationsTrigger());
+      refresh();
       await sleep(blockTime);
     }
-  }, [dispatch]);
+  }, [refresh]);
 
   return (
     <>

@@ -1,12 +1,12 @@
+import DelegationsError from "next-common/components/summary/allDelegation/delegationsError";
+import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import flexBetweenCenter from "next-common/components/styled/flexBetweenCenter";
 import styled from "styled-components";
 import { useAllMyBeenDelegatedList } from "next-common/utils/hooks/referenda/useAllBeenDelegatedList";
 import VStackOrigin from "next-common/components/styled/vStack";
 import Flex from "next-common/components/styled/flex";
-import { useSelector } from "react-redux";
 import { useChainSettings } from "next-common/context/chain";
 import useFetchMyReferendaDelegations from "next-common/utils/hooks/referenda/useFetchMyReferendaDelegations";
-import { myReferendaDelegationsSelector } from "next-common/store/reducers/myOnChainData/referenda/myReferendaDelegations";
 import AllMyDelegation from "./allMyDelegation";
 import AllBeenDelegated from "./allBeenDelegated";
 import ReferendaDelegationLink from "./delegationLink";
@@ -25,15 +25,18 @@ const ButtonWrapper = styled(Flex)`
 `;
 
 export default function AllDelegation() {
-  useFetchMyReferendaDelegations();
-  const delegations = useSelector(myReferendaDelegationsSelector);
+  const address = useRealAddress();
+  const { delegations, failed, retry } = useFetchMyReferendaDelegations();
   const { beenDelegatedList, refresh } = useAllMyBeenDelegatedList();
   const { hideActionButtons } = useChainSettings();
 
   return (
     <Wrapper>
       <VStack space={8}>
-        {!!delegations?.length && <AllMyDelegation delegations={delegations} />}
+        {failed && <DelegationsError retry={retry} />}
+        {!!delegations?.length && (
+          <AllMyDelegation key={address} delegations={delegations} />
+        )}
 
         {!!beenDelegatedList?.length && (
           <AllBeenDelegated

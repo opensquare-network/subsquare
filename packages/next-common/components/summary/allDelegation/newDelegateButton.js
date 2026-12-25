@@ -1,8 +1,8 @@
+import { useRefreshMyDelegations } from "next-common/utils/hooks/referenda/useFetchMyReferendaDelegations/query";
 import { useCallback, useState } from "react";
 import { useDispatch } from "react-redux";
 import SecondaryButton from "next-common/lib/button/secondary";
 import { SystemPlus } from "@osn/icons/subsquare";
-import { incMyReferendaDelegationsTrigger } from "next-common/store/reducers/myOnChainData/referenda/myReferendaDelegations";
 import { newSuccessToast } from "next-common/store/reducers/toastSlice";
 import dynamicPopup from "next-common/lib/dynamic/popup";
 
@@ -23,12 +23,13 @@ export default function NewDelegateButton({
   ...props
 }) {
   const dispatch = useDispatch();
+  const refresh = useRefreshMyDelegations();
   const [showDelegatePopup, setShowDelegatePopup] = useState(false);
 
   const onDelegateInBlock = useCallback(() => {
-    dispatch(incMyReferendaDelegationsTrigger());
+    refresh();
     dispatch(newSuccessToast("Delegate success"));
-  }, [dispatch]);
+  }, [dispatch, refresh]);
 
   return (
     <>

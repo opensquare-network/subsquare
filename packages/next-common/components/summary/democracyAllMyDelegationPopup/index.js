@@ -10,12 +10,12 @@ const StyledPopup = styled(BaseVotesPopup)`
   width: 610px;
 `;
 
-export default function AllMyDelegationPopup({ setShow = noop }) {
+export default function AllMyDelegationPopup({ delegations, setShow = noop }) {
   return (
     <StyledPopup title="My Delegation" onClose={() => setShow(false)}>
       <VStack space={16}>
-        <AllDelegationsBar />
-        <AllMyDelegationPopupList />
+        <AllDelegationsBar delegations={delegations} />
+        <AllMyDelegationPopupList delegations={delegations} />
       </VStack>
     </StyledPopup>
   );

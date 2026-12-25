@@ -1,3 +1,4 @@
+import DelegationsError from "next-common/components/summary/allDelegation/delegationsError";
 import {
   Democracy,
   Referenda,
@@ -6,7 +7,6 @@ import {
 import { SecondaryCard } from "next-common/components/styled/containers/secondaryCard";
 import AllBeenDelegatedInfo from "next-common/components/summary/allDelegation/allBeenDelegatedInfo";
 import AllMyDelegationInfo from "next-common/components/summary/allDelegation/allMyDelegationInfo";
-import { myReferendaDelegationsSelector } from "next-common/store/reducers/myOnChainData/referenda/myReferendaDelegations";
 import Link from "next-common/components/link";
 import { cn } from "next-common/utils";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
@@ -14,7 +14,6 @@ import useSubDemocracyDelegatingWithPapi from "next-common/utils/hooks/referenda
 import useBeenDelegatedWithPapi from "next-common/hooks/useBeenDelegatedWithPapi";
 import BeenDelegatedInfo from "next-common/components/summary/democracyBeenDelegated/beenDelegatedInfo";
 import { DemocracySummaryDelegationInfoWithPapi } from "next-common/components/summary/democracySummaryDelegation/democracySummaryDelegationInfo";
-import { useSelector } from "react-redux";
 import { useAllMyBeenDelegatedList } from "next-common/utils/hooks/referenda/useAllBeenDelegatedList";
 import useFetchMyReferendaDelegations from "next-common/utils/hooks/referenda/useFetchMyReferendaDelegations";
 
@@ -56,19 +55,19 @@ function AllDelegationContainer({ children, linkToMyDelegations }) {
 }
 
 function AllReferendaDelegationsContent() {
-  useFetchMyReferendaDelegations();
-  const delegations = useSelector(myReferendaDelegationsSelector);
+  const { delegations, failed, retry } = useFetchMyReferendaDelegations();
   const { beenDelegatedList } = useAllMyBeenDelegatedList();
 
   const hasDelegations = !!delegations?.length;
   const hasBeenDelegated = !!beenDelegatedList?.length;
 
   if (!hasDelegations && !hasBeenDelegated) {
-    return null;
+    return failed ? <DelegationsError retry={retry} /> : null;
   }
 
   return (
     <AllDelegationContainer linkToMyDelegations={hasDelegations}>
+      {failed && <DelegationsError retry={retry} />}
       {hasDelegations && <AllMyDelegationInfo delegations={delegations} />}
 
       {hasBeenDelegated && (
