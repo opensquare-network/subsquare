@@ -16,6 +16,7 @@ export default defineConfig({
             id,
           ) ||
           id.endsWith("/next-common/components/emptyList.js") ||
+          id.endsWith("/delegation/delegate/common/detailButtons.js") ||
           id.endsWith("/next-common/components/detail/common/labels.js") ||
           id.endsWith("/next-common/components/tags/business/index.js") ||
           /\/next-common\/components\/treasury\/(bounty|multiAssetBounty)\/bountyCardSection\/cardHeaderLabel\.js$/.test(
