@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { getReferendaDelegatesQuery } from "./referendaDelegatesQuery";
+import { getDelegatesQuery } from "./delegatesQuery";
 
-describe("getReferendaDelegatesQuery", () => {
+describe("getDelegatesQuery", () => {
   it("preserves unrelated query keys while resetting page and changing sort", () => {
     expect(
-      getReferendaDelegatesQuery(
+      getDelegatesQuery(
         { page: "4", sort: "votes", tab: "activity", view: "grid" },
         "participation",
       ),
@@ -13,7 +13,7 @@ describe("getReferendaDelegatesQuery", () => {
 
   it("removes sort when the default sort is selected", () => {
     expect(
-      getReferendaDelegatesQuery(
+      getDelegatesQuery(
         { page: "2", sort: "participation", tab: "activity" },
         "",
       ),

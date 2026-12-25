@@ -4,17 +4,24 @@ import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { backendApi } from "next-common/services/nextApi";
-import { ReferendaDelegatesRefreshProvider } from "./refreshContext";
-import { useReferendaDelegatesData } from "./useReferendaDelegatesData";
+import { DelegatesRefreshProvider } from "./refreshContext";
+import { useDelegatesData } from "./useDelegatesData";
 
+vi.mock("next-common/components/profile/votingHistory/common", () => ({
+  Referenda: "Referenda",
+  Democracy: "Democracy",
+}));
 let root, container;
 vi.mock("next-common/services/nextApi", () => ({
   backendApi: { fetch: vi.fn() },
 }));
 
 function List(props) {
-  const { data, loading, error, refresh } = useReferendaDelegatesData(props);
-  if (error) return <button onClick={refresh}>{error.message}</button>;
+  const { data, loading, error, retry } = useDelegatesData({
+    ...props,
+    tab: "Referenda",
+  });
+  if (error) return <button onClick={retry}>{error.message}</button>;
   return <output aria-busy={loading}>{data?.items[0]?.address}</output>;
 }
 
@@ -34,9 +41,9 @@ afterEach(() => {
 async function render(page, sort = "votes", pageSize) {
   await act(async () =>
     root.render(
-      <ReferendaDelegatesRefreshProvider>
+      <DelegatesRefreshProvider>
         <List page={page} sort={sort} pageSize={pageSize} />
-      </ReferendaDelegatesRefreshProvider>,
+      </DelegatesRefreshProvider>,
     ),
   );
 }

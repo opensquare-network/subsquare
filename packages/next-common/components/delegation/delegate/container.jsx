@@ -5,7 +5,7 @@ import {
 } from "next-common/components/profile/votingHistory/common";
 import useDelegationModuleTabs from "next-common/components/delegation/delegate/useModuleTabs";
 import DelegatesSection from "next-common/components/delegation/delegate/delegatesSection";
-import { ReferendaDelegatesRefreshProvider } from "./referenda/refreshContext";
+import { DelegatesRefreshProvider } from "./common/refreshContext";
 import { MyDelegationProvider } from "./myDelegationContext";
 import MyDelegationSection from "./myDelegationSection";
 
@@ -20,12 +20,12 @@ export default function DelegateContainer() {
           <ModuleTab />
         </TitleContainer>
 
-        <ReferendaDelegatesRefreshProvider>
+        <DelegatesRefreshProvider>
           <MyDelegationProvider>
             <MyDelegationSection />
             <DelegatesSection />
           </MyDelegationProvider>
-        </ReferendaDelegatesRefreshProvider>
+        </DelegatesRefreshProvider>
       </div>
     </ModuleTabProvider>
   );
