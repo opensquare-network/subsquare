@@ -3,7 +3,7 @@ import { useAddressVotingBalance } from "next-common/utils/hooks/useAddressVotin
 import { noop } from "lodash-es";
 import StandardVoteStatus from "./standardVoteStatus";
 import SplitVoteStatus from "./splitVoteStatus";
-import LoadingVoteStatus from "./loadingVoteStatus";
+import { VotingErrorNotice } from "next-common/components/myvotes/democracy/votingError";
 import Delegating from "./delegating";
 import Signer from "next-common/components/popup/fields/signerField";
 import { Aye, Nay, Split } from "./ayeNaySplitTab";
@@ -43,7 +43,6 @@ function VotePanel({
   onInBlock = noop,
   votingBalance,
   addressVote,
-  addressVoteIsLoading,
   onClose,
 }) {
   const [tabIndex, setTabIndex] = useState(Aye);
@@ -114,7 +113,6 @@ function VotePanel({
         </VStack>
       )}
       {hasDelegatedVote && <StandardVoteStatus votes={votes} />}
-      {addressVoteIsLoading && <LoadingVoteStatus />}
 
       {!isDelegated && (
         // Address is not allow to vote directly when it is in delegate mode
@@ -138,9 +136,10 @@ export default function PopupContent() {
     useAddressVotingBalance(api, signerAccount?.realAddress);
   const {
     vote: addressVote,
-    isLoading: addressVoteIsLoading,
+    status,
+    retry,
     isLoaded: addressVoteIsLoaded,
-  } = useSubMyDemocracyVote(signerAccount?.realAddress);
+  } = useSubMyDemocracyVote(signerAccount?.realAddress, referendumIndex);
 
   const getMyVoteAndShowSuccessful = useCallback(async () => {
     const { vote: addressVote, delegations } =
@@ -155,7 +154,11 @@ export default function PopupContent() {
     }
   }, [api, referendumIndex, signerAccount?.realAddress, showVoteSuccessful]);
 
-  let content = <LoadingPanel />;
+  let content = status ? (
+    <VotingErrorNotice status={status} retry={retry} />
+  ) : (
+    <LoadingPanel />
+  );
 
   if (addressVoteIsLoaded) {
     content = (
@@ -168,7 +171,6 @@ export default function PopupContent() {
         onClose={onClose}
         votingBalance={votingBalance}
         addressVote={addressVote}
-        addressVoteIsLoading={addressVoteIsLoading}
       />
     );
   }

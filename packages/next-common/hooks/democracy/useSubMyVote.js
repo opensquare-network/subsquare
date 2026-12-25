@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { useOnchainData } from "../../context/post";
+import { useCallback, useMemo, useReducer } from "react";
+import useAsyncQuery from "../useAsyncQuery";
+import useAccountVoting from "./useAccountVoting";
 import { Conviction, isAye } from "../../utils/referendumCommon";
 import { useContextApi } from "next-common/context/api";
 
@@ -7,6 +8,9 @@ async function queryVotingByDelegation(api, referendumIndex, delegating = {}) {
   const { target, conviction } = delegating;
   const proxyVoting = await api.query.democracy?.votingOf(target);
   const jsonProxyVoting = proxyVoting?.toJSON();
+  if (!jsonProxyVoting?.direct && !jsonProxyVoting?.delegating) {
+    throw new Error("Missing delegated voting data");
+  }
 
   const vote = (jsonProxyVoting?.direct?.votes || []).find(
     (vote) => vote[0] === referendumIndex,
@@ -54,72 +58,35 @@ export async function getDemocracyDirectVote(api, address, referendumIndex) {
   };
 }
 
-export default function useSubMyDemocracyVote(address) {
+export default function useSubMyDemocracyVote(address, referendumIndex) {
   const api = useContextApi();
-  const { referendumIndex } = useOnchainData();
-
-  const [vote, setVote] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
-
-  useEffect(() => {
-    if (!api || !address || !api.query.democracy) {
-      return;
+  const enabled = api && address && referendumIndex != null;
+  const { snapshot, retry } = useAccountVoting(api, enabled ? address : null);
+  const voting = useMemo(() => {
+    try {
+      return snapshot.result?.toJSON();
+    } catch {
+      return null;
     }
-
-    let unsub;
-    setIsLoading(true);
-    api.query.democracy
-      .votingOf(address, (voting) => {
-        const jsonVoting = voting?.toJSON();
-        if (!jsonVoting) {
-          setIsLoading(false);
-          return;
-        }
-
-        if (jsonVoting.direct) {
-          const vote = (jsonVoting.direct.votes || []).find(
-            (vote) => vote[0] === referendumIndex,
-          )?.[1];
-
-          setVote({
-            ...vote,
-            delegations: jsonVoting.direct.delegations,
-          });
-          setIsLoaded(true);
-        }
-
-        if (!jsonVoting.delegating) {
-          setIsLoading(false);
-          return;
-        }
-
-        // If the address has delegated to others.
-        // Then, look into the votes of the delegating target address.
-        queryVotingByDelegation(
-          api,
-          referendumIndex,
-          jsonVoting.delegating,
-        ).then((delegatingVote) => {
-          setVote(delegatingVote);
-          setIsLoading(false);
-          setIsLoaded(true);
-        });
-      })
-      .then((result) => {
-        unsub = result;
-      });
-
-    return () => {
-      if (unsub) {
-        unsub();
-      }
-    };
-  }, [api, address, referendumIndex]);
-
-  return {
-    vote,
-    isLoading,
-    isLoaded,
-  };
+  }, [snapshot]);
+  const [attempt, retryTarget] = useReducer((n) => n + 1, 0);
+  const load = useCallback(
+    () => queryVotingByDelegation(api, referendumIndex, voting.delegating),
+    // Changing the attempt retries the target without replacing votingOf.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [api, referendumIndex, voting, attempt],
+  );
+  const target = useAsyncQuery(voting?.delegating ? load : null);
+  if (!enabled || snapshot.loading) return { isLoaded: false };
+  if (snapshot.error || (!voting?.direct && !voting?.delegating)) {
+    return { isLoaded: false, status: "subscriptionFailed", retry };
+  }
+  if (target?.failed)
+    return { isLoaded: false, status: "targetFailed", retry: retryTarget };
+  if (voting?.direct) {
+    const { votes, delegations } = voting.direct;
+    const vote = votes?.find(([index]) => index === referendumIndex)?.[1];
+    return { isLoaded: true, vote: { ...vote, delegations } };
+  }
+  return { isLoaded: !!target?.value, vote: target?.value };
 }
