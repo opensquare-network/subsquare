@@ -49,6 +49,10 @@ it("keeps the scanned electorate for a finished referendum", () => {
   ).toBe("75");
 });
 
+it("never substitutes live issuance for a missing historical electorate", () => {
+  expect(read({ finishedHeight: 100, total: "100", inactive: "40" })).toBe("");
+});
+
 it("uses the scanned electorate before active issuance for an ongoing referendum", () => {
   expect(read({ electorate: "75", total: "100", inactive: "40" })).toBe("75");
 });

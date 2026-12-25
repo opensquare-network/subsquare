@@ -1,4 +1,4 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { createSelector, createSlice } from "@reduxjs/toolkit";
 import BigNumber from "bignumber.js";
 import { defaultBlockTime } from "../../utils/constants";
 import getChainSettings from "../../utils/consts/settings";
@@ -59,11 +59,15 @@ export const democracyLockPeriodSelector = (state) =>
   state.chain.democracyLockPeriod;
 export const existentialDepositSelector = (state) =>
   state.chain.existentialDeposit;
-export const totalIssuanceSelector = (state) => state.chain.totalIssuance;
-export const inactiveIssuanceSelector = (state) => state.chain.inactiveIssuance;
-export const activeIssuanceSelector = (state) => {
-  const { totalIssuance, inactiveIssuance } = state.chain;
-  return new BigNumber(totalIssuance).minus(inactiveIssuance).toString();
-};
+
+// The app preloads only blockTime, and the two balances arrive independently.
+export const totalIssuanceSelector = (state) => state.chain.totalIssuance ?? 0;
+export const inactiveIssuanceSelector = (state) =>
+  state.chain.inactiveIssuance ?? 0;
+export const activeIssuanceSelector = createSelector(
+  totalIssuanceSelector,
+  inactiveIssuanceSelector,
+  (total, inactive) => new BigNumber(total).minus(inactive).toString(),
+);
 
 export default chainSlice.reducer;
