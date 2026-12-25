@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import React, { useEffect } from "react";
+import React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { Provider } from "react-redux";
@@ -52,9 +52,6 @@ const state = () => store.getState().referendaVotes;
 function Sidebar({ index }) {
   const { fetch, failed } = useFetchVotesFromServer(index);
   retry = fetch;
-  useEffect(() => {
-    fetch();
-  }, [fetch]);
   return failed ? "failed" : null;
 }
 
@@ -274,6 +271,25 @@ it.each([
     expect(container.textContent).toBe("");
   },
 );
+
+it("ignores an active vote response after the same referendum finishes", async () => {
+  const late = Promise.withResolvers();
+  graphql = true;
+  query.mockReturnValueOnce(late.promise);
+  await show(1, { popup: true });
+  const oldUpdate = update;
+  finished = 100;
+  backendApi.fetch.mockResolvedValue({ result: second });
+  await show(1);
+  await act(async () => {
+    void oldUpdate();
+    late.resolve({ data: { referendaVotes: first } });
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+  expect(state().allVotes).toEqual(second);
+  expect(query).toHaveBeenCalledOnce();
+  expect(backendApi.fetch).toHaveBeenCalledOnce();
+});
 
 it("ignores a late response for the previous referendum", async () => {
   const late = Promise.withResolvers();

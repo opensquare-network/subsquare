@@ -5,11 +5,10 @@ import React, {
   useMemo,
   useRef,
   useState,
-  useLayoutEffect,
+  useEffect,
 } from "react";
 import { useDispatch } from "react-redux";
 import { sortVotes } from "next-common/utils/democracy/votes/passed/common";
-import { usePost } from "next-common/context/post";
 import useReferendumVotingFinishHeight from "next-common/context/post/referenda/useReferendumVotingFinishHeight";
 import getChainSettings from "next-common/utils/consts/settings";
 import { CHAIN, defaultBlockTime } from "next-common/utils/constants";
@@ -32,12 +31,7 @@ const emptyState = {
   failed: false,
 };
 
-export function ReferendaVotesProvider({
-  children,
-  referendumIndex: forcedIndex,
-}) {
-  const post = usePost();
-  const referendumIndex = forcedIndex ?? post?.referendumIndex;
+export function ReferendaVotesProvider({ children, referendumIndex }) {
   const finished = useReferendumVotingFinishHeight() != null;
   const graphql = !finished && hasReferendaVotesGraphQL();
   const dispatch = useDispatch();
@@ -46,89 +40,83 @@ export function ReferendaVotesProvider({
   const { fetchVotes: fetchBackendVotes } =
     useReferendaVotesBackend(referendumIndex);
   const fetchVotes = graphql ? fetchGraphQLVotes : fetchBackendVotes;
-  const key = `${CHAIN}:${referendumIndex}:${
-    graphql ? "graphql" : "backend"
-  }:${finished}`;
-  const request = useMemo(
-    () => ({ key, fetchVotes, promise: null }),
-    [fetchVotes, key],
+  const source = useMemo(
+    () => ({ referendumIndex, fetchVotes, finished }),
+    [referendumIndex, fetchVotes, finished],
   );
   const requestRef = useRef(null);
-  requestRef.current = request;
   const [state, setState] = useState(emptyState);
-
-  useLayoutEffect(() => {
-    setState(emptyState);
-    dispatch(clearVotes());
-    dispatch(setLoading(false));
-
-    return () => {
-      if (requestRef.current === request) {
-        requestRef.current = null;
-        dispatch(clearVotes());
-        dispatch(setLoading(false));
-      }
-    };
-  }, [dispatch, request]);
 
   const load = useCallback(
     (force = false) => {
       const request = requestRef.current;
-      if (!request || request.key !== key || referendumIndex == null) {
+      if (request?.source !== source) {
         return Promise.resolve();
       }
       if (!force && request.promise) {
         return request.promise;
       }
 
-      setState((current) => ({ ...current, loading: true, failed: false }));
+      setState((current) => ({
+        source,
+        allVotes: current.source === source ? current.allVotes : null,
+        loading: true,
+        failed: false,
+      }));
       dispatch(setLoading(true));
 
+      const isCurrent = () =>
+        requestRef.current === request && request.promise === promise;
       const promise = Promise.resolve()
-        .then(() => request.fetchVotes())
+        .then(() => isCurrent() && source.fetchVotes())
         .then((votes) => {
-          if (requestRef.current !== request || request.promise !== promise) {
-            return;
-          }
+          if (!isCurrent()) return;
 
           const sortedVotes = sortVotes(votes);
-          setState({ allVotes: sortedVotes, loading: false, failed: false });
+          setState({
+            source,
+            allVotes: sortedVotes,
+            loading: false,
+            failed: false,
+          });
           dispatch(setAllVotes(sortedVotes));
           dispatch(setLoading(false));
           return sortedVotes;
         })
-        .catch((error) => {
-          if (requestRef.current !== request || request.promise !== promise) {
-            return;
-          }
+        .catch(() => {
+          if (!isCurrent()) return;
 
           request.promise = null;
           setState((current) => ({ ...current, loading: false, failed: true }));
           dispatch(votesLoadFailed());
-          return error;
         });
 
       request.promise = promise;
       return promise;
     },
-    [dispatch, key, referendumIndex],
+    [dispatch, source],
   );
+
+  useEffect(() => {
+    if (source.referendumIndex == null) return;
+    requestRef.current = { source, promise: null };
+    load();
+    return () => {
+      requestRef.current = null;
+      dispatch(clearVotes());
+      dispatch(setLoading(false));
+    };
+  }, [dispatch, load, source]);
 
   const fetch = useCallback(() => load(), [load]);
   const update = useCallback(async () => {
-    if (finished) {
-      return;
-    }
-
     const request = requestRef.current;
-    if (!request || request.key !== key) {
+    if (source.finished || request?.source !== source) {
       return;
     }
 
     const times = 10;
-    const blockTime =
-      getChainSettings(process.env.NEXT_PUBLIC_CHAIN).blockTime ||
-      defaultBlockTime;
+    const blockTime = getChainSettings(CHAIN).blockTime || defaultBlockTime;
 
     for (let i = 0; i < times; i++) {
       if (requestRef.current !== request) {
@@ -139,11 +127,13 @@ export function ReferendaVotesProvider({
         await sleep(blockTime);
       }
     }
-  }, [finished, key, load]);
+  }, [source, load]);
 
+  const { allVotes, loading, failed } =
+    state.source === source ? state : emptyState;
   const value = useMemo(
-    () => ({ ...state, fetch, update }),
-    [fetch, state, update],
+    () => ({ allVotes, loading, failed, fetch, update }),
+    [allVotes, loading, failed, fetch, update],
   );
 
   return (
