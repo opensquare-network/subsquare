@@ -189,6 +189,45 @@ it("reads finished votes from the backend without polling after a transaction", 
   expect(state().allVotes).toEqual(first);
 });
 
+it("starts loading before a sidebar mounts", async () => {
+  backendApi.fetch.mockResolvedValue({ result: first });
+  await act(async () =>
+    root.render(
+      <Provider store={store}>
+        <ReferendaVotesProvider referendumIndex={0} />
+      </Provider>,
+    ),
+  );
+  expect(state().allVotes).toEqual(first);
+  await show(0);
+  expect(backendApi.fetch).toHaveBeenCalledOnce();
+});
+
+it("keeps the error across layout changes until an explicit retry", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  backendApi.fetch
+    .mockResolvedValueOnce({ error: { message: "offline" } })
+    .mockResolvedValue({ result: second });
+  for (const layout of ["desktop", "mobile"]) {
+    await act(async () =>
+      root.render(
+        <Provider store={store}>
+          <ReferendaVotesProvider referendumIndex={1}>
+            <Sidebar key={layout} index={1} />
+          </ReferendaVotesProvider>
+        </Provider>,
+      ),
+    );
+  }
+  expect(backendApi.fetch).toHaveBeenCalledOnce();
+  expect(container.textContent).toBe("failed");
+  await act(async () => {
+    await retry();
+  });
+  expect(backendApi.fetch).toHaveBeenCalledTimes(2);
+  expect(state().allVotes).toEqual(second);
+});
+
 it("shares one read across both sidebars even if the first unmounts", async () => {
   const pending = Promise.withResolvers();
   backendApi.fetch.mockReturnValue(pending.promise);
