@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import nextApi from "next-common/services/nextApi";
-import { normalizedNestedVote } from "next-common/store/reducers/referenda/votes/selectors";
+import { normalizedNestedVote } from "next-common/utils/gov2/votes/derive";
 import VotesInfoGroup from "next-common/components/popup/nestedVotesPopup/votesInfoGroup";
 import StandardVoteTabs, { Aye, Nay } from "./standardVoteTabs";
 import DelegationsList from "next-common/components/popup/nestedVotesPopup/delegationsList";
