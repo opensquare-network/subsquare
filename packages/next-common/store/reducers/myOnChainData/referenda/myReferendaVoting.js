@@ -39,6 +39,7 @@ export const myReferendaTrackLocksSelector = (state) => state[name].classLocks;
 export const votingStatusSelector = (state) => state[name].votingStatus;
 export const isLoadingReferendaVotingSelector = (state) =>
   votingStatusSelector(state) === "loading";
+export const classLocksStatusSelector = (state) => state[name].locksStatus;
 export const isLoadingClassLocksSelector = (state) =>
   state[name].locksStatus === "loading";
 export const referendaSummaryFailedSelector = (state) =>

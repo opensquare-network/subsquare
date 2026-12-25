@@ -1,13 +1,10 @@
-import useVoteBalance from "next-common/hooks/account/useVoteBalance";
+import useOverviewVoteBalance from "../hook/useOverviewVoteBalance";
 import { toPrecision } from "next-common/utils";
 import { useChainSettings } from "next-common/context/chain";
 import Link from "next-common/components/link";
-import useFetchMyReferendaVoting from "next-common/components/myvotes/referenda/useFetchMyReferendaVoting";
 import { createGlobalState } from "react-use";
 import { PromptTypes } from "next-common/components/scrollPrompt";
 import ValueDisplay from "next-common/components/valueDisplay";
-import { useSelector } from "react-redux";
-import { isLoadingReferendaSummarySelector } from "next-common/store/reducers/myOnChainData/referenda/myReferendaVoting";
 import WithPallet from "next-common/components/common/withPallet";
 import { isEmpty } from "lodash-es";
 import { ScrollPromptItemWrapper } from "next-common/components/scrollPrompt";
@@ -24,12 +21,25 @@ export default function AccountUnlockBalancePrompt({ onClose }) {
 
 function useAccountUnlockBalancePrompt() {
   const [visible, setVisible] = useMode(true);
-  useFetchMyReferendaVoting();
-  const { unlockBalance } = useVoteBalance();
+  const { unlockBalance, failed, retry } = useOverviewVoteBalance();
   const { symbol, decimals } = useChainSettings();
-  const isLoading = useSelector(isLoadingReferendaSummarySelector);
 
-  if (isLoading || !unlockBalance?.gt(0) || !visible) {
+  if (failed && visible) {
+    return {
+      key: "AccountUnlockBalancePromptImpl",
+      type: PromptTypes.NEUTRAL,
+      message: (
+        <span role="alert">
+          Failed to load voting locks.{" "}
+          <button type="button" className="text-theme500" onClick={retry}>
+            Retry
+          </button>
+        </span>
+      ),
+      close: () => setVisible(false),
+    };
+  }
+  if (!unlockBalance?.gt(0) || !visible) {
     return {};
   }
   return {
