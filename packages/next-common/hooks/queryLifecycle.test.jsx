@@ -251,6 +251,7 @@ it("waits for the API and discards old entries before decoding when the decoder 
   const old = vi.fn();
   const current = vi.fn((rows) => rows);
   const waiting = {
+    retry: expect.any(Function),
     data: undefined,
     loading: true,
     failed: false,

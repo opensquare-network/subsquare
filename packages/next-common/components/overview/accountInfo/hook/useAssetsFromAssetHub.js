@@ -8,17 +8,23 @@ import useSubscribeMultiAccounts from "next-common/utils/hooks/useSubscribeMulti
 export default function useAssetsFromAssetHub() {
   const address = useRealAddress();
   const api = useAssetHubApi();
-  const allMetadata = useAssetHubMetadata();
+  const metadata = useAssetHubMetadata();
+  const allMetadata = metadata.data;
   const multiAccountKey = useMemo(() => {
     if (!allMetadata || !address) return null;
     return allMetadata.map((item) => [item.assetId, address]);
   }, [allMetadata, address]);
-  const multiAccounts = useSubscribeMultiAccounts(
+  const {
+    accounts: multiAccounts,
+    failed,
+    retry,
+  } = useSubscribeMultiAccounts(
     api?.query?.assets?.account,
     multiAccountKey,
+    api,
   );
 
-  return useMemo(() => {
+  const assets = useMemo(() => {
     if (!allMetadata || !multiAccounts || !address) {
       return null;
     }
@@ -27,4 +33,8 @@ export default function useAssetsFromAssetHub() {
       frozenBalance: 0,
     });
   }, [allMetadata, multiAccounts, address]);
+  return {
+    assets,
+    retry: address && metadata.failed ? metadata.retry : failed ? retry : null,
+  };
 }

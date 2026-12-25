@@ -6,9 +6,9 @@ const AssetHubMetadataContext = createContext();
 
 export function AssetHubMetadataProvider({ children }) {
   const api = useAssetHubApi();
-  const { data } = useQueryAllAssetMetadata(api);
+  const query = useQueryAllAssetMetadata(api);
   return (
-    <AssetHubMetadataContext.Provider value={data}>
+    <AssetHubMetadataContext.Provider value={query}>
       {children}
     </AssetHubMetadataContext.Provider>
   );

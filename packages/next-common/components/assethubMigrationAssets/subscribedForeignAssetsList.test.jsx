@@ -16,10 +16,10 @@ vi.mock("next-common/utils/consts/foreignAssets", () => ({
   foreignAssetInfo: {},
 }));
 vi.mock("./context/assetHubTabsProvider", () => ({
-  useTotalCounts: () => [{}, vi.fn()],
+  useAssetCount: () => [{}, vi.fn()],
 }));
 vi.mock("./useSubscribeMultiForeignAssetAccounts", () => ({
-  default: vi.fn(),
+  default: vi.fn(() => ({})),
 }));
 vi.mock("./dynamicForeignAssetsTable", () => ({
   default: ({ loading, noDataText }) =>
@@ -63,7 +63,11 @@ it("drops old subscription keys immediately and distinguishes failed metadata fr
     );
     useSubscribeMultiForeignAssetAccounts.mockClear();
     const pending = Promise.withResolvers();
-    await show(() => pending.promise);
+    const load = vi
+      .fn()
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValue([]);
+    await show(load);
     expect(useSubscribeMultiForeignAssetAccounts).toHaveBeenNthCalledWith(
       1,
       null,
@@ -73,8 +77,10 @@ it("drops old subscription keys immediately and distinguishes failed metadata fr
     await act(async () => {
       pending.reject(new Error("offline"));
     });
-    expect(container.textContent).toBe("Failed to load foreign assets");
-    await show(async () => []);
+    expect(container.textContent).toContain("Failed to load foreign assets");
+    expect(container.querySelector("button").textContent).toBe("Retry");
+    await act(async () => container.querySelector("button").click());
+    expect(load).toHaveBeenCalledTimes(2);
     expect(container.textContent).toBe("empty");
   } finally {
     act(() => root.unmount());

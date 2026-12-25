@@ -28,7 +28,7 @@ vi.mock("next-common/utils/consts/foreignAssets", () => ({
 vi.mock("./context/assetMetadata", () => ({ default: () => metadata }));
 vi.mock("./context/foreignAssetMetadata", () => ({ default: () => metadata }));
 vi.mock("./context/assetHubTabsProvider", () => ({
-  useTotalCounts: () => [{}, setCount],
+  useAssetCount: () => [{}, setCount],
 }));
 vi.mock("./dynamicAssetsTable", () => ({ default: (props) => table(props) }));
 vi.mock("./dynamicForeignAssetsTable", () => ({
@@ -61,7 +61,7 @@ it("orders subscription keys before matching balances and counts only positive h
   metadata = { data, loading: false };
   await act(async () => root.render(<SubscribedAssetsList address="alice" />));
   expect(latest()).toMatchObject({ assets: [], loading: true });
-  expect(setCount).not.toHaveBeenCalled();
+  expect(setCount).toHaveBeenLastCalledWith(undefined);
   const [keys, update] = ordinary.mock.calls[0];
   expect(keys).toEqual([8, 4, 10, 2, 1, 3].map((id) => [id, "alice"]));
   act(() =>
@@ -79,7 +79,7 @@ it("orders subscription keys before matching balances and counts only positive h
     { assetId: 8, balance: String(large), transferrable: String(large) },
     { assetId: 1, balance: "5", transferrable: "0" },
   ]);
-  expect(setCount).toHaveBeenLastCalledWith("assets", 2);
+  expect(setCount).toHaveBeenLastCalledWith(2);
   act(() => update([{ isNone: true }, account(7n)]));
   expect(latest().assets.map((a) => a.assetId)).toEqual([4, 1]);
   expect(ordinary).toHaveBeenCalledOnce();
@@ -107,7 +107,7 @@ it("preserves foreign storage codecs and the transferable field used by the tran
     { ...data[0], balance: String(large), transferable: String(large) },
   ]);
   expect(latest().assets[0].storageLocation).toBe(data[2].storageLocation);
-  expect(setCount).toHaveBeenLastCalledWith("assets", 2);
+  expect(setCount).toHaveBeenLastCalledWith(2);
   expect(foreign).toHaveBeenCalledOnce();
   expect(ordinary).not.toHaveBeenCalled();
 });

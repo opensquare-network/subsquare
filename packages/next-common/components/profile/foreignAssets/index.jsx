@@ -7,7 +7,7 @@ import { usePageProps } from "next-common/context/page";
 import { useUser } from "next-common/context/user";
 import ProfileForeignAssetsTransfers from "./transfers";
 import ProfileForeignAssetsTable from "./foreignAssetsList";
-import { useTotalCounts } from "next-common/components/assethubMigrationAssets/context/assetHubTabsProvider";
+import { useAssetCount } from "next-common/components/assethubMigrationAssets/context/assetHubTabsProvider";
 import { ForeignAssetMetadataProvider } from "next-common/components/assethubMigrationAssets/context/foreignAssetMetadata";
 
 function ForeignAssetsWithTransfers() {
@@ -15,6 +15,8 @@ function ForeignAssetsWithTransfers() {
   const user = useUser();
   return (
     <AssetHubTabs
+      assetKind="foreignAssets"
+      assetAddress={id}
       address={id || user?.address}
       customLabels={{ [TABS.assets]: "Foreign Assets" }}
     >
@@ -25,13 +27,13 @@ function ForeignAssetsWithTransfers() {
 }
 
 function ForeignAssetsHeader() {
-  const [totalCounts] = useTotalCounts();
-  const count = totalCounts.assets || 0;
+  const address = usePageProps().id;
+  const [count] = useAssetCount(address, "foreignAssets");
 
   return (
     <TitleContainer className="justify-start gap-x-1">
       Foreign Asset
-      <span className="text16Medium text-textTertiary">{count}</span>
+      <span className="text16Medium text-textTertiary">{count ?? "-"}</span>
     </TitleContainer>
   );
 }

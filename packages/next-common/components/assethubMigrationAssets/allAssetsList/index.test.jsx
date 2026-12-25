@@ -83,7 +83,7 @@ function api(tokens = [], details = []) {
 }
 
 function Overview() {
-  overview.push(useAssetHubMetadata());
+  overview.push(useAssetHubMetadata().data);
   return null;
 }
 async function show(page, hub) {

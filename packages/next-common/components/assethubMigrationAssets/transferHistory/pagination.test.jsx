@@ -9,6 +9,7 @@ import AssetsTransfersHistory from "./index";
 import ForeignAssetsTransfersTable from "../foreignAssets/transfers";
 import ProfileTransfers from "next-common/components/profile/transfers";
 
+vi.mock("next-common/context/api", () => ({ useContextApi: () => null }));
 let root, container, result, pager, wallet;
 let profileAddress;
 const ordinary = vi.fn(() => result);
