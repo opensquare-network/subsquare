@@ -37,10 +37,13 @@ export default function DemocracySummary() {
     lockFromOnChain,
     democracLockBalance,
   ).toString();
-  const unLockable = BigNumber(totalLocked).minus(lockRequired).toString();
+  const unLockable =
+    lockRequired == null
+      ? null
+      : BigNumber(totalLocked).minus(lockRequired).toString();
 
   let actionComponent = null;
-  if (democracyVoting || voteExpiredReferenda.length > 0) {
+  if (democracyVoting && unLockable != null) {
     actionComponent = (
       <div
         className="cursor-pointer text-theme500 text-[12px]"
@@ -62,7 +65,7 @@ export default function DemocracySummary() {
         actionComponent={actionComponent}
         isLoading={!democracyVoting}
       />
-      {showClearExpired && (
+      {showClearExpired && unLockable != null && (
         <ClearExpiredDemocracyVotePopup
           votes={voteExpiredReferenda}
           onClose={() => setShowClearExpired(false)}

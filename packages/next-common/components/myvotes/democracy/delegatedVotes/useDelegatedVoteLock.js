@@ -1,5 +1,5 @@
-import useVoteLockingPeriod from "next-common/hooks/useVoteLockingPeriod";
-import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
+import { democracyLockPeriodSelector } from "next-common/store/reducers/chainSlice";
 import calcDemocracyDelegateVoteLock from "../calcDemocracyDelegateVoteLock";
 
 export default function useDelegatedVoteLock(
@@ -7,21 +7,13 @@ export default function useDelegatedVoteLock(
   delegatedVote,
   targetVote,
 ) {
-  const period = useVoteLockingPeriod("democracy");
-  const [lockInfo, setLockInfo] = useState();
+  const period = useSelector(democracyLockPeriodSelector);
+  if (period == null) return null;
 
-  useEffect(() => {
-    if (period) {
-      setLockInfo(
-        calcDemocracyDelegateVoteLock(
-          referendumInfo,
-          period,
-          delegatedVote,
-          targetVote,
-        ),
-      );
-    }
-  }, [period, referendumInfo, delegatedVote, targetVote]);
-
-  return lockInfo;
+  return calcDemocracyDelegateVoteLock(
+    referendumInfo,
+    period,
+    delegatedVote,
+    targetVote,
+  );
 }
