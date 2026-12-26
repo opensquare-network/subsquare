@@ -92,8 +92,6 @@ export async function sendEvmTx({
     return;
   }
 
-  onStarted();
-
   try {
     const provider = new ethers.BrowserProvider(ethereum);
     const signer = await provider.getSigner();
@@ -103,6 +101,7 @@ export async function sendEvmTx({
       signer,
       signerAddress: evmSignerAddress,
       data,
+      onStarted,
       onSubmitted,
       onInBlock,
     });
@@ -204,6 +203,7 @@ async function dispatchCall({
   signer,
   signerAddress,
   data,
+  onStarted,
   onSubmitted = noop,
   onInBlock = noop,
 }) {
@@ -221,6 +221,7 @@ async function dispatchCall({
     provider.estimateGas(tx),
     provider.getFeeData(),
   ]);
+  onStarted();
   sentTx = await signer.sendTransaction({
     maxPriorityFeePerGas: feeData.maxPriorityFeePerGas,
     maxFeePerGas: feeData.maxFeePerGas,

@@ -1,5 +1,5 @@
 import dynamicPopup from "next-common/lib/dynamic/popup";
-import { useState, createContext, useContext } from "react";
+import { useState, createContext, useContext, useRef } from "react";
 import { useVaultSignMessage } from "./useVaultSignMessage";
 
 // Both popups import @polkadot/react-qr, which brings in a 600KB+ QR decoding
@@ -17,6 +17,7 @@ let qrId = 0;
 
 export function VaultSignerProvider({ children }) {
   const [txOptions, setTxOptions] = useState(null);
+  const activeTx = useRef(null);
 
   const {
     signMessage,
@@ -30,6 +31,14 @@ export function VaultSignerProvider({ children }) {
     <VaultScanContext.Provider
       value={{
         sendVaultTx: (data) => {
+          // A second popup must not replace a pending scan and strand its caller.
+          if (activeTx.current) {
+            data.onError(
+              new Error("A Vault transaction is already awaiting a signature"),
+            );
+            return;
+          }
+          activeTx.current = data;
           setTxOptions(data);
           ++qrId;
         },
@@ -42,7 +51,11 @@ export function VaultSignerProvider({ children }) {
           key={qrId}
           qrId={qrId}
           {...txOptions}
-          onClose={() => setTxOptions(null)}
+          onClose={() => {
+            if (activeTx.current !== txOptions) return;
+            activeTx.current = null;
+            setTxOptions(null);
+          }}
         />
       )}
 

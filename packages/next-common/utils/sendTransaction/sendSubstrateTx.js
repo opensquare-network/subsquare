@@ -92,8 +92,6 @@ export async function signAndSendSubstrateTx({
   signerAddress,
   feeAssetLocation,
 }) {
-  onStarted();
-
   try {
     const account = await api.query.system.account(signerAddress);
 
@@ -107,6 +105,7 @@ export async function signAndSendSubstrateTx({
       signOptions.assetId = getFeeAssetMultiLocation(feeAssetLocation);
     }
 
+    onStarted();
     const unsub = await tx.signAndSend(
       signerAddress,
       signOptions,
