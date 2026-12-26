@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { useSelector, useDispatch } from "react-redux";
+import { useSelector } from "react-redux";
 import { useContextApi } from "next-common/context/api";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import {
@@ -8,7 +8,6 @@ import {
   waitingStore,
 } from "next-common/hooks/common/subscriptionStore";
 import {
-  incMyReferendaVotesTrigger,
   myReferendaVotesTriggerSelector,
   classLocksStatusSelector,
 } from "next-common/store/reducers/myOnChainData/referenda/myReferendaVoting";
@@ -40,9 +39,8 @@ async function readSummary(api, address) {
 export default function useOverviewVoteBalance() {
   const api = useContextApi();
   const address = useRealAddress();
-  const dispatch = useDispatch();
   const trigger = useSelector(myReferendaVotesTriggerSelector);
-  useSubClassLocks();
+  const retryLocks = useSubClassLocks();
   const locks = useSelector(classLocksStatusSelector);
   // Carousel copies share this lightweight read without publishing incomplete
   // vote rows into the full My Votes list.
@@ -56,15 +54,19 @@ export default function useOverviewVoteBalance() {
       },
     );
   }, [api, address, trigger]);
-  const { result, error } = useSyncExternalStore(
+  const snapshot = useSyncExternalStore(
     store.subscribe,
     store.getSnapshot,
     waitingStore.getSnapshot,
   );
+  const { result, error } = snapshot;
   const { unlockBalance } = useTrackVoteBalance(result);
   return {
     unlockBalance: result && locks === "ready" ? unlockBalance : null,
     failed: !!error || locks === "error",
-    retry: () => dispatch(incMyReferendaVotesTrigger()),
+    retry() {
+      if (error) store.retry(snapshot);
+      if (locks === "error") retryLocks();
+    },
   };
 }

@@ -5,34 +5,51 @@ const empty = { loading: false, result: undefined };
 export const waitingStore = {
   subscribe: () => () => {},
   getSnapshot: () => waiting,
+  retry: () => {},
 };
 export const emptyStore = { ...waitingStore, getSnapshot: () => empty };
 
-async function startSubscription(entries, key, entry, start) {
-  const isCurrent = () => entries.get(key) === entry;
-  function publish(result, error) {
-    if (!isCurrent()) return;
+async function unsubscribe(stop) {
+  try {
+    await stop?.();
+  } catch (error) {
+    console.error("Failed to unsubscribe", error);
+  }
+}
+
+function setSnapshot(entry, snapshot) {
+  entry.snapshot = snapshot;
+  entry.listeners.forEach((notify) => notify());
+}
+
+function stopSubscription(entry) {
+  const attempt = entry.attempt;
+  entry.attempt = null;
+  unsubscribe(attempt?.stop);
+}
+
+async function startSubscription(entry, start) {
+  const attempt = {};
+  entry.attempt = attempt;
+  function publish(result) {
+    if (entry.attempt !== attempt) return;
     const previous = entry.snapshot;
-    if (
-      !previous.loading &&
-      previous.result === result &&
-      previous.error === error
-    ) {
-      return;
-    }
-    entry.snapshot = { loading: false, result, error };
-    entry.listeners.forEach((notify) => notify());
+    if (!previous.loading && previous.result === result) return;
+    setSnapshot(entry, { loading: false, result, error: undefined });
   }
 
   try {
-    const stop = await start((result) => publish(result));
+    const stop = await start(publish);
     // A slow RPC may return its handle after a different visit to the same key.
-    if (isCurrent()) entry.stop = stop;
-    else stop?.();
-  } catch (error) {
-    if (!isCurrent()) return;
+    if (entry.attempt === attempt) attempt.stop = stop;
+    else unsubscribe(stop);
+  } catch (reason) {
+    if (entry.attempt !== attempt) return;
+    // A rejected RPC can still invoke the callback it received.
+    entry.attempt = null;
+    const error = reason || new Error("Subscription rejected without a reason");
     console.error("Failed to start subscription", error);
-    publish(undefined, error);
+    setSnapshot(entry, { loading: false, result: undefined, error });
   }
 }
 
@@ -41,6 +58,20 @@ async function startSubscription(entries, key, entry, start) {
 export function createSubscriptionStore(api, key, start) {
   return {
     getSnapshot: () => subscriptions.get(api)?.get(key)?.snapshot ?? waiting,
+    // A reader may also need to retry a value it could not decode. Only the
+    // exact snapshot that prompted the retry can replace the shared attempt.
+    retry(snapshot) {
+      const entry = subscriptions.get(api)?.get(key);
+      if (
+        !entry?.listeners.size ||
+        entry.snapshot !== snapshot ||
+        snapshot.loading
+      )
+        return;
+      stopSubscription(entry);
+      setSnapshot(entry, waiting);
+      startSubscription(entry, start);
+    },
     subscribe(listener) {
       let entries = subscriptions.get(api);
       if (!entries) {
@@ -51,18 +82,18 @@ export function createSubscriptionStore(api, key, start) {
       if (!entry) {
         entry = { listeners: new Set(), snapshot: waiting };
         entries.set(key, entry);
-        startSubscription(entries, key, entry, start);
+        startSubscription(entry, start);
       }
       clearTimeout(entry.cleanup);
-      entry.listeners.add(listener);
+      const notify = () => listener();
+      entry.listeners.add(notify);
 
       return () => {
-        entry.listeners.delete(listener);
-        if (entry.listeners.size) return;
+        if (!entry.listeners.delete(notify) || entry.listeners.size) return;
         // Allow React Strict Mode and same-turn remounts to reuse the handle.
         entry.cleanup = setTimeout(() => {
           entries.delete(key);
-          entry.stop?.();
+          stopSubscription(entry);
         }, 0);
       };
     },
