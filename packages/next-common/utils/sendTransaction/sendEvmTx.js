@@ -1,4 +1,5 @@
 import { ethers } from "ethers";
+import { parseExecution, unknownResult } from "./parseTxResult";
 import {
   addNetwork,
   getConnector,
@@ -179,7 +180,7 @@ function getEthereumTransactExtrinsicIndex(block, ethTransactIndex) {
   throw new Error("Cannot find ethereum transact extrinsic index");
 }
 
-async function handleEvmOnInBlock({ api, receipt, onInBlock }) {
+async function readEvmResult(api, receipt) {
   const blockHash = await api.rpc.chain.getBlockHash(receipt.blockNumber);
   const [block, blockEvents] = await Promise.all([
     api.rpc.chain.getBlock(blockHash),
@@ -194,7 +195,7 @@ async function handleEvmOnInBlock({ api, receipt, onInBlock }) {
   );
   const events = extractExtrinsicEvents(blockEvents, extrinsicIndex);
 
-  onInBlock({ events, blockHash: blockHash.toJSON() });
+  return { events, blockHash: blockHash.toJSON() };
 }
 
 async function dispatchCall({
@@ -232,11 +233,15 @@ async function dispatchCall({
   onSubmitted();
 
   const receipt = await sentTx.wait();
+  let result;
   try {
-    await handleEvmOnInBlock({ api, receipt, onInBlock });
+    result = await readEvmResult(api, receipt);
   } catch {
-    onInBlock({ receipt });
+    throw unknownResult("Could not read the transaction receipt").error;
   }
+  const failure = parseExecution(result.events);
+  if (failure) throw failure.error;
+  onInBlock(result);
 }
 
 async function dryRun(provider, tx) {

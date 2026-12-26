@@ -102,7 +102,13 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const included = { status: { isInBlock: true, asInBlock: "block" } };
+const successEvents = [
+  { event: { section: "system", method: "ExtrinsicSuccess" } },
+];
+const included = {
+  events: successEvents,
+  status: { isInBlock: true, asInBlock: "block" },
+};
 
 it.each(["alice", "bob"])(
   "refreshes %s only on successful inclusion after auto-close",
@@ -123,7 +129,7 @@ it.each(["alice", "bob"])(
     expect(profile.update).not.toHaveBeenCalled();
     notify(included);
     expect(profile.update).toHaveBeenCalledWith();
-    notify({ status: { isFinalized: true } });
+    notify({ events: successEvents, status: { isFinalized: true } });
     expect(profile.update).toHaveBeenCalledOnce();
     expect(toast).toHaveBeenCalledWith("Vest successfully");
     expect(close).toHaveBeenCalledOnce();

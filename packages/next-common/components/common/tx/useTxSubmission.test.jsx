@@ -93,7 +93,13 @@ const tx = (id) => ({
     return vi.fn();
   },
 });
-const included = { status: { isInBlock: true, asInBlock: "0xbeef" } };
+const successEvents = [
+  { event: { section: "system", method: "ExtrinsicSuccess" } },
+];
+const included = {
+  events: successEvents,
+  status: { isInBlock: true, asInBlock: "0xbeef" },
+};
 const event = (section, method, data = []) => ({
   event: { section, method, data },
 });
@@ -267,7 +273,7 @@ it("keeps receipt callbacks after closing a submitted transaction", async () => 
   await click();
   await act(async () => root.render(null));
   calls[0].notify(included);
-  calls[0].notify({ status: { isFinalized: true } });
+  calls[0].notify({ events: successEvents, status: { isFinalized: true } });
   expect(options.onInBlock).toHaveBeenCalledOnce();
   expect(options.onFinalized).toHaveBeenCalledOnce();
 });
@@ -369,7 +375,7 @@ it("keeps tracking a wallet request already handed off without closing a new pop
   });
   expect(options.onSubmitted).not.toHaveBeenCalled();
   notify(included);
-  notify({ status: { isFinalized: true } });
+  notify({ events: successEvents, status: { isFinalized: true } });
   expect(options.onInBlock).toHaveBeenCalledOnce();
   expect(options.onFinalized).toHaveBeenCalledOnce();
 });
