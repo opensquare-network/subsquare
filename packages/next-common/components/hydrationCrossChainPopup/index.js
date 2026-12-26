@@ -31,7 +31,10 @@ function PopupContent() {
   } = useHydrationCrossChainDirection();
   const sourceApi = useChainApi(sourceChain);
   const destinationApi = useChainApi(destinationChain);
-  const { sendTxFunc, isSubmitting } = useSendTransaction();
+  const { sendTxFunc, isSubmitting } = useSendTransaction(
+    sourceApi,
+    destinationChain,
+  );
 
   const user = useUser();
   const address = user?.address;
@@ -117,7 +120,6 @@ function PopupContent() {
       }
 
       await sendTxFunc({
-        api: sourceApi,
         tx,
         onSubmitted: onClose,
         onInBlock: () => {

@@ -16,6 +16,9 @@ export default defineConfig({
             id,
           ) ||
           id.endsWith("/next-common/components/emptyList.js") ||
+          id.endsWith(
+            "/next-common/components/common/tx/txSubmissionButton.js",
+          ) ||
           id.endsWith("/delegation/delegate/common/detailButtons.js") ||
           id.endsWith("/next-common/components/detail/common/labels.js") ||
           id.endsWith("/next-common/components/tags/business/index.js") ||

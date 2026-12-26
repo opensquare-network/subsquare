@@ -21,7 +21,7 @@ export function useSetSigner() {
   const { injectedWeb3 } = useInjectedWeb3();
 
   return useCallback(
-    async (api, account) => {
+    async (api, account, signal) => {
       if (!account) {
         return;
       }
@@ -43,7 +43,7 @@ export function useSetSigner() {
       }
 
       const wallet = await extension.enable("subsquare");
-      if (wallet) {
+      if (wallet && !signal?.aborted) {
         api?.setSigner(wallet.signer);
       }
     },

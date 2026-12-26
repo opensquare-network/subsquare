@@ -13,7 +13,8 @@ import {
   sendHydraDXMultiFeeEvmTx,
 } from "next-common/utils/sendTransaction";
 import { useDispatch } from "react-redux";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
+import useSubmission from "./useSubmission";
 import {
   newErrorToast,
   newPendingToast,
@@ -75,8 +76,7 @@ async function shouldSendHydraDXMultiFeeTx(api, signerAccount) {
   return currencyId.toNumber() !== HydradxAssets.WETH.assetId;
 }
 
-export function useSendTransaction() {
-  const [isSubmitting, setIsSubmitting] = useState(false);
+export function useSendTransaction(api, destinationChain) {
   const dispatch = useDispatch();
   const signerAccount = useSignerAccount();
   const isWatchOnly = useIsWatchOnly();
@@ -86,11 +86,18 @@ export function useSendTransaction() {
 
   const { signWcTx } = useWalletConnect();
   const buildPayload = useWalletConnectBuildPayload();
-  const { feeAssetInfo } = useFeeAssetConfig();
+  const { feeAssetInfo, feeAssetType } = useFeeAssetConfig();
+  const { run, isSubmitting, isWrapping } = useSubmission({
+    api,
+    destinationChain,
+    signer: signerAccount,
+    isWatchOnly,
+    feeAssetType,
+  });
 
-  const sendTxFunc = useCallback(
+  const sendOne = useCallback(
     async ({
-      api,
+      signal,
       tx,
       onTxStart = noop,
       onInBlock = noop,
@@ -99,35 +106,17 @@ export function useSendTransaction() {
       onCancelled = noop,
       onTxError = noop,
     }) => {
-      if (!api) {
-        dispatch(newErrorToast("Chain api cannot be empty"));
-        return;
-      }
-
-      if (!signerAccount) {
-        dispatch(newErrorToast("Signer account not found"));
-        return;
-      }
-
-      if (isWatchOnly) {
-        dispatch(newErrorToast(WATCH_ONLY_TOOLTIP_TEXT));
-        return;
-      }
-
-      try {
-        await setSigner(api, signerAccount);
-      } catch (e) {
-        dispatch(newErrorToast(e.message));
-        onTxError(e);
-        return;
-      }
-
       const noWaitForFinalized = isEmptyFunc(onFinalized);
       const totalSteps = noWaitForFinalized ? 2 : 3;
       const toastId = newToastId();
       let releaseApi;
 
+      // Wallet adapters call this synchronously at the signing boundary.
+      // Once handed off, keep observing the result even if the popup closes.
+      let handedOff = false;
       const onStarted = () => {
+        signal.throwIfAborted();
+        handedOff = true;
         dispatch(
           newPendingToast(toastId, `(1/${totalSteps}) Waiting for signing...`),
         );
@@ -142,11 +131,10 @@ export function useSendTransaction() {
             `(2/${totalSteps}) Submitted, waiting for wrapping...`,
           ),
         );
-        onSubmitted();
+        if (!signal.aborted) onSubmitted();
       };
 
       const _onInBlock = (data) => {
-        setIsSubmitting(false);
         if (noWaitForFinalized) {
           releaseApi?.();
           dispatch(removeToast(toastId));
@@ -168,8 +156,8 @@ export function useSendTransaction() {
       };
 
       const onError = (e) => {
+        if (signal.aborted && !handedOff) return;
         releaseApi?.();
-        setIsSubmitting(false);
         dispatch(removeToast(toastId));
         if (e.message === "Cancelled") {
           dispatch(newWarningToast(e.message));
@@ -180,48 +168,40 @@ export function useSendTransaction() {
         onTxError?.(e);
       };
 
-      setIsSubmitting(true);
+      const options = {
+        api,
+        tx,
+        onStarted,
+        onInBlock: _onInBlock,
+        onSubmitted: _onSubmitted,
+        onFinalized: _onFinalized,
+        onError,
+        signerAddress: signerAccount.address,
+        feeAssetLocation: feeAssetInfo?.location,
+      };
 
       try {
+        await setSigner(api, signerAccount, signal);
+        if (signal.aborted) return;
+
         if (shouldSendMimirTx(signerAccount)) {
-          const handled = await maybeSendMimirTx({
-            api,
-            tx,
-            onStarted,
-            onInBlock: _onInBlock,
-            onSubmitted: _onSubmitted,
-            onFinalized: _onFinalized,
-            onError,
-            signerAddress: signerAccount?.address,
-            feeAssetLocation: feeAssetInfo?.location,
-          });
-          if (handled) {
-            return;
-          }
+          if (await maybeSendMimirTx(options)) return;
+          if (signal.aborted) return;
         }
 
         if (shouldSendSignetTx(signerAccount)) {
-          const handled = await maybeSendSignetTx({
+          await maybeSendSignetTx({
             sdk: signetSdk,
             tx,
-            onStarted: () => {
-              dispatch(newPendingToast(toastId, "Waiting for signing..."));
-              onTxStart?.();
-            },
+            onStarted,
             onSubmitted: () => {
               dispatch(newSuccessToast("Multisig transaction submitted"));
-              setIsSubmitting(false);
-              onSubmitted();
+              if (!signal.aborted) onSubmitted();
             },
-            onEnded: () => {
-              dispatch(removeToast(toastId));
-              setIsSubmitting(false);
-            },
+            onEnded: () => dispatch(removeToast(toastId)),
             onError,
           });
-          if (handled) {
-            return;
-          }
+          return;
         }
 
         if (shouldSendEvmTx(signerAccount)) {
@@ -229,90 +209,45 @@ export function useSendTransaction() {
             api,
             signerAccount,
           );
-          if (hydradxMultiFee) {
-            await sendHydraDXMultiFeeEvmTx({
-              api,
-              data: tx.inner.toU8a(),
-              onStarted,
-              onInBlock: _onInBlock,
-              onSubmitted: _onSubmitted,
-              onFinalized: _onFinalized,
-              onError,
-              signerAddress: signerAccount?.address,
-            });
-            return;
-          }
-
-          await sendEvmTx({
-            api,
-            data: tx.inner.toU8a(),
-            onStarted,
-            onInBlock: _onInBlock,
-            onSubmitted: _onSubmitted,
-            onError,
-            signerAddress: signerAccount?.address,
-          });
+          if (signal.aborted) return;
+          const send = hydradxMultiFee ? sendHydraDXMultiFeeEvmTx : sendEvmTx;
+          await send({ ...options, data: tx.inner.toU8a() });
           return;
         }
 
         if (shouldSendWalletConnectTx(signerAccount)) {
-          await sendWalletConnectTx({
-            api,
-            tx,
-            signerAddress: signerAccount?.address,
-            buildPayload,
-            signWcTx,
-            onStarted,
-            onInBlock: _onInBlock,
-            onSubmitted: _onSubmitted,
-            onFinalized: _onFinalized,
-            onError,
-            feeAssetLocation: feeAssetInfo?.location,
-          });
-
+          await sendWalletConnectTx({ ...options, buildPayload, signWcTx });
           return;
         }
+
         if (shouldSendPolkadotVaultConnectTx(signerAccount)) {
-          await sendVaultTx({
-            api,
-            tx,
-            onStarted: () => {
-              dispatch(newPendingToast(toastId, "Waiting for signing..."));
-              onTxStart?.();
-            },
-            onInBlock: _onInBlock,
-            onSubmitted: _onSubmitted,
-            onFinalized: _onFinalized,
-            onError,
-            signerAddress: signerAccount?.address,
-            feeAssetLocation: feeAssetInfo?.location,
+          // Opening the QR popup is synchronous. Wait for the scan or rejection.
+          await new Promise((resolve) => {
+            sendVaultTx({
+              ...options,
+              signal,
+              onSubmitted: () => {
+                resolve();
+                _onSubmitted();
+              },
+              onError: (error) => {
+                resolve();
+                onError(error);
+              },
+            });
           });
           return;
         }
 
-        await signAndSendSubstrateTx({
-          api,
-          tx,
-          onStarted,
-          onInBlock: _onInBlock,
-          onSubmitted: _onSubmitted,
-          onFinalized: _onFinalized,
-          onError,
-          signerAddress: signerAccount?.address,
-          feeAssetLocation: feeAssetInfo?.location,
-        });
+        await signAndSendSubstrateTx(options);
       } catch (e) {
-        releaseApi?.();
-        dispatch(newErrorToast(e.message));
-        onTxError(e);
-      } finally {
-        setIsSubmitting(false);
+        onError(e);
       }
     },
     [
+      api,
       buildPayload,
       dispatch,
-      isWatchOnly,
       signerAccount,
       signetSdk,
       setSigner,
@@ -322,8 +257,75 @@ export function useSendTransaction() {
     ],
   );
 
-  return {
-    sendTxFunc,
-    isSubmitting,
-  };
+  const sendTxFunc = useCallback(
+    ({ tx, getTx, ...callbacks }) =>
+      run(async (signal, startSending) => {
+        if (isWatchOnly || !api || !signerAccount) {
+          const message = isWatchOnly
+            ? WATCH_ONLY_TOOLTIP_TEXT
+            : !api
+            ? "Chain RPC is not connected yet"
+            : "Signer account is not specified";
+          dispatch(newErrorToast(message));
+          return;
+        }
+        let prepared;
+        try {
+          prepared = getTx ? await getTx(signal) : tx;
+        } catch (error) {
+          if (!signal.aborted) dispatch(newErrorToast(error.message));
+          return;
+        }
+        if (!prepared || signal.aborted) return;
+        startSending();
+        if (!Array.isArray(prepared)) {
+          return sendOne({ ...callbacks, signal, tx: prepared });
+        }
+        await sendSequence(
+          prepared,
+          sendOne,
+          signal,
+          callbacks,
+          shouldSendSignetTx(signerAccount),
+        );
+      }),
+    [api, dispatch, isWatchOnly, run, sendOne, signerAccount],
+  );
+
+  return { sendTxFunc, isSubmitting, isWrapping };
+}
+
+// Wait for inclusion before reading the next nonce. Signet only reports
+// submission to its multisig service. Cancellation never completes the batch.
+async function sendSequence(txs, sendOne, signal, callbacks, isSignet) {
+  if (!txs.length) return;
+  for (const tx of txs) {
+    if (signal.aborted) return;
+    const included = await new Promise((resolve) => {
+      const finish = (ok) => {
+        signal.removeEventListener("abort", stop);
+        resolve(ok);
+      };
+      const stop = () => finish(false);
+      signal.addEventListener("abort", stop, { once: true });
+      sendOne({
+        ...callbacks,
+        tx,
+        signal,
+        onInBlock(data) {
+          finish(true);
+          callbacks.onInBlock?.(data);
+        },
+        onSubmitted() {
+          if (isSignet) finish(true);
+        },
+        onTxError(error) {
+          stop();
+          callbacks.onTxError?.(error);
+        },
+      }).catch(stop);
+    });
+    if (!included) return;
+  }
+  if (!signal.aborted) callbacks.onSubmitted?.();
 }

@@ -85,6 +85,7 @@ async function dispatchCall({
   provider,
   signerAddress,
   data,
+  onStarted,
   onSubmitted = noop,
   onInBlock = noop,
   onFinalized = noop,
@@ -96,6 +97,7 @@ async function dispatchCall({
     signerAddress,
   });
 
+  onStarted();
   const signature = await signPermitMessageData({
     provider,
     signerAddress,
@@ -151,8 +153,6 @@ export async function sendHydraDXMultiFeeEvmTx({
     return;
   }
 
-  onStarted();
-
   try {
     const provider = new ethers.BrowserProvider(ethereum);
     await dispatchCall({
@@ -160,6 +160,7 @@ export async function sendHydraDXMultiFeeEvmTx({
       provider,
       signerAddress: evmSignerAddress,
       data,
+      onStarted,
       onSubmitted,
       onInBlock,
       onFinalized,

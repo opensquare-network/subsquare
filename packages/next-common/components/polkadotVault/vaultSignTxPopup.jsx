@@ -1,8 +1,7 @@
 import Popup from "../popup/wrapper/Popup";
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { QrSigner } from "next-common/utils/qrSigner";
 import { BN } from "@polkadot/util";
-import { useUser } from "next-common/context/user";
 import {
   getFeeAssetMultiLocation,
   sendSubstrateTx,
@@ -13,6 +12,8 @@ import DisplayPayloadAndScanContent from "./displayPayloadAndScanContent";
 export default function VaultSignTxPopup({
   tx,
   api,
+  signerAddress,
+  signal,
   qrId,
   onClose,
   onStarted,
@@ -23,8 +24,7 @@ export default function VaultSignTxPopup({
   feeAssetLocation,
 }) {
   const [signed, setSigned] = useState(false);
-  const user = useUser();
-  const address = user?.address;
+  const phase = useRef("idle");
   const genesisHash = api?.genesisHash;
   const [{ isQrHashed, qrAddress, qrPayload }, setQrState] = useState({});
 
@@ -52,25 +52,29 @@ export default function VaultSignTxPopup({
   }, [qrSigner, feeAssetLocation]);
 
   const startTransaction = useCallback(async () => {
-    if (!signAsyncOptions) {
+    if (!signAsyncOptions || phase.current !== "idle") {
       return;
     }
+    phase.current = "waiting";
     try {
-      setSigned(false);
-      await tx.signAsync(address, signAsyncOptions);
+      onStarted();
+      await tx.signAsync(signerAddress, signAsyncOptions);
+      if (phase.current === "cancelled") return;
       await sendSubstrateTx({
         tx,
-        onStarted,
         onSubmitted,
         onInBlock,
         onFinalized,
         onError,
       });
     } catch (error) {
+      if (phase.current === "cancelled") return;
       onError(error);
+      if (phase.current !== "scanned") onClose();
     }
   }, [
-    address,
+    signerAddress,
+    onClose,
     onError,
     onFinalized,
     onInBlock,
@@ -82,6 +86,8 @@ export default function VaultSignTxPopup({
 
   const onQrSignedCallback = useCallback(
     ({ signature }) => {
+      if (phase.current !== "waiting" || signal.aborted) return;
+      phase.current = "scanned";
       qrSigner.resolveSignature?.({
         id: qrId,
         signature: signature,
@@ -89,26 +95,30 @@ export default function VaultSignTxPopup({
       setSigned(true);
       onClose?.();
     },
-    [qrId, qrSigner, onClose],
+    [qrId, qrSigner, onClose, signal],
   );
 
-  useEffect(() => {
-    if (api && tx) {
-      startTransaction();
-    }
-  }, [api, startTransaction, tx]);
+  const cancel = useCallback(() => {
+    if (phase.current === "scanned" || phase.current === "cancelled") return;
+    phase.current = "cancelled";
+    const error = new Error("Cancelled");
+    qrSigner?.rejectSignature(error);
+    onError(error);
+    onClose();
+  }, [qrSigner, onError, onClose]);
 
-  const _onClose = () => {
-    qrSigner.rejectSignature?.(new Error("Rejected by user"));
-    setQrState({});
-    onClose?.();
-  };
+  useEffect(() => {
+    if (signal.aborted) return cancel();
+    signal.addEventListener("abort", cancel);
+    startTransaction();
+    return () => signal.removeEventListener("abort", cancel);
+  }, [signal, cancel, startTransaction]);
 
   if (!tx || !genesisHash || signed || !qrAddress) {
     return null;
   }
   return (
-    <Popup title="Authorize Transaction" onClose={_onClose}>
+    <Popup title="Authorize Transaction" onClose={cancel}>
       {qrAddress && (
         <div>
           <Qr

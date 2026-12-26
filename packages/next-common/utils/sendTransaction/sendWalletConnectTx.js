@@ -14,10 +14,9 @@ export async function sendWalletConnectTx({
   onFinalized = noop,
   onError = noop,
 }) {
-  onStarted();
-
   try {
     const payload = await buildPayload(tx, feeAssetLocation);
+    onStarted();
     const { signature } = await signWcTx(payload);
     const rawPayload = api.registry.createType("ExtrinsicPayload", payload, {
       version: payload.version,
