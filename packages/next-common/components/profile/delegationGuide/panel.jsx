@@ -35,10 +35,8 @@ function ReferendaDelegatePopupInContext({
     <ReferendaDelegatePopup
       defaultTargetAddress={defaultTargetAddress}
       onClose={() => setShowDelegatePopup(false)}
-      onInBlock={() => {
-        onDelegateInBlock();
-        fetch();
-      }}
+      onInBlock={onDelegateInBlock}
+      onRefresh={fetch}
     />
   );
 }

@@ -6,6 +6,7 @@ import { useContextApi } from "next-common/context/api";
 import { useSignerAccount } from "next-common/components/popupWithSigner/context";
 import PopupWithSigner from "next-common/components/popupWithSigner";
 import TxSubmissionButton from "next-common/components/common/tx/txSubmissionButton";
+import { batchCallbacks } from "next-common/utils/sendTransaction/batchCallbacks";
 import SignerWithBalance from "next-common/components/signerPopup/signerWithBalance";
 import AdvanceSettings from "next-common/components/summary/newProposalQuickStart/common/advanceSettings";
 import EstimatedGas from "next-common/components/estimatedGas";
@@ -92,8 +93,7 @@ function PopupContent({ votes = [], unlockTracks = [], onInBlock = noop }) {
       throw new Error("No unLockable balance");
     }
 
-    // Skip votes that are already removed, otherwise a retry after a partially
-    // sent batch fails the whole atomic batch with NotVoter.
+    // A repeated removal would interrupt the remaining calls with NotVoter.
     const votesToRemove = await filterExistingVotes(api, realAddress, votes);
 
     const txsRemoveVote = votesToRemove.map(({ trackId, referendumIndex }) =>
@@ -139,7 +139,7 @@ function PopupContent({ votes = [], unlockTracks = [], onInBlock = noop }) {
       <TxSubmissionButton
         title="Confirm"
         getTxFunc={getTxFunc}
-        onInBlock={onInBlock}
+        {...batchCallbacks(onInBlock)}
       />
     </>
   );

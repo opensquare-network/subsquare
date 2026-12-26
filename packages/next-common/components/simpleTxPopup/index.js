@@ -34,6 +34,7 @@ export default function SimpleTxPopup({
   children,
   getTxFunc = noop,
   confirmText = "Confirm",
+  onTxError = noop,
   onSubmitted = noop,
   onInBlock = noop,
   onFinalized = noop,
@@ -46,6 +47,7 @@ export default function SimpleTxPopup({
       <PopupContent
         getTxFunc={getTxFunc}
         confirmText={confirmText}
+        onTxError={onTxError}
         onSubmitted={onSubmitted}
         onInBlock={onInBlock}
         onFinalized={onFinalized}

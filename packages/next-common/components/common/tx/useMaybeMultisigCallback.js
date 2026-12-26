@@ -23,14 +23,17 @@ export function useMaybeMultisigCallback({ onInBlock, onFinalized }) {
 
 function useMultisigOnInBlock(originalCallback) {
   const dispatch = useDispatch();
-  return useCallback(() => {
-    dispatch(
-      newSuccessToast(
-        "Multisig transaction submitted and other signatories will see it on subsquare soon.",
-      ),
-    );
-    originalCallback?.();
-  }, [dispatch, originalCallback]);
+  return useCallback(
+    (data) => {
+      dispatch(
+        newSuccessToast(
+          "Multisig transaction submitted and other signatories will see it on subsquare soon.",
+        ),
+      );
+      originalCallback?.(data);
+    },
+    [dispatch, originalCallback],
+  );
 }
 
 function useMultisigOnFinalized(originalCallback) {

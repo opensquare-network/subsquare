@@ -99,6 +99,7 @@ export function useSendTransaction(api, destinationChain) {
     async ({
       signal,
       tx,
+      sequence,
       onTxStart = noop,
       onInBlock = noop,
       onSubmitted = noop,
@@ -159,13 +160,22 @@ export function useSendTransaction(api, destinationChain) {
         if (signal.aborted && !handedOff) return;
         releaseApi?.();
         dispatch(removeToast(toastId));
+        const message = sequence
+          ? `Transaction ${sequence.transactionIndex + 1} of ${
+              sequence.transactionCount
+            }. ${e.message}`
+          : e.message;
         if (e.message === "Cancelled") {
-          dispatch(newWarningToast(e.message));
+          dispatch(newWarningToast(message));
           onCancelled();
         } else {
-          dispatch(newErrorToast(e.message));
+          dispatch(newErrorToast(message));
         }
-        onTxError?.(e);
+        onTxError?.(
+          sequence
+            ? Object.assign(new Error(message), { cause: e, ...e, ...sequence })
+            : e,
+        );
       };
 
       const options = {
@@ -259,7 +269,8 @@ export function useSendTransaction(api, destinationChain) {
 
   const sendTxFunc = useCallback(
     ({ tx, getTx, ...callbacks }) =>
-      run(async (signal, startSending) => {
+      run(async (controller, startSending) => {
+        const { signal } = controller;
         if (isWatchOnly || !api || !signerAccount) {
           const message = isWatchOnly
             ? WATCH_ONLY_TOOLTIP_TEXT
@@ -284,7 +295,7 @@ export function useSendTransaction(api, destinationChain) {
         await sendSequence(
           prepared,
           sendOne,
-          signal,
+          controller,
           callbacks,
           shouldSendSignetTx(signerAccount),
         );
@@ -297,9 +308,10 @@ export function useSendTransaction(api, destinationChain) {
 
 // Wait for inclusion before reading the next nonce. Signet only reports
 // submission to its multisig service. Cancellation never completes the batch.
-async function sendSequence(txs, sendOne, signal, callbacks, isSignet) {
+async function sendSequence(txs, sendOne, controller, callbacks, isSignet) {
   if (!txs.length) return;
-  for (const tx of txs) {
+  const { signal } = controller;
+  for (const [transactionIndex, tx] of txs.entries()) {
     if (signal.aborted) return;
     const included = await new Promise((resolve) => {
       const finish = (ok) => {
@@ -312,18 +324,24 @@ async function sendSequence(txs, sendOne, signal, callbacks, isSignet) {
         ...callbacks,
         tx,
         signal,
+        sequence: { transactionIndex, transactionCount: txs.length },
         onInBlock(data) {
           finish(true);
-          callbacks.onInBlock?.(data);
+          callbacks.onInBlock?.({
+            ...data,
+            hasMore: transactionIndex < txs.length - 1,
+            signal,
+          });
         },
         onSubmitted() {
           if (isSignet) finish(true);
         },
         onTxError(error) {
-          stop();
+          // An earlier chunk may still fail while the next nonce is loading.
+          controller.abort(error);
           callbacks.onTxError?.(error);
         },
-      }).catch(stop);
+      }).catch(() => controller.abort());
     });
     if (!included) return;
   }

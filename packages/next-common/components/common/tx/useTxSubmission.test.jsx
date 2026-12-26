@@ -6,6 +6,7 @@ import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import useTxSubmission from "./useTxSubmission";
 import TxSubmissionButton from "./txSubmissionButton";
 import { useSendTransaction } from "next-common/hooks/useSendTransaction";
+import { batchCallbacks } from "next-common/utils/sendTransaction/batchCallbacks";
 
 let api, signer, setup, build, root, controller, el, calls, options;
 const noop = () => {};
@@ -185,6 +186,64 @@ it("submits two chunks once in order after inclusion", async () => {
   expect(options.onSubmitted).toHaveBeenCalledOnce();
   expect(controller.isSubmitting).toBe(false);
 });
+it.each(["interrupted", "dropped", "dismissed", "success"])(
+  "refreshes OpenGov after a %s sequence without prematurely closing the signer",
+  async (outcome) => {
+    const refresh = vi.fn(),
+      success = vi.fn();
+    Object.assign(options, batchCallbacks(refresh, success));
+    build.mockResolvedValue([tx(1), tx(2), tx(3)]);
+    await show();
+    await click();
+    await act(async () => calls[0].notify(included));
+    await act(async () => calls[1].notify(included));
+    expect(refresh).not.toHaveBeenCalled();
+    expect(success).not.toHaveBeenCalled();
+    await act(async () => {
+      if (outcome === "dismissed") root.render(null);
+      else if (outcome === "interrupted")
+        calls[2].notify({
+          ...included,
+          events: [
+            event("utility", "BatchInterrupted", [1, { type: "NotVoter" }]),
+            ...successEvents,
+          ],
+        });
+      else if (outcome === "dropped")
+        calls[2].notify({ status: { isDropped: true } });
+      else calls[2].notify(included);
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(success).toHaveBeenCalledTimes(outcome === "success" ? 1 : 0);
+    expect(options.onSubmitted).toHaveBeenCalledTimes(
+      outcome === "success" ? 1 : 0,
+    );
+  },
+);
+it.each(["BatchInterrupted", "BatchCompletedWithErrors"])(
+  "refreshes the first partial chunk on %s without advancing",
+  async (method) => {
+    const refresh = vi.fn(),
+      success = vi.fn();
+    Object.assign(options, batchCallbacks(refresh, success));
+    build.mockResolvedValue([tx(1), tx(2)]);
+    await show();
+    await click();
+    await act(async () =>
+      calls[0].notify({
+        ...included,
+        events: [
+          event("utility", method, [1, { type: "NotVoter" }]),
+          ...successEvents,
+        ],
+      }),
+    );
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(success).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(1);
+    expect(controller.isSubmitting).toBe(false);
+  },
+);
 it("normal in-block system error stops a sequence", async () => {
   build.mockResolvedValue([tx(1), tx(2)]);
   await show();
@@ -199,6 +258,74 @@ it("normal in-block system error stops a sequence", async () => {
   expect(calls).toHaveLength(1);
   expect(controller.isSubmitting).toBe(false);
   expect(options.onSubmitted).not.toHaveBeenCalled();
+});
+it("refreshes again for a partial receipt received after dismissal", async () => {
+  const refresh = vi.fn(),
+    success = vi.fn();
+  Object.assign(options, batchCallbacks(refresh, success));
+  build.mockResolvedValue([tx(1), tx(2)]);
+  await show();
+  await click();
+  await act(async () => calls[0].notify(included));
+  await act(async () => root.render(null));
+  expect(refresh).toHaveBeenCalledOnce();
+  calls[1].notify({
+    ...included,
+    events: [
+      event("utility", "BatchInterrupted", [1, { type: "NotVoter" }]),
+      ...successEvents,
+    ],
+  });
+  expect(refresh).toHaveBeenCalledTimes(2);
+  expect(success).not.toHaveBeenCalled();
+});
+it("reports the interrupted chunk and stops before the next signature", async () => {
+  build.mockResolvedValue([tx(1), tx(2), tx(3)]);
+  await show();
+  await click();
+  await act(async () => calls[0].notify(included));
+  const events = [
+    event("utility", "BatchInterrupted", [1, { type: "NotDelegating" }]),
+    ...successEvents,
+  ];
+  await act(async () => {
+    calls[1].notify({ ...included, events });
+    calls[1].notify({ status: { isFinalized: true }, events });
+  });
+  expect(calls.map((c) => c.id)).toEqual([1, 2]);
+  expect(options.onTxError).toHaveBeenCalledOnce();
+  expect(options.onTxError).toHaveBeenCalledWith(
+    expect.objectContaining({
+      outcome: "interrupted",
+      failedIndex: 1,
+      transactionIndex: 1,
+      transactionCount: 3,
+    }),
+  );
+  expect(options.onInBlock).toHaveBeenCalledOnce();
+  expect(options.onSubmitted).not.toHaveBeenCalled();
+  expect(options.onFinalized).not.toHaveBeenCalled();
+  expect(controller.isSubmitting).toBe(false);
+  build.mockResolvedValue(tx(4));
+  await click();
+  expect(calls.map((c) => c.id)).toEqual([1, 2, 4]);
+});
+it("stops a pending nonce read when the previous transaction times out", async () => {
+  const pending = Promise.withResolvers();
+  build.mockResolvedValue([tx(1), tx(2)]);
+  await show();
+  await click();
+  api.query.system.account = vi.fn(() => pending.promise);
+  await act(async () => calls[0].notify(included));
+  expect(api.query.system.account).toHaveBeenCalledOnce();
+  await act(async () =>
+    calls[0].notify({ status: { isFinalityTimeout: true } }),
+  );
+  await act(async () => pending.resolve({ nonce: 2 }));
+  expect(calls).toHaveLength(1);
+  expect(controller.isSubmitting).toBe(false);
+  expect(options.onSubmitted).not.toHaveBeenCalled();
+  expect(options.onTxError).toHaveBeenCalledOnce();
 });
 it("keeps the confirmation button disabled while enabling the extension", async () => {
   const pending = Promise.withResolvers();

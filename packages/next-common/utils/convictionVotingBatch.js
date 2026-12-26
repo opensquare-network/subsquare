@@ -43,11 +43,8 @@ function getNormalLimit(blockWeights) {
 /**
  * Keep only the tracks whose current voting state still allows the call.
  *
- * `utility.batch` is atomic: if a partially successful delegate/undelegate is
- * retried with the tracks of the already sent chunks included, the first
- * `AlreadyDelegating` / `NotDelegating` call fails the whole batch again, so the
- * retry could never succeed. Drop the tracks that are already in the requested
- * state before building the next attempt.
+ * An interrupted `utility.batch` retains earlier changes. Repeating a
+ * completed track can interrupt the retry before it reaches the remaining calls.
  */
 export async function filterConvictionVotingTracks(
   api,
@@ -77,7 +74,7 @@ export async function filterConvictionVotingTracks(
  * Keep only the votes that still exist in the account's current voting record.
  *
  * `convictionVoting.removeVote` returns `NotVoter` when the vote is already
- * gone, and `utility.batch` is atomic, so a retry after a partially sent batch
+ * gone. To avoid interrupting the remaining calls, a retry
  * must not include the votes that were already removed.
  */
 export async function filterExistingVotes(api, address, votes) {
