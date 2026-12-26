@@ -1,9 +1,6 @@
 import { inject, isMimirReady, MIMIR_REGEXP } from "@mimirdev/apps-inject";
 import { noop } from "lodash-es";
-import {
-  createSendTxEventHandler,
-  getFeeAssetMultiLocation,
-} from "./sendSubstrateTx";
+import { watchTransaction, getFeeAssetMultiLocation } from "./sendSubstrateTx";
 import getOriginForExtension from "next-common/utils/extension/origin";
 
 export async function tryInitMimir() {
@@ -67,18 +64,10 @@ export async function maybeSendMimirTx({
       signOptions.assetId = getFeeAssetMultiLocation(feeAssetLocation);
     }
 
-    const unsub = await tx.signAndSend(
-      signerAddress,
-      signOptions,
-      createSendTxEventHandler({
-        onFinalized,
-        onInBlock,
-        onError,
-        unsub: () => unsub(),
-      }),
+    await watchTransaction(
+      (notify) => tx.signAndSend(signerAddress, signOptions, notify),
+      { onFinalized, onInBlock, onError, onSubmitted },
     );
-
-    onSubmitted();
   } catch (e) {
     onError(e);
   }

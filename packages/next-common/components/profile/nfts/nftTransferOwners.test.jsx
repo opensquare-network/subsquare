@@ -100,6 +100,9 @@ it("shares one sorted best-block read across consumers and reopens, but never ac
   expect(items[0].itemOwners[2]).toBe("bob");
 });
 
+const successEvents = [
+  { event: { section: "system", method: "ExtrinsicSuccess" } },
+];
 it("keeps owners after a failed transfer and retries a failed item read on reopen", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const read = vi
@@ -159,13 +162,18 @@ it("refreshes only the transferred collection when open and again after finaliza
   await render(details);
   owner = "bob";
   await act(async () =>
-    notify({ status: { isInBlock: true, asInBlock: "block" } }),
+    notify({
+      events: successEvents,
+      status: { isInBlock: true, asInBlock: "block" },
+    }),
   );
   expect(items[0].itemOwners[2]).toBe("bob");
   expect(items[1].itemOwners[2]).toBe("alice");
   expect(read).toHaveBeenCalledTimes(3);
   await render(null);
-  await act(async () => notify({ status: { isFinalized: true } }));
+  await act(async () =>
+    notify({ events: successEvents, status: { isFinalized: true } }),
+  );
   expect(read).toHaveBeenCalledTimes(3);
   await render(details);
   expect(read).toHaveBeenCalledTimes(4);

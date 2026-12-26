@@ -1,5 +1,5 @@
 import { noop } from "lodash-es";
-import { createSendTxEventHandler } from "./sendSubstrateTx";
+import { watchTransaction } from "./sendSubstrateTx";
 
 export async function sendWalletConnectTx({
   api,
@@ -24,16 +24,12 @@ export async function sendWalletConnectTx({
 
     tx.addSignature(signerAddress, signature, rawPayload.toU8a());
 
-    const unsub = await tx.send(
-      createSendTxEventHandler({
-        onFinalized,
-        onInBlock,
-        onError,
-        unsub: () => unsub(),
-      }),
-    );
-
-    onSubmitted();
+    await watchTransaction((notify) => tx.send(notify), {
+      onFinalized,
+      onInBlock,
+      onError,
+      onSubmitted,
+    });
   } catch (error) {
     onError(error);
   }

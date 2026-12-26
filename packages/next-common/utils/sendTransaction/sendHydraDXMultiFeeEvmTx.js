@@ -4,7 +4,7 @@ import getChainSettings from "../consts/settings";
 import { getEvmSignerAddress } from "../mixedChainUtil";
 import { noop } from "lodash-es";
 import BigNumber from "bignumber.js";
-import { createSendTxEventHandler } from "./sendSubstrateTx";
+import { watchTransaction } from "./sendSubstrateTx";
 import { DISPATCH_PRECOMPILE_ADDRESS, prepareEthereum } from "./sendEvmTx";
 import CallPermitAbi from "./hydradx/callPermitAbi.json";
 import CallPermit from "./hydradx/callPermitType.json";
@@ -117,16 +117,12 @@ async function dispatchCall({
   );
 
   try {
-    const unsub = await finalTx.send(
-      createSendTxEventHandler({
-        onFinalized,
-        onInBlock,
-        onError,
-        unsub: () => unsub(),
-      }),
-    );
-
-    onSubmitted();
+    await watchTransaction((notify) => finalTx.send(notify), {
+      onFinalized,
+      onInBlock,
+      onError,
+      onSubmitted,
+    });
   } catch (e) {
     onError(e);
   }
