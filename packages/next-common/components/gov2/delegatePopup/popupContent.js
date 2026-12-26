@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { onOpenGovDelegationInBlock } from "next-common/utils/delegationInBlock";
+import { batchCallbacks } from "next-common/utils/sendTransaction/batchCallbacks";
 
 import { useAddressVotingBalance } from "next-common/utils/hooks/useAddressVotingBalance";
 import { checkInputValue, isSameAddress } from "next-common/utils";
@@ -29,7 +30,12 @@ import {
 } from "next-common/utils/convictionVotingBatch";
 
 export default function PopupContent({ defaultTargetAddress, targetDisabled }) {
-  const { tracks, showTrackSelect = true, onInBlock = noop } = usePopupParams();
+  const {
+    tracks,
+    showTrackSelect = true,
+    onInBlock = noop,
+    onRefresh,
+  } = usePopupParams();
 
   const signerAccount = useSignerAccount();
   const extensionAccounts = useExtensionAccounts();
@@ -120,9 +126,7 @@ export default function PopupContent({ defaultTargetAddress, targetDisabled }) {
         return;
       }
 
-      // A previous attempt may already have delegated some of the selected
-      // tracks (utility.batch is atomic, so a partially sent batch must not be
-      // replayed with those tracks included).
+      // An interrupted batch keeps the tracks delegated before the failure.
       const trackIdsToDelegate = await filterConvictionVotingTracks(
         api,
         signerAddress,
@@ -205,7 +209,7 @@ export default function PopupContent({ defaultTargetAddress, targetDisabled }) {
       </AdvanceSettings>
       <TxSubmissionButton
         getTxFunc={getTxFuncForSubmit}
-        onInBlock={onOpenGovDelegationInBlock(onInBlock)}
+        {...batchCallbacks(onOpenGovDelegationInBlock(onRefresh), onInBlock)}
         disabled={disabled}
       />
     </>

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { onOpenGovDelegationInBlock } from "next-common/utils/delegationInBlock";
 import { chunk, noop } from "lodash-es";
+import { batchCallbacks } from "next-common/utils/sendTransaction/batchCallbacks";
 import SimpleTxPopup from "next-common/components/simpleTxPopup";
 import { useContextApi } from "next-common/context/api";
 import { useSignerAccount } from "next-common/components/popupWithSigner/context";
@@ -57,9 +58,7 @@ export default function UndelegateAllPopup({
       return;
     }
 
-    // Skip the tracks that are not delegated anymore, e.g. the tracks of a
-    // chunk that already succeeded in a previous attempt. A retried atomic
-    // batch must not contain a NotDelegating call.
+    // A repeated undelegation would interrupt the remaining calls.
     const trackIdsToUndelegate = await filterConvictionVotingTracks(
       api,
       signerAddress,
@@ -85,7 +84,7 @@ export default function UndelegateAllPopup({
       title="Undelegate All"
       getTxFunc={getTxFunc}
       onClose={onClose}
-      onInBlock={onOpenGovDelegationInBlock(onInBlock)}
+      {...batchCallbacks(onOpenGovDelegationInBlock(onInBlock))}
     >
       {chunks.length > 1 && (
         <div className="text12Medium text-textTertiary">

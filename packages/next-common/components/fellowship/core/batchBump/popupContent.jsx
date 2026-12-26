@@ -1,5 +1,6 @@
 import { useCallback, useState, memo, useEffect, useMemo } from "react";
 import TxSubmissionButton from "next-common/components/common/tx/txSubmissionButton";
+import { batchCallbacks } from "next-common/utils/sendTransaction/batchCallbacks";
 import { useContextApi } from "next-common/context/api";
 import { useCoreFellowshipPallet } from "next-common/context/collectives/collectives";
 import { rankColumn, memberColumn } from "./columns";
@@ -74,7 +75,7 @@ function PopupContent({ expiredMembers, isLoading, onInBlock, onFinalized }) {
       </AdvanceSettings>
       <TxSubmissionButton
         getTxFunc={getTxFunc}
-        onInBlock={onInBlock}
+        {...batchCallbacks(onInBlock)}
         onFinalized={_onFinalized}
         disabled={selectedRows?.length === 0}
       />

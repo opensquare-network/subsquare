@@ -27,9 +27,8 @@ export default function NewDelegateButton({
   const [showDelegatePopup, setShowDelegatePopup] = useState(false);
 
   const onDelegateInBlock = useCallback(() => {
-    refresh();
     dispatch(newSuccessToast("Delegate success"));
-  }, [dispatch, refresh]);
+  }, [dispatch]);
 
   return (
     <>
@@ -48,6 +47,7 @@ export default function NewDelegateButton({
           defaultTargetAddress={defaultTargetAddress}
           targetDisabled={targetDisabled}
           onInBlock={onDelegateInBlock}
+          onRefresh={refresh}
           onClose={() => setShowDelegatePopup(false)}
         />
       )}

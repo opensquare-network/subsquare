@@ -4,6 +4,7 @@ import { useTxBuilder } from "next-common/hooks/useTxBuilder";
 import { useChainSettings } from "next-common/context/chain";
 import { toPrecision } from "next-common/utils";
 import TxSubmissionButton from "next-common/components/common/tx/txSubmissionButton";
+import { batchCallbacks } from "next-common/utils/sendTransaction/batchCallbacks";
 import PopupWithSigner from "next-common/components/popupWithSigner";
 import Signer from "next-common/components/popup/fields/signerField";
 import SecondaryButton from "next-common/lib/button/secondary";
@@ -100,9 +101,7 @@ function ClaimEraPopupContent({ eraData, onBack }) {
 
   const handleInBlock = useCallback(() => {
     dispatch(newSuccessToast("Claimed successfully, refreshing rewards..."));
-
-    update();
-  }, [dispatch, update]);
+  }, [dispatch]);
 
   return (
     <div className="space-y-4">
@@ -122,7 +121,7 @@ function ClaimEraPopupContent({ eraData, onBack }) {
         <SecondaryButton onClick={onBack}>Back</SecondaryButton>
         <TxSubmissionButton
           getTxFunc={getTxFuncForSubmit}
-          onInBlock={handleInBlock}
+          {...batchCallbacks(update, handleInBlock)}
         />
       </div>
     </div>

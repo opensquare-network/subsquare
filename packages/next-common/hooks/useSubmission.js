@@ -46,9 +46,7 @@ export default function useSubmission({
       session.controller = controller;
       setState({ owner, wrapping: true });
       try {
-        await task(controller.signal, () =>
-          setState({ owner, wrapping: false }),
-        );
+        await task(controller, () => setState({ owner, wrapping: false }));
       } finally {
         session.controller = null;
         if (current.current === session) setState(null);
