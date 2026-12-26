@@ -5,6 +5,7 @@ const empty = { loading: false, result: undefined };
 export const waitingStore = {
   subscribe: () => () => {},
   getSnapshot: () => waiting,
+  retry: () => {},
 };
 export const emptyStore = { ...waitingStore, getSnapshot: () => empty };
 
@@ -19,6 +20,12 @@ async function unsubscribe(stop) {
 function setSnapshot(entry, snapshot) {
   entry.snapshot = snapshot;
   entry.listeners.forEach((notify) => notify());
+}
+
+function stopSubscription(entry) {
+  const attempt = entry.attempt;
+  entry.attempt = null;
+  unsubscribe(attempt?.stop);
 }
 
 async function startSubscription(entry, start) {
@@ -36,10 +43,11 @@ async function startSubscription(entry, start) {
     // A slow RPC may return its handle after a different visit to the same key.
     if (entry.attempt === attempt) attempt.stop = stop;
     else unsubscribe(stop);
-  } catch (error) {
+  } catch (reason) {
     if (entry.attempt !== attempt) return;
     // A rejected RPC can still invoke the callback it received.
     entry.attempt = null;
+    const error = reason || new Error("Subscription rejected without a reason");
     console.error("Failed to start subscription", error);
     setSnapshot(entry, { loading: false, result: undefined, error });
   }
@@ -50,6 +58,20 @@ async function startSubscription(entry, start) {
 export function createSubscriptionStore(api, key, start) {
   return {
     getSnapshot: () => subscriptions.get(api)?.get(key)?.snapshot ?? waiting,
+    // A reader may also need to retry a value it could not decode. Only the
+    // exact snapshot that prompted the retry can replace the shared attempt.
+    retry(snapshot) {
+      const entry = subscriptions.get(api)?.get(key);
+      if (
+        !entry?.listeners.size ||
+        entry.snapshot !== snapshot ||
+        snapshot.loading
+      )
+        return;
+      stopSubscription(entry);
+      setSnapshot(entry, waiting);
+      startSubscription(entry, start);
+    },
     subscribe(listener) {
       let entries = subscriptions.get(api);
       if (!entries) {
@@ -71,9 +93,7 @@ export function createSubscriptionStore(api, key, start) {
         // Allow React Strict Mode and same-turn remounts to reuse the handle.
         entry.cleanup = setTimeout(() => {
           entries.delete(key);
-          const attempt = entry.attempt;
-          entry.attempt = null;
-          unsubscribe(attempt?.stop);
+          stopSubscription(entry);
         }, 0);
       };
     },

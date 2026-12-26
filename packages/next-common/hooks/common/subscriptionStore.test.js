@@ -35,6 +35,14 @@ it.each(["throw", "reject"])(
   },
 );
 
+it("distinguishes a rejection without a reason from an empty result", async () => {
+  const store = createSubscriptionStore({}, "a", () => Promise.reject());
+  const leave = store.subscribe(vi.fn());
+  await Promise.resolve();
+  expect(store.getSnapshot().error).toBeInstanceOf(Error);
+  leave();
+});
+
 it("reuses a pending start on same-turn remount and releases its late handle once", async () => {
   const pending = Promise.withResolvers();
   const start = vi.fn().mockReturnValueOnce(pending.promise);
@@ -78,4 +86,75 @@ it("handles a rejected unsubscribe without affecting the next visit", async () =
   const leaveNew = store.subscribe(vi.fn());
   expect(start).toHaveBeenCalledTimes(2);
   leaveNew();
+});
+
+it("shares one retry per snapshot across readers, including repeated failures", async () => {
+  const api = {};
+  const error = new Error("offline");
+  const stop = vi.fn();
+  const start = vi
+    .fn()
+    .mockRejectedValueOnce(error)
+    .mockRejectedValueOnce(error)
+    .mockReturnValue(stop);
+  const a = createSubscriptionStore(api, "a", start);
+  const b = createSubscriptionStore(api, "a", start);
+  const first = vi.fn();
+  const second = vi.fn();
+  const leaveA = a.subscribe(first);
+  await Promise.resolve();
+  const failed = a.getSnapshot();
+  const leaveB = b.subscribe(second);
+  expect(b.getSnapshot()).toBe(failed);
+  expect(start).toHaveBeenCalledOnce();
+  first.mockClear();
+  b.retry(failed);
+  a.retry(failed);
+  a.retry(a.getSnapshot());
+  expect(first).toHaveBeenCalledOnce();
+  expect(second).toHaveBeenCalledOnce();
+  expect(a.getSnapshot().loading).toBe(true);
+  await Promise.resolve();
+  const nextFailure = b.getSnapshot();
+  expect(nextFailure.error).toBe(error);
+  a.retry(failed);
+  expect(start).toHaveBeenCalledTimes(2);
+  a.retry(nextFailure);
+  await Promise.resolve();
+  start.mock.calls[0][0]("late");
+  expect(b.getSnapshot().loading).toBe(true);
+  start.mock.calls[2][0]("recovered");
+  const recovered = b.getSnapshot();
+  expect(recovered.result).toBe("recovered");
+  start.mock.calls[1][0]("late");
+  start.mock.calls[2][0]("recovered");
+  expect(a.getSnapshot()).toBe(recovered);
+  leaveA();
+  vi.runOnlyPendingTimers();
+  expect(stop).not.toHaveBeenCalled();
+  leaveB();
+  b.retry(recovered);
+  vi.runOnlyPendingTimers();
+  expect(stop).toHaveBeenCalledOnce();
+  expect(start).toHaveBeenCalledTimes(3);
+});
+
+it("discards a late handle when a reader retries an unusable value", async () => {
+  const pending = Promise.withResolvers();
+  const stop = vi.fn();
+  const start = vi.fn().mockReturnValueOnce(pending.promise);
+  const store = createSubscriptionStore({}, "a", start);
+  const leave = store.subscribe(vi.fn());
+  start.mock.calls[0][0](undefined);
+  const invalid = store.getSnapshot();
+  store.retry(invalid);
+  start.mock.calls[1][0]("valid");
+  pending.resolve(stop);
+  await pending.promise;
+  expect(stop).toHaveBeenCalledOnce();
+  start.mock.calls[0][0]("late");
+  store.retry(invalid);
+  expect(store.getSnapshot().result).toBe("valid");
+  expect(start).toHaveBeenCalledTimes(2);
+  leave();
 });
