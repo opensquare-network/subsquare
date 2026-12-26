@@ -5,7 +5,9 @@ import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Provider } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
-import myReferendaVoting from "next-common/store/reducers/myOnChainData/referenda/myReferendaVoting";
+import myReferendaVoting, {
+  incMyReferendaVotesTrigger,
+} from "next-common/store/reducers/myOnChainData/referenda/myReferendaVoting";
 import useVoteBalance from "next-common/hooks/account/useVoteBalance";
 import useFetchMyReferendaVoting from "next-common/components/myvotes/referenda/useFetchMyReferendaVoting";
 import useSubClassLocks from "next-common/components/myvotes/referenda/useSubClassLocks";
@@ -152,14 +154,27 @@ it("waits for class locks and handles a residual lock with no votes", async () =
   await act(async () => locks.mock.calls[0][1]([]));
   expect(host.textContent).toBe("");
 });
-it("withholds the estimate on a failed outcome and retries it", async () => {
+it("retries a failed summary once for the carousel without replacing healthy locks", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   info.mockRejectedValueOnce(new Error("offline"));
-  await show(<Prompt />);
-  expect(host.textContent).toContain("Retry");
+  await show(
+    <>
+      <Prompt />
+      <Prompt />
+      <Prompt />
+    </>,
+  );
+  expect(host.querySelectorAll("button")).toHaveLength(3);
   expect(host.textContent).not.toContain("unlock,");
   await act(async () => host.querySelector("button").click());
-  expect(host.textContent).toContain("60");
+  expect(host.textContent.match(/60/g)).toHaveLength(3);
+  expect(entries).toHaveBeenCalledTimes(2);
+  expect(locks).toHaveBeenCalledOnce();
+  await act(async () => {
+    store.dispatch(incMyReferendaVotesTrigger());
+  });
+  expect(entries).toHaveBeenCalledTimes(3);
+  expect(locks).toHaveBeenCalledTimes(2);
 });
 it("does not report an amount when the lock subscription fails", async () => {
   locks.mockRejectedValueOnce(new Error("offline"));
@@ -168,6 +183,18 @@ it("does not report an amount when the lock subscription fails", async () => {
   expect(host.textContent).not.toContain("60");
   await act(async () => host.querySelector("button").click());
   expect(host.textContent).toContain("60");
+  expect(entries).toHaveBeenCalledOnce();
+  expect(locks).toHaveBeenCalledTimes(2);
+});
+it("retries both reads when the summary and class locks fail together", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  entries.mockRejectedValueOnce(new Error("offline"));
+  locks.mockRejectedValueOnce(new Error("offline"));
+  await show(<Prompt />);
+  await act(async () => host.querySelector("button").click());
+  expect(host.textContent).toContain("60");
+  expect(entries).toHaveBeenCalledTimes(2);
+  expect(locks).toHaveBeenCalledTimes(2);
 });
 it("rejects late vote data when switching nodes", async () => {
   const old = Promise.withResolvers();

@@ -72,6 +72,8 @@ Teleport requests the source and destination networks when its popup opens. The 
 
 `hooks/common/subscriptionStore.js` shares a snapshot within an API instance, chain, query mode and encoded storage key. The first mounted listener starts the request. The last listener schedules cleanup on the next timer tick so a same-turn remount can reuse it. A late handle is released if its entry has already gone away. SSR uses a loading snapshot and starts no RPC. Derive display values from the current snapshot to avoid carrying old account or membership data across transitions.
 
+When startup fails, the store ignores further callbacks from that attempt. A reader can call `store.retry(snapshot)` with the failed or undecodable snapshot it displayed. All mounted readers of the same key share the new attempt. Repeated clicks and retries from stale snapshots have no effect. Keep retry counters out of the key so the Democracy list and vote popup recover together.
+
 ## Business differences
 
 Discussions and Fellowship applications use `services/serverSide/offChainPostDetail.js` and `components/detail/common/offChainDetail.jsx`. Navigation data loads independently of the post and remains available on missing pages. Both pages key their editor and comments to the post. Neither needs block polling.
