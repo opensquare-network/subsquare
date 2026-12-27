@@ -39,6 +39,7 @@ export default function useTxSubmission({
           const wrap = (item) => wrapTransaction(apiToUse, item, signerAccount);
           return Array.isArray(tx) ? Promise.all(tx.map(wrap)) : wrap(tx);
         },
+        multisig: signerAccount?.multisig,
         onTxStart,
         onSubmitted,
         onInBlock: maybeMultisigOnInBlock,

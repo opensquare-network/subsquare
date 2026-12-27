@@ -88,7 +88,7 @@ afterEach(() => {
 
 it("shares one ten-round refresh across both finalization callbacks and survives popup close", async () => {
   await invoke(() => {
-    afterSubmit();
+    afterSubmit({ multisigOutcome: "executed" });
     afterSign();
   });
   act(() => root.render(null));
