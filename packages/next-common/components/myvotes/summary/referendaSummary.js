@@ -14,6 +14,7 @@ import {
   myReferendaVotingSelector,
 } from "next-common/store/reducers/myOnChainData/referenda/myReferendaVoting";
 import dynamicPopup from "next-common/lib/dynamic/popup";
+import useRealAddress from "next-common/utils/hooks/useRealAddress";
 
 const ClearExpiredReferendaVotePopup = dynamicPopup(() =>
   import("../clearExpiredReferendaVotePopup"),
@@ -21,6 +22,7 @@ const ClearExpiredReferendaVotePopup = dynamicPopup(() =>
 
 export default function ReferendaSummary({ retryVotes, retryLocks }) {
   const dispatch = useDispatch();
+  const address = useRealAddress();
   const [dialog, setDialog] = useState(null);
   const voting = useSelector(myReferendaVotingSelector);
   const status = useSelector(votingStatusSelector);
@@ -61,7 +63,7 @@ export default function ReferendaSummary({ retryVotes, retryLocks }) {
     actionComponent = (
       <div
         className="cursor-pointer text-theme500 text-[12px]"
-        onClick={() => setDialog(voting)}
+        onClick={() => setDialog({ voting, ownerAddress: address })}
       >
         {voteExpiredReferenda.length <= 0 ? "Unlock" : "Clear expired votes"}
       </div>
@@ -87,14 +89,18 @@ export default function ReferendaSummary({ retryVotes, retryLocks }) {
         unLockable={unlockBalance?.toString()}
         actionComponent={actionComponent}
       />
-      {dialog === voting && actionComponent && (
-        <ClearExpiredReferendaVotePopup
-          votes={voteExpiredReferenda}
-          unlockTracks={tracksToUnlock}
-          onClose={() => setDialog(null)}
-          onInBlock={() => dispatch(incMyReferendaVotesTrigger())}
-        />
-      )}
+      {dialog &&
+        dialog.voting === voting &&
+        dialog.ownerAddress === address &&
+        actionComponent && (
+          <ClearExpiredReferendaVotePopup
+            ownerAddress={dialog.ownerAddress}
+            votes={voteExpiredReferenda}
+            unlockTracks={tracksToUnlock}
+            onClose={() => setDialog(null)}
+            onInBlock={() => dispatch(incMyReferendaVotesTrigger())}
+          />
+        )}
     </>
   );
 }

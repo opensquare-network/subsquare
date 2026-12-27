@@ -16,6 +16,12 @@ export default defineConfig({
             id,
           ) ||
           id.endsWith("/next-common/components/emptyList.js") ||
+          /\/next-common\/components\/popupWithSigner\/context\/(signer|params)\.js$/.test(
+            id,
+          ) ||
+          /\/next-common\/components\/(summary\/delegation\/undelegateAllPopup|myvotes\/clearExpiredReferendaVotePopup)\/index\.js$/.test(
+            id,
+          ) ||
           id.endsWith(
             "/next-common/components/common/tx/txSubmissionButton.js",
           ) ||

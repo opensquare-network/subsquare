@@ -131,7 +131,7 @@ export default function PopupContent({ defaultTargetAddress, targetDisabled }) {
         api,
         signerAddress,
         selectedTracks,
-        (voting) => !voting?.isDelegating,
+        (voting) => voting.isCasting,
       );
       if (trackIdsToDelegate.length === 0) {
         toastError("All selected tracks are already delegated");

@@ -3,11 +3,10 @@ import { chunk, noop } from "lodash-es";
 import PopupLabel from "next-common/components/popup/label";
 import RelatedReferenda from "../popupCommon/relatedReferenda";
 import { useContextApi } from "next-common/context/api";
-import { useSignerAccount } from "next-common/components/popupWithSigner/context";
-import PopupWithSigner from "next-common/components/popupWithSigner";
+import { useCallerAddress } from "next-common/components/popupWithSigner/context";
+import VotingListPopup from "next-common/components/gov2/votingListPopup";
 import TxSubmissionButton from "next-common/components/common/tx/txSubmissionButton";
 import { batchCallbacks } from "next-common/utils/sendTransaction/batchCallbacks";
-import SignerWithBalance from "next-common/components/signerPopup/signerWithBalance";
 import AdvanceSettings from "next-common/components/summary/newProposalQuickStart/common/advanceSettings";
 import EstimatedGas from "next-common/components/estimatedGas";
 import {
@@ -36,8 +35,7 @@ function ExtraInfo({ relatedReferenda, relatedTracks }) {
 
 function PopupContent({ votes = [], unlockTracks = [], onInBlock = noop }) {
   const api = useContextApi();
-  const signerAccount = useSignerAccount();
-  const realAddress = signerAccount?.realAddress;
+  const realAddress = useCallerAddress();
 
   const relatedReferenda = Array.from(
     new Set((votes || []).map(({ referendumIndex }) => referendumIndex)),
@@ -89,10 +87,6 @@ function PopupContent({ votes = [], unlockTracks = [], onInBlock = noop }) {
   }, [api, realAddress, depVotes, depUnlockTracks]);
 
   const getTxFunc = useCallback(async () => {
-    if (!votes?.length && unlockTracks.length <= 0) {
-      throw new Error("No unLockable balance");
-    }
-
     // A repeated removal would interrupt the remaining calls with NotVoter.
     const votesToRemove = await filterExistingVotes(api, realAddress, votes);
 
@@ -105,7 +99,7 @@ function PopupContent({ votes = [], unlockTracks = [], onInBlock = noop }) {
 
     const allTxs = [...txsRemoveVote, ...txsUnlock];
     if (allTxs.length === 0) {
-      return;
+      throw new Error("No expired votes or tracks remain to unlock.");
     }
 
     const txs = chunk(allTxs, callsPerTx).map((txCalls) =>
@@ -122,7 +116,6 @@ function PopupContent({ votes = [], unlockTracks = [], onInBlock = noop }) {
 
   return (
     <>
-      <SignerWithBalance noSwitchSigner />
       <ExtraInfo
         relatedReferenda={relatedReferenda}
         relatedTracks={unlockTracks}
@@ -146,18 +139,23 @@ function PopupContent({ votes = [], unlockTracks = [], onInBlock = noop }) {
 }
 
 export default function ClearExpiredReferendaVotePopup({
+  ownerAddress,
   votes = [],
   unlockTracks = [],
   onClose,
   onInBlock = noop,
 }) {
   return (
-    <PopupWithSigner title="Clear Expired Votes" onClose={onClose}>
+    <VotingListPopup
+      ownerAddress={ownerAddress}
+      title="Clear Expired Votes"
+      onClose={onClose}
+    >
       <PopupContent
         votes={votes}
         unlockTracks={unlockTracks}
         onInBlock={onInBlock}
       />
-    </PopupWithSigner>
+    </VotingListPopup>
   );
 }
