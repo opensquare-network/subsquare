@@ -12,6 +12,18 @@ import {
 } from "../../popupWithSigner/context/signer";
 
 let api, user, multi, root, el, signer, estimate, submit, paymentInfo;
+vi.mock("next-common/utils/consts/isAssetHubMigrated", () => ({
+  isAssetHubMigrated: () => false,
+}));
+const num = (n) => ({ toNumber: () => n });
+const emptyTrack = {
+  isCasting: true,
+  asCasting: {
+    votes: [],
+    prior: [num(0), 0],
+    delegations: { votes: 0, capital: 0 },
+  },
+};
 vi.mock("next-common/context/user", () => ({ useUser: () => user }));
 vi.mock("next-common/context/connectedAccount", () => ({
   useConnectedAccount: () => ({ wallet: "polkadot-js" }),
@@ -77,7 +89,12 @@ beforeEach(() => {
   ]);
   paymentInfo = vi.fn(async () => ({ weight: { refTime: 1 } }));
   api = {
+    rpc: {
+      chain: { getHeader: async () => ({ hash: "best", number: num(100) }) },
+    },
+    at: async () => api,
     consts: {
+      convictionVoting: { voteLockingPeriod: num(10) },
       system: {
         blockWeights: {
           perClass: {
@@ -86,7 +103,15 @@ beforeEach(() => {
         },
       },
     },
-    query: { convictionVoting: { votingFor: { multi } } },
+    query: {
+      convictionVoting: {
+        votingFor: { multi },
+        classLocksFor: vi.fn(async () => [
+          [num(1), 10],
+          [num(2), 10],
+        ]),
+      },
+    },
     tx: {
       convictionVoting: {
         undelegate: (trackId) => ({ trackId, paymentInfo }),
@@ -141,9 +166,10 @@ it.each(["undelegate", "clear"])(
     expect(el.querySelector("button")).toBeNull();
     expect(el.querySelector("[role=alert]")).toBeTruthy();
     expect(multi).not.toHaveBeenCalled();
+    if (action === "clear") multi.mockResolvedValue([emptyTrack]);
     await show(popup("B"));
     await expect(submit()).resolves.toMatchObject({ trackId: 2 });
-    if (action === "clear") expect(multi).not.toHaveBeenCalled();
+    if (action === "clear") expect(multi).toHaveBeenCalledWith([["B", 2]]);
     else
       expect(multi).toHaveBeenCalledWith([
         ["B", 1],
@@ -182,7 +208,30 @@ it("does not fall through to unlock when vote verification fails", async () => {
   );
   multi
     .mockRejectedValueOnce(Error("RPC offline"))
-    .mockResolvedValueOnce([{ isCasting: true, asCasting: { votes: [] } }]);
+    .mockResolvedValueOnce([emptyTrack]);
   await expect(submit()).rejects.toThrow(/try again/i);
   await expect(submit()).resolves.toMatchObject({ trackId: 1, address: "A" });
+});
+
+it("does not sign a stale unlock after the vote and class lock are gone", async () => {
+  await show(
+    <ClearExpiredReferendaVotePopup
+      ownerAddress="A"
+      votes={[{ trackId: 1, referendumIndex: 10 }]}
+      unlockTracks={[1]}
+    />,
+  );
+  multi.mockResolvedValue([emptyTrack]);
+  await expect(estimate()).resolves.toMatchObject({ trackId: 1, address: "A" });
+  api.query.convictionVoting.classLocksFor.mockResolvedValue([]);
+  await expect(submit()).rejects.toThrow(/no expired/i);
+});
+
+it("blocks an unlock when the class lock read fails", async () => {
+  await show(
+    <ClearExpiredReferendaVotePopup ownerAddress="A" unlockTracks={[1]} />,
+  );
+  multi.mockResolvedValue([emptyTrack]);
+  api.query.convictionVoting.classLocksFor.mockRejectedValue(Error("offline"));
+  await expect(submit()).rejects.toThrow(/try again/i);
 });

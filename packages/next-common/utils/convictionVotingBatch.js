@@ -42,7 +42,7 @@ function getNormalLimit(blockWeights) {
 
 // Every requested track needs a known state. In particular, a missing reply
 // cannot be treated as a casting account or a vote that has already gone.
-async function readVotingFor(api, address, trackIds, select) {
+export async function readVotingFor(api, address, trackIds, select) {
   if (!address) throw new Error("Voting account unavailable. Reopen the list.");
   try {
     const records = await api.query.convictionVoting.votingFor.multi(
@@ -58,7 +58,7 @@ async function readVotingFor(api, address, trackIds, select) {
       if (delegating === casting) {
         throw new Error("Unknown voting state");
       }
-      return select(voting);
+      return select(voting, trackIds[index]);
     });
   } catch (cause) {
     throw new Error(
@@ -79,19 +79,6 @@ export async function filterConvictionVotingTracks(
   if (!trackIds?.length) return [];
   const keep = await readVotingFor(api, address, trackIds, predicate);
   return trackIds.filter((_, index) => keep[index]);
-}
-
-export async function filterExistingVotes(api, address, votes) {
-  if (!votes?.length) return [];
-  const trackIds = [...new Set(votes.map(({ trackId }) => trackId))];
-  const indexes = await readVotingFor(api, address, trackIds, (voting) => {
-    if (voting.isDelegating === true) return new Set();
-    return new Set(voting.asCasting.votes.map(([index]) => index.toNumber()));
-  });
-  const byTrack = new Map(trackIds.map((id, index) => [id, indexes[index]]));
-  return votes.filter(({ trackId, referendumIndex }) =>
-    byTrack.get(trackId).has(referendumIndex),
-  );
 }
 
 /**

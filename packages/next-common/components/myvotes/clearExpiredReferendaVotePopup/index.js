@@ -11,9 +11,10 @@ import AdvanceSettings from "next-common/components/summary/newProposalQuickStar
 import EstimatedGas from "next-common/components/estimatedGas";
 import {
   DEFAULT_CONVICTION_VOTING_CALLS_PER_TX,
-  filterExistingVotes,
   getConvictionVotingCallsPerTx,
 } from "next-common/utils/convictionVotingBatch";
+
+import readRemainingActions from "./readRemainingActions";
 
 function ExtraInfo({ relatedReferenda, relatedTracks }) {
   return (
@@ -87,13 +88,13 @@ function PopupContent({ votes = [], unlockTracks = [], onInBlock = noop }) {
   }, [api, realAddress, depVotes, depUnlockTracks]);
 
   const getTxFunc = useCallback(async () => {
-    // A repeated removal would interrupt the remaining calls with NotVoter.
-    const votesToRemove = await filterExistingVotes(api, realAddress, votes);
+    const { votes: votesToRemove, unlockTracks: tracksToUnlock } =
+      await readRemainingActions(api, realAddress, votes, unlockTracks);
 
     const txsRemoveVote = votesToRemove.map(({ trackId, referendumIndex }) =>
       api.tx.convictionVoting.removeVote(trackId, referendumIndex),
     );
-    const txsUnlock = unlockTracks.map((trackId) =>
+    const txsUnlock = tracksToUnlock.map((trackId) =>
       api.tx.convictionVoting.unlock(trackId, realAddress),
     );
 
