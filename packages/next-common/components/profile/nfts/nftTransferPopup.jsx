@@ -71,6 +71,11 @@ function PopupContent() {
       <TxSubmissionButton
         api={api}
         title="Confirm"
+        submissionKey={[
+          collectionId?.toString(),
+          itemId?.toString(),
+          transferToAddress,
+        ]}
         getTxFunc={getTxFunc}
         onInBlock={onInBlock}
         onFinalized={refreshOwnership}

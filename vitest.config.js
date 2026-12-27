@@ -15,6 +15,12 @@ export default defineConfig({
           /\/next\/pages\/(council\/motions|techcomm\/proposals|democracy\/referenda)\/index\.js$/.test(
             id,
           ) ||
+          id.endsWith(
+            "/next-common/components/popup/fields/useTransferAmount.js",
+          ) ||
+          id.endsWith(
+            "/next-common/components/preImages/createPreimagePopup/fields/useAddressComboField.js",
+          ) ||
           id.endsWith("/next-common/components/emptyList.js") ||
           /\/next-common\/components\/popupWithSigner\/context\/(signer|params)\.js$/.test(
             id,

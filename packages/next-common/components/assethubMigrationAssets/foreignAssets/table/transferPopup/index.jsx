@@ -3,7 +3,7 @@ import { useTransferPopup } from "./context";
 import dynamicPopup from "next-common/lib/dynamic/popup";
 
 const ForeignAssetTransferPopupContent = dynamicPopup(() =>
-  import("./content"),
+  import("../../../transferPopup"),
 );
 
 export default function ForeignAssetTransferPopup() {
@@ -15,6 +15,7 @@ export default function ForeignAssetTransferPopup() {
 
   return (
     <ForeignAssetTransferPopupContent
+      foreign
       asset={currentAsset}
       onClose={() => setVisible(false)}
     />

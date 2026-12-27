@@ -8,6 +8,7 @@ import { useMaybeMultisigCallback } from "./useMaybeMultisigCallback";
 
 export default function useTxSubmission({
   api,
+  submissionKey,
   getTxFunc = noop,
   onFinalized = noop,
   onInBlock = noop,
@@ -19,7 +20,11 @@ export default function useTxSubmission({
   const defaultApi = useContextApi();
   const apiToUse = api || defaultApi;
   const signerAccount = useSignerAccount();
-  const { sendTxFunc, isSubmitting, isWrapping } = useSendTransaction(apiToUse);
+  const { sendTxFunc, isSubmitting, isWrapping } = useSendTransaction(
+    apiToUse,
+    undefined,
+    submissionKey,
+  );
   const {
     onInBlock: maybeMultisigOnInBlock,
     onFinalized: maybeMultisigOnFinalized,
