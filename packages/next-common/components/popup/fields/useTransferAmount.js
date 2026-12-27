@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import TransferAmount from "./transferAmountField";
 import { checkTransferAmount } from "next-common/utils/checkTransferAmount";
 
@@ -21,16 +21,31 @@ export function useTransferAmount(props = {}) {
     />
   );
 
+  const balanceReady = !isLoading && transferrable != null;
+  const checked = useMemo(() => {
+    if (!balanceReady) return { error: "Transferable balance is unavailable" };
+    try {
+      return {
+        amount: checkTransferAmount({
+          transferAmount,
+          decimals,
+          transferrable,
+        }),
+      };
+    } catch (error) {
+      return { error: error.message };
+    }
+  }, [balanceReady, transferAmount, decimals, transferrable]);
+
   const getCheckedValue = useCallback(() => {
-    return checkTransferAmount({
-      transferAmount,
-      decimals,
-      transferrable,
-    });
-  }, [transferAmount, decimals, transferrable]);
+    if (checked.error) throw new Error(checked.error);
+    return checked.amount;
+  }, [checked]);
 
   return {
     value: transferAmount,
+    amount: checked.amount,
+    balanceReady,
     component,
     getCheckedValue,
   };

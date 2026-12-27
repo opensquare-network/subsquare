@@ -78,6 +78,8 @@ function PopupContent() {
   const {
     getCheckedValue: getCheckedTransferAmount,
     component: transferAmountField,
+    amount,
+    balanceReady,
     value: transferAmount,
   } = useTransferAmount({
     transferrable: balance?.transferrable,
@@ -133,6 +135,8 @@ function PopupContent() {
       <div className="flex justify-end">
         <TxSubmissionButton
           title="Confirm"
+          disabled={!balanceReady}
+          submissionKey={[transferToAddress, amount]}
           getTxFunc={getTxFuncForSubmit}
           onInBlock={onInBlock}
         />

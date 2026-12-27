@@ -6,6 +6,7 @@ import { useIsomorphicLayoutEffect } from "react-use";
 export default function useSubmission({
   api,
   destinationChain,
+  submissionKey,
   signer,
   isWatchOnly,
   feeAssetType,
@@ -37,6 +38,14 @@ export default function useSubmission({
       session.controller?.abort();
     };
   }, [owner]);
+
+  // Editing a form cancels the old request before wallet handoff. Keep its
+  // lock until it settles, including when the wallet is already open.
+  const revision = JSON.stringify(submissionKey);
+  useIsomorphicLayoutEffect(() => {
+    const session = current.current;
+    return () => session?.controller?.abort();
+  }, [owner, revision]);
 
   const run = useCallback(
     async (task) => {

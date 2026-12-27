@@ -9,6 +9,7 @@ import { useIsWatchOnly } from "next-common/context/connectedAccount";
 
 export default function TxSubmissionButton({
   api,
+  submissionKey,
   loading = false,
   loadingText,
   disabled = false,
@@ -29,6 +30,7 @@ export default function TxSubmissionButton({
   const isWatchOnly = useIsWatchOnly();
   const { isSubmitting, isWrapping, doSubmit } = useTxSubmission({
     api,
+    submissionKey,
     getTxFunc,
     onFinalized,
     onInBlock,

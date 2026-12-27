@@ -76,7 +76,7 @@ async function shouldSendHydraDXMultiFeeTx(api, signerAccount) {
   return currencyId.toNumber() !== HydradxAssets.WETH.assetId;
 }
 
-export function useSendTransaction(api, destinationChain) {
+export function useSendTransaction(api, destinationChain, submissionKey) {
   const dispatch = useDispatch();
   const signerAccount = useSignerAccount();
   const isWatchOnly = useIsWatchOnly();
@@ -90,6 +90,7 @@ export function useSendTransaction(api, destinationChain) {
   const { run, isSubmitting, isWrapping } = useSubmission({
     api,
     destinationChain,
+    submissionKey,
     signer: signerAccount,
     isWatchOnly,
     feeAssetType,

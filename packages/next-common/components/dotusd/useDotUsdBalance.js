@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { isNil } from "lodash-es";
 import { useAssetHubPapi } from "next-common/hooks/chain/useAssetHubApi";
 import { readDotUsdAccount } from "./balanceUtils";
@@ -19,13 +19,19 @@ const EMPTY = {
  */
 export default function useDotUsdBalance({ address, assetId }) {
   const papi = useAssetHubPapi();
+  const subscription = useMemo(
+    () => ({ papi, address, assetId }),
+    [papi, address, assetId],
+  );
   const [state, setState] = useState(EMPTY);
 
   useEffect(() => {
     // The api may still be connecting, and a client for a chain without pallet-assets would
     // throw on the read; both are "nothing to show" rather than an error.
     const canWatch =
-      !!papi?.query?.Assets?.Account?.watchValue && !isNil(assetId) && !!address;
+      !!papi?.query?.Assets?.Account?.watchValue &&
+      !isNil(assetId) &&
+      !!address;
 
     if (!canWatch) {
       setState(EMPTY);
@@ -64,7 +70,10 @@ export default function useDotUsdBalance({ address, assetId }) {
         }
 
         const { balance, transferrable } = readDotUsdAccount(value);
-        setState({ balance, transferrable, isLoading: false });
+        setState({
+          subscription,
+          value: { balance, transferrable, isLoading: false },
+        });
       }, onError);
     } catch (error) {
       onError(error);
@@ -74,7 +83,9 @@ export default function useDotUsdBalance({ address, assetId }) {
       isMounted = false;
       subscription?.unsubscribe();
     };
-  }, [papi, address, assetId]);
+  }, [papi, address, assetId, subscription]);
 
-  return state;
+  // A new origin must not render the previous balance before effects run.
+  if (!state.subscription) return state;
+  return state.subscription === subscription ? state.value : EMPTY;
 }
