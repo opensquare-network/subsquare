@@ -2,11 +2,11 @@ import PopupWithSigner from "next-common/components/popupWithSigner";
 import PopupContent from "next-common/components/fellowship/core/batchBump/popupContent";
 import TitleSuffix from "next-common/components/titleSuffix";
 import { useDemotionExpiredMembers } from "../context/hooks/expired";
-import { useContextCoreMembers } from "../context/coreMembers";
+import { useRefreshCoreMembersWithRank } from "../context/hooks/coreMembers";
 
 export default function BatchBumpPopup(props) {
   const { members, isLoading } = useDemotionExpiredMembers();
-  const { fetch } = useContextCoreMembers();
+  const refresh = useRefreshCoreMembersWithRank();
 
   return (
     <PopupWithSigner
@@ -21,8 +21,8 @@ export default function BatchBumpPopup(props) {
       <PopupContent
         expiredMembers={members}
         isLoading={isLoading}
-        onInBlock={fetch}
-        onFinalized={fetch}
+        onInBlock={refresh}
+        onFinalized={refresh}
       />
     </PopupWithSigner>
   );
