@@ -63,7 +63,14 @@ export default function ReferendaSummary({ retryVotes, retryLocks }) {
     actionComponent = (
       <div
         className="cursor-pointer text-theme500 text-[12px]"
-        onClick={() => setDialog({ voting, ownerAddress: address })}
+        onClick={() =>
+          setDialog({
+            voting,
+            ownerAddress: address,
+            votes: voteExpiredReferenda,
+            unlockTracks: tracksToUnlock,
+          })
+        }
       >
         {voteExpiredReferenda.length <= 0 ? "Unlock" : "Clear expired votes"}
       </div>
@@ -95,8 +102,8 @@ export default function ReferendaSummary({ retryVotes, retryLocks }) {
         actionComponent && (
           <ClearExpiredReferendaVotePopup
             ownerAddress={dialog.ownerAddress}
-            votes={voteExpiredReferenda}
-            unlockTracks={tracksToUnlock}
+            votes={dialog.votes}
+            unlockTracks={dialog.unlockTracks}
             onClose={() => setDialog(null)}
             onInBlock={() => dispatch(incMyReferendaVotesTrigger())}
           />

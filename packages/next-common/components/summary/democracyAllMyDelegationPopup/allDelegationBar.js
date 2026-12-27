@@ -1,6 +1,6 @@
 import { useRefreshMyDelegations } from "next-common/utils/hooks/referenda/useFetchMyReferendaDelegations/query";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import styled from "styled-components";
 import HStack from "next-common/components/styled/hStack";
 import GreyInfoPanel from "../styled/greyInfoPanel";
@@ -19,11 +19,7 @@ const Count = styled.span`
 export default function AllDelegationsBar({ delegations }) {
   const refresh = useRefreshMyDelegations();
   const address = useRealAddress();
-  const [ownerAddress, setOwnerAddress] = useState(null);
-
-  const trackIds = useMemo(() => {
-    return (delegations || []).map((item) => item.trackId);
-  }, [delegations]);
+  const [dialog, setDialog] = useState(null);
 
   return (
     <>
@@ -36,16 +32,21 @@ export default function AllDelegationsBar({ delegations }) {
           <div>
             <RemoveButton
               disabled={!delegations?.length || !address}
-              onClick={() => setOwnerAddress(address)}
+              onClick={() =>
+                setDialog({
+                  ownerAddress: address,
+                  trackIds: delegations.map((item) => item.trackId),
+                })
+              }
             />
           </div>
         </Tooltip>
       </HStack>
-      {ownerAddress && ownerAddress === address && (
+      {dialog && dialog.ownerAddress === address && (
         <UndelegateAllPopup
-          ownerAddress={ownerAddress}
-          trackIds={trackIds}
-          onClose={() => setOwnerAddress(null)}
+          ownerAddress={dialog.ownerAddress}
+          trackIds={dialog.trackIds}
+          onClose={() => setDialog(null)}
           onInBlock={refresh}
         />
       )}
