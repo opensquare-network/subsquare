@@ -40,7 +40,7 @@ export default function SelectableList({
     if (selectedRows.length === rows.length) {
       setSelectedRows([]);
     } else {
-      setSelectedRows(rows.map((_, idx) => idx));
+      setSelectedRows(rows.map((row, idx) => row.key ?? idx));
     }
   };
 

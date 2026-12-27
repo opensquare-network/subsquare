@@ -26,7 +26,7 @@ export default function SelectableListBody({
     <div className="datalist-body">
       {rows.map((row, idx) => (
         <div
-          key={idx}
+          key={row.key ?? idx}
           className={cn(
             "datalist-row",
             "flex items-center",
@@ -55,8 +55,8 @@ export default function SelectableListBody({
 
           {/* row checkbox */}
           <Checkbox
-            checked={selectedRows.includes(idx)}
-            onClick={() => toggleRowSelection(idx)}
+            checked={selectedRows.includes(row.key ?? idx)}
+            onClick={() => toggleRowSelection(row.key ?? idx)}
             className="w-4 h-4 cursor-pointer"
           />
         </div>

@@ -2,6 +2,12 @@ import { useMemo } from "react";
 import { useContextCoreMembers } from "../coreMembers";
 import { useContextCollectivesMembers } from "../collectivesMember";
 
+export function useRefreshCoreMembersWithRank() {
+  const { fetch: fetchCore } = useContextCoreMembers();
+  const { fetch: fetchRanks } = useContextCollectivesMembers();
+  return () => Promise.all([fetchCore(), fetchRanks()]);
+}
+
 export function useContextCoreMembersWithRank() {
   const { members: coreMembers, isLoading: isCoreMembersLoading } =
     useContextCoreMembers();
