@@ -10,14 +10,14 @@ export function batchCallbacks(refresh, onSuccess) {
     if (!isPartial(event.target.reason)) refresh?.();
   };
   return {
-    onInBlock({ hasMore, signal } = {}) {
+    onInBlock({ hasMore, signal, hasPendingApproval } = {}) {
       if (hasMore && !signal.aborted) {
         signal.addEventListener("abort", onAbort, { once: true });
         return;
       }
       signal?.removeEventListener("abort", onAbort);
       refresh?.();
-      if (!hasMore && !signal?.aborted) onSuccess?.();
+      if (!hasMore && !hasPendingApproval && !signal?.aborted) onSuccess?.();
     },
     onTxError(error) {
       if (isPartial(error)) refresh?.();

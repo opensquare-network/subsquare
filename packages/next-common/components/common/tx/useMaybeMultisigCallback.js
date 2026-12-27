@@ -6,43 +6,32 @@ import useMultisigRefresh from "next-common/components/multisigs/useMultisigRefr
 
 export function useMaybeMultisigCallback({ onInBlock, onFinalized }) {
   const signerAccount = useSignerAccount();
-  const multisigOnInBlock = useMultisigOnInBlock(onInBlock);
-  const multisigOnFinalized = useMultisigOnFinalized(onFinalized);
-  if (signerAccount?.multisig) {
-    return {
-      onInBlock: multisigOnInBlock,
-      onFinalized: multisigOnFinalized,
-    };
-  }
-
-  return {
-    onInBlock,
-    onFinalized,
-  };
-}
-
-function useMultisigOnInBlock(originalCallback) {
   const dispatch = useDispatch();
-  return useCallback(
+  const refresh = useMultisigRefresh();
+  const multisigOnInBlock = useCallback(
     (data) => {
-      dispatch(
-        newSuccessToast(
-          "Multisig transaction submitted and other signatories will see it on subsquare soon.",
-        ),
-      );
-      originalCallback?.(data);
+      if (data.multisigOutcome === "approval") {
+        dispatch(
+          newSuccessToast(
+            "Multisig approval recorded. Waiting for other signatories.",
+          ),
+        );
+      } else if (data.multisigOutcome === "executed") {
+        onInBlock?.(data);
+      }
     },
-    [dispatch, originalCallback],
+    [dispatch, onInBlock],
   );
-}
 
-function useMultisigOnFinalized(originalCallback) {
-  const dispatch = useDispatch();
-  const refreshMyMultisig = useMultisigRefresh();
+  const multisigOnFinalized = useCallback(
+    (data) => {
+      refresh();
+      if (data?.multisigOutcome === "executed") onFinalized?.(data);
+    },
+    [refresh, onFinalized],
+  );
 
-  return useCallback(() => {
-    dispatch(newSuccessToast("Multisig status will be updated in seconds."));
-    refreshMyMultisig();
-    originalCallback?.();
-  }, [dispatch, originalCallback, refreshMyMultisig]);
+  return signerAccount?.multisig
+    ? { onInBlock: multisigOnInBlock, onFinalized: multisigOnFinalized }
+    : { onInBlock, onFinalized };
 }

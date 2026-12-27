@@ -15,6 +15,7 @@ import {
 import { useDispatch } from "react-redux";
 import { useCallback } from "react";
 import useSubmission from "./useSubmission";
+import { withMultisigReceipt } from "next-common/utils/sendTransaction/multisigReceipt";
 import {
   newErrorToast,
   newPendingToast,
@@ -100,6 +101,7 @@ export function useSendTransaction(api, destinationChain) {
       signal,
       tx,
       sequence,
+      multisig,
       onTxStart = noop,
       onInBlock = noop,
       onSubmitted = noop,
@@ -178,17 +180,20 @@ export function useSendTransaction(api, destinationChain) {
         );
       };
 
-      const options = {
-        api,
-        tx,
-        onStarted,
-        onInBlock: _onInBlock,
-        onSubmitted: _onSubmitted,
-        onFinalized: _onFinalized,
-        onError,
-        signerAddress: signerAccount.address,
-        feeAssetLocation: feeAssetInfo?.location,
-      };
+      const options = withMultisigReceipt(
+        {
+          api,
+          tx,
+          onStarted,
+          onInBlock: _onInBlock,
+          onSubmitted: _onSubmitted,
+          onFinalized: _onFinalized,
+          onError,
+          signerAddress: signerAccount.address,
+          feeAssetLocation: feeAssetInfo?.location,
+        },
+        multisig,
+      );
 
       try {
         await setSigner(api, signerAccount, signal);
@@ -242,7 +247,7 @@ export function useSendTransaction(api, destinationChain) {
               },
               onError: (error) => {
                 resolve();
-                onError(error);
+                options.onError(error);
               },
             });
           });
@@ -251,7 +256,7 @@ export function useSendTransaction(api, destinationChain) {
 
         await signAndSendSubstrateTx(options);
       } catch (e) {
-        onError(e);
+        options.onError(e);
       }
     },
     [
@@ -311,6 +316,7 @@ export function useSendTransaction(api, destinationChain) {
 async function sendSequence(txs, sendOne, controller, callbacks, isSignet) {
   if (!txs.length) return;
   const { signal } = controller;
+  let hasPendingApproval = false;
   for (const [transactionIndex, tx] of txs.entries()) {
     if (signal.aborted) return;
     const included = await new Promise((resolve) => {
@@ -327,8 +333,10 @@ async function sendSequence(txs, sendOne, controller, callbacks, isSignet) {
         sequence: { transactionIndex, transactionCount: txs.length },
         onInBlock(data) {
           finish(true);
+          if (data?.multisigOutcome === "approval") hasPendingApproval = true;
           callbacks.onInBlock?.({
             ...data,
+            hasPendingApproval,
             hasMore: transactionIndex < txs.length - 1,
             signal,
           });
@@ -346,4 +354,7 @@ async function sendSequence(txs, sendOne, controller, callbacks, isSignet) {
     if (!included) return;
   }
   if (!signal.aborted) callbacks.onSubmitted?.();
+  // All signatures were submitted, but a final approval does not call the
+  // business callback. Flush any refresh deferred by earlier executions.
+  if (hasPendingApproval) controller.abort();
 }

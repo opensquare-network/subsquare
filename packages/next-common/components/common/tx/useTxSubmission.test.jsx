@@ -15,7 +15,8 @@ const wrap = vi.fn(),
   buildPayload = vi.fn(),
   signWcTx = vi.fn(),
   sendVaultTx = vi.fn(),
-  sendSignet = vi.fn();
+  sendSignet = vi.fn(),
+  refreshMultisig = vi.fn();
 vi.mock("next-common/components/popupWithSigner/context", () => ({
   useSignerAccount: () => signer,
   useFeeAssetConfig: () => ({}),
@@ -53,7 +54,7 @@ vi.mock("next-common/utils/watchOnly", () => ({
 vi.mock("next-common/utils/isHydradx", () => ({ default: () => false }));
 vi.mock("next-common/utils/hydradx", () => ({ HydradxAssets: {} }));
 vi.mock("next-common/components/multisigs/useMultisigRefresh", () => ({
-  default: () => noop,
+  default: () => refreshMultisig,
 }));
 vi.mock("react-redux", () => ({ useDispatch: () => noop }));
 vi.mock("next-common/store/reducers/toastSlice", () =>
@@ -534,4 +535,137 @@ it("keeps tracking a wallet request already handed off without closing a new pop
   notify({ events: successEvents, status: { isFinalized: true } });
   expect(options.onInBlock).toHaveBeenCalledOnce();
   expect(options.onFinalized).toHaveBeenCalledOnce();
+});
+
+const approval = event("multisig", "MultisigApproval", ["A", {}, "M", "hash"]);
+const created = event("multisig", "NewMultisig", ["A", "M", "hash"]);
+const executed = (result, address = "M") =>
+  event("multisig", "MultisigExecuted", ["A", {}, address, "hash", result]);
+const ok = executed({ isOk: true, isErr: false });
+const finalizedReceipt = (...events) => ({
+  status: { isFinalized: true, asFinalized: "final" },
+  events: [...events, ...successEvents],
+});
+async function submitMultisig(sequence = false) {
+  signer = {
+    ...signer,
+    realAddress: "M",
+    multisig: { multisigAddress: "M", threshold: 3 },
+  };
+  if (sequence) build.mockResolvedValue([tx(1), tx(2)]);
+  await show();
+  await click();
+}
+it.each([
+  ["new", created],
+  ["additional", approval],
+])("refreshes a %s approval without reporting execution", async (_, record) => {
+  await submitMultisig();
+  await act(async () => calls[0].notify(finalizedReceipt(record)));
+  expect(options.onSubmitted).toHaveBeenCalledOnce();
+  expect(options.onInBlock).not.toHaveBeenCalled();
+  expect(options.onFinalized).not.toHaveBeenCalled();
+  expect(options.onTxError).not.toHaveBeenCalled();
+  expect(refreshMultisig).toHaveBeenCalledOnce();
+});
+it("passes the successful proxied execution receipt to both callbacks", async () => {
+  signer.proxyAddress = "P";
+  await submitMultisig();
+  const receipt = finalizedReceipt(
+    ok,
+    event("proxy", "ProxyExecuted", [{ isErr: false }]),
+  );
+  await act(async () => calls[0].notify(receipt));
+  for (const fn of [options.onInBlock, options.onFinalized]) {
+    expect(fn).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ events: receipt.events, blockHash: "final" }),
+    );
+  }
+  expect(refreshMultisig).toHaveBeenCalledOnce();
+});
+it.each([
+  ["missing", [], "unknown"],
+  ["malformed", [executed({})], "unknown"],
+  ["other origin", [executed({ isOk: true }, "other")], "unknown"],
+  [
+    "failed",
+    [executed({ isErr: true, asErr: { type: "BadOrigin" } })],
+    "failed",
+  ],
+  [
+    "failed proxy",
+    [
+      approval,
+      event("proxy", "ProxyExecuted", [
+        { isErr: true, asErr: { type: "BadOrigin" } },
+      ]),
+    ],
+    "failed",
+  ],
+])(
+  "stops before the next signature on a %s multisig result",
+  async (_, events, outcome) => {
+    await submitMultisig(true);
+    const receipt = finalizedReceipt(...events);
+    await act(async () =>
+      calls[0].notify({ ...included, events: receipt.events }),
+    );
+    await act(async () => calls[0].notify(receipt));
+    expect(calls).toHaveLength(1);
+    expect(options.onTxError).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ outcome }),
+    );
+    expect(options.onInBlock).not.toHaveBeenCalled();
+    expect(options.onFinalized).not.toHaveBeenCalled();
+    expect(options.onSubmitted).not.toHaveBeenCalled();
+  },
+);
+it("can submit each approval in a sequence without reporting any executed calls", async () => {
+  await submitMultisig(true);
+  await act(async () => calls[0].notify(finalizedReceipt(created)));
+  expect(calls).toHaveLength(2);
+  await act(async () => calls[1].notify(finalizedReceipt(approval)));
+  expect(options.onSubmitted).toHaveBeenCalledOnce();
+  expect(options.onInBlock).not.toHaveBeenCalled();
+  expect(options.onFinalized).not.toHaveBeenCalled();
+  expect(refreshMultisig).toHaveBeenCalledTimes(2);
+});
+it("does not report a whole batch successful if an earlier signature only opened a proposal", async () => {
+  const success = vi.fn();
+  options.onInBlock = batchCallbacks(vi.fn(), success).onInBlock;
+  await submitMultisig(true);
+  await act(async () => calls[0].notify(finalizedReceipt(created)));
+  await act(async () => calls[1].notify(finalizedReceipt(ok)));
+  expect(success).not.toHaveBeenCalled();
+});
+it("keeps the callbacks of a direct approveAsMulti operation", async () => {
+  await show();
+  await click();
+  await act(async () => calls[0].notify(finalizedReceipt(approval)));
+  expect(options.onInBlock).toHaveBeenCalledOnce();
+  expect(options.onFinalized).toHaveBeenCalledOnce();
+});
+
+it("refreshes executed work if the last call awaits more approvals", async () => {
+  const success = vi.fn(),
+    refresh = vi.fn();
+  options.onInBlock = batchCallbacks(refresh, success).onInBlock;
+  await submitMultisig(true);
+  await act(async () => calls[0].notify(finalizedReceipt(ok)));
+  expect(refresh).not.toHaveBeenCalled();
+  await act(async () => calls[1].notify(finalizedReceipt(approval)));
+  expect(options.onSubmitted).toHaveBeenCalledOnce();
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(success).not.toHaveBeenCalled();
+});
+it("does not accept an unreadable finalization after an approval", async () => {
+  await submitMultisig();
+  await act(async () =>
+    calls[0].notify({ ...included, events: [approval, ...successEvents] }),
+  );
+  await act(async () => calls[0].notify(finalizedReceipt()));
+  expect(options.onFinalized).not.toHaveBeenCalled();
+  expect(options.onTxError).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ outcome: "unknown" }),
+  );
 });
