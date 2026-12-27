@@ -7,6 +7,7 @@ import useTxSubmission from "./useTxSubmission";
 import TxSubmissionButton from "./txSubmissionButton";
 import { useSendTransaction } from "next-common/hooks/useSendTransaction";
 import { batchCallbacks } from "next-common/utils/sendTransaction/batchCallbacks";
+import { filterConvictionVotingTracks } from "next-common/utils/convictionVotingBatch";
 
 let api, signer, setup, build, root, controller, el, calls, options;
 const noop = () => {};
@@ -127,6 +128,34 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.resetAllMocks();
 });
+it("never opens a wallet on a failed or incomplete voting preflight and allows a manual retry", async () => {
+  const multi = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("RPC unavailable"))
+    .mockResolvedValueOnce([{ isDelegating: true }])
+    .mockResolvedValueOnce([{ isCasting: true }, { isDelegating: true }]);
+  api.query.convictionVoting = { votingFor: { multi } };
+  build.mockImplementation(async () => {
+    const ids = await filterConvictionVotingTracks(
+      api,
+      signer.realAddress,
+      [1, 2],
+      (voting) => voting.isDelegating,
+    );
+    return ids.map(tx);
+  });
+  await act(async () => root.render(<TxSubmissionButton getTxFunc={build} />));
+  await click();
+  await click();
+  expect(el.querySelector("button").disabled).toBe(false);
+  expect(wrap).not.toHaveBeenCalled();
+  expect(setup).not.toHaveBeenCalled();
+  expect(calls).toHaveLength(0);
+  await click();
+  expect(calls.map((c) => c.id)).toEqual([2]);
+  await act(async () => calls[0].notify(included));
+});
+
 it("does not sign after dismissing a popup during construction", async () => {
   const pending = Promise.withResolvers();
   build.mockReturnValue(pending.promise);

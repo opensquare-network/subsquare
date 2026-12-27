@@ -1,10 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { onOpenGovDelegationInBlock } from "next-common/utils/delegationInBlock";
 import { chunk, noop } from "lodash-es";
 import { batchCallbacks } from "next-common/utils/sendTransaction/batchCallbacks";
-import SimpleTxPopup from "next-common/components/simpleTxPopup";
+import AccountBoundTxPopup from "next-common/components/common/tx/accountBoundTxPopup";
+import TxSubmissionButton from "next-common/components/common/tx/txSubmissionButton";
+import AdvanceSettings from "next-common/components/summary/newProposalQuickStart/common/advanceSettings";
+import EstimatedGas from "next-common/components/estimatedGas";
 import { useContextApi } from "next-common/context/api";
-import { useSignerAccount } from "next-common/components/popupWithSigner/context";
+import { useCallerAddress } from "next-common/components/popupWithSigner/context";
 import {
   DEFAULT_CONVICTION_VOTING_CALLS_PER_TX,
   filterConvictionVotingTracks,
@@ -12,13 +15,25 @@ import {
 } from "next-common/utils/convictionVotingBatch";
 
 export default function UndelegateAllPopup({
+  ownerAddress,
   trackIds,
   onClose,
   onInBlock = noop,
 }) {
+  return (
+    <AccountBoundTxPopup
+      title="Undelegate All"
+      onClose={onClose}
+      ownerAddress={ownerAddress}
+    >
+      <PopupContent trackIds={trackIds} onInBlock={onInBlock} />
+    </AccountBoundTxPopup>
+  );
+}
+
+function PopupContent({ trackIds, onInBlock }) {
   const api = useContextApi();
-  const signerAccount = useSignerAccount();
-  const signerAddress = signerAccount?.realAddress;
+  const signerAddress = useCallerAddress();
   const [callsPerTx, setCallsPerTx] = useState(
     DEFAULT_CONVICTION_VOTING_CALLS_PER_TX,
   );
@@ -48,25 +63,18 @@ export default function UndelegateAllPopup({
     };
   }, [api, signerAddress, trackIds]);
 
-  const chunks = useMemo(
-    () => chunk(trackIds || [], callsPerTx),
-    [trackIds, callsPerTx],
-  );
+  const txCount = Math.ceil((trackIds?.length || 0) / callsPerTx);
 
   const getTxFunc = useCallback(async () => {
-    if (!api || !trackIds?.length) {
-      return;
-    }
-
     // A repeated undelegation would interrupt the remaining calls.
     const trackIdsToUndelegate = await filterConvictionVotingTracks(
       api,
       signerAddress,
       trackIds,
-      (voting) => !!voting?.isDelegating,
+      (voting) => voting.isDelegating,
     );
     if (trackIdsToUndelegate.length === 0) {
-      return;
+      throw new Error("No selected tracks are still delegated.");
     }
 
     const txs = chunk(trackIdsToUndelegate, callsPerTx).map((ids) => {
@@ -80,18 +88,21 @@ export default function UndelegateAllPopup({
   }, [api, signerAddress, trackIds, callsPerTx]);
 
   return (
-    <SimpleTxPopup
-      title="Undelegate All"
-      getTxFunc={getTxFunc}
-      onClose={onClose}
-      {...batchCallbacks(onOpenGovDelegationInBlock(onInBlock))}
-    >
-      {chunks.length > 1 && (
+    <>
+      {txCount > 1 && (
         <div className="text12Medium text-textTertiary">
           The batch is too large for one transaction, so it will be split into{" "}
-          {chunks.length} transactions. Please sign them one by one.
+          {txCount} transactions. Please sign them one by one.
         </div>
       )}
-    </SimpleTxPopup>
+      <AdvanceSettings>
+        <EstimatedGas getTxFunc={getTxFunc} />
+      </AdvanceSettings>
+      <TxSubmissionButton
+        title="Confirm"
+        getTxFunc={getTxFunc}
+        {...batchCallbacks(onOpenGovDelegationInBlock(onInBlock))}
+      />
+    </>
   );
 }

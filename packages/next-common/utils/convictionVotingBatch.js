@@ -40,76 +40,58 @@ function getNormalLimit(blockWeights) {
   return { refTime, proofSize };
 }
 
-/**
- * Keep only the tracks whose current voting state still allows the call.
- *
- * An interrupted `utility.batch` retains earlier changes. Repeating a
- * completed track can interrupt the retry before it reaches the remaining calls.
- */
+// Every requested track needs a known state. In particular, a missing reply
+// cannot be treated as a casting account or a vote that has already gone.
+async function readVotingFor(api, address, trackIds, select) {
+  if (!address) throw new Error("Voting account unavailable. Reopen the list.");
+  try {
+    const records = await api.query.convictionVoting.votingFor.multi(
+      trackIds.map((trackId) => [address, trackId]),
+    );
+    if (records.length !== trackIds.length) {
+      throw new Error("Incomplete voting records");
+    }
+    return trackIds.map((_, index) => {
+      const voting = records[index];
+      const delegating = voting?.isDelegating === true;
+      const casting = voting?.isCasting === true;
+      if (delegating === casting) {
+        throw new Error("Unknown voting state");
+      }
+      return select(voting);
+    });
+  } catch (cause) {
+    throw new Error(
+      "Could not verify on-chain voting data. Please try again.",
+      { cause },
+    );
+  }
+}
+
+// An interrupted batch keeps earlier changes. Repeating a completed track
+// can interrupt a retry before it reaches the remaining calls.
 export async function filterConvictionVotingTracks(
   api,
   address,
   trackIds,
   predicate,
 ) {
-  if (
-    !api?.query?.convictionVoting?.votingFor?.multi ||
-    !address ||
-    !trackIds?.length
-  ) {
-    return trackIds;
-  }
-
-  try {
-    const votingFor = await api.query.convictionVoting.votingFor.multi(
-      trackIds.map((trackId) => [address, trackId]),
-    );
-    return trackIds.filter((trackId, index) => predicate(votingFor[index]));
-  } catch {
-    return trackIds;
-  }
+  if (!trackIds?.length) return [];
+  const keep = await readVotingFor(api, address, trackIds, predicate);
+  return trackIds.filter((_, index) => keep[index]);
 }
 
-/**
- * Keep only the votes that still exist in the account's current voting record.
- *
- * `convictionVoting.removeVote` returns `NotVoter` when the vote is already
- * gone. To avoid interrupting the remaining calls, a retry
- * must not include the votes that were already removed.
- */
 export async function filterExistingVotes(api, address, votes) {
-  if (
-    !api?.query?.convictionVoting?.votingFor?.multi ||
-    !address ||
-    !votes?.length
-  ) {
-    return votes;
-  }
-
+  if (!votes?.length) return [];
   const trackIds = [...new Set(votes.map(({ trackId }) => trackId))];
-
-  try {
-    const votingFor = await api.query.convictionVoting.votingFor.multi(
-      trackIds.map((trackId) => [address, trackId]),
-    );
-    const referendumIndexesByTrack = new Map();
-    trackIds.forEach((trackId, index) => {
-      const voting = votingFor[index];
-      const referendumIndexes = new Set();
-      if (voting?.isCasting) {
-        for (const [referendumIndex] of voting.asCasting.votes) {
-          referendumIndexes.add(referendumIndex.toNumber());
-        }
-      }
-      referendumIndexesByTrack.set(trackId, referendumIndexes);
-    });
-
-    return votes.filter(({ trackId, referendumIndex }) =>
-      referendumIndexesByTrack.get(trackId)?.has(referendumIndex),
-    );
-  } catch {
-    return votes;
-  }
+  const indexes = await readVotingFor(api, address, trackIds, (voting) => {
+    if (voting.isDelegating === true) return new Set();
+    return new Set(voting.asCasting.votes.map(([index]) => index.toNumber()));
+  });
+  const byTrack = new Map(trackIds.map((id, index) => [id, indexes[index]]));
+  return votes.filter(({ trackId, referendumIndex }) =>
+    byTrack.get(trackId).has(referendumIndex),
+  );
 }
 
 /**
