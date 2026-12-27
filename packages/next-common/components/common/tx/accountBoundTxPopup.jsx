@@ -3,14 +3,15 @@ import { useCallerAddress } from "next-common/components/popupWithSigner/context
 import SignerWithBalance from "next-common/components/signerPopup/signerWithBalance";
 import { isSameAddress } from "next-common/utils/isSameAddress";
 
-// The list belongs to the account that opened it. Unmount the builder and
-// submission button if the popup origin changes, even during a pending read.
-function VotingListContent({ ownerAddress, children }) {
+// Unmount the builder and submission button if the origin no longer matches
+// the owner, even during a pending read.
+function AccountBoundTxContent({ ownerAddress, children }) {
   const origin = useCallerAddress();
   if (!isSameAddress(ownerAddress, origin)) {
     return (
       <div role="alert" className="text14Medium text-textSecondary">
-        The account has changed. Reopen the list for the selected account.
+        The account has changed. Close this popup and try again with the
+        original account.
       </div>
     );
   }
@@ -23,12 +24,16 @@ function VotingListContent({ ownerAddress, children }) {
   );
 }
 
-export default function VotingListPopup({ ownerAddress, children, ...props }) {
+export default function AccountBoundTxPopup({
+  ownerAddress,
+  children,
+  ...props
+}) {
   return (
     <PopupWithSigner {...props}>
-      <VotingListContent ownerAddress={ownerAddress}>
+      <AccountBoundTxContent ownerAddress={ownerAddress}>
         {children}
-      </VotingListContent>
+      </AccountBoundTxContent>
     </PopupWithSigner>
   );
 }

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { onOpenGovDelegationInBlock } from "next-common/utils/delegationInBlock";
 import { chunk, noop } from "lodash-es";
 import { batchCallbacks } from "next-common/utils/sendTransaction/batchCallbacks";
-import VotingListPopup from "next-common/components/gov2/votingListPopup";
+import AccountBoundTxPopup from "next-common/components/common/tx/accountBoundTxPopup";
 import TxSubmissionButton from "next-common/components/common/tx/txSubmissionButton";
 import AdvanceSettings from "next-common/components/summary/newProposalQuickStart/common/advanceSettings";
 import EstimatedGas from "next-common/components/estimatedGas";
@@ -21,13 +21,13 @@ export default function UndelegateAllPopup({
   onInBlock = noop,
 }) {
   return (
-    <VotingListPopup
+    <AccountBoundTxPopup
       title="Undelegate All"
       onClose={onClose}
       ownerAddress={ownerAddress}
     >
       <PopupContent trackIds={trackIds} onInBlock={onInBlock} />
-    </VotingListPopup>
+    </AccountBoundTxPopup>
   );
 }
 

@@ -4,7 +4,7 @@ import PopupLabel from "next-common/components/popup/label";
 import RelatedReferenda from "../popupCommon/relatedReferenda";
 import { useContextApi } from "next-common/context/api";
 import { useCallerAddress } from "next-common/components/popupWithSigner/context";
-import VotingListPopup from "next-common/components/gov2/votingListPopup";
+import AccountBoundTxPopup from "next-common/components/common/tx/accountBoundTxPopup";
 import TxSubmissionButton from "next-common/components/common/tx/txSubmissionButton";
 import { batchCallbacks } from "next-common/utils/sendTransaction/batchCallbacks";
 import AdvanceSettings from "next-common/components/summary/newProposalQuickStart/common/advanceSettings";
@@ -146,7 +146,7 @@ export default function ClearExpiredReferendaVotePopup({
   onInBlock = noop,
 }) {
   return (
-    <VotingListPopup
+    <AccountBoundTxPopup
       ownerAddress={ownerAddress}
       title="Clear Expired Votes"
       onClose={onClose}
@@ -156,6 +156,6 @@ export default function ClearExpiredReferendaVotePopup({
         unlockTracks={unlockTracks}
         onInBlock={onInBlock}
       />
-    </VotingListPopup>
+    </AccountBoundTxPopup>
   );
 }

@@ -3,13 +3,13 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { it, expect, vi, beforeEach, afterEach } from "vitest";
-import UndelegateAllPopup from "../summary/delegation/undelegateAllPopup";
-import ClearExpiredReferendaVotePopup from "../myvotes/clearExpiredReferendaVotePopup";
+import UndelegateAllPopup from "../../summary/delegation/undelegateAllPopup";
+import ClearExpiredReferendaVotePopup from "../../myvotes/clearExpiredReferendaVotePopup";
 import {
   SignerContextProvider,
   useSignerContext,
   SignerContext,
-} from "../popupWithSigner/context/signer";
+} from "../../popupWithSigner/context/signer";
 
 let api, user, multi, root, el, signer, estimate, submit, paymentInfo;
 vi.mock("next-common/context/user", () => ({ useUser: () => user }));
