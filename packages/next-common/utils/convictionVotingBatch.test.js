@@ -1,5 +1,39 @@
 import { expect, it, vi } from "vitest";
-import { filterConvictionVotingTracks } from "./convictionVotingBatch";
+import {
+  filterConvictionVotingTracks,
+  buildVotingBatch,
+} from "./convictionVotingBatch";
+
+it("sizes mixed batches by the heaviest remaining call and preserves the final single call", async () => {
+  const call = (weight) => ({
+    paymentInfo: vi.fn(async () => ({ weight: { refTime: weight } })),
+  });
+  const remove = call(10),
+    second = call(10),
+    unlock = call(45);
+  const api = {
+    consts: {
+      system: {
+        blockWeights: {
+          perClass: {
+            normal: { maxExtrinsic: { toJSON: () => ({ refTime: 100 }) } },
+          },
+        },
+      },
+    },
+    tx: { utility: { batch: (calls) => ({ calls }) } },
+  };
+  expect(await buildVotingBatch(api, "A", [remove, second], [unlock])).toEqual([
+    { calls: [remove, second] },
+    unlock,
+  ]);
+  expect(remove.paymentInfo).toHaveBeenCalledWith("A");
+  expect(second.paymentInfo).not.toHaveBeenCalled();
+  expect(unlock.paymentInfo).toHaveBeenCalledWith("A");
+  expect(await buildVotingBatch(api, "A", [], [unlock])).toEqual([unlock]);
+  expect(unlock.paymentInfo).toHaveBeenCalledOnce();
+  expect(await buildVotingBatch(api, "A", [], [])).toEqual([]);
+});
 
 const delegating = { isDelegating: true };
 const casting = {

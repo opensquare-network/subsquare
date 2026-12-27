@@ -1,4 +1,6 @@
-export const DEFAULT_CONVICTION_VOTING_CALLS_PER_TX = 4;
+import { chunk } from "lodash-es";
+
+const DEFAULT_CONVICTION_VOTING_CALLS_PER_TX = 4;
 
 // Leave a little headroom for the utility.batch base weight and other normal
 // extrinsics already included in the block.
@@ -81,6 +83,32 @@ export async function filterConvictionVotingTracks(
   return trackIds.filter((_, index) => keep[index]);
 }
 
+// Group calls by operation so sizing samples each remaining call type once.
+// Keep the requested order, including vote removals before unlocks.
+export async function buildVotingBatch(api, address, ...groups) {
+  const calls = groups.flat();
+  if (calls.length <= 1) return calls;
+  const size = await getConvictionVotingCallsPerTx({
+    api,
+    address,
+    sampleCalls: groups
+      .filter((group) => group.length)
+      .map((group) => group[0]),
+  });
+  return chunk(calls, size).map((items) =>
+    items.length === 1 ? items[0] : api.tx.utility.batch(items),
+  );
+}
+
+export function sameVotingBatch(a, b) {
+  // Compare encoded calls, including their arguments, order and batch
+  // boundaries. A fresh transaction may have the same count but other tracks.
+  return (
+    a.length === b.length &&
+    a.every((tx, i) => tx.method.toHex() === b[i].method.toHex())
+  );
+}
+
 /**
  * Work out how many convictionVoting calls fit into one extrinsic on this chain.
  *
@@ -93,13 +121,11 @@ export async function filterConvictionVotingTracks(
  * hardcoding a single batch size. Pass several sample calls (`sampleCalls`) to
  * size a mixed batch by the heaviest one.
  */
-export async function getConvictionVotingCallsPerTx({
+async function getConvictionVotingCallsPerTx({
   api,
   address,
-  sampleCall,
-  sampleCalls,
+  sampleCalls: callSamples,
 }) {
-  const callSamples = sampleCalls ?? (sampleCall ? [sampleCall] : []);
   try {
     const blockWeights = api?.consts?.system?.blockWeights;
     if (!blockWeights || !address || callSamples.length === 0) {

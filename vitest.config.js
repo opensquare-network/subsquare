@@ -59,6 +59,9 @@ export default defineConfig({
             "/next-common/components/detail/common/openGov/track.js",
           ) ||
           id.endsWith("/next-common/components/gov2/trackTag.js") ||
+          id.endsWith(
+            "/next-common/components/gov2/delegatePopup/popupContent.js",
+          ) ||
           /\/next-common\/components\/gov2\/referendum\/metadata\/(submissionDepositRefund|decisionDepositRefund|submissionDepositSlash)\/(index|popup)\.js$/.test(
             id,
           ) ||
