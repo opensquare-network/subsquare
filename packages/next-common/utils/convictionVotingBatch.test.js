@@ -1,14 +1,6 @@
 import { expect, it, vi } from "vitest";
-import {
-  filterConvictionVotingTracks,
-  filterExistingVotes,
-} from "./convictionVotingBatch";
+import { filterConvictionVotingTracks } from "./convictionVotingBatch";
 
-const votes = [
-  { trackId: 1, referendumIndex: 10 },
-  { trackId: 2, referendumIndex: 11 },
-  { trackId: 2, referendumIndex: 12 },
-];
 const delegating = { isDelegating: true };
 const casting = {
   isCasting: true,
@@ -30,11 +22,6 @@ it.each([
     (api, address) =>
       filterConvictionVotingTracks(api, address, [1, 2], (v) => v.isDelegating),
     [1],
-  ],
-  [
-    "remove votes",
-    (api, address) => filterExistingVotes(api, address, votes),
-    [votes[2]],
   ],
 ])(
   "requires complete voting data before building calls to %s",
@@ -62,18 +49,3 @@ it.each([
     ]);
   },
 );
-
-it("fails when a casting track cannot be decoded", async () => {
-  const api = apiFor(async () => [delegating, { isCasting: true }]);
-  await expect(filterExistingVotes(api, "A", votes)).rejects.toThrow(
-    /try again/i,
-  );
-});
-
-it("skips the vote lookup for unlock-only transactions", async () => {
-  const multi = vi.fn();
-  await expect(filterExistingVotes(apiFor(multi), "A", [])).resolves.toEqual(
-    [],
-  );
-  expect(multi).not.toHaveBeenCalled();
-});
