@@ -1,10 +1,44 @@
-import { queryAddressPreimageDepositsWithStatusFor } from "next-common/hooks/account/deposit/fetch/preimage/statusFor";
-import { queryAddressPreimageDepositsWithRequestStatusFor } from "next-common/hooks/account/deposit/fetch/preimage/requestStatusFor";
+import selectDeposits from "./selectDeposits";
+
+function readDeposit([, raw], method) {
+  if (!raw.isSome) return;
+  const status = raw.unwrap();
+  const requested = status.isRequested;
+  if (!requested && !status.isUnrequested) return;
+
+  const value = requested ? status.asRequested : status.asUnrequested;
+  const modern = method === "requestStatusFor";
+  let tuple = value.deposit;
+  let len = value.len;
+  if (modern) {
+    tuple = requested ? value.maybeTicket : value.ticket;
+    if (requested) len = value.maybeLen;
+  }
+
+  if (requested) {
+    if (!tuple.isSome) return;
+    tuple = tuple.unwrap();
+    len = len.isSome ? len.unwrap() : null;
+  }
+
+  return { requested, depositor: tuple[0].toString(), amount: tuple[1], len };
+}
+
+function formatDeposit([key], { amount, len }, method) {
+  return {
+    hash: key.args[0].toString(),
+    len: len?.toNumber() ?? null,
+    deposit: method === "statusFor" ? amount.toString() : amount.toJSON(),
+  };
+}
 
 export default async function queryAddressPreimageDeposits(api, address) {
-  const [deposits1, deposits2] = await Promise.all([
-    queryAddressPreimageDepositsWithStatusFor(api, address),
-    queryAddressPreimageDepositsWithRequestStatusFor(api, address),
+  if (!address) return [];
+  const preimage = api?.query.preimage;
+  const [legacy, modern] = await Promise.all([
+    preimage?.statusFor?.entries(),
+    preimage?.requestStatusFor?.entries(),
   ]);
-  return [...deposits1, ...deposits2];
+
+  return selectDeposits(address, legacy, modern, readDeposit, formatDeposit);
 }
