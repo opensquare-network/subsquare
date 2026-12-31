@@ -11,6 +11,10 @@ import useReferendumVotingFinishHeight from "next-common/context/post/referenda/
 import getChainSettings from "next-common/utils/consts/settings";
 import { CHAIN, defaultBlockTime } from "next-common/utils/constants";
 import { sleep } from "next-common/utils";
+import { isEqual } from "lodash-es";
+import { isSameAddress } from "next-common/utils/isSameAddress";
+import { transformVotesData } from "next-common/utils/gov2/votes/transform";
+import { expectVote } from "./voteRefresh";
 import { hasReferendaVotesGraphQL } from "next-common/utils/env/referendaVotes";
 import useReferendaVotesGraphQL from "next-common/hooks/useReferendaVotesGraphQL";
 import useReferendaVotesBackend from "next-common/hooks/useReferendaVotesBackend";
@@ -52,28 +56,27 @@ export function ReferendaVotesProvider({ children, referendumIndex }) {
         return request.promise;
       }
 
-      setState((current) => ({
-        source,
-        allVotes: current.source === source ? current.allVotes : null,
-        loading: true,
-        failed: false,
-      }));
+      if (!request.rawVotes) {
+        setState({ ...emptyState, source, loading: true });
+      }
 
       const isCurrent = () =>
         requestRef.current === request && request.promise === promise;
       const promise = Promise.resolve()
         .then(() => isCurrent() && source.fetchVotes())
-        .then((votes) => {
+        .then((rawVotes) => {
           if (!isCurrent()) return;
 
-          const sortedVotes = sortVotes(votes);
-          setState({
-            source,
-            allVotes: sortedVotes,
-            loading: false,
-            failed: false,
-          });
-          return sortedVotes;
+          if (!isEqual(rawVotes, request.rawVotes)) {
+            const allVotes = sortVotes(transformVotesData(rawVotes));
+            request.rawVotes = rawVotes;
+            setState({ source, allVotes, loading: false, failed: false });
+          } else {
+            setState((current) =>
+              current.failed ? { ...current, failed: false } : current,
+            );
+          }
+          return request.rawVotes;
         })
         .catch(() => {
           if (!isCurrent()) return;
@@ -90,7 +93,7 @@ export function ReferendaVotesProvider({ children, referendumIndex }) {
 
   useEffect(() => {
     if (source.referendumIndex == null) return;
-    requestRef.current = { source, promise: null };
+    requestRef.current = { source, promise: null, pending: new Map() };
     load();
     return () => {
       requestRef.current = null;
@@ -98,25 +101,48 @@ export function ReferendaVotesProvider({ children, referendumIndex }) {
   }, [load, source]);
 
   const retry = useCallback(() => load(), [load]);
-  const refreshAfterTransaction = useCallback(async () => {
-    const request = requestRef.current;
-    if (source.finished || request?.source !== source) {
-      return;
-    }
-
-    const times = 10;
-    const blockTime = getChainSettings(CHAIN).blockTime || defaultBlockTime;
-
-    for (let i = 0; i < times; i++) {
-      if (requestRef.current !== request) {
+  const refreshAfterTransaction = useCallback(
+    async (expected = {}) => {
+      const request = requestRef.current;
+      if (source.finished || request?.source !== source) {
         return;
       }
-      await load(true);
-      if (i < times - 1) {
-        await sleep(blockTime);
+
+      // Share a single poller. A new transaction replaces only the expectation
+      // for its account, and needs a read started after that transaction.
+      const { pending } = request;
+      const { account, vote } = expected;
+      const key =
+        [...pending.keys()].find((address) =>
+          isSameAddress(address, account),
+        ) ?? account;
+      if (pending.has(key) && isEqual(pending.get(key).vote, vote)) return;
+
+      const check = expectVote(expected, request.rawVotes);
+      const running = pending.size > 0;
+      pending.set(key, { vote, check, remaining: 10 });
+      if (running) return;
+
+      const blockTime = getChainSettings(CHAIN).blockTime || defaultBlockTime;
+
+      while (requestRef.current === request && pending.size) {
+        const attempts = [...pending];
+        const votes = await load(true);
+        if (requestRef.current !== request) return;
+
+        for (const [address, attempt] of attempts) {
+          if (pending.get(address) !== attempt) continue;
+          attempt.remaining--;
+          if (!attempt.remaining || (votes && attempt.check(votes))) {
+            pending.delete(address);
+          }
+        }
+
+        if (pending.size) await sleep(blockTime);
       }
-    }
-  }, [source, load]);
+    },
+    [source, load],
+  );
 
   const { allVotes, loading, failed } =
     state.source === source ? state : emptyState;

@@ -392,3 +392,130 @@ it("clears the previous votes and refresh error on detail cleanup", async () => 
   await act(async () => pending.resolve({ result: second }));
   expect(context.allVotes).toEqual(second);
 });
+
+const standard = {
+  isStandard: true,
+  aye: true,
+  conviction: 1,
+  balance: "42",
+};
+const alice = { account: "alice", ...standard, votes: "42" };
+const cast = { account: "alice", vote: standard };
+
+it.each(["backend", "graphql"])(
+  "stops after the first matching %s vote and keeps unchanged groups during indexing",
+  async (source) => {
+    graphql = source === "graphql";
+    const fetch = graphql ? query : backendApi.fetch;
+    const response = (row) =>
+      graphql ? { data: { referendaVotes: [row] } } : { result: [row] };
+    const old = { ...alice, aye: false };
+    fetch
+      .mockResolvedValueOnce(response(old))
+      .mockResolvedValueOnce(response({ ...old }))
+      .mockResolvedValue(response(alice));
+
+    await show(0, { popup: true });
+    const initial = context;
+    await act(async () => {
+      void update(cast);
+      void update(cast);
+    });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(context).toBe(initial);
+
+    await act(async () => vi.advanceTimersByTimeAsync(1200));
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(context.allVotes).toEqual([alice]);
+  },
+);
+
+it("requires a successful removal read even if the previous vote was hidden", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const hidden = { ...alice, votes: "0", balance: "0" };
+  backendApi.fetch
+    .mockResolvedValueOnce({ result: [hidden] })
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({ result: [{ ...hidden }] })
+    .mockResolvedValue({ result: [] });
+
+  await show(1, { popup: true });
+  expect(context.allVotes).toEqual([]);
+  await act(async () => {
+    void update({ account: "alice", vote: null });
+  });
+  expect(context.failed).toBe(true);
+
+  await act(async () => vi.advanceTimersByTimeAsync(100));
+  expect(context.failed).toBe(false);
+  await act(async () => vi.advanceTimersByTimeAsync(1200));
+  expect(backendApi.fetch).toHaveBeenCalledTimes(4);
+});
+
+it("does not confirm a removal against an empty snapshot before the vote was indexed", async () => {
+  backendApi.fetch
+    .mockResolvedValueOnce({ result: [] })
+    .mockResolvedValueOnce({ result: [] })
+    .mockResolvedValueOnce({ result: [alice] })
+    .mockResolvedValue({ result: [] });
+  await show(1, { popup: true });
+  await act(async () => {
+    void update({ account: "alice", vote: null });
+    await vi.advanceTimersByTimeAsync(1200);
+  });
+  expect(backendApi.fetch).toHaveBeenCalledTimes(4);
+  expect(context.allVotes).toEqual([]);
+});
+
+it("shares one refresh loop across signers and replaces the previous intent for the same account", async () => {
+  const pending = Promise.withResolvers();
+  const changed = { ...alice, aye: false };
+  const bob = { ...alice, account: "bob" };
+  backendApi.fetch
+    .mockResolvedValueOnce({ result: [] })
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValueOnce({ result: [bob] })
+    .mockResolvedValue({ result: [bob, changed] });
+
+  await show(1, { popup: true });
+  await act(async () => {
+    void update(cast);
+  });
+  await act(async () => {
+    void update({ ...cast, account: "bob" });
+    void update({ ...cast, vote: { ...standard, aye: false } });
+    pending.resolve({ result: [changed] });
+    await vi.advanceTimersByTimeAsync(1200);
+  });
+  expect(backendApi.fetch).toHaveBeenCalledTimes(4);
+  expect(context.allVotes).toEqual([bob, changed]);
+});
+
+it("stops after ten attempts when the index never reflects the new conviction", async () => {
+  backendApi.fetch.mockResolvedValue({ result: [alice] });
+  await show(1, { popup: true });
+  const initial = context;
+
+  await act(async () => {
+    void update({ ...cast, vote: { ...standard, conviction: 3 } });
+    await vi.advanceTimersByTimeAsync(2000);
+  });
+
+  expect(backendApi.fetch).toHaveBeenCalledTimes(11);
+  expect(context).toBe(initial);
+});
+
+it("stops immediately when the first read already contains the submitted vote", async () => {
+  backendApi.fetch
+    .mockResolvedValueOnce({ result: [] })
+    .mockResolvedValue({ result: [alice] });
+  await show(1, { popup: true });
+
+  await act(async () => {
+    void update(cast);
+    await vi.advanceTimersByTimeAsync(2000);
+  });
+
+  expect(backendApi.fetch).toHaveBeenCalledTimes(2);
+  expect(context.allVotes).toEqual([alice]);
+});

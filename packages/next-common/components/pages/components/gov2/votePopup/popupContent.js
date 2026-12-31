@@ -28,6 +28,7 @@ import useSplitAbstainVote from "./voteHooks/useSplitAbstainVote";
 import useTxSubmission from "next-common/components/common/tx/useTxSubmission";
 import useReferendaVotingBalance from "next-common/hooks/referenda/useReferendaVotingBalance";
 import { useReferendaVotes } from "next-common/context/referenda/votes";
+import { getSubmittedVote } from "next-common/context/referenda/voteRefresh";
 import EstimatedGas from "next-common/components/estimatedGas";
 import AdvanceSettings from "next-common/components/summary/newProposalQuickStart/common/advanceSettings";
 
@@ -93,9 +94,14 @@ function VotePanel({
     getVoteFeeTx = getSplitAbstainVoteFeeTx;
   }
 
+  const submittedVote = useRef();
   const { doSubmit, isSubmitting } = useTxSubmission({
-    getTxFunc: getVoteTx,
-    onInBlock,
+    getTxFunc: () => {
+      const tx = getVoteTx();
+      submittedVote.current = getSubmittedVote(tx);
+      return tx;
+    },
+    onInBlock: () => onInBlock(submittedVote.current),
     onSubmitted: onClose,
   });
 
@@ -204,10 +210,13 @@ export default function PopupContent() {
     content = (
       <VotePanel
         referendumIndex={referendumIndex}
-        onInBlock={() => {
+        onInBlock={(vote) => {
           resetSuccessFlag();
           getMyVoteAndShowSuccessful();
-          refreshAfterTransaction();
+          refreshAfterTransaction({
+            account: signerAccount?.realAddress,
+            vote,
+          });
         }}
         onClose={onClose}
         votingBalance={votingBalance}
