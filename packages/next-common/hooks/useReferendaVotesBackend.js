@@ -1,6 +1,5 @@
 import { useCallback } from "react";
 import { backendApi } from "next-common/services/nextApi";
-import { transformVotesData } from "next-common/utils/gov2/votes/transform";
 
 export default function useReferendaVotesBackend(referendumIndex) {
   const fetchVotes = useCallback(async () => {
@@ -12,7 +11,7 @@ export default function useReferendaVotesBackend(referendumIndex) {
         throw new Error(error?.message || "Missing referendum votes");
       }
 
-      return transformVotesData(rawVotes);
+      return rawVotes;
     } catch (err) {
       console.error(
         "Error fetching votes for referendum:",

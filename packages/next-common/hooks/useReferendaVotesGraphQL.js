@@ -3,7 +3,6 @@ import { gql, ApolloClient, InMemoryCache } from "@apollo/client";
 import { CHAIN } from "next-common/utils/constants";
 import getChainSettings from "next-common/utils/consts/settings";
 import { hasReferendaVotesGraphQL } from "next-common/utils/env/referendaVotes";
-import { transformVotesData } from "next-common/utils/gov2/votes/transform";
 
 const REFERENDA_VOTES_QUERY = gql`
   query ReferendaVotesQuery($referendumIndex: Int!) {
@@ -72,9 +71,7 @@ export async function queryReferendaVotes(referendumIndex) {
 export default function useReferendaVotesGraphQL(referendumIndex) {
   const fetchVotes = useCallback(async () => {
     try {
-      const rawVotes = await queryReferendaVotes(referendumIndex);
-
-      return transformVotesData(rawVotes);
+      return await queryReferendaVotes(referendumIndex);
     } catch (err) {
       console.error(
         "Error fetching votes for referendum:",

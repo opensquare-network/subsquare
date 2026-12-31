@@ -2,6 +2,7 @@ import React, { useCallback } from "react";
 import SimpleTxPopup from "next-common/components/simpleTxPopup";
 import { useContextApi } from "next-common/context/api";
 import { useReferendaVotes } from "next-common/context/referenda/votes";
+import { useUser } from "next-common/context/user";
 
 export default function RemoveReferendaVotePopup({
   trackId,
@@ -9,6 +10,9 @@ export default function RemoveReferendaVotePopup({
   onClose,
 }) {
   const api = useContextApi();
+  const user = useUser();
+  const account =
+    user?.multisig?.multisigAddress || user?.proxyAddress || user?.address;
   const { refreshAfterTransaction } = useReferendaVotes();
 
   const getTxFunc = useCallback(async () => {
@@ -16,8 +20,8 @@ export default function RemoveReferendaVotePopup({
   }, [api, trackId, referendumIndex]);
 
   const onInBlock = useCallback(() => {
-    refreshAfterTransaction();
-  }, [refreshAfterTransaction]);
+    refreshAfterTransaction({ account, vote: null });
+  }, [account, refreshAfterTransaction]);
 
   return (
     <SimpleTxPopup
