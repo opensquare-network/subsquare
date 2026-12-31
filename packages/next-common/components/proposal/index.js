@@ -114,19 +114,11 @@ export function convertProposalForTableView(proposal, chain) {
             ];
           }
           case "Bytes": {
-            if (
-              (proposal.section === "phalaRegistry" &&
-                proposal.method === "addPruntime") ||
-              (proposal.section === "system" && proposal.method === "setCode")
-            ) {
+            if (section === "system" && method === "setCode") {
               return [arg.name, <LongText text={arg.value} key="0" />];
             }
 
-            const { section, method } = proposal;
-            if (
-              needCheckUtf8(section, method, arg.name) &&
-              hexIsValidUTF8(arg.value)
-            ) {
+            if (needCheckUtf8(section, method) && hexIsValidUTF8(arg.value)) {
               return [arg.name, hexToString(arg.value)];
             }
 
@@ -174,24 +166,13 @@ export function convertProposalForJsonView(proposal, chain) {
             return arg.value.map((v) => convertProposalForJsonView(v, chain));
           }
           case "Bytes": {
-            if (
-              (proposal.section === "phalaRegistry" &&
-                proposal.method === "addPruntime") ||
-              (proposal.section === "system" && proposal.method === "setCode")
-            ) {
+            if (section === "system" && method === "setCode") {
               return arg.value?.length <= 200
                 ? arg.value
                 : hexEllipsis(arg.value);
             }
 
-            if (
-              ((proposal.section === "system" &&
-                ["remark", "remarkWithEvent"].includes(proposal.method)) ||
-                (proposal.section === "automationTime" &&
-                  proposal.method === "scheduleNotifyTask" &&
-                  arg.name === "message")) &&
-              hexIsValidUTF8(arg.value)
-            ) {
+            if (needCheckUtf8(section, method) && hexIsValidUTF8(arg.value)) {
               return hexToString(arg.value);
             }
 

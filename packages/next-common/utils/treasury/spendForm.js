@@ -39,7 +39,6 @@ const spendFormByChain = {
   [Chains.basilisk]: TREASURY_SPEND_FORMS.unitAsset,
   [Chains.hydradx]: TREASURY_SPEND_FORMS.unitAsset,
   [Chains.hydradxTestnet]: TREASURY_SPEND_FORMS.unitAsset,
-  [Chains.altair]: TREASURY_SPEND_FORMS.unitAsset,
   [Chains.darwinia2]: TREASURY_SPEND_FORMS.unitAsset,
   [Chains.litentry]: TREASURY_SPEND_FORMS.unitAsset,
   [Chains.vara]: TREASURY_SPEND_FORMS.unitAsset,
@@ -54,7 +53,6 @@ const spendFormByChain = {
   // Only `propose_spend`/`approve_proposal`, there is no spend call at all.
   [Chains.astar]: TREASURY_SPEND_FORMS.unsupported,
   [Chains.shibuya]: TREASURY_SPEND_FORMS.unsupported,
-  [Chains.crust]: TREASURY_SPEND_FORMS.unsupported,
 
   // No treasury pallet.
   [Chains.collectives]: TREASURY_SPEND_FORMS.unsupported,
@@ -70,8 +68,7 @@ const spendFormByChain = {
 // switched off, the form is the one read from the metadata above.
 //
 // A chain that is not listed above gets no popup instead of a call that would
-// fail. Still to verify before switching them: calamari, crab, khala,
-// laos, laos-testnet, litmus, phala, polkadex, turing, rococo, kabocha, and the
+// fail. Still to verify: laos, laos-testnet, polkadex, rococo, and the
 // AssetHub sites themselves (polkadot-assethub, kusama-assethub,
 // westend-assethub, paseo-assethub), whose treasury is governed from the relay
 // chain site.

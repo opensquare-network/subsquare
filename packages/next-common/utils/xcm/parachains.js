@@ -23,7 +23,6 @@ const PARACHAIN_CHAINS = {
     1002: Chainspolyfill.kusamaBridge,
     1004: Chains.kusamaPeople,
     1005: Chains.kusamaCoretime,
-    2004: Chains.khala,
   },
   paseo: {
     0: Chains.paseo,

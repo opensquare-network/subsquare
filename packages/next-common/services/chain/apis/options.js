@@ -77,8 +77,6 @@ async function getOptions(chain, endpoint, signal) {
   let customizedOptions;
   if ([Chains.karura, Chains.acala].includes(chain)) {
     customizedOptions = allOptions.karuraOptions;
-  } else if ([Chains.khala, Chains.phala].includes(chain)) {
-    customizedOptions = allOptions.khalaOptions;
   } else {
     customizedOptions = allOptions[chain] || {};
   }

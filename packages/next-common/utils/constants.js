@@ -1,11 +1,8 @@
 import polkadot from "./consts/settings/polkadot";
 import kusama from "./consts/settings/kusama";
-// import crab from "./consts/settings/crab";
 import karura from "./consts/settings/karura";
 import bifrost from "./consts/settings/bifrost";
 import acala from "./consts/settings/acala";
-// import kabocha from "./consts/settings/kabocha";
-// import crust from "./consts/settings/crust";
 import litentry from "./consts/settings/litentry";
 import basilisk from "./consts/settings/basilisk";
 import hydradx from "./consts/settings/hydradx";
@@ -48,16 +45,12 @@ export const nodes = [
   basilisk,
   bifrost,
   bifrostPolkadot,
-  // calamari,
   collectives,
-  // crab,
   westend,
   // westendAssetHub,
   westendPeople,
-  // crust,
   hydradx,
   hyperBridge,
-  // kabocha,
   karura,
   laos,
   litentry,

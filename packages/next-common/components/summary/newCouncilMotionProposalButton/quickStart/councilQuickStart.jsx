@@ -24,9 +24,7 @@ export default function CouncilQuickStart({ isMember }) {
   const collectivePallet = useCollectivePallet();
 
   const isSupportedChain =
-    isShibuyaChain(chain) ||
-    isLaosChain(chain) ||
-    [Chains.hydradx, Chains.phala, Chains.khala].includes(chain);
+    isShibuyaChain(chain) || isLaosChain(chain) || chain === Chains.hydradx;
 
   if (!isSupportedChain || "council" !== collectivePallet) {
     return null;
