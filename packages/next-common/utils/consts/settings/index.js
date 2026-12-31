@@ -3,15 +3,8 @@ import kusama from "./kusama";
 import acala from "./acala";
 import basilisk from "./basilisk";
 import bifrost from "./bifrost";
-import calamari from "./calamari";
-import crab from "./crab";
 import karura from "./karura";
-import khala from "./khala";
-import phala from "./phala";
 import polkadex from "./polkadex";
-import turing from "./turing";
-import crust from "./crust";
-import litmus from "./litmus";
 import hydradx from "./hydradx";
 import hydradxTestnet from "./hydradxTestnet";
 import development from "./development";
@@ -53,24 +46,17 @@ const settingsMap = {
   astar,
   basilisk,
   bifrost,
-  calamari,
   collectives,
-  crab,
-  crust,
   darwinia2,
   hydradx,
   [hyperBridge.value]: hyperBridge,
   [hydradxTestnet.value]: hydradxTestnet,
   karura,
-  khala,
   acurast,
   laos,
   [laosTestnet.value]: laosTestnet,
   litentry,
-  litmus,
-  phala,
   polkadex,
-  turing,
   rococo,
   westend,
   [westendCollectives.value]: westendCollectives,

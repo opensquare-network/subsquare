@@ -38,11 +38,10 @@ describe("getTreasurySpendForm", () => {
       Chains.hyperBridge,
       Chains.astar,
       Chains.shibuya,
-      Chains.crust,
       Chains.collectives,
       Chains.polkadotPeople,
       // not classified yet, so no popup is better than a broken call
-      Chains.phala,
+      Chains.laos,
       Chains.polkadotAssetHub,
     ]) {
       expect(getTreasurySpendForm(chain, approvalsOff)).toBe(
