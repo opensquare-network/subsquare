@@ -1,5 +1,18 @@
 import { encodeAddress, isEthereumAddress } from "@polkadot/util-crypto";
 
+// Map keys for the same SS58 and EVM comparisons as isSameAddress.
+// Skip missing addresses. Unparseable identifiers only match themselves.
+export function addressKey(address) {
+  if (!address) return;
+  if (isEthereumAddress(address)) return address.toLowerCase();
+
+  try {
+    return encodeAddress(address, 42);
+  } catch {
+    return address;
+  }
+}
+
 // Compare two addresses:
 //   - substrate addresses are compared across ss58 formats (re-encoded to
 //     prefix 42);

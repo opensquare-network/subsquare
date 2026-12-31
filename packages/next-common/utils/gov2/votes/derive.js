@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import { isSameAddress } from "next-common/utils/isSameAddress";
+import { addressKey, isSameAddress } from "next-common/utils/isSameAddress";
 
 export function groupVotes(allVotes) {
   const votes = allVotes || [];
@@ -22,6 +22,14 @@ function splitByDelegation(votes) {
 }
 
 export function normalizedNestedVote(vote, delegations) {
+  const matches = vote.isStandard
+    ? delegations.filter((d) => isSameAddress(d.target, vote.account))
+    : [];
+
+  return withDelegations(vote, matches);
+}
+
+function withDelegations(vote, directVoterDelegations) {
   if (!vote.isStandard) {
     return {
       ...vote,
@@ -32,9 +40,6 @@ export function normalizedNestedVote(vote, delegations) {
     };
   }
 
-  const directVoterDelegations = delegations.filter((d) =>
-    isSameAddress(d.target, vote.account),
-  );
   const totalDelegatedVotes = directVoterDelegations.reduce(
     (sum, d) => BigNumber(sum).plus(d.votes).toString(),
     0,
@@ -55,9 +60,25 @@ export function normalizedNestedVote(vote, delegations) {
 
 export function getNestedVotes(allVotes) {
   const { delegationVotes, directVotes } = splitByDelegation(allVotes || []);
-  return groupVotes(
-    directVotes.map((vote) => normalizedNestedVote(vote, delegationVotes)),
-  );
+  const byTarget = new Map();
+
+  for (const delegation of delegationVotes) {
+    const key = addressKey(delegation.target);
+    if (!key) continue;
+
+    if (!byTarget.has(key)) byTarget.set(key, []);
+    byTarget.get(key).push(delegation);
+  }
+
+  const nested = directVotes.map((vote) => {
+    const matches =
+      vote.isStandard && byTarget.size
+        ? byTarget.get(addressKey(vote.account))
+        : null;
+    return withDelegations(vote, matches ?? []);
+  });
+
+  return groupVotes(nested);
 }
 
 export function getVotesData(votes) {
