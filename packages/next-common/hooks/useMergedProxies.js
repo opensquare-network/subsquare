@@ -3,7 +3,7 @@ import useAllServerProxies from "./useAllServerProxies";
 
 const empty = [];
 
-function selectProxySource(server, chain) {
+export function selectProxySource(server, chain) {
   // A successful empty snapshot supersedes older server relationships.
   if (chain.loaded) return chain;
   if (!server.loading && !server.failed) return server;

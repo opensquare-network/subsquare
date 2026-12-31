@@ -16,9 +16,10 @@ function transformProxyEntries(entries) {
   });
 }
 
-export default function useAllOnChainProxies() {
+export default function useAllOnChainProxies(enabled = true) {
   const api = useContextApi();
-  const canLoad = typeof api?.query?.proxy?.proxies?.entries === "function";
+  const canLoad =
+    enabled && typeof api?.query?.proxy?.proxies?.entries === "function";
   const load = useCallback(() => api.query.proxy.proxies.entries(), [api]);
   const result = useAsyncQuery(canLoad ? load : null, transformProxyEntries);
 
