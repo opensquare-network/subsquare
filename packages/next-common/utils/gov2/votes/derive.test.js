@@ -100,6 +100,34 @@ it("nests matching SS58 delegations only under standard votes", () => {
   ]);
 });
 
+it("matches the single-voter lookup for mixed targets without merging missing addresses", () => {
+  const evm = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
+  const direct = [aye.account, evm, "alice", null, undefined, ""].map(
+    (account) => ({ ...aye, account }),
+  );
+  const targets = [
+    undefined,
+    evm.toLowerCase(),
+    "ALICE",
+    delegation.target,
+    null,
+    "alice",
+    "",
+    aye.account,
+    evm,
+    delegation.target,
+  ];
+  const delegated = targets.map((target, i) => ({
+    ...delegation,
+    target,
+    balance: String(i),
+  }));
+
+  expect(getNestedVotes([...direct, ...delegated]).allAye).toStrictEqual(
+    direct.map((vote) => normalizedNestedVote(vote, delegated)),
+  );
+});
+
 it("matches EVM targets across case and keeps matching zero sums as strings", () => {
   const account = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
   const vote = { ...aye, account, votes: 0 };
