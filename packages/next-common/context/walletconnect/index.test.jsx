@@ -89,7 +89,13 @@ async function render(qr = false) {
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-  localStorage.clear();
+  const storage = new Map();
+  vi.stubGlobal("localStorage", {
+    getItem: (key) => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, String(value)),
+    removeItem: (key) => storage.delete(key),
+  });
+
   vi.clearAllMocks();
   container = document.createElement("div");
   root = createRoot(container);
@@ -113,7 +119,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   await act(async () => root.unmount());
-  localStorage.clear();
+  vi.unstubAllGlobals();
   delete globalThis.IS_REACT_ACT_ENVIRONMENT;
 });
 
