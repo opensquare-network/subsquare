@@ -95,7 +95,7 @@ function BeenDelegatedList({ list, isLoading, refresh }) {
         loading={isLoading}
         columns={columns}
         rows={rows}
-        noDataText="No current delegations"
+        noDataText="No active delegations"
       />
       {showTrackPopup && (
         <BeenDelegatedPopup

@@ -25,7 +25,7 @@ export default function CommentList({ items, pagination }) {
   return (
     <Wrapper className="max-w-full">
       <TitleContainer>Comments</TitleContainer>
-      <MaybeEmpty items={items} type="comments">
+      <MaybeEmpty items={items} message="No comments yet">
         {items.map((item, index) => (
           <CommentSimple key={index} data={item} />
         ))}

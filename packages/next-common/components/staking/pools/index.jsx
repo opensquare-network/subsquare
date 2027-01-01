@@ -50,7 +50,12 @@ function PoolsImpl() {
         <StakingFilter />
       </div>
       <SecondaryCard className="!pl-0">
-        <PoolsTableList list={pagedPools} loading={loading} columns={columns} />
+        <PoolsTableList
+          filtered={!!pools?.length && !filteredPools?.length}
+          list={pagedPools}
+          loading={loading}
+          columns={columns}
+        />
         {pagination}
       </SecondaryCard>
     </div>

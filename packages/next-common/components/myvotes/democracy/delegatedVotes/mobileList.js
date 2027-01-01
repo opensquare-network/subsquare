@@ -69,7 +69,9 @@ export default function MobileList() {
       {(myDelegatedVotes || []).map((item) => (
         <VoteListItem key={item.referendumIndex} vote={item} />
       ))}
-      {(myDelegatedVotes || []).length <= 0 ? <EmptyList type="votes" /> : null}
+      {(myDelegatedVotes || []).length <= 0 ? (
+        <EmptyList message="No votes yet" />
+      ) : null}
     </ListWrapper>
   );
 }

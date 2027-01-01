@@ -63,6 +63,7 @@ export default function WhalesHistoryList() {
         <hr />
 
         <DataList
+          noDataText="No whales found"
           className="mt-4"
           columns={columns}
           rows={rows}

@@ -13,7 +13,7 @@ export default function DiscussionPostList({
   return (
     <ListWrapper>
       <ListTitleBar title={title} titleCount={titleCount} />
-      <MaybeEmpty items={items} type="Discussions">
+      <MaybeEmpty items={items} message="No discussions yet">
         {items.map((data, index) => (
           <PostItem key={index} data={data} />
         ))}

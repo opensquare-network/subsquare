@@ -47,7 +47,11 @@ export default function useTreasurySpendsList() {
     claimableIds,
   ]);
 
-  const request = useMemo(() => filters && { filters, page }, [filters, page]);
+  const [attempt, setAttempt] = useState(0);
+  const request = useMemo(
+    () => filters && { filters, page, attempt },
+    [filters, page, attempt],
+  );
   useEffect(() => {
     if (!request) return;
     const controller = new AbortController();
@@ -55,18 +59,23 @@ export default function useTreasurySpendsList() {
     const params = { ...request.filters, page: request.page };
     function finish(spends) {
       if (!signal.aborted) {
-        setResponse({ request, spends: spends ?? EmptyList });
+        setResponse({ request, spends: spends ?? EmptyList, failed: !spends });
       }
     }
     nextApi.fetch("treasury/spends", params, { signal }).then(
       ({ result }) => finish(result),
-      () => finish(EmptyList),
+      () => finish(null),
     );
     return () => controller.abort();
   }, [request]);
 
   // Keep the pager available while moving between pages of the same list.
   return {
+    filtered: !!(status || symbol || validOnly),
+    retry:
+      response?.request === request && response?.failed
+        ? () => setAttempt((value) => value + 1)
+        : null,
     spends: response?.request.filters === filters ? response.spends : EmptyList,
     loading:
       shouldWaitPendingSpends ||

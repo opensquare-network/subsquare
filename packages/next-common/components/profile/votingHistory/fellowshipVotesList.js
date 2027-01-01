@@ -37,7 +37,12 @@ export default function FellowshipVotesList({ data }) {
 
   return (
     <ScrollerX>
-      <DataList loading={!data} columns={columns} rows={rows} />
+      <DataList
+        noDataText="No votes yet"
+        loading={!data}
+        columns={columns}
+        rows={rows}
+      />
     </ScrollerX>
   );
 }

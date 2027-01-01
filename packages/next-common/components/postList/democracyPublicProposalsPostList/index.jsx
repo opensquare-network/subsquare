@@ -20,7 +20,7 @@ export default function DemocracyPublicProposalsPostList({
         titleCount={titleCount}
         link={link}
       />
-      <MaybeEmpty items={items} type="Democracy Public Proposals">
+      <MaybeEmpty items={items} message="No public proposals found">
         {items.map((data, index) => (
           <PostItem key={index} data={data} />
         ))}

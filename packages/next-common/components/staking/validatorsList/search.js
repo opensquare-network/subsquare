@@ -28,5 +28,5 @@ export default function useSearchedValidators(validatorsWithIdentity) {
     />
   );
 
-  return { searchedValidators, component };
+  return { searchedValidators, component, searching: searchValue.length >= 3 };
 }

@@ -60,8 +60,11 @@ function ValidatorsListImpl() {
     loading: isLoadingValidatorsWithIdentity,
   } = useValidatorsWithIdentity(validators);
   const filteredValidators = useFilteredValidators(validatorsWithIdentity);
-  const { searchedValidators, component: searchBox } =
-    useSearchedValidators(filteredValidators);
+  const {
+    searchedValidators,
+    searching,
+    component: searchBox,
+  } = useSearchedValidators(filteredValidators);
 
   const { sortedColumn, sortDirection, columns } = useColumns(
     columnsDef,
@@ -120,7 +123,13 @@ function ValidatorsListImpl() {
             columnsDef={columns}
             data={pagedValidators}
             loading={isLoadingValidators || isLoadingValidatorsWithIdentity}
-            noDataText="No current validators"
+            noDataText={
+              searching
+                ? "No results found"
+                : validatorsWithIdentity?.length && !filteredValidators?.length
+                ? "No validators match your filters"
+                : "No validators found"
+            }
           />
         </ScrollerX>
         {pagination}

@@ -43,7 +43,12 @@ export default function FellowshipVoteCallsList({ data, fetchData, page }) {
   return (
     <>
       <ScrollerX>
-        <DataList loading={!data} columns={columns} rows={rows} />
+        <DataList
+          noDataText="No votes yet"
+          loading={!data}
+          columns={columns}
+          rows={rows}
+        />
       </ScrollerX>
       <Pagination
         {...data}

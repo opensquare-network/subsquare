@@ -5,7 +5,7 @@ export default function TreeMapDataList({
   data,
   columnsDef,
   getRowKey,
-  noDataText = "No Data",
+  noDataText = "No data available",
   ...props
 }) {
   const rows = (data || []).map((item, index) => {

@@ -119,5 +119,6 @@ it.each([
     simple: true,
     view: "list",
   });
+  expect(props.filtered).toBe(true);
   expect(props.bounties).toEqual(list);
 });

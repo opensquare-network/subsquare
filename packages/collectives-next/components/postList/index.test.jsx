@@ -28,21 +28,24 @@ vi.mock("./allianceAnnouncementsPostList/postItem", () => ({
 }));
 
 it.each([
-  [PostList, "Other posts", "Default"],
-  [Motions, "Alliance Motions", "Motion"],
-  [Announcements, "Alliance Announcements", "Announcement"],
+  [PostList, "Other posts", "Default", "No posts yet"],
+  [Motions, "Alliance Motions", "Motion", "No Alliance motions found"],
+  [
+    Announcements,
+    "Alliance Announcements",
+    "Announcement",
+    "No Alliance announcements found",
+  ],
 ])(
   "keeps the default, null and custom titles distinct for %s",
-  (List, label, row) => {
+  (List, label, row, message) => {
     const render = (props) =>
       renderToStaticMarkup(
         <List emptyLabel="Other posts" items={[]} {...props} />,
       );
     const empty = render({});
     expect(empty).toContain("<header>List</header>");
-    expect(empty).toContain(
-      `No current <span style="text-transform:lowercase">${label}</span>`,
-    );
+    expect(empty).toContain(message);
     expect(empty).not.toContain("Page");
     expect(render({ title: null })).toContain(`<header>${label}</header>`);
     expect(render({ title: "" })).toContain("<header></header>");
@@ -55,6 +58,6 @@ it.each([
     expect(populated).toContain(
       `<header>Profile postsFilter</header>${row}Page 2`,
     );
-    expect(populated).not.toContain("No current");
+    expect(populated).not.toContain(message);
   },
 );

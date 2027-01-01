@@ -91,7 +91,9 @@ export default function DayEventTimelines({
   if (!events.length && !futureEvents.length && !userEvents.length) {
     return (
       <StatusWrapper>
-        <p className="text14Medium m-0 text-textTertiary">No current events</p>
+        <p className="text14Medium m-0 text-textTertiary">
+          No events scheduled for this day
+        </p>
       </StatusWrapper>
     );
   }

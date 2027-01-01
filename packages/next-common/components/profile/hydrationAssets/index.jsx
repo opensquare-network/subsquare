@@ -70,7 +70,7 @@ function ProfileHydrationAssetsImpl() {
   }
 
   if (!hasBalance && !unpriced) {
-    return <NoData showIcon={false} text="No current assets on Hydration" />;
+    return <NoData showIcon={false} text="No assets found on Hydration" />;
   }
 
   return <ProfileHydrationAssetsContent />;

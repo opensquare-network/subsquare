@@ -15,14 +15,8 @@ const Wrapper = styled(Flex)`
   color: var(--textTertiary);
 `;
 
-export function EmptyList({ type = "discussions" }) {
-  return (
-    <Wrapper className="shadow-100">
-      <span>
-        No current <span style={{ textTransform: "lowercase" }}>{type}</span>
-      </span>
-    </Wrapper>
-  );
+export function EmptyList({ message = "No data available" }) {
+  return <Wrapper className="shadow-100">{message}</Wrapper>;
 }
 
 export function MaybeEmptyReferenda({
@@ -35,16 +29,14 @@ export function MaybeEmptyReferenda({
   if (!showEmpty) return null;
 
   return (
-    <Wrapper className="shadow-100">
-      {filtered ? "No referenda match your filters" : "No referenda found"}
-    </Wrapper>
+    <EmptyList
+      message={
+        filtered ? "No referenda match your filters" : "No referenda found"
+      }
+    />
   );
 }
 
-export default function MaybeEmpty({ items = [], type, children }) {
-  if (items.length <= 0) {
-    return <EmptyList type={type} />;
-  }
-
-  return children;
+export default function MaybeEmpty({ items = [], message, children }) {
+  return items.length ? children : <EmptyList message={message} />;
 }

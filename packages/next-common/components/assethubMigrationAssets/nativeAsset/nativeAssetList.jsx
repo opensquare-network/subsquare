@@ -19,7 +19,7 @@ export default function NativeAssetList() {
           columnsDef={columnsDef}
           data={[value]}
           loading={loading}
-          noDataText="No current assets"
+          noDataText="No assets found"
         />
       </ScrollerX>
     </div>

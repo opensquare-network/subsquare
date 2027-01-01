@@ -69,12 +69,16 @@ export default function VotesPopup({ setShowVoteList }) {
         ayesCount={filteredAye?.length || 0}
         naysCount={filteredNay?.length || 0}
       />
-      <VotesList items={votes} loading={!showVotesNumber} />
+      <VotesList
+        searching={!!search}
+        items={votes}
+        loading={!showVotesNumber}
+      />
     </BaseVotesPopup>
   );
 }
 
-function VotesList({ loading, items = [] }) {
+function VotesList({ searching, loading, items = [] }) {
   const post = usePost();
   const chainSettings = useChainSettings(post.indexer?.blockHeight);
   const itemHeight = usePopupItemHeight();
@@ -124,6 +128,7 @@ function VotesList({ loading, items = [] }) {
     <>
       <PopupListWrapper>
         <VirtualList
+          noDataText={searching ? "No results found" : "No votes yet"}
           scrollToFirstRowOnChange
           columns={columns}
           rows={rows}

@@ -10,7 +10,7 @@ export default function DynamicForeignAssetsTable({
   assets,
   columnsDef,
   loading,
-  noDataText = "No current foreign assets",
+  noDataText = "No foreign assets found",
 }) {
   const { classNames, styles } = useColumnStyles(columnsDef);
 

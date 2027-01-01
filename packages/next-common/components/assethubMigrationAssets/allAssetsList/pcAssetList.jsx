@@ -98,7 +98,7 @@ function useInfoCol() {
   };
 }
 
-export default function PCAssetsList({ assets }) {
+export default function PCAssetsList({ assets, searching }) {
   const colInfo = useInfoCol();
   const columnsDef = [
     colStatus,
@@ -116,7 +116,7 @@ export default function PCAssetsList({ assets }) {
         columnsDef={columnsDef}
         data={assets}
         loading={!assets}
-        noDataText="No current assets"
+        noDataText={searching ? "No results found" : "No assets found"}
       />
     </ScrollerX>
   );

@@ -117,7 +117,7 @@ function ProfileHydrationAssetsTabContent() {
           assets={assets.slice(0, 10)}
           columnsDef={columnsDef}
           loading={isLoading && !assets.length}
-          noDataText="No current assets on Hydration"
+          noDataText="No assets found on Hydration"
         />
         {!isLoading && assets.length > 0 && (
           <div className="mt-4 text14Medium text-textTertiary">

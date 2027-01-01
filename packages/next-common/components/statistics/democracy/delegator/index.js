@@ -117,7 +117,11 @@ export default function Delegator({ delegators, apiRoot = "democracy" }) {
     <Wrapper>
       <div id="header"></div>
       <ScrollerX>
-        <DataList columns={columns} rows={rows} />
+        <DataList
+          noDataText="No delegators found"
+          columns={columns}
+          rows={rows}
+        />
       </ScrollerX>
       <Pagination
         {...delegatorsList}

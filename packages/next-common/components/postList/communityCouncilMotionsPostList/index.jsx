@@ -19,7 +19,7 @@ export default function communityCouncilMotionsPostList({
         titleCount={titleCount}
         link={link}
       />
-      <MaybeEmpty items={items} type="Community Motions">
+      <MaybeEmpty items={items} message="No community motions found">
         {items.map((data, index) => (
           <PostItem key={index} data={data} />
         ))}

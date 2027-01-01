@@ -85,12 +85,17 @@ export default function DemocracyCallsVotesPopup({ setShowVoteList }) {
         ayesCount={filteredAye?.length || 0}
         naysCount={filteredNay?.length || 0}
       />
-      <VotesList items={votes} loading={isLoading} failed={failed} />
+      <VotesList
+        searching={!!search}
+        items={votes}
+        loading={isLoading}
+        failed={failed}
+      />
     </BaseVotesPopup>
   );
 }
 
-function VotesList({ items = [], loading, failed }) {
+function VotesList({ searching, items = [], loading, failed }) {
   const post = usePost();
   const chainSettings = useChainSettings(post.indexer?.blockHeight);
   const itemHeight = usePopupItemHeight();
@@ -140,7 +145,13 @@ function VotesList({ items = [], loading, failed }) {
       <VirtualList
         scrollToFirstRowOnChange
         loading={loading}
-        noDataText={failed ? "Failed to load vote calls." : undefined}
+        noDataText={
+          failed
+            ? "Failed to load vote calls."
+            : searching
+            ? "No results found"
+            : "No votes yet"
+        }
         columns={columns}
         rows={rows}
         itemHeight={itemHeight}

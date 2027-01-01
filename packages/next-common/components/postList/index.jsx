@@ -19,6 +19,7 @@ export default function PostList({
   titleCount = null,
   titleExtra = null,
   emptyLabel,
+  emptyMessage = "No posts yet",
   link,
   items,
   pagination,
@@ -37,7 +38,7 @@ export default function PostList({
 
       {summary}
 
-      <MaybeEmpty items={items} type={emptyLabel}>
+      <MaybeEmpty items={items} message={emptyMessage}>
         {items.map((item, index) => (
           <PostItemComponent key={item.id ?? item.index ?? index} data={item} />
         ))}

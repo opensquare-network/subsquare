@@ -66,7 +66,7 @@ export default function MobileList() {
       {referendaVotes.map((vote) => (
         <VoteListItem key={vote.referendumIndex} vote={vote} />
       ))}
-      {referendaVotes.length <= 0 ? <EmptyList type="votes" /> : null}
+      {referendaVotes.length <= 0 ? <EmptyList message="No votes yet" /> : null}
     </ListWrapper>
   );
 }

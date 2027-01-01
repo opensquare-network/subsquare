@@ -109,6 +109,7 @@ export default function VotesPopup({
         abstainsCount={filteredAbstain?.length || 0}
       />
       <VotesList
+        searching={!!search}
         items={cachedVotes}
         loading={cachedVotesLoading}
         tab={tabIndex}
@@ -118,7 +119,13 @@ export default function VotesPopup({
   );
 }
 
-function CachedVotesList({ items = [], loading, tab, maxTotalVotes }) {
+function CachedVotesList({
+  searching,
+  items = [],
+  loading,
+  tab,
+  maxTotalVotes,
+}) {
   const chainSettings = useChainSettings();
   const itemHeight = usePopupItemHeight();
 
@@ -168,6 +175,7 @@ function CachedVotesList({ items = [], loading, tab, maxTotalVotes }) {
     <>
       <PopupListWrapper>
         <VirtualList
+          noDataText={searching ? "No results found" : "No votes yet"}
           columns={columns}
           rows={rows}
           loading={loading}

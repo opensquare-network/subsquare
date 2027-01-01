@@ -121,7 +121,12 @@ export default function DelegationTabList({
   return (
     <VStack space={16}>
       <MyPopupListWrapper>
-        <DataList columns={columns} rows={rows} loading={!isLoaded} />
+        <DataList
+          noDataText="No delegations found"
+          columns={columns}
+          rows={rows}
+          loading={!isLoaded}
+        />
       </MyPopupListWrapper>
       <Pagination {...pagination} />
     </VStack>

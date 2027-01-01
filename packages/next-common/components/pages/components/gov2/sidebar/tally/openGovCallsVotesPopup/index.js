@@ -134,13 +134,13 @@ export default function OpenGovCallsVotesPopup({ setShowVoteList }) {
         naysCount={filteredNay?.length || 0}
         abstainCount={filteredAbstain?.length || 0}
       />
-      <VotesList items={pageItems} loading={isLoading} />
+      <VotesList searching={!!search} items={pageItems} loading={isLoading} />
       <Pagination {...pagination} />
     </BaseVotesPopup>
   );
 }
 
-function CachedVotesList({ items = [], loading }) {
+function CachedVotesList({ searching, items = [], loading }) {
   const chainSettings = useChainSettings();
 
   const columns = [
@@ -186,6 +186,7 @@ function CachedVotesList({ items = [], loading }) {
   return (
     <PopupListWrapper>
       <DataList
+        noDataText={searching ? "No results found" : "No votes yet"}
         contentClassName="!max-h-max"
         columns={columns}
         rows={rows}

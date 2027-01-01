@@ -74,7 +74,9 @@ export default function MobileList() {
       {myDemocracyVotes.map((vote) => (
         <VoteListItem key={vote.referendumIndex} vote={vote} />
       ))}
-      {myDemocracyVotes.length <= 0 ? <EmptyList type="votes" /> : null}
+      {myDemocracyVotes.length <= 0 ? (
+        <EmptyList message="No votes yet" />
+      ) : null}
     </ListWrapper>
   );
 }

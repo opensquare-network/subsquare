@@ -65,7 +65,7 @@ function DelegatorList({ list, isLoading }) {
       loading={isLoading}
       columns={columns}
       rows={rows}
-      noDataText="No current delegations"
+      noDataText="No active delegations"
     />
   );
 }

@@ -19,7 +19,7 @@ export default function CommunityTreasuryProposalsPostList({
         titleCount={titleCount}
         link={link}
       />
-      <MaybeEmpty items={items} type="Community Treasury Proposals">
+      <MaybeEmpty items={items} message="No community treasury proposals found">
         {items.map((data, index) => (
           <PostItem key={index} data={data} />
         ))}

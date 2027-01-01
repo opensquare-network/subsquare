@@ -46,7 +46,7 @@ export default function List({ data, setShowArgumentsDetail, loading }) {
       <DataList
         columns={columns}
         rows={rows}
-        noDataText="No current whitelist"
+        noDataText="No whitelisted calls"
         loading={loading}
       />
     </SecondaryCard>

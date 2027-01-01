@@ -54,6 +54,7 @@ const third = { ...first, page: 3, items: [{ index: 55 }] };
 
 it("keeps the pager during page changes and ignores late successes and errors", async () => {
   await render();
+  expect(current.filtered).toBe(false);
   expect(requests[0]).toMatchObject({
     path: "treasury/spends",
     params: { page: 1, pageSize: 25, simple: true },
@@ -61,14 +62,14 @@ it("keeps the pager during page changes and ignores late successes and errors", 
   await act(async () => requests[0].resolve({ result: first }));
   await render({ page: "2" });
   await render({ page: "3" });
-  expect(current).toEqual({ spends: first, loading: true });
+  expect(current).toMatchObject({ spends: first, loading: true });
   await act(async () => requests[1].resolve({ error: { status: 500 } }));
-  expect(current).toEqual({ spends: first, loading: true });
+  expect(current).toMatchObject({ spends: first, loading: true });
   await render({ page: "2" });
   await render({ page: "3" });
   await act(async () => requests[4].resolve({ result: third }));
   await act(async () => requests[2].resolve({ result: first }));
-  expect(current).toEqual({ spends: third, loading: false });
+  expect(current).toMatchObject({ spends: third, loading: false });
   expect(requests[3].signal.aborted).toBe(true);
 });
 
@@ -76,7 +77,7 @@ it("isolates status, asset and page size changes and clears failed results", asy
   await render();
   await act(async () => requests[0].resolve({ result: first }));
   await render({ status: "pending" });
-  expect(current).toEqual({ spends: EmptyList, loading: true });
+  expect(current).toMatchObject({ spends: EmptyList, loading: true });
   await render({ status: "pending", symbol: "USDT" });
   await render({ status: "pending", symbol: "USDT", page_size: "10" });
   expect(requests[3].params).toEqual({
@@ -88,8 +89,20 @@ it("isolates status, asset and page size changes and clears failed results", asy
   });
   await act(async () => requests[3].resolve({ error: { status: 503 } }));
   await act(async () => requests[1].resolve({ result: first }));
-  expect(current).toEqual({ spends: EmptyList, loading: false });
+  expect(current).toMatchObject({ spends: EmptyList, loading: false });
   expect(requests[2].signal.aborted).toBe(true);
+  expect(current.filtered).toBe(true);
+
+  await act(async () => current.retry());
+  expect(current.loading).toBe(true);
+  expect(requests[4].params).toEqual(requests[3].params);
+  await act(async () => requests[4].resolve({ result: EmptyList }));
+  expect(current).toEqual({
+    spends: EmptyList,
+    loading: false,
+    filtered: true,
+    retry: null,
+  });
 });
 
 it("waits for claimable IDs and invalidates requests even when the next list is empty", async () => {
@@ -97,7 +110,7 @@ it("waits for claimable IDs and invalidates requests even when the next list is 
   pending.loading = true;
   await render({ valid_only: "true" });
   await act(async () => requests[0].resolve({ result: first }));
-  expect(current).toEqual({ spends: EmptyList, loading: true });
+  expect(current).toMatchObject({ spends: EmptyList, loading: true });
   expect(requests).toHaveLength(1);
   pending = { loading: false, claimable: [5, 8] };
   await render({ valid_only: true });
@@ -114,7 +127,7 @@ it("waits for claimable IDs and invalidates requests even when the next list is 
   pending.claimable = [];
   await render({ valid_only: "true" });
   await act(async () => requests[2].resolve({ result: first }));
-  expect(current).toEqual({ spends: EmptyList, loading: false });
+  expect(current).toMatchObject({ spends: EmptyList, loading: false });
   expect(requests).toHaveLength(3);
   expect(requests.every(({ signal }) => signal.aborted)).toBe(true);
 });
@@ -125,7 +138,7 @@ it("ignores a late rejection and settles the active request on failure", async (
   await act(async () => requests[0].reject(new Error("cancelled")));
   expect(current.loading).toBe(true);
   await act(async () => requests[1].reject(new Error("offline")));
-  expect(current).toEqual({ spends: EmptyList, loading: false });
+  expect(current).toMatchObject({ spends: EmptyList, loading: false });
 });
 
 it("skips unready routes, ignores unrelated claimable updates and aborts on unmount", async () => {
