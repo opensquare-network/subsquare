@@ -1,4 +1,5 @@
 import { withCommonProps } from "next-common/lib";
+import getTrackTitle from "next-common/utils/gov2/getTrackTitle";
 import { isTrackId } from "next-common/utils/routeParams";
 import { backendApi } from "next-common/services/nextApi";
 import {
@@ -48,7 +49,7 @@ export default function AmbassadorTrackPage({
     <CollectivesProvider section="ambassador">
       <ListLayout
         seoInfo={seoInfo}
-        title={`[${track.id}] Origin: ${track.origin}`}
+        title={getTrackTitle(track)}
         description={track.description}
         summary={
           <Gov2TrackSummary

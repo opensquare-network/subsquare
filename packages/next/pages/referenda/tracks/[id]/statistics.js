@@ -1,4 +1,5 @@
 import { withCommonProps } from "next-common/lib";
+import getTrackTitle from "next-common/utils/gov2/getTrackTitle";
 import {
   gov2ReferendumsTracksApi,
   gov2ReferendumsTracksSummaryApi,
@@ -88,7 +89,7 @@ export default function TrackStatisticsPage({
   return (
     <ReferendaTrackLayout
       seoInfo={seoInfo}
-      title={`[${period.id}] Origin: ${period.origin}`}
+      title={getTrackTitle(period)}
       summaryData={trackReferendaSummary}
       periodData={period}
     >

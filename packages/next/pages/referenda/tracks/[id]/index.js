@@ -1,5 +1,6 @@
 import { ReferendaListVotesProvider } from "next-common/context/referenda/listVotes";
 import { withCommonProps } from "next-common/lib";
+import getTrackTitle from "next-common/utils/gov2/getTrackTitle";
 import { backendApi } from "next-common/services/nextApi";
 import {
   gov2ReferendumsTrackApi,
@@ -99,7 +100,7 @@ export default function TrackPage({
   return (
     <ReferendaTrackLayout
       seoInfo={seoInfo}
-      title={`[${period.id}] Origin: ${period.origin}`}
+      title={getTrackTitle(period)}
       periodData={period}
       summaryData={trackReferendaSummary}
     >
