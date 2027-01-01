@@ -31,9 +31,14 @@ export function getFellowshipMinRankOfClass(trackId) {
     return trackId - 18;
   } else if (trackId >= 31 && trackId <= 33) {
     return trackId - 28;
-  } else {
-    return Number.MAX_VALUE; // max rank
   }
+
+  // All three Kill Switch tracks use the Fellows electorate.
+  if (trackId >= 41 && trackId <= 43) {
+    return 3;
+  }
+
+  return Number.MAX_VALUE;
 }
 
 export function getAmbassadorMinRankOfClass(trackId) {

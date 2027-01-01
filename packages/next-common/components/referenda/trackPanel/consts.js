@@ -93,6 +93,18 @@ const fellowshipTrackPanelData = {
       <TrackFastPromotion className="w-6 h-6 [&_path]:fill-textSecondary" />
     ),
   },
+  kill_switch: {
+    categories: [
+      "Kill Switch Bots",
+      "Kill Switch Responders",
+      "Kill Switch Confirm",
+    ],
+    icon: <TrackSystem className="w-6 h-6 [&_path]:fill-textSecondary" />,
+  },
+  others: {
+    categories: [],
+    icon: <TrackOthers className="w-6 h-6 [&_path]:fill-textSecondary" />,
+  },
 };
 
 export const gov2TrackCategoryMap = Object.fromEntries(

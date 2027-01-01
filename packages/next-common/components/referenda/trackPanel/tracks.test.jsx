@@ -113,6 +113,30 @@ it.each([
   },
 );
 
+it("groups all three Kill Switch tracks and keeps unknown Fellowship tracks visible", () => {
+  const items = [
+    { id: 41, name: "kill_switch_bots", description: "Pause for up to 1 hour" },
+    { id: 42, name: "kill_switch_responders" },
+    { id: 43, name: "kill_switch_confirm" },
+    { id: 44, name: "future_track" },
+  ];
+
+  const container = document.createElement("div");
+  container.innerHTML = renderToString(
+    <FellowshipPanel tracks={items} trackDetails={items} />,
+  );
+
+  const groups = [...container.querySelectorAll("ul")].map((list) => [
+    list.previousElementSibling.textContent,
+    [...list.querySelectorAll("a")].map((link) => link.getAttribute("href")),
+  ]);
+  expect(groups).toEqual([
+    ["Kill Switch", [41, 42, 43].map((id) => `/fellowship/tracks/${id}`)],
+    ["Others", ["/fellowship/tracks/44"]],
+  ]);
+  expect(container.textContent).toContain(items[0].description);
+});
+
 it("shows the chain submission deposit before each track's decision deposit", () => {
   useContextApi.mockReturnValueOnce({
     consts: {

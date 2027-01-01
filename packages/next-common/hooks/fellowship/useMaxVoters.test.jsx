@@ -60,6 +60,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it.each([41, 42, 43])(
+  "counts rank 3+ members for Kill Switch track %i",
+  async (id) => {
+    const { memberCount } = connect(32);
+    expect(await show(id)).toBe("32");
+    expect(memberCount).toHaveBeenCalledWith(3, expect.any(Function));
+  },
+);
+
 it("uses only the recorded electorate for finished votes across live visits", async () => {
   const historical = connect(75);
   delete api.rpc;
