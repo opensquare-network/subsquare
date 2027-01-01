@@ -16,7 +16,7 @@ import FellowshipVotesProvider, {
   useFellowshipVotesContext,
 } from "./fellowshipVotes";
 
-let api, apiError, index, timeline, root, container, context, pallet;
+let api, apiError, index, timeline, root, container, context, pallet, trackId;
 const alice = encodeAddress(new Uint8Array(32).fill(1), 0);
 const account = encodeAddress(alice, 42);
 const bob = encodeAddress(new Uint8Array(32).fill(2));
@@ -42,8 +42,8 @@ vi.mock("next-common/utils/hooks/useRealAddress", () => ({
 vi.mock("next-common/context/collectives/collectives", () => ({
   useRankedCollectivePallet: () => pallet,
 }));
-vi.mock("next-common/hooks/collectives/useRankedCollectiveMinRank", () => ({
-  default: () => 2,
+vi.mock("next-common/context/post/gov2/track", () => ({
+  useTrack: () => ({ id: trackId }),
 }));
 vi.mock("next-common/components/styled/containers/secondaryCard", () => ({
   SecondaryCardDetail: "section",
@@ -185,6 +185,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   api = apiError = null;
   pallet = "fellowshipCollective";
+  trackId = 2;
   timeline = [];
   container = document.createElement("div");
   root = createRoot(container);
@@ -193,6 +194,19 @@ afterEach(() => {
   act(() => root.unmount());
   vi.unstubAllGlobals();
   vi.resetAllMocks();
+});
+
+it("includes rank 3 and excludes rank 2 from Kill Switch eligible voters", async () => {
+  trackId = 41;
+  const { members } = connect();
+  members.entries.mockResolvedValue([member(alice, 2), member(bob, 3)]);
+
+  await show(0);
+  await click();
+
+  const popup = container.querySelector("aside");
+  expect(popup.textContent).toContain("rank >= 3 can vote");
+  expect(popup.textContent).toContain("remaining:1");
 });
 
 it("shares the final server read with late sidebars, comments, finished My Vote and the popup", async () => {
