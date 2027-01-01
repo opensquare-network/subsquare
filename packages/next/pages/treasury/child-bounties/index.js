@@ -50,7 +50,7 @@ export default function ChildBountiesPage({ bounties }) {
 
 export const getServerSideProps = withCommonProps(async (context) => {
   const { parentBountyId, status } = context.query;
-  const params = {};
+  const params = { view: "list" };
   if (!isNil(parentBountyId)) {
     params.parent = parentBountyId;
   }
@@ -62,7 +62,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
   const { list: bounties, summaryProps } = await fetchListWithMenuActiveCounts(
     "treasury/child-bounties",
     context,
-    Object.keys(params).length > 0 ? params : null,
+    params,
   );
 
   return {
