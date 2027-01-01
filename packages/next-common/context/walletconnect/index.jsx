@@ -1,6 +1,4 @@
-import UniversalProvider from "@walletconnect/universal-provider";
-import { getSdkError } from "@walletconnect/utils";
-import useChainInfo from "next-common/hooks/connect/useChainInfo";
+import { useContextApi } from "next-common/context/api";
 import {
   createContext,
   useCallback,
@@ -25,11 +23,12 @@ const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
 const relayUrl = "wss://relay.walletconnect.com";
 
 export const defaultWalletConnect = {
-  /** @type {UniversalProvider} */
+  /** @type {import('@walletconnect/universal-provider').default} */
   provider: null,
   /** @type {import('@walletconnect/types').SessionTypes.Struct} */
   session: null,
   disconnectLoading: false,
+  prepare: () => Promise.resolve(),
   connect: () => Promise.resolve(),
   disconnect: () => Promise.resolve(),
   fetchAddresses: () => Promise.resolve([]),
@@ -43,25 +42,16 @@ export function useWalletConnect() {
   return useContext(WalletConnectContext);
 }
 
-function useWalletConnectCaip() {
-  const chainInfo = useChainInfo();
-
-  return chainInfo
-    ? chainInfo?.genesisHash.substring(2).substring(0, 32)
-    : null;
-}
-
-function useWalletConnectChainId() {
-  const caip = useWalletConnectCaip();
-  return caip ? `polkadot:${caip}` : null;
-}
-
 async function initWalletConnectProvider() {
   const { description, wallets } = getChainSettings(CHAIN);
   if (wallets?.walletconnect === false) {
     return defaultWalletConnect.provider;
   }
-  const provider = await UniversalProvider.init({
+
+  const { default: UniversalProvider } = await import(
+    "@walletconnect/universal-provider"
+  );
+  return UniversalProvider.init({
     projectId,
     relayUrl,
     metadata: {
@@ -71,8 +61,6 @@ async function initWalletConnectProvider() {
       icons: [`https://${CHAIN}.subsquare.io/favicon.ico`],
     },
   });
-
-  return provider;
 }
 
 export default function WalletConnectProvider({ children }) {
@@ -80,8 +68,10 @@ export default function WalletConnectProvider({ children }) {
   const { disconnect: disconnectAccount, connectedAccount } =
     useConnectedAccountContext();
 
-  const caip = useWalletConnectCaip();
-  const chainId = useWalletConnectChainId();
+  const api = useContextApi();
+  const caip = api?.genesisHash.toHex().slice(2, 34);
+  const chainId = caip ? `polkadot:${caip}` : null;
+  const initialization = useRef(null);
   const [provider, setProvider] = useState(defaultWalletConnect.provider);
   const [session, setSession] = useState(defaultWalletConnect.session);
   const pendingConnection = useRef(null);
@@ -104,21 +94,26 @@ export default function WalletConnectProvider({ children }) {
     }
   }, [clearSession, connectedAccount, disconnectAccount]);
 
-  useEffect(() => {
-    if (!cachedSession) {
-      return;
+  // The QR screen and session restoration can mount together.
+  const prepare = useCallback(() => {
+    if (!initialization.current) {
+      initialization.current = initWalletConnectProvider()
+        .then(setProvider)
+        .catch((error) => {
+          initialization.current = null;
+          dispatch(newErrorToast(error.message));
+        });
     }
-    setSession(cachedSession);
-  }, [cachedSession, disconnectCombination]);
+
+    return initialization.current;
+  }, [dispatch]);
 
   useEffect(() => {
-    if (provider) {
-      return;
-    }
-    initWalletConnectProvider()
-      .then(setProvider)
-      .catch((error) => dispatch(newErrorToast(error.message)));
-  }, [provider, dispatch]);
+    if (!cachedSession) return;
+
+    setSession(cachedSession);
+    prepare();
+  }, [cachedSession, prepare]);
 
   const connect = useCallback(async () => {
     if (!provider || !chainId) {
@@ -167,6 +162,7 @@ export default function WalletConnectProvider({ children }) {
     }
 
     try {
+      const { getSdkError } = await import("@walletconnect/utils");
       await provider.client.disconnect({
         topic: session.topic,
         reason: getSdkError("USER_DISCONNECTED"),
@@ -307,6 +303,7 @@ export default function WalletConnectProvider({ children }) {
       value={{
         provider,
         session,
+        prepare,
         connect,
         disconnect,
         fetchAddresses,
