@@ -14,7 +14,7 @@ import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
 import { usePageProps } from "next-common/context/page";
 import ReferendaTrackNotFoundLayout from "next-common/components/layout/referendaLayout/trackNotFound";
 import {
-  EmptyList,
+  EmptyList as EmptyListMessage,
   MaybeEmptyReferenda,
 } from "next-common/components/emptyList";
 import { isEmpty } from "lodash-es";
@@ -48,7 +48,7 @@ function TrackNotFound() {
         <div>
           <Header className="px-6 mb-4">Delegation</Header>
           <div>
-            <EmptyList message="No delegation data available" />
+            <EmptyListMessage message="No delegation data available" />
           </div>
         </div>
       </div>
