@@ -42,6 +42,7 @@ export default function FellowshipReferendaFilter({ isUnVotedOnlyLoading }) {
         query: pickBy(
           {
             status: snakeCase(value.status),
+            unvoted: value.unVotedOnly && "true",
           },
           Boolean,
         ),

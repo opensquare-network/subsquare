@@ -27,7 +27,9 @@ vi.mock("next-common/components/layout/democracyLayout/referenda", () => ({
 }));
 vi.mock("../../listTitleBar", () => ({ default: () => null }));
 vi.mock("../../pagination/index.js", () => ({ default: () => null }));
-vi.mock("../../emptyList", () => ({ default: ({ children }) => children }));
+vi.mock("../../emptyList", () => ({
+  MaybeEmptyReferenda: ({ children }) => children,
+}));
 vi.mock("../styled", () => ({
   ListWrapper: "div",
   Wrapper: "div",

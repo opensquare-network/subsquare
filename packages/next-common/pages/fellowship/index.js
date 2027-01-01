@@ -6,6 +6,7 @@ import {
   fellowshipReferendumsSummaryApi,
   fellowshipTracksApi,
 } from "next-common/services/url";
+import getListState from "next-common/components/referenda/list/getListState";
 import FellowshipReferendaPostList from "next-common/components/postList/fellowshipReferendaPostList";
 import normalizeFellowshipReferendaListItem from "next-common/utils/gov2/list/normalizeFellowshipReferendaListItem";
 import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
@@ -23,14 +24,20 @@ import FellowshipListLayout from "next-common/components/fellowship/fellowshipLi
 import FellowshipReferendaFilter from "next-common/components/fellowship/referenda/filter";
 import TrackPanel from "next-common/components/referenda/trackPanel/fellowshipTrackPanel";
 import { MigrationConditionalApiProvider } from "next-common/context/migration/conditionalApi";
-import { useAsync } from "react-use";
+import { useAsyncRetry } from "react-use";
+import useRealAddress from "next-common/utils/hooks/useRealAddress";
 
 function useMyUnVotedReferendaPosts() {
   const { status } = usePageProps();
   const { myUnVotedReferenda, isLoading: isLoadingMyUnVotedReferenda } =
     useMyUnVotedCollectiveReferenda();
 
-  const { value: posts, loading: isLoadingPosts } = useAsync(async () => {
+  const {
+    value: posts,
+    loading: isLoadingPosts,
+    error,
+    retry,
+  } = useAsyncRetry(async () => {
     if (isLoadingMyUnVotedReferenda || isEmpty(myUnVotedReferenda)) {
       return [];
     }
@@ -38,14 +45,19 @@ function useMyUnVotedReferendaPosts() {
     const { result, error } = await backendApi.fetch(fellowshipReferendumsApi, {
       simple: 1,
       referendumIndex: myUnVotedReferenda.join(","),
-      ...status,
+      ...(status ? { status } : {}),
     });
 
-    return error ? [] : result ?? [];
+    if (error || !Array.isArray(result)) {
+      throw new Error("Failed to load unvoted referenda");
+    }
+
+    return result;
   }, [myUnVotedReferenda, isLoadingMyUnVotedReferenda, status]);
 
   return {
     posts,
+    retry: error ? retry : null,
     isLoading: isLoadingMyUnVotedReferenda || isLoadingPosts,
   };
 }
@@ -53,21 +65,31 @@ function useMyUnVotedReferendaPosts() {
 function WithFilterPostList({
   posts,
   total,
-  isUnVotedOnlyLoading,
+  isUnVotedOnlyLoading = false,
+  retry,
   pagination,
+  unVotedOnly = false,
 }) {
-  const { fellowshipTracks, fellowshipTracksDetail } = usePageProps();
+  const { fellowshipTracks, fellowshipTracksDetail, status } = usePageProps();
 
   const items = (posts || []).map((item) =>
     normalizeFellowshipReferendaListItem(item, fellowshipTracks),
   );
 
+  const { titleCount, showEmpty } = getListState({
+    total,
+    loading: isUnVotedOnlyLoading,
+    retry,
+  });
+
   return (
     <FellowshipReferendaPostList
       trackDetails={fellowshipTracksDetail}
+      filtered={unVotedOnly || !!status}
       items={items}
       pagination={pagination}
-      titleCount={isUnVotedOnlyLoading ? "Filtering un-voted..." : total}
+      showEmpty={showEmpty}
+      titleCount={titleCount}
       titleExtra={
         <div className="flex gap-[12px] items-center">
           <FellowshipReferendaFilter
@@ -80,7 +102,7 @@ function WithFilterPostList({
   );
 }
 
-function PagedUnVotedOnlyList({ posts, isUnVotedOnlyLoading }) {
+function PagedUnVotedOnlyList({ posts }) {
   const [page, setPage] = useState(1);
   const pageSize = 25;
   const total = posts.length || 0;
@@ -93,8 +115,8 @@ function PagedUnVotedOnlyList({ posts, isUnVotedOnlyLoading }) {
   return (
     <WithFilterPostList
       posts={pagedItems}
+      unVotedOnly
       total={total}
-      isUnVotedOnlyLoading={isUnVotedOnlyLoading}
       pagination={{
         page,
         pageSize,
@@ -106,40 +128,24 @@ function PagedUnVotedOnlyList({ posts, isUnVotedOnlyLoading }) {
 }
 
 function UnVotedOnlyList() {
-  const { posts } = usePageProps();
-  const { posts: unVotedPosts, isLoading } = useMyUnVotedReferendaPosts();
+  const { posts, isLoading, retry } = useMyUnVotedReferendaPosts();
 
-  if (isLoading) {
-    return (
-      <WithFilterPostList
-        posts={posts.items}
-        total={posts.total}
-        isUnVotedOnlyLoading={isLoading}
-        pagination={{
-          page: posts.page,
-          pageSize: posts.pageSize,
-          total: posts.total,
-        }}
-      />
-    );
+  if (isLoading || retry) {
+    return <FullList isLoading={isLoading} retry={retry} />;
   }
 
-  return (
-    <PagedUnVotedOnlyList
-      posts={unVotedPosts}
-      isUnVotedOnlyLoading={isLoading}
-    />
-  );
+  return <PagedUnVotedOnlyList posts={posts} />;
 }
 
-function FullList() {
+function FullList({ isLoading = false, retry }) {
   const { posts } = usePageProps();
 
   return (
     <WithFilterPostList
       posts={posts.items}
       total={posts.total}
-      isUnVotedOnlyLoading={false}
+      isUnVotedOnlyLoading={isLoading}
+      retry={retry}
       pagination={{
         page: posts.page,
         pageSize: posts.pageSize,
@@ -151,7 +157,8 @@ function FullList() {
 
 function ReferendaListImpl() {
   const { unVotedOnly } = useUnVotedOnlyContext();
-  return unVotedOnly ? <UnVotedOnlyList /> : <FullList />;
+  const address = useRealAddress();
+  return unVotedOnly && address ? <UnVotedOnlyList /> : <FullList />;
 }
 
 function ReferendaList() {

@@ -22,6 +22,7 @@ export default defineConfig({
             "/next-common/components/preImages/createPreimagePopup/fields/useAddressComboField.js",
           ) ||
           id.endsWith("/next-common/components/emptyList.js") ||
+          id.endsWith("/next-common/pages/fellowship/index.js") ||
           /\/next-common\/components\/popupWithSigner\/context\/(signer|params)\.js$/.test(
             id,
           ) ||
