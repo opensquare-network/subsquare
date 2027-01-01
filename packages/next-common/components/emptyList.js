@@ -25,6 +25,22 @@ export function EmptyList({ type = "discussions" }) {
   );
 }
 
+export function MaybeEmptyReferenda({
+  items = [],
+  filtered,
+  showEmpty = true,
+  children,
+}) {
+  if (items.length) return children;
+  if (!showEmpty) return null;
+
+  return (
+    <Wrapper className="shadow-100">
+      {filtered ? "No referenda match your filters" : "No referenda found"}
+    </Wrapper>
+  );
+}
+
 export default function MaybeEmpty({ items = [], type, children }) {
   if (items.length <= 0) {
     return <EmptyList type={type} />;

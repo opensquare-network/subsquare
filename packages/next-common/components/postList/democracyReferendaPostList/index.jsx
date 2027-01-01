@@ -1,6 +1,6 @@
 import Pagination from "next-common/components/pagination/index.js";
 import ListTitleBar from "next-common/components/listTitleBar";
-import MaybeEmpty from "next-common/components/emptyList";
+import { MaybeEmptyReferenda } from "next-common/components/emptyList";
 import { ListWrapper } from "next-common/components/postList/styled";
 import PostItem from "./postItem";
 
@@ -8,6 +8,7 @@ export default function DemocracyReferendaPostList({
   title = "List",
   titleCount = null,
   items,
+  filtered = false,
   voteMarks,
   pagination,
   link,
@@ -15,7 +16,7 @@ export default function DemocracyReferendaPostList({
   return (
     <ListWrapper>
       <ListTitleBar title={title} titleCount={titleCount} link={link} />
-      <MaybeEmpty items={items} type="Democracy Referenda">
+      <MaybeEmptyReferenda items={items} filtered={filtered}>
         {items.map((data, index) => (
           <PostItem
             key={index}
@@ -23,7 +24,7 @@ export default function DemocracyReferendaPostList({
             voteMark={voteMarks?.get(data.referendumIndex)}
           />
         ))}
-      </MaybeEmpty>
+      </MaybeEmptyReferenda>
       <Pagination {...pagination} />
     </ListWrapper>
   );

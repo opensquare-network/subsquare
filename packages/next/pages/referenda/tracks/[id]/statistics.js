@@ -13,7 +13,9 @@ import { fetchOpenGovTracksProps } from "next-common/services/serverSide";
 import dynamicClientOnly from "next-common/lib/dynamic/clientOnly";
 import { usePageProps } from "next-common/context/page";
 import ReferendaTrackNotFoundLayout from "next-common/components/layout/referendaLayout/trackNotFound";
-import MaybeEmpty from "next-common/components/emptyList";
+import MaybeEmpty, {
+  MaybeEmptyReferenda,
+} from "next-common/components/emptyList";
 import { isEmpty } from "lodash-es";
 
 function TrackNotFound() {
@@ -38,7 +40,7 @@ function TrackNotFound() {
         <div>
           <Header className="px-6 mb-4">Referenda</Header>
           <div>
-            <MaybeEmpty type="referenda" />
+            <MaybeEmptyReferenda />
           </div>
         </div>
 

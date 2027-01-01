@@ -16,6 +16,8 @@ import { useUnVotedOnlyContext } from "./unVotedContext";
 import { useRouter } from "next/router";
 import VoteMark from "next-common/components/postList/myVoteMark/referenda";
 import ReferendaPage from "../../../../next/pages/referenda";
+import FellowshipPage from "next-common/pages/fellowship";
+import useMyUnVotedCollectiveReferenda from "next-common/hooks/referenda/useMyUnVotedCollectiveReferenda";
 
 vi.mock("next-common/context/api", () => ({ useContextApi: vi.fn() }));
 vi.mock("next-common/context/page", () => ({ usePageProps: vi.fn() }));
@@ -31,7 +33,43 @@ vi.mock("next-common/utils/constants", () => ({
   defaultPageSize: 25,
   EmptyList: {},
 }));
-vi.mock("next-common/services/url", () => ({}));
+vi.mock("next-common/services/url", () => ({
+  fellowshipReferendumsApi: "fellowship/referenda",
+}));
+vi.mock("next-common/hooks/referenda/useMyUnVotedCollectiveReferenda", () => ({
+  default: vi.fn(),
+}));
+vi.mock("next-common/components/fellowship/fellowshipListLayout", () => ({
+  default: ({ children }) => children,
+}));
+vi.mock("next-common/context/migration/conditionalApi", () => ({
+  MigrationConditionalApiProvider: ({ children }) => children,
+}));
+vi.mock("next-common/context/collectives/collectives", () => ({
+  default: ({ children }) => children,
+}));
+vi.mock(
+  "next-common/components/referenda/trackPanel/fellowshipTrackPanel",
+  () => ({ default: () => null }),
+);
+vi.mock("next-common/components/summary/newFellowshipProposalButton", () => ({
+  default: () => null,
+}));
+vi.mock(
+  "next-common/utils/gov2/list/normalizeFellowshipReferendaListItem",
+  () => ({ default: (data) => data }),
+);
+vi.mock("next-common/components/postList/fellowshipReferendaPostList", () => ({
+  default: (props) => {
+    list = props;
+    return (
+      <>
+        {props.titleCount}
+        {props.titleExtra}
+      </>
+    );
+  },
+}));
 vi.mock("next-common/services/serverSide", () => ({}));
 vi.mock("next-common/components/layout/referendaLayout", () => ({
   default: ({ children }) => children,
@@ -59,7 +97,11 @@ vi.mock("@radix-ui/react-popover", () => {
 vi.mock("@osn/icons/subsquare", () => ({ SystemFilter: () => null }));
 vi.mock(
   "next-common/components/popup/fields/referendaStatusSelectField",
-  () => ({ default: () => null }),
+  () => ({
+    default: ({ onChange }) => (
+      <button onClick={() => onChange("Deciding")}>Deciding</button>
+    ),
+  }),
 );
 vi.mock("next-common/components/styled/containers/neutralPanel", () => ({
   NeutralPanel: ({ children }) => children,
@@ -199,11 +241,71 @@ it("renders the server page with vote marks and no active scan or preimages", as
   expect(list.items).toEqual(serverPosts.items);
 });
 
+it.each([
+  [{}, false],
+  [{ sort: "desc", ongoing: "false", isTreasury: "false" }, false],
+  [{ status: "Deciding" }, true],
+  [{ ongoing: "true" }, true],
+  [{ isTreasury: "true" }, true],
+])("marks applied filters for %j", async (filters, filtered) => {
+  usePageProps.mockReturnValue({ posts: { items: [], total: 0 }, ...filters });
+  await show(false);
+  expect(list.filtered).toBe(filtered);
+});
+
+it("only marks unvoted filtering once it applies to a connected account", async () => {
+  usePageProps.mockReturnValue({ posts: serverPosts });
+  entries.mockResolvedValue([]);
+  await show(true, null);
+  expect(list.filtered).toBe(false);
+
+  await show(true);
+  expect(list.items).toEqual([]);
+  expect(list.filtered).toBe(true);
+});
+
 it("does not filter without an account even on a direct unvoted URL", async () => {
   await show(true, null);
   expect(entries).not.toHaveBeenCalled();
   expect(backendApi.fetch).not.toHaveBeenCalled();
   expect(list.items).toEqual(serverPosts.items);
+});
+
+it("applies both Fellowship filters and distinguishes no matches from a failed query", async () => {
+  usePageProps.mockReturnValue({ posts: serverPosts, status: "" });
+  useRealAddress.mockReturnValue("Alice");
+  useUnVotedOnlyContext.mockReturnValue({ unVotedOnly: false });
+
+  await act(async () => root.render(<FellowshipPage />));
+  expect(list.filtered).toBe(false);
+  await act(async () => button("Un-voted Only").click());
+  await act(async () => button("Deciding").click());
+  await act(async () => button("Apply").click());
+  expect(useRouter().replace).toHaveBeenCalledWith({
+    query: { status: "deciding", unvoted: "true" },
+  });
+
+  usePageProps.mockReturnValue({ posts: serverPosts, status: "Deciding" });
+  useUnVotedOnlyContext.mockReturnValue({ unVotedOnly: true });
+  useMyUnVotedCollectiveReferenda.mockReturnValue({
+    myUnVotedReferenda: [1, 3],
+  });
+  backendApi.fetch
+    .mockResolvedValueOnce({ error: { status: 500 } })
+    .mockResolvedValueOnce({ result: [] });
+
+  await act(async () => root.render(<FellowshipPage />));
+  expect(list.items).toEqual(serverPosts.items);
+  expect(list.showEmpty).toBe(false);
+  expect(backendApi.fetch).toHaveBeenCalledWith("fellowship/referenda", {
+    simple: 1,
+    status: "Deciding",
+    referendumIndex: "1,3",
+  });
+  await act(async () => button("Filtering failed. Retry").click());
+  expect(list.filtered).toBe(true);
+  expect(list.showEmpty).toBe(true);
+  expect(list.items).toEqual([]);
 });
 
 function button(label) {
@@ -247,6 +349,7 @@ it("keeps filtering until active entries arrive, then loads only unvoted ongoing
   backendApi.fetch.mockResolvedValueOnce(response(0));
   await show();
   expect(list.titleCount).toBe("Filtering un-voted...");
+  expect(list.showEmpty).toBe(false);
   expect(button("Apply").disabled).toBe(true);
   expect(backendApi.fetch).not.toHaveBeenCalled();
   await act(async () => pending.resolve([entry(0), entry(1, false), entry(2)]));

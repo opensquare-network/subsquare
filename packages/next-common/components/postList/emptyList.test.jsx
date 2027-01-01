@@ -41,22 +41,18 @@ vi.mock("next-common/context/treasury/approvals", () => ({
 }));
 
 const lists = [
-  ["ambassadorReferendaPostList", "Ambassador Referenda"],
   ["communityCouncilMotionsPostList", "Community Motions"],
   ["communityTreasuryProposalsPostList", "Community Treasury Proposals"],
   ["councilMotionsPostList", "Council Motions"],
   ["democracyExternalProposalsPostList", "Democracy External Proposals"],
   ["democracyPublicProposalsPostList", "Democracy Public Proposals"],
-  ["democracyReferendaPostList", "Democracy Referenda"],
   ["discussionPostList", "Discussions"],
   ["fellowshipApplicationPostList", "Fellowship Applications"],
-  ["fellowshipReferendaPostList", "Fellowship"],
   ["fellowshipTreasurySpendsPostList", "Fellowship Treasury Spends"],
   ["financialCouncilMotionPostList", "Financial Motions"],
   ["multiAssetBountiesPostList", "Multi-Asset Bounties"],
   ["multiAssetChildBountiesPostList", "Multi-Asset Child Bounties"],
   ["polkassemblyDiscussionPostList", "Polkassembly Discussions"],
-  ["referendaPostList", "OpenGov Referenda"],
   ["techCommProposalsPostList", "Tech. Comm. Proposals"],
   ["treasuryChildBountiesPostList", "Treasury Child Bounties"],
   ["treasuryProposalsPostList", "Treasury Proposals"],
@@ -65,11 +61,42 @@ const lists = [
   ["treasyrybountiesPostList", "Treasury Bounties"],
 ];
 
-for (const [name] of lists) {
+const referendaLists = [
+  "ambassadorReferendaPostList",
+  "democracyReferendaPostList",
+  "fellowshipReferendaPostList",
+  "referendaPostList",
+];
+
+for (const name of [...lists.map(([name]) => name), ...referendaLists]) {
   vi.doMock(`./${name}/postItem`, () => ({
     default: ({ data }) => data.title,
   }));
 }
+
+it.each(referendaLists)(
+  "%s distinguishes empty lists from unmatched filters",
+  async (name) => {
+    const { default: List } = await import(`./${name}/index.jsx`);
+    const render = (props) =>
+      renderToStaticMarkup(
+        <List items={[]} pagination={{ page: 2 }} {...props} />,
+      );
+
+    expect(render()).toContain("No referenda found");
+    const filtered = render({ filtered: true });
+    expect(filtered).toContain("No referenda match your filters");
+    expect(filtered).toContain("Page 2");
+    expect(filtered).not.toContain("No current");
+
+    const populated = render({
+      filtered: true,
+      items: [{ title: "Proposal" }],
+    });
+    expect(populated).toContain("ProposalPage 2");
+    expect(populated).not.toContain("No referenda");
+  },
+);
 
 it.each(lists)(
   "%s keeps its empty label and pagination",

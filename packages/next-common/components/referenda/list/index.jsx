@@ -1,3 +1,4 @@
+import getListState from "next-common/components/referenda/list/getListState";
 import ReferendaPostList from "next-common/components/postList/referendaPostList";
 import normalizeGov2ReferendaListItem from "next-common/utils/gov2/list/normalizeReferendaListItem";
 import { usePageProps } from "next-common/context/page";
@@ -69,10 +70,14 @@ function useMyUnVotedReferendaPosts() {
 function WithFilterPostList({
   posts,
   total,
-  isUnVotedOnlyLoading,
+  isUnVotedOnlyLoading = false,
+  retry,
   pagination,
+  unVotedOnly = false,
 }) {
-  const { tracks, tracksDetail } = usePageProps();
+  const { tracks, tracksDetail, status, isTreasury, ongoing } = usePageProps();
+  const filtered =
+    unVotedOnly || !!status || isTreasury === "true" || ongoing === "true";
 
   const items = useMemo(() => {
     return (posts || []).map((item) =>
@@ -80,12 +85,20 @@ function WithFilterPostList({
     );
   }, [posts, tracks]);
 
+  const { titleCount, showEmpty } = getListState({
+    total,
+    loading: isUnVotedOnlyLoading,
+    retry,
+  });
+
   return (
     <ReferendaPostList
       trackDetails={tracksDetail}
+      filtered={filtered}
       items={items}
       pagination={pagination}
-      titleCount={isUnVotedOnlyLoading ? "Filtering un-voted..." : total}
+      showEmpty={showEmpty}
+      titleCount={titleCount}
       titleExtra={
         <div className="flex items-center gap-x-2">
           <SortButton />
@@ -115,6 +128,7 @@ export function UnVotedOnlyReferendaList() {
   return (
     <WithFilterPostList
       posts={pagedItems}
+      unVotedOnly
       total={total}
       isUnVotedOnlyLoading={false}
       pagination={{
@@ -134,15 +148,8 @@ export function FullReferendaList({ isLoading = false, retry }) {
   return (
     <WithFilterPostList
       posts={posts.items}
-      total={
-        retry ? (
-          <button type="button" className="text-theme500" onClick={retry}>
-            Filtering failed. Retry
-          </button>
-        ) : (
-          posts.total
-        )
-      }
+      total={posts.total}
+      retry={retry}
       isUnVotedOnlyLoading={isLoading}
       pagination={{
         page: posts.page,
