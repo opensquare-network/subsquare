@@ -53,7 +53,7 @@ function JudgementsTable() {
             columnsDef={columnsDef}
             data={data}
             loading={isLoading}
-            noDataText="No current judgements"
+            noDataText="No judgements yet"
           />
         </SignerPopupWrapper>
       </ScrollerX>

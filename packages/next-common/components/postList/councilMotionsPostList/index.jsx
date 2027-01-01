@@ -20,7 +20,7 @@ export default function CouncilMotionsPostList({
         titleCount={titleCount}
         link={link}
       />
-      <MaybeEmpty items={items} type="Council Motions">
+      <MaybeEmpty items={items} message="No council motions found">
         {items.map((data, index) => (
           <PostItem key={index} data={data} />
         ))}

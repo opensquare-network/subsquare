@@ -43,9 +43,7 @@ export default function MobileFellowshipVotesList({ data }) {
 
   if (data.items?.length === 0) {
     return (
-      <div className="w-full text-center text-textTertiary">
-        No current data
-      </div>
+      <div className="w-full text-center text-textTertiary">No votes yet</div>
     );
   }
 

@@ -5,7 +5,7 @@ export default function NoData({
   showIcon = true,
   icon,
   head = "",
-  text = "No data",
+  text = "No data available",
   className = "",
   children,
   ...props

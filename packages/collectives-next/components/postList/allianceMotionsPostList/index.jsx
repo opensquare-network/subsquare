@@ -6,6 +6,7 @@ export default function AllianceMotionsPostList(props) {
     <PostList
       {...props}
       emptyLabel="Alliance Motions"
+      emptyMessage="No Alliance motions found"
       PostItemComponent={AllianceMotionPostItem}
     />
   );

@@ -150,7 +150,7 @@ function SecondList({ seconds, depositRequired }) {
   if (seconds.length === 0) {
     return (
       <SecondsList>
-        <NoSeconds>No current seconds</NoSeconds>
+        <NoSeconds>No one has seconded this proposal yet</NoSeconds>
       </SecondsList>
     );
   }

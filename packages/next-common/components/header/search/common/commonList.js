@@ -195,6 +195,7 @@ function CommonList({ data, isLoading, ItemBox, onClose, isMobile }) {
   return (
     <div className="pt-2">
       <DataList
+        noDataText="No results found"
         ref={listContainerRef}
         columns={[]}
         rows={data}

@@ -18,7 +18,7 @@ export default function FellowshipApplicationPostList({
         titleCount={titleCount}
         titleExtra={titleExtra}
       />
-      <MaybeEmpty items={items} type="Fellowship Applications">
+      <MaybeEmpty items={items} message="No Fellowship applications found">
         {items.map((data, index) => (
           <PostItem key={index} data={data} />
         ))}

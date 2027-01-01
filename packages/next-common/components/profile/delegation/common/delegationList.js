@@ -7,7 +7,7 @@ export default function DelegationList({ isLoading, delegations, columnsDef }) {
       columnsDef={columnsDef}
       getRowKey={(row) => row.trackId}
       data={delegations}
-      noDataText="No current delegations"
+      noDataText="No active delegations"
     />
   );
 }

@@ -40,7 +40,7 @@ export default function DesktopList({ multisigs = [], isLoading = false }) {
         loading={isLoading}
         columns={columns}
         rows={rows}
-        noDataText="No current multisigs"
+        noDataText="No multisig transactions found"
       />
     </ScrollerX>
   );

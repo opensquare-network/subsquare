@@ -13,7 +13,7 @@ export default function SelectableList({
   loading = false,
   scrollToFirstRowOnChange = false,
   className = "",
-  noDataText = "No data",
+  noDataText = "No data available",
   bordered = false,
   highlightedIndexes = [],
   selectedRows,

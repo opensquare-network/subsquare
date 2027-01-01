@@ -13,6 +13,8 @@ export default function PostList({
   titleCount = null,
   items,
   loading = false,
+  filtered,
+  retry,
   pagination,
 }) {
   const chain = useChain();
@@ -32,13 +34,30 @@ export default function PostList({
           )
         }
       />
-      {showLoading ? (
+      {retry ? (
+        <div
+          role="alert"
+          className="py-6 text-center text14Medium text-textSecondary"
+        >
+          Failed to load treasury spends.{" "}
+          <button type="button" className="text-theme500" onClick={retry}>
+            Retry
+          </button>
+        </div>
+      ) : showLoading ? (
         <div className="flex justify-center py-6">
           <Loading size={20} />
         </div>
       ) : (
         <>
-          <MaybeEmpty items={items} type="Treasury Spends">
+          <MaybeEmpty
+            items={items}
+            message={
+              filtered
+                ? "No treasury spends match your filters"
+                : "No treasury spends found"
+            }
+          >
             {items.map((data, index) => (
               <PostItem key={index} data={data} />
             ))}

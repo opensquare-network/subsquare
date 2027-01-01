@@ -13,7 +13,7 @@ export default function FinancialCouncilMotionPostList({
   return (
     <ListWrapper>
       <ListTitleBar title="List" titleCount={titleCount} />
-      <MaybeEmpty items={items} type="Financial Motions">
+      <MaybeEmpty items={items} message="No financial motions found">
         {items.map((data, index) => (
           <PostItem key={index} data={data} />
         ))}

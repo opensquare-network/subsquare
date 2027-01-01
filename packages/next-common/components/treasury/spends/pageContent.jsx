@@ -28,7 +28,12 @@ function SummaryFooter() {
 }
 
 export default function TreasurySpendsPageContent({ chain }) {
-  const { spends: pagedSpends, loading } = useTreasurySpendsList();
+  const {
+    spends: pagedSpends,
+    loading,
+    filtered,
+    retry,
+  } = useTreasurySpendsList();
   const { items, total, page, pageSize } = pagedSpends;
   const spends = (items || []).map((item) =>
     normalizeTreasurySpendListItem(chain, item),
@@ -54,6 +59,8 @@ export default function TreasurySpendsPageContent({ chain }) {
       >
         <TreasurySpendsPostList
           titleCount={total}
+          filtered={filtered}
+          retry={retry}
           items={spends}
           loading={loading}
           pagination={{ page, pageSize, total, shallow: true }}

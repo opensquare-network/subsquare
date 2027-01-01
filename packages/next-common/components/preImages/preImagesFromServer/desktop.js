@@ -20,7 +20,7 @@ const ROW_HEIGHT = 73;
 const DEFAULT_WINDOW_HEIGHT = 760;
 const LIST_TOP_OFFSET = 340;
 
-export default function DesktopList({ data, loading }) {
+export default function DesktopList({ data, loading, noDataText }) {
   const dispatch = useDispatch();
   const [showArgumentsDetail, setShowArgumentsDetail] = useState(null);
   const windowHeight = useWindowHeightContext() || DEFAULT_WINDOW_HEIGHT;
@@ -94,7 +94,7 @@ export default function DesktopList({ data, loading }) {
         <VirtualList
           columns={columns}
           rows={rows}
-          noDataText="No current preimages"
+          noDataText={noDataText}
           loading={loading && !data}
           itemHeight={ROW_HEIGHT}
           listHeight={listHeight}

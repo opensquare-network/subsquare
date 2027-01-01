@@ -13,7 +13,7 @@ export default function PolkassemblyDiscussionPostList({
   return (
     <ListWrapper>
       <ListTitleBar title={title} titleCount={titleCount} />
-      <MaybeEmpty items={items} type="Polkassembly Discussions">
+      <MaybeEmpty items={items} message="No Polkassembly discussions found">
         {items.map((data, index) => (
           <PostItem key={index} data={data} />
         ))}

@@ -283,7 +283,7 @@ function DesktopList({ data, setShowArgumentsDetail }) {
       <DataList
         columns={columns}
         rows={data}
-        noDataText="No current preimages"
+        noDataText="No preimages found"
         loading={loading}
         renderItem={(DataListItem, idx, rows) => {
           const { hash, method } = rows[idx];

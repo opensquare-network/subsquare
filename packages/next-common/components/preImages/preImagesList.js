@@ -88,6 +88,8 @@ function PreImagesListContent({ data, loading, error, retry }) {
         <ResponsiveList
           desktop={DesktopList}
           mobile={MobileList}
+          searching={!!searchValue}
+          filtered={isMyDepositOn && !!realAddress}
           data={filteredData}
           loading={loading}
         />

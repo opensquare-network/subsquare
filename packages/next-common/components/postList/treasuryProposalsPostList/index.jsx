@@ -33,7 +33,7 @@ export default function TreasuryProposalsPostList({
           titleCount={titleCount}
           titleExtra={titleExtra}
         />
-        <MaybeEmpty items={items} type="Treasury Proposals">
+        <MaybeEmpty items={items} message="No treasury proposals found">
           <TreasuryProvider>
             <TreasuryApprovalsProvider>
               {items.map((data, index) => (

@@ -115,6 +115,7 @@ export default function NestedVotesPopup({
         />
 
         <VotesList
+          searching={!!search}
           items={cachedVotes}
           loading={cachedVotesLoading}
           tabIndex={tabIndex}
@@ -125,13 +126,20 @@ export default function NestedVotesPopup({
   );
 }
 
-function CachedVotesList({ items, loading, tabIndex, maxTotalVotes }) {
+function CachedVotesList({
+  searching,
+  items,
+  loading,
+  tabIndex,
+  maxTotalVotes,
+}) {
   const [showDetail, setShowDetail] = useState(false);
   const [detailData, setDetailData] = useState();
 
   return (
     <>
       <VotesListView
+        searching={searching}
         items={items}
         loading={loading}
         setShowDetail={setShowDetail}
@@ -155,6 +163,7 @@ const VotesList = memo(CachedVotesList);
 const VotesListView = memo(CachedVotesListView);
 
 function CachedVotesListView({
+  searching,
   items,
   loading,
   setDetailData,
@@ -214,6 +223,7 @@ function CachedVotesListView({
   return (
     <PopupListWrapper>
       <VirtualList
+        noDataText={searching ? "No results found" : "No votes yet"}
         columns={columns}
         rows={rows}
         loading={loading}

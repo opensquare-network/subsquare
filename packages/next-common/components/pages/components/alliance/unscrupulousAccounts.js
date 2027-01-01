@@ -14,7 +14,7 @@ export default function UnscrupulousAccounts({ items, loading = false }) {
       columns={columns}
       rows={rows}
       loading={loading}
-      noDataText="No current accounts"
+      noDataText="No accounts found"
     />
   );
 }

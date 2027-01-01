@@ -8,6 +8,7 @@ import PostItem from "./postItem";
 export default function TreasuryChildBountiesPostList({
   titleCount = null,
   items,
+  filtered,
   pagination,
 }) {
   return (
@@ -18,7 +19,14 @@ export default function TreasuryChildBountiesPostList({
         link="/treasury/child-bounties"
         titleExtra={<TreasuryChildBountyFilter />}
       />
-      <MaybeEmpty items={items} type="Treasury Child Bounties">
+      <MaybeEmpty
+        items={items}
+        message={
+          filtered
+            ? "No child bounties match your filters"
+            : "No child bounties found"
+        }
+      >
         {items.map((data, index) => (
           <PostItem key={index} data={data} />
         ))}

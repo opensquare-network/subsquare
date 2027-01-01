@@ -19,7 +19,7 @@ export default function MultiAssetBountiesPostList({
         titleExtra={titleExtra}
         link="/treasury/multi-asset-bounties"
       />
-      <MaybeEmpty items={items} type="Multi-Asset Bounties">
+      <MaybeEmpty items={items} message="No multi-asset bounties found">
         {items.map((data, index) => (
           <PostItem key={index} data={data} />
         ))}

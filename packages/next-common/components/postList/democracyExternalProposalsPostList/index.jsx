@@ -14,7 +14,7 @@ export default function DemocracyExternalProposalsPostList({
   return (
     <ListWrapper>
       <ListTitleBar title={title} titleCount={titleCount} link={link} />
-      <MaybeEmpty items={items} type="Democracy External Proposals">
+      <MaybeEmpty items={items} message="No external proposals found">
         {items.map((data, index) => (
           <PostItem key={index} data={data} />
         ))}

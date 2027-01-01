@@ -76,7 +76,12 @@ function DelegationList({ items, loading = false }) {
 
   return (
     <PopupListWrapper>
-      <DataList columns={columns} rows={rows} loading={loading} />
+      <DataList
+        noDataText="No delegations found"
+        columns={columns}
+        rows={rows}
+        loading={loading}
+      />
     </PopupListWrapper>
   );
 }

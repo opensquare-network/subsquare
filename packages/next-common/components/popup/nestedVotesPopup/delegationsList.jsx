@@ -93,7 +93,12 @@ function DetailDelegatorList({ items = [] }) {
 
   return (
     <PopupListWrapper className="max-sm:[&_table_tbody]:!max-h-[180px]">
-      <DataList scrollToFirstRowOnChange columns={columns} rows={rows} />
+      <DataList
+        noDataText="No delegations found"
+        scrollToFirstRowOnChange
+        columns={columns}
+        rows={rows}
+      />
     </PopupListWrapper>
   );
 }

@@ -83,7 +83,7 @@ export default function MobileList({ multisigs = [], isLoading = false }) {
   if (multisigs?.length === 0) {
     return (
       <div className="text-textTertiary text-center py-[10px]">
-        No current multisigs
+        No multisig transactions found
       </div>
     );
   }

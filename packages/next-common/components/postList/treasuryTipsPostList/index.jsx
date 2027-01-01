@@ -36,7 +36,7 @@ export default function TreasuryTipsPostList({
           titleCount={titleCount}
           titleExtra={titleExtra}
         />
-        <MaybeEmpty items={items} type="Tips">
+        <MaybeEmpty items={items} message="No tips found">
           {items.map((data, index) => (
             <PostItem key={index} data={data} />
           ))}

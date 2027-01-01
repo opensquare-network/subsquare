@@ -18,7 +18,7 @@ export default function FellowshipTreasurySpendsPostList({
         titleCount={titleCount}
         titleExtra={titleExtra}
       />
-      <MaybeEmpty items={items} type="Fellowship Treasury Spends">
+      <MaybeEmpty items={items} message="No Fellowship treasury spends found">
         {items.map((data, index) => (
           <PostItem key={index} data={data} />
         ))}

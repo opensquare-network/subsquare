@@ -11,7 +11,7 @@ export default function UnscrupulousWebsites({ items, loading = false }) {
       columns={columns}
       rows={rows}
       loading={loading}
-      noDataText="No current websites"
+      noDataText="No websites found"
     />
   );
 }

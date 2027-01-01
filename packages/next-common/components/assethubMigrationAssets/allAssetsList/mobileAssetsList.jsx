@@ -36,14 +36,14 @@ const columnsDef = [
   colStatus,
 ];
 
-export default function MobileAssetsList({ assets }) {
+export default function MobileAssetsList({ assets, searching }) {
   return (
     <ScrollerX>
       <MapDataList
         columnsDef={columnsDef}
         data={assets}
         loading={!assets}
-        noDataText="No current assets"
+        noDataText={searching ? "No results found" : "No assets found"}
       />
     </ScrollerX>
   );

@@ -3,7 +3,12 @@ import { useMemo } from "react";
 import { MineTagOnListView } from "next-common/components/delegation/delegate/common/mineTag";
 import { useMyPool } from "next-common/context/staking/myPool";
 
-export default function PoolsTableList({ list = [], loading = false, columns = [] }) {
+export default function PoolsTableList({
+  filtered,
+  list = [],
+  loading = false,
+  columns = [],
+}) {
   const { poolMember } = useMyPool();
   const myPoolId = poolMember?.poolId;
 
@@ -25,7 +30,7 @@ export default function PoolsTableList({ list = [], loading = false, columns = [
       columns={columns}
       rows={rows}
       loading={loading}
-      noDataText="No current pools"
+      noDataText={filtered ? "No pools match your filters" : "No pools found"}
     />
   );
 }

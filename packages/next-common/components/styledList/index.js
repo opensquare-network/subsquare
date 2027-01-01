@@ -28,7 +28,7 @@ function StyledList({
   // FIXME: data source, use to scroll to first row
   items = [],
   className = "",
-  noDataText = "No current votes",
+  noDataText = "No data available",
 }) {
   const tableBodyRef = useRef();
   let tableBody;

@@ -22,7 +22,7 @@ export default function Judgements({ judgements, isLoading: _isLoading }) {
       columnsDef={columnsDef}
       data={data}
       loading={isLoading}
-      noDataText="No current judgements"
+      noDataText="No judgements yet"
     />
   );
 }

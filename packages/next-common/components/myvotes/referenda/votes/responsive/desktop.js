@@ -46,7 +46,12 @@ export default function DesktopList() {
     <ListCard>
       <ProxyHint style={{ marginBottom: 24 }} />
       <ScrollerX>
-        <DataList loading={isLoading} columns={columns} rows={rows} />
+        <DataList
+          noDataText="No votes yet"
+          loading={isLoading}
+          columns={columns}
+          rows={rows}
+        />
       </ScrollerX>
     </ListCard>
   );

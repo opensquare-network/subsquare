@@ -32,9 +32,7 @@ function Content() {
     return <DemocracyStats />;
   }
 
-  return (
-    <NoData text={`No current ${selectedTabId?.toLowerCase() || ""} data`} />
-  );
+  return <NoData text="No delegation statistics available" />;
 }
 
 export default function DelegationStatsPage({ defaultType }) {

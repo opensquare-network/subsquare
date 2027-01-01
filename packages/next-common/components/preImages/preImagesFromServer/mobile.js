@@ -89,11 +89,11 @@ function Item({ preimage, index }) {
   );
 }
 
-function NoDataText() {
+function NoDataText({ text }) {
   return (
     <SecondaryCard className="flex justify-center">
       <div className="text14Medium text-textTertiary inline-flex items-center">
-        No current preimages
+        {text}
       </div>
     </SecondaryCard>
   );
@@ -109,7 +109,7 @@ function TableLoading() {
   );
 }
 
-export default function MobileList({ data, loading }) {
+export default function MobileList({ data, loading, noDataText }) {
   const listRef = useRef();
 
   useEffect(() => {
@@ -123,7 +123,7 @@ export default function MobileList({ data, loading }) {
   }
 
   if (!data?.length) {
-    return <NoDataText />;
+    return <NoDataText text={noDataText} />;
   }
 
   const Row = ({ index, style }) => {

@@ -75,7 +75,7 @@ function ValidatorsListImpl({
         loading={
           isLoading || isLoadingValidators || isLoadingValidatorsWithIdentity
         }
-        noDataText="No current validators"
+        noDataText="No validators found"
       />
     </div>
   );

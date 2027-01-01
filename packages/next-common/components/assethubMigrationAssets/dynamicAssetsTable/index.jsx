@@ -6,7 +6,7 @@ export default function DynamicAssetsTable({
   assets,
   columnsDef,
   loading,
-  noDataText = "No current assets",
+  noDataText = "No assets found",
 }) {
   return (
     <ScrollerX>

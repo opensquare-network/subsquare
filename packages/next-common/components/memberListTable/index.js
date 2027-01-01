@@ -4,7 +4,7 @@ export default function MemberListTable({
   columns = [],
   rows = [],
   loading = false,
-  noDataText = "No current members",
+  noDataText = "No members found",
   ...restProps
 }) {
   return (

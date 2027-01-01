@@ -148,7 +148,11 @@ export default function DemocracyDelegatee({
     <Wrapper>
       <div id="header"></div>
       <ScrollerX>
-        <DataList columns={columns} rows={rows} />
+        <DataList
+          noDataText="No delegatees found"
+          columns={columns}
+          rows={rows}
+        />
       </ScrollerX>
       <Pagination
         {...delegateeList}

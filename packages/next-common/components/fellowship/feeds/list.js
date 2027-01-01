@@ -7,7 +7,7 @@ import Pagination from "next-common/components/pagination";
 
 export function FellowshipFeedItems({
   rows = [],
-  noDataText = "No current feeds",
+  noDataText = "No activity yet",
   loading,
 }) {
   return (

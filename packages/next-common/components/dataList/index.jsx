@@ -16,7 +16,7 @@ function DataList(
     loading = false,
     scrollToFirstRowOnChange = false,
     className = "",
-    noDataText = "No current votes",
+    noDataText = "No data available",
     bordered = false,
     highlightedIndexes = [],
     renderItem = defaultRenderItem,

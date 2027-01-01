@@ -83,7 +83,7 @@ function AssetList({ allForeignAssets, loading }) {
       </div>
 
       <SecondaryCard>
-        <TableComponent assets={pagedAssets} />
+        <TableComponent assets={pagedAssets} searching={!!searchValue} />
         {pagination}
       </SecondaryCard>
     </div>

@@ -1,5 +1,6 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import MaybeEmpty from "../emptyList";
 import { expect, it, vi } from "vitest";
 
 let chain = "polkadot";
@@ -41,24 +42,27 @@ vi.mock("next-common/context/treasury/approvals", () => ({
 }));
 
 const lists = [
-  ["communityCouncilMotionsPostList", "Community Motions"],
-  ["communityTreasuryProposalsPostList", "Community Treasury Proposals"],
-  ["councilMotionsPostList", "Council Motions"],
-  ["democracyExternalProposalsPostList", "Democracy External Proposals"],
-  ["democracyPublicProposalsPostList", "Democracy Public Proposals"],
-  ["discussionPostList", "Discussions"],
-  ["fellowshipApplicationPostList", "Fellowship Applications"],
-  ["fellowshipTreasurySpendsPostList", "Fellowship Treasury Spends"],
-  ["financialCouncilMotionPostList", "Financial Motions"],
-  ["multiAssetBountiesPostList", "Multi-Asset Bounties"],
-  ["multiAssetChildBountiesPostList", "Multi-Asset Child Bounties"],
-  ["polkassemblyDiscussionPostList", "Polkassembly Discussions"],
-  ["techCommProposalsPostList", "Tech. Comm. Proposals"],
-  ["treasuryChildBountiesPostList", "Treasury Child Bounties"],
-  ["treasuryProposalsPostList", "Treasury Proposals"],
-  ["treasurySpendsPostList", "Treasury Spends"],
-  ["treasuryTipsPostList", "Tips"],
-  ["treasyrybountiesPostList", "Treasury Bounties"],
+  ["communityCouncilMotionsPostList", "No community motions found"],
+  [
+    "communityTreasuryProposalsPostList",
+    "No community treasury proposals found",
+  ],
+  ["councilMotionsPostList", "No council motions found"],
+  ["democracyExternalProposalsPostList", "No external proposals found"],
+  ["democracyPublicProposalsPostList", "No public proposals found"],
+  ["discussionPostList", "No discussions yet"],
+  ["fellowshipApplicationPostList", "No Fellowship applications found"],
+  ["fellowshipTreasurySpendsPostList", "No Fellowship treasury spends found"],
+  ["financialCouncilMotionPostList", "No financial motions found"],
+  ["multiAssetBountiesPostList", "No multi-asset bounties found"],
+  ["multiAssetChildBountiesPostList", "No multi-asset child bounties found"],
+  ["polkassemblyDiscussionPostList", "No Polkassembly discussions found"],
+  ["techCommProposalsPostList", "No Technical Committee proposals found"],
+  ["treasuryChildBountiesPostList", "No child bounties found"],
+  ["treasuryProposalsPostList", "No treasury proposals found"],
+  ["treasurySpendsPostList", "No treasury spends found"],
+  ["treasuryTipsPostList", "No tips found"],
+  ["treasyrybountiesPostList", "No bounties found"],
 ];
 
 const referendaLists = [
@@ -73,6 +77,42 @@ for (const name of [...lists.map(([name]) => name), ...referendaLists]) {
     default: ({ data }) => data.title,
   }));
 }
+
+it("uses a neutral fallback and preserves product names in explicit messages", () => {
+  expect(renderToStaticMarkup(<MaybeEmpty />)).toContain("No data available");
+  const html = renderToStaticMarkup(
+    <MaybeEmpty message="No OpenGov activity yet" />,
+  );
+  expect(html).toContain("No OpenGov activity yet");
+  expect(html).not.toContain("lowercase");
+});
+
+it.each([
+  ["treasuryChildBountiesPostList", "No child bounties match your filters"],
+  [
+    "multiAssetChildBountiesPostList",
+    "No multi-asset child bounties match your filters",
+  ],
+  ["treasurySpendsPostList", "No treasury spends match your filters"],
+])(
+  "%s distinguishes unmatched filters from an empty list",
+  async (name, message) => {
+    const { default: List } = await import(`./${name}/index.jsx`);
+    expect(renderToStaticMarkup(<List items={[]} filtered />)).toContain(
+      message,
+    );
+  },
+);
+
+it("offers a retry when a spend lookup fails", async () => {
+  const { default: Spends } = await import("./treasurySpendsPostList");
+  const html = renderToStaticMarkup(
+    <Spends items={[]} retry={vi.fn()} filtered />,
+  );
+  expect(html).toContain("Failed to load treasury spends");
+  expect(html).toContain("Retry");
+  expect(html).not.toContain("match your filters");
+});
 
 it.each(referendaLists)(
   "%s distinguishes empty lists from unmatched filters",
@@ -106,9 +146,7 @@ it.each(lists)(
       <List items={[]} pagination={{ page: 2 }} />,
     );
     expect(html).toContain("<header>List");
-    expect(html).toContain(
-      `No current <span style="text-transform:lowercase">${label}</span>`,
-    );
+    expect(html).toContain(label);
     expect(html).toContain("Page 2");
   },
 );
@@ -129,7 +167,7 @@ it.each([
     expect(initial).toContain(`${filter} true`);
     expect(initial).toContain("Loading");
     expect(initial).not.toContain("Page 3");
-    expect(initial).not.toContain("No current");
+    expect(initial).not.toContain("No treasury spends found");
     const refresh = render([{ title: "Spend" }]);
     expect(refresh).toContain("SpendPage 3");
     expect(refresh).not.toContain("Loading");

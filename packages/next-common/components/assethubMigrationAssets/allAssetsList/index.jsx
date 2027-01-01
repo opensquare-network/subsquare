@@ -61,7 +61,7 @@ export default function AllAssetsList() {
       </div>
 
       <SecondaryCard>
-        <AssetsList assets={pagedAssets} />
+        <AssetsList assets={pagedAssets} searching={!!searchValue} />
         {pagination}
       </SecondaryCard>
     </div>

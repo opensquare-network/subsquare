@@ -4,7 +4,7 @@ import { MapDataList } from "next-common/components/dataList";
 import { mobileColumns } from "./columns";
 import { useAllForeignAssetsContext } from "next-common/context/foreignAssets/allForeignAssets";
 
-export default function MobileForeignAssetsList({ assets }) {
+export default function MobileForeignAssetsList({ assets, searching }) {
   const { loading } = useAllForeignAssetsContext();
 
   return (
@@ -13,7 +13,7 @@ export default function MobileForeignAssetsList({ assets }) {
         columnsDef={mobileColumns}
         data={assets}
         loading={loading}
-        noDataText="No current foreign assets"
+        noDataText={searching ? "No results found" : "No foreign assets found"}
       />
     </ScrollerX>
   );

@@ -87,12 +87,16 @@ export default function NestedVotesPopup({ setShowVoteList = noop }) {
         naysCount={filteredNay?.length || 0}
       />
 
-      <VotesList items={votes} loading={!showVotesNumber} />
+      <VotesList
+        searching={!!search}
+        items={votes}
+        loading={!showVotesNumber}
+      />
     </BaseVotesPopup>
   );
 }
 
-function VotesList({ items = [], loading }) {
+function VotesList({ searching, items = [], loading }) {
   const post = usePost();
   const chainSettings = useChainSettings(post.indexer?.blockHeight);
   const itemHeight = usePopupItemHeight();
@@ -151,6 +155,7 @@ function VotesList({ items = [], loading }) {
     <>
       <PopupListWrapper>
         <VirtualList
+          noDataText={searching ? "No results found" : "No votes yet"}
           scrollToFirstRowOnChange
           columns={columns}
           rows={rows}

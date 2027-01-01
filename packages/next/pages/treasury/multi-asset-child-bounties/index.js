@@ -8,7 +8,11 @@ import { TreasuryProvider } from "next-common/context/treasury";
 import { DropdownUrlFilterProvider } from "next-common/components/dropdownFilter/context";
 import MultiAssetChildBountiesSummary from "next-common/components/summary/multiAssetChildBountiesSummary";
 
-export default function MultiAssetChildBountiesPage({ bounties, chain }) {
+export default function MultiAssetChildBountiesPage({
+  filtered,
+  bounties,
+  chain,
+}) {
   const items = (bounties.items || []).map((item) =>
     normalizeMultiAssetChildBountyListItem(chain, item),
   );
@@ -35,6 +39,7 @@ export default function MultiAssetChildBountiesPage({ bounties, chain }) {
         >
           <MultiAssetChildBountiesPostList
             titleCount={bounties.total}
+            filtered={filtered}
             items={items}
             pagination={{
               page: bounties.page,
@@ -68,6 +73,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
   return {
     props: {
       bounties,
+      filtered: !!status || !isNil(parentBountyId),
       ...summaryProps,
     },
   };

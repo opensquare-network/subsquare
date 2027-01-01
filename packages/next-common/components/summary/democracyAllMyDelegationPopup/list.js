@@ -78,7 +78,7 @@ export default function AllMyDelegationPopupList({ delegations }) {
       <DataList
         columns={columns}
         rows={rows}
-        noDataText="No current delegations"
+        noDataText="No active delegations"
       />
     </PopupListWrapper>
   );

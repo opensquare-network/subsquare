@@ -14,7 +14,7 @@ export default function VirtualList({
   loading = false,
   scrollToFirstRowOnChange = false,
   className = "",
-  noDataText = "No current votes",
+  noDataText = "No data available",
   bordered = false,
   highlightedIndexes = [],
   itemHeight = 50,

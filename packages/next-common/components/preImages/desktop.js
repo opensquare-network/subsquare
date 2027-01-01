@@ -200,7 +200,7 @@ function PapiOldPreimageRow({ DataListItem, hash, setShowArgumentsDetail }) {
   return <DataListItem row={row} />;
 }
 
-export default function DesktopList({ data, loading }) {
+export default function DesktopList({ data, loading, noDataText }) {
   const [showArgumentsDetail, setShowArgumentsDetail] = useState(null);
   const { columns } = useColumns([
     {
@@ -231,7 +231,7 @@ export default function DesktopList({ data, loading }) {
         <DataList
           columns={columns}
           rows={data}
-          noDataText="No current preimages"
+          noDataText={noDataText}
           loading={loading}
           renderItem={(DataListItem, idx, rows) => {
             const {

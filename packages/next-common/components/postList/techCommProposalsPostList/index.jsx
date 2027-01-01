@@ -20,7 +20,10 @@ export default function TechCommProposalsPostList({
         titleExtra={titleExtra}
         link={link}
       />
-      <MaybeEmpty items={items} type="Tech. Comm. Proposals">
+      <MaybeEmpty
+        items={items}
+        message="No Technical Committee proposals found"
+      >
         {items.map((data, index) => (
           <PostItem key={index} data={data} />
         ))}
