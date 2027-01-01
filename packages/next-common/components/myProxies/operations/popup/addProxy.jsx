@@ -49,6 +49,8 @@ export function DelayBlocksField({ value, setValue }) {
   );
 }
 
+const selectClassName = "w-full !h-[40px] text14Medium";
+
 function ProxyTypeSelector({ options, proxyType, setProxyType }) {
   const typeOptions = options.map((type) => ({
     value: type,
@@ -60,7 +62,7 @@ function ProxyTypeSelector({ options, proxyType, setProxyType }) {
       <div className="text-textPrimary text12Bold mb-3">Proxy Type</div>
       <Select
         small
-        className="w-full !h-[40px] text14Medium"
+        className={selectClassName}
         value={proxyType}
         options={typeOptions}
         onChange={({ value }) => {
@@ -163,6 +165,7 @@ export function AddProxyFields({ previousButton }) {
           </div>
           <Select
             small
+            className={selectClassName}
             search
             maxDisplayItem={6}
             options={tracks}
