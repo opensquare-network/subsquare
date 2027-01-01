@@ -1,4 +1,5 @@
 import { withCommonProps } from "next-common/lib";
+import getTrackTitle from "next-common/utils/gov2/getTrackTitle";
 import { isTrackId } from "next-common/utils/routeParams";
 import { backendApi } from "next-common/services/nextApi";
 import {
@@ -68,7 +69,7 @@ export default function TrackPage({
     <CollectivesProvider section="fellowship">
       <ListLayout
         seoInfo={seoInfo}
-        title={`[${period.id}] Origin: ${period.origin}`}
+        title={getTrackTitle(period)}
         titleExtra={isCollectivesChain(chain) && <FellowshipTrackSelect />}
         description={period.description}
         summary={
