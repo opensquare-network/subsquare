@@ -38,11 +38,10 @@ vi.mock("next-common/utils/constants", () => ({
   CACHE_KEY: { walletConnectSession: "testSession" },
 }));
 vi.mock("next-common/utils/consts/settings", () => ({
-  default: () => ({ description: "Test" }),
+  default: () => ({ description: "Test", supportWalletconnect: true }),
 }));
 vi.mock("next-common/store/reducers/toastSlice", () => ({
   newErrorToast: (message) => message,
-  newWarningToast: (message) => message,
 }));
 vi.mock("next-common/hooks/connect/useWeb3WalletView", () => ({
   useWeb3WalletView: () => ({ setView }),
@@ -97,13 +96,14 @@ beforeEach(() => {
   });
 
   vi.clearAllMocks();
+  vi.stubEnv("NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID", "local-project");
   container = document.createElement("div");
   root = createRoot(container);
   api = { genesisHash: { toHex: () => "0x" + genesis } };
   provider = {
     client: {
       session: { get: vi.fn(() => session) },
-      pairing: { getAll: () => [] },
+      core: { pairing: { disconnect: vi.fn(async () => {}) } },
       on: vi.fn(),
       off: vi.fn(),
       disconnect: vi.fn(),
@@ -120,6 +120,8 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
   delete globalThis.IS_REACT_ACT_ENVIRONMENT;
 });
 
@@ -135,7 +137,7 @@ it("loads once on selection, waits for the chain and shows the QR code", async (
   const selected = api;
   api = null;
   await render(true);
-  await current.prepare();
+  await act(async () => vi.dynamicImportSettled());
   expect(init).toHaveBeenCalledTimes(1);
   expect(provider.connect).not.toHaveBeenCalled();
 
@@ -169,7 +171,7 @@ it("restores and validates a saved session without a new pairing", async () => {
 it("retries a failed initialization when reopened", async () => {
   init.mockRejectedValueOnce(new Error("unavailable"));
   await render(true);
-  expect(dispatch).toHaveBeenCalledWith("unavailable");
+  expect(container.textContent).toContain("Retry");
   await render(false);
   await render(true);
   expect(init).toHaveBeenCalledTimes(2);
@@ -182,4 +184,148 @@ it("clears a stale cached session", async () => {
   await render();
   expect(current.session).toBeNull();
   expect(JSON.parse(localStorage.getItem("testSession"))).toBeNull();
+});
+
+it("does not initialize a missing project, even with a cached session", async () => {
+  vi.stubEnv("NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID", "  ");
+  localStorage.setItem("testSession", JSON.stringify(session));
+  await render();
+
+  expect(init).not.toHaveBeenCalled();
+  expect(current.session).toBeNull();
+  expect(JSON.parse(localStorage.getItem("testSession"))).toEqual(session);
+});
+
+it("times out a stalled relay, retries with the SDK default and ignores late callbacks", async () => {
+  vi.useFakeTimers();
+  let approve;
+  provider.connect.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        approve = resolve;
+      }),
+  );
+  await render(true);
+
+  expect(init.mock.calls[0][0]).toMatchObject({
+    projectId: "local-project",
+    relayUrl: "wss://relay.walletconnect.com",
+  });
+  const stale = provider.once.mock.calls[0][1];
+  await act(async () => vi.advanceTimersByTime(20_000));
+  expect(container.textContent).toContain("timed out");
+  expect(provider.removeListener).toHaveBeenCalledWith("display_uri", stale);
+
+  const fresh = { ...provider, once: vi.fn() };
+  init.mockResolvedValueOnce(fresh);
+  await act(async () => container.querySelector("button[type=button]").click());
+  expect(init).toHaveBeenCalledTimes(2);
+  expect(init.mock.calls[1][0].relayUrl).toBeUndefined();
+  expect(init.mock.calls[1][0].customStoragePrefix).toBe(
+    "subsquare-substrate-fallback",
+  );
+
+  await act(async () => {
+    fresh.once.mock.calls[0][1]("new-uri");
+    stale("old-uri");
+    approve(session);
+  });
+  expect(current.session).toBeNull();
+  expect(localStorage.getItem("testSession")).toBeNull();
+  expect(container.querySelector("img").getAttribute("src")).toBe(
+    "data:new-uri",
+  );
+});
+
+it("does not time out phone approval or disconnect an approved pairing", async () => {
+  vi.useFakeTimers();
+  let approve;
+  provider.connect.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        approve = resolve;
+      }),
+  );
+  await render(true);
+  await act(async () => provider.once.mock.calls[0][1]("wc:ours@2"));
+  await act(async () => vi.advanceTimersByTime(30_000));
+  expect(container.textContent).not.toContain("Retry");
+  await act(async () => approve(session));
+  expect(current.session).toEqual(session);
+  expect(JSON.parse(localStorage.getItem("testSession"))).toEqual(session);
+});
+
+it("only disconnects the pairing displayed in a dismissed QR view", async () => {
+  const { disconnect } = provider.client.core.pairing;
+  await render(true);
+  await act(async () => provider.once.mock.calls[0][1]("wc:ours@2"));
+  await render(false);
+  expect(disconnect).toHaveBeenCalledWith({ topic: "ours" });
+  expect(disconnect).toHaveBeenCalledTimes(1);
+});
+
+it("does not let a stalled initialization replace a successful retry", async () => {
+  vi.useFakeTimers();
+  let finish;
+  init.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  await render(true);
+  await act(async () => vi.advanceTimersByTime(20_000));
+  await act(async () => container.querySelector("button[type=button]").click());
+  expect(current.provider).toBe(provider);
+  await act(async () => finish({}));
+  expect(current.provider).toBe(provider);
+  expect(provider.connect).toHaveBeenCalledTimes(1);
+});
+
+it("reports pairing rejection without displaying a stale QR code", async () => {
+  let reject;
+  provider.connect.mockImplementationOnce(
+    () =>
+      new Promise((_, fail) => {
+        reject = fail;
+      }),
+  );
+  await render(true);
+  await act(async () => provider.once.mock.calls[0][1]("test-uri"));
+  await act(async () => reject(new Error("rejected")));
+  expect(container.querySelector("img")).toBeNull();
+  expect(container.textContent).toContain("Retry");
+});
+
+it("can restore the cached session after a temporary initialization error", async () => {
+  localStorage.setItem("testSession", JSON.stringify(session));
+  init.mockRejectedValueOnce(new Error("offline"));
+  await render();
+
+  expect(current.session).toBeNull();
+  expect(JSON.parse(localStorage.getItem("testSession"))).toEqual(session);
+  await render(true);
+  expect(current.session).toEqual(session);
+  expect(provider.connect).not.toHaveBeenCalled();
+});
+
+it("restores a fallback approval from the same SDK storage after reload", async () => {
+  provider.connect
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(session);
+  await render(true);
+  await act(async () => container.querySelector("button[type=button]").click());
+  expect(current.session).toEqual(session);
+  expect(JSON.parse(localStorage.getItem("testSession")).useDefaultRelay).toBe(
+    true,
+  );
+
+  await act(async () => root.unmount());
+  root = createRoot(container);
+  await render();
+  expect(init.mock.calls.at(-1)[0].customStoragePrefix).toBe(
+    "subsquare-substrate-fallback",
+  );
+  expect(current.session).toEqual(session);
+  expect(provider.connect).toHaveBeenCalledTimes(2);
 });

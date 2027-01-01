@@ -8,18 +8,26 @@ import { http, createConfig } from "wagmi";
 import { mainnet, base, darwinia } from "wagmi/chains";
 import { coinbaseWallet, injected } from "wagmi/connectors";
 import walletConnectEvm from "./walletConnectEvm";
+import shouldEnableEvmWallets from "next-common/utils/shouldEnableEvmWallets";
+import getChainSettings from "next-common/utils/consts/settings";
+import { isWalletConnectEnabled } from "next-common/utils/walletConnect";
 
 const hydradx = compatWagmiChainConfig(hydradxSettings.ethereumNetwork);
 const shibuya = compatWagmiChainConfig(shibuyaSettings.ethereumNetwork);
 const astar = compatWagmiChainConfig(astarSettings.ethereumNetwork);
 const laos = compatWagmiChainConfig(laosSettings.ethereumNetwork);
 
+// Wagmi runs connector setup at startup, even if the EVM tab is hidden.
+const enableWalletConnect =
+  shouldEnableEvmWallets() &&
+  isWalletConnectEnabled(getChainSettings(process.env.NEXT_PUBLIC_CHAIN));
+
 export const wagmiConfig = createConfig({
   chains: [mainnet, base, darwinia, hydradx, shibuya, astar, laos],
   ssr: true,
   connectors: [
     injected(),
-    walletConnectEvm,
+    ...(enableWalletConnect ? [walletConnectEvm] : []),
     coinbaseWallet({
       appName: "subsquare",
       preference: {
