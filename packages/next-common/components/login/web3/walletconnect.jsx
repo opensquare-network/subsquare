@@ -20,7 +20,7 @@ const REFRESH_QRCODE_INTERVAL = 4 * 60 * 1000; // 4 minutes
 
 export default function LoginWeb3WalletConnect() {
   const { setView } = useWeb3WalletView();
-  const { connect, session, provider } = useWalletConnect();
+  const { prepare, connect, session, provider } = useWalletConnect();
   const dispatch = useDispatch();
   const [uri, setUri] = useState(null);
   const [web3Login] = useWeb3Login();
@@ -29,7 +29,11 @@ export default function LoginWeb3WalletConnect() {
   const [refreshCount, setRefreshCount] = useState(0);
 
   useEffect(() => {
-    if (session) {
+    prepare();
+  }, [prepare]);
+
+  useEffect(() => {
+    if (!provider || session) {
       return;
     }
 
@@ -44,7 +48,7 @@ export default function LoginWeb3WalletConnect() {
     return () => {
       active = false;
     };
-  }, [connect, session, refreshCount, dispatch]);
+  }, [connect, provider, session, refreshCount, dispatch]);
 
   useInterval(
     () => {
