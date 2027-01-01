@@ -1,7 +1,6 @@
 import React, { memo } from "react";
-import { startCase } from "lodash-es";
+import { isNil, startCase } from "lodash-es";
 import { Wrapper, LineBox, LineTitle, LineValue, Divider } from "./lineItem";
-import { isNil } from "lodash-es";
 import { useChainSettings } from "next-common/context/chain";
 import { useSelector } from "react-redux";
 import { blockTimeSelector } from "next-common/store/reducers/chainSlice";
@@ -9,8 +8,24 @@ import { estimateBlocksTime, toPrecision } from "next-common/utils";
 import ValueDisplay from "next-common/components/valueDisplay";
 import { SummaryGreyText } from "next-common/components/summary/styled";
 
-function TrackStreamlinedDetails({ trackDetails, activeCount }) {
+function DepositRow({ title, amount }) {
   const { decimals, symbol } = useChainSettings();
+
+  if (isNil(amount)) return null;
+
+  return (
+    <LineBox>
+      <LineTitle title={title} />
+      <LineValue>
+        <span>
+          <ValueDisplay value={toPrecision(amount, decimals)} symbol={symbol} />
+        </span>
+      </LineValue>
+    </LineBox>
+  );
+}
+
+function TrackStreamlinedDetails({ trackDetails, activeCount }) {
   const blockTime = useSelector(blockTimeSelector);
 
   if (isNil(trackDetails)) return null;
@@ -23,6 +38,7 @@ function TrackStreamlinedDetails({ trackDetails, activeCount }) {
     preparePeriod,
     decisionPeriod,
     confirmPeriod,
+    submissionDeposit,
     decisionDeposit,
     minEnactmentPeriod,
   } = trackDetails;
@@ -98,17 +114,8 @@ function TrackStreamlinedDetails({ trackDetails, activeCount }) {
           </span>
         </LineValue>
       </LineBox>
-      <LineBox>
-        <LineTitle title="Decision Deposit" />
-        <LineValue>
-          <span>
-            <ValueDisplay
-              value={toPrecision(decisionDeposit, decimals)}
-              symbol={symbol}
-            />
-          </span>
-        </LineValue>
-      </LineBox>
+      <DepositRow title="Submission Deposit" amount={submissionDeposit} />
+      <DepositRow title="Decision Deposit" amount={decisionDeposit} />
     </Wrapper>
   );
 }
