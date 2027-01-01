@@ -1,4 +1,5 @@
 import { withCommonProps } from "next-common/lib";
+import compactTrackDetails from "next-common/utils/gov2/compactTrackDetails";
 import { defaultPageSize, EmptyList } from "next-common/utils/constants";
 import { backendApi } from "next-common/services/nextApi";
 import {
@@ -62,6 +63,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
       ongoing,
       status,
       simple: true,
+      view: "list",
       sort,
     }),
     backendApi.fetch(gov2ReferendumsSummaryApi),
@@ -70,7 +72,7 @@ export const getServerSideProps = withCommonProps(async (context) => {
 
   return {
     props: {
-      tracksDetail: tracksDetail ?? null,
+      tracksDetail: compactTrackDetails(tracksDetail),
       posts: posts ?? EmptyList,
       title: "OpenGov Referenda",
       gov2ReferendaSummary: gov2ReferendaSummary ?? {},

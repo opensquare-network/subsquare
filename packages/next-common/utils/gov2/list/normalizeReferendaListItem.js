@@ -16,6 +16,7 @@ export default function normalizeGov2ReferendaListItem(item, tracks = []) {
     address: item.proposer,
     detailLink: `${referendaReferendumBaseUrl}/${item.referendumIndex}`,
     commentsCount: item.commentsCount,
-    trackName: track?.name || item.trackInfo?.name,
+    trackName:
+      track?.name || item.trackInfo?.name || item.onchainData?.trackInfo?.name,
   };
 }
