@@ -1,3 +1,4 @@
+import { proxyTypeLabel } from "next-common/utils/proxyType";
 import React, { useCallback, useEffect, useState } from "react";
 import Popup from "next-common/components/popup/wrapper/Popup";
 import Avatar from "next-common/components/avatar";
@@ -157,7 +158,7 @@ function ProxyType({ address }) {
           "text12Medium text-textSecondary",
         )}
       >
-        Proxy type: {proxyInfo?.proxyType}
+        Proxy type: {proxyTypeLabel(proxyInfo?.proxyType)}
       </div>
     </div>
   );

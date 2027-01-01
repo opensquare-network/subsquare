@@ -1,3 +1,4 @@
+import { proxyTypeLabel } from "next-common/utils/proxyType";
 import Popup from "../popup/wrapper/Popup";
 import { useCallerAddress, useSignerContext } from "../popupWithSigner/context";
 import Account from "../account";
@@ -57,7 +58,7 @@ function ProxyHint({ proxyType }) {
         "text12Medium text-textSecondary",
       )}
     >
-      Proxy type: {proxyType}
+      Proxy type: {proxyTypeLabel(proxyType)}
     </div>
   );
 }
@@ -133,7 +134,7 @@ function ProxyAddress({ disabled, proxyInfo, onClick = noop }) {
   );
 }
 
-export function ProxiedAccounts({ selected, onSelect = noop }) {
+export function ProxiedAccounts({ selected, selectedType, onSelect = noop }) {
   const onClose = usePopupOnClose();
   const { proxies, isLoading } = useMyProxied();
 
@@ -158,9 +159,14 @@ export function ProxiedAccounts({ selected, onSelect = noop }) {
           <ProxyAddress
             key={index}
             proxyInfo={proxy}
-            disabled={isSameAddress(selected, proxy.delegator)}
+            disabled={
+              isSameAddress(selected, proxy.delegator) &&
+              (!selectedType ||
+                proxyTypeLabel(selectedType) ===
+                  proxyTypeLabel(proxy.proxyType))
+            }
             onClick={() => {
-              onSelect(proxy.delegator);
+              onSelect(proxy.delegator, proxy.proxyType);
               onClose();
             }}
           />
@@ -200,8 +206,14 @@ export default function SwitchSignerPopup({
         />
         <ProxiedAccounts
           selected={callerAddress}
-          onSelect={(proxyAddress) => {
-            setSelectedProxyAddress(proxyAddress);
+          selectedType={signerAccount.selectedProxyType}
+          onSelect={(proxyAddress, type) => {
+            setSelectedProxyAddress(
+              proxyAddress,
+              process.env.NEXT_PUBLIC_CHAIN === "collectives"
+                ? type
+                : undefined,
+            );
             setMultisig();
           }}
         />

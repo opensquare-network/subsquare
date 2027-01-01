@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { RightBarWrapper } from "next-common/components/layout/sidebar/rightBarWrapper";
 import FellowshipTally from "./tally";
 import Gov2Status from "../../../gov2/sidebar/status";
@@ -9,10 +9,10 @@ import Popup from "../votePopup";
 import PrimaryButton from "next-common/lib/button/primary";
 import { VoteSuccessfulProvider } from "next-common/components/vote";
 import VoteSuccessfulPopup from "../votePopup/voteSuccessful";
-import { isNil, isUndefined, noop } from "lodash-es";
+import { noop } from "lodash-es";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
-import useSubCollectiveRank from "next-common/hooks/collectives/useSubCollectiveRank";
-import { useRankedCollectivePallet } from "next-common/context/collectives/collectives";
+import { useUser } from "next-common/context/user";
+import useVotePermission from "next-common/hooks/collectives/useVotePermission";
 import Tooltip from "next-common/components/tooltip";
 import dynamic from "next/dynamic";
 import AllSpendsRequest from "./request/allSpendsRequest";
@@ -28,34 +28,18 @@ const MyCollectiveVote = dynamic(
 );
 
 function CollectiveVote({ onClick = noop }) {
-  const address = useRealAddress();
-  const collectivePallet = useRankedCollectivePallet();
-  const { rank, loading } = useSubCollectiveRank(address, collectivePallet);
-  const minRank = useRankedCollectiveMinRank();
-  const disabled = !address || loading || isNil(rank) || rank < minRank;
-  const text = loading ? "Checking permissions" : "Vote";
-
-  const tooltipText = useMemo(() => {
-    if (loading) {
-      return "Checking permissions";
-    }
-
-    if (!isUndefined(rank) && rank < minRank) {
-      return `Only members with rank >= ${minRank} can vote`;
-    }
-
-    return null;
-  }, [loading, rank, minRank]);
+  const user = useUser();
+  const { loading, reason } = useVotePermission(user);
 
   return (
-    <Tooltip content={tooltipText}>
+    <Tooltip content={reason}>
       <PrimaryButton
-        loading={address && loading}
-        disabled={disabled}
+        loading={loading}
+        disabled={!!reason}
         style={{ width: "100%" }}
         onClick={onClick}
       >
-        {text}
+        {loading ? "Checking permissions" : "Vote"}
       </PrimaryButton>
     </Tooltip>
   );

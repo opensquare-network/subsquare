@@ -1,3 +1,4 @@
+import { proxyTypeLabel } from "next-common/utils/proxyType";
 import AddressUser from "next-common/components/user/addressUser";
 import { useState } from "react";
 import { formatTimeDuration } from "next-common/utils/viewfuncs/formatTimeDuration";
@@ -20,7 +21,9 @@ export const typeColumn = {
   name: "Type",
   className: "w-[200px]",
   render(data) {
-    return <div className="text-textPrimary">{data?.proxyType}</div>;
+    return (
+      <div className="text-textPrimary">{proxyTypeLabel(data?.proxyType)}</div>
+    );
   },
 };
 

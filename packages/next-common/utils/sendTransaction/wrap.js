@@ -5,8 +5,8 @@ import { isSameAddress } from "../isSameAddress";
 // actual origin of the call becomes `proxyAddress`. Used when the connected
 // account is a proxy of `proxyAddress`, or when a call must be dispatched by
 // a (pure) proxy origin that has no private key.
-export function wrapWithProxy(api, tx, proxyAddress) {
-  return api.tx.proxy.proxy(proxyAddress, null, tx);
+export function wrapWithProxy(api, tx, proxyAddress, forceProxyType = null) {
+  return api.tx.proxy.proxy(proxyAddress, forceProxyType, tx);
 }
 
 // Wrap a transaction as a multisig transaction (multisig.asMulti). It will be
@@ -18,7 +18,9 @@ export async function wrapWithMultisig(api, tx, multisig, userAddress) {
   const weight = result.weight;
 
   const otherSigners = sortAddresses(
-    multisig.signatories.filter((signer) => !isSameAddress(signer, userAddress)),
+    multisig.signatories.filter(
+      (signer) => !isSameAddress(signer, userAddress),
+    ),
   );
 
   return api.tx.multisig.asMulti(

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { startCase } from "lodash-es";
+import { normalizeName } from "next-common/utils/gov2/trackInfo";
 import PopupWithSigner from "next-common/components/popupWithSigner";
 import TxSubmissionButton from "next-common/components/common/tx/txSubmissionButton";
 import { useSignerAccount } from "next-common/components/popupWithSigner/context";
@@ -47,13 +49,7 @@ export function DelayBlocksField({ value, setValue }) {
   );
 }
 
-export function ProxyTypeSelector({ proxyType, setProxyType }) {
-  const { options, isLoading } = useProxyTypeOptions();
-
-  if (isLoading) {
-    return null;
-  }
-
+function ProxyTypeSelector({ options, proxyType, setProxyType }) {
   const typeOptions = options.map((type) => ({
     value: type,
     label: type,
@@ -75,6 +71,16 @@ export function ProxyTypeSelector({ proxyType, setProxyType }) {
   );
 }
 
+function trackOptions(api) {
+  const tracks = api?.consts?.fellowshipReferenda?.tracks ?? [];
+  return tracks.map((track) => {
+    const [id, info] = Array.isArray(track) ? track : [track.id, track.info];
+    const value = id.toNumber();
+    const name = startCase(normalizeName(info.toJSON().name));
+    return { value, label: `#${value} ${name}` };
+  });
+}
+
 export function AddProxyFields({ previousButton }) {
   const api = useContextApi();
   const signerAccount = useSignerAccount();
@@ -83,7 +89,13 @@ export function AddProxyFields({ previousButton }) {
   const { value: proxyAccount, component: proxyAccountField } =
     useAddressComboField({ title: "Proxy Account" });
   const [proxyType, setProxyType] = useState("Any");
-  // const [delay, setDelay] = useState(0);
+  const { options, isLoading } = useProxyTypeOptions();
+  const [trackId, setTrackId] = useState();
+  const isTrack = proxyType === "Track";
+  const tracks = isTrack ? trackOptions(api) : [];
+  const needsTrack = isTrack && !tracks.some(({ value }) => value === trackId);
+  const validType = options.includes(proxyType);
+
   const delay = 0;
 
   const { getTxFuncForSubmit, getTxFuncForFee } = useTxBuilder(
@@ -92,8 +104,13 @@ export function AddProxyFields({ previousButton }) {
         return;
       }
 
-      if (!proxyType) {
+      if (!validType) {
         toastError("The proxy type is required");
+        return;
+      }
+
+      if (needsTrack) {
+        toastError("Select a Fellowship track");
         return;
       }
 
@@ -107,9 +124,20 @@ export function AddProxyFields({ previousButton }) {
         return;
       }
 
-      return api.tx.proxy.addProxy(proxyAccount, proxyType, delay);
+      const type = isTrack ? { Track: trackId } : proxyType;
+      return api.tx.proxy.addProxy(proxyAccount, type, delay);
     },
-    [api, address, proxyType, proxyAccount, delay],
+    [
+      api,
+      address,
+      proxyType,
+      proxyAccount,
+      delay,
+      validType,
+      needsTrack,
+      isTrack,
+      trackId,
+    ],
   );
 
   const onFinalized = () => {
@@ -118,7 +146,41 @@ export function AddProxyFields({ previousButton }) {
 
   return (
     <>
-      <ProxyTypeSelector proxyType={proxyType} setProxyType={setProxyType} />
+      {!isLoading && (
+        <ProxyTypeSelector
+          options={options}
+          proxyType={proxyType}
+          setProxyType={(type) => {
+            setProxyType(type);
+            setTrackId(undefined);
+          }}
+        />
+      )}
+      {isTrack && (
+        <div>
+          <div className="text-textPrimary text12Bold mb-3">
+            Fellowship Track
+          </div>
+          <Select
+            small
+            search
+            maxDisplayItem={6}
+            options={tracks}
+            value={trackId}
+            disabled={!tracks.length}
+            placeholder={
+              tracks.length
+                ? "Select a track"
+                : "No Fellowship tracks available"
+            }
+            onChange={({ value }) => setTrackId(value)}
+          />
+          <p className="text12Medium text-textSecondary mt-2">
+            This proxy can only vote, place decision deposits and submit
+            referenda on the selected track.
+          </p>
+        </div>
+      )}
       {proxyAccountField}
       {/* <AdvanceSettings>
       <DelayBlocksField value={delay} setValue={setDelay} />
@@ -129,6 +191,8 @@ export function AddProxyFields({ previousButton }) {
       <div className="flex justify-between">
         {previousButton}
         <TxSubmissionButton
+          disabled={!validType || needsTrack}
+          submissionKey={[proxyType, trackId, proxyAccount]}
           getTxFunc={getTxFuncForSubmit}
           onFinalized={onFinalized}
         />
