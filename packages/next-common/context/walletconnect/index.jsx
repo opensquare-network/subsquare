@@ -11,14 +11,14 @@ import { useConnectedAccountContext } from "../connectedAccount";
 import { useLocalStorage, useAsyncFn } from "react-use";
 import { CACHE_KEY, CHAIN } from "next-common/utils/constants";
 import { useDispatch } from "react-redux";
-import {
-  newErrorToast,
-  newWarningToast,
-} from "next-common/store/reducers/toastSlice";
+import { newErrorToast } from "next-common/store/reducers/toastSlice";
 import getChainSettings from "next-common/utils/consts/settings";
 import WalletTypes from "next-common/utils/consts/walletTypes";
-
-const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
+import {
+  getWalletConnectProjectId,
+  isWalletConnectEnabled,
+} from "next-common/utils/walletConnect";
+import startPairing from "./startPairing";
 
 const relayUrl = "wss://relay.walletconnect.com";
 
@@ -28,8 +28,7 @@ export const defaultWalletConnect = {
   /** @type {import('@walletconnect/types').SessionTypes.Struct} */
   session: null,
   disconnectLoading: false,
-  prepare: () => Promise.resolve(),
-  connect: () => Promise.resolve(),
+  connect: () => {},
   disconnect: () => Promise.resolve(),
   fetchAddresses: () => Promise.resolve([]),
   signWcMessage: () => Promise.resolve({ signature: "0x" }),
@@ -42,18 +41,18 @@ export function useWalletConnect() {
   return useContext(WalletConnectContext);
 }
 
-async function initWalletConnectProvider() {
-  const { description, wallets } = getChainSettings(CHAIN);
-  if (wallets?.walletconnect === false) {
-    return defaultWalletConnect.provider;
-  }
+async function initWalletConnectProvider(useDefaultRelay) {
+  const { description } = getChainSettings(CHAIN);
 
   const { default: UniversalProvider } = await import(
     "@walletconnect/universal-provider"
   );
   return UniversalProvider.init({
-    projectId,
-    relayUrl,
+    projectId: getWalletConnectProjectId(),
+    // The SDK shares a single relay connection per storage prefix.
+    ...(useDefaultRelay
+      ? { customStoragePrefix: "subsquare-substrate-fallback" }
+      : { relayUrl }),
     metadata: {
       name: "Subsquare",
       description,
@@ -74,11 +73,13 @@ export default function WalletConnectProvider({ children }) {
   const initialization = useRef(null);
   const [provider, setProvider] = useState(defaultWalletConnect.provider);
   const [session, setSession] = useState(defaultWalletConnect.session);
-  const pendingConnection = useRef(null);
+  const enabled = isWalletConnectEnabled(getChainSettings(CHAIN));
   const [cachedSession, setCachedSession] = useLocalStorage(
     CACHE_KEY.walletConnectSession,
     session,
   );
+  const useDefaultRelay = useRef(Boolean(cachedSession?.useDefaultRelay));
+
   const clearSession = useCallback(() => {
     setSession(null);
     setCachedSession(null);
@@ -96,64 +97,78 @@ export default function WalletConnectProvider({ children }) {
 
   // The QR screen and session restoration can mount together.
   const prepare = useCallback(() => {
+    if (!enabled) return Promise.resolve(null);
+
     if (!initialization.current) {
-      initialization.current = initWalletConnectProvider()
-        .then(setProvider)
+      const request = initWalletConnectProvider(useDefaultRelay.current)
+        .then((ready) => {
+          if (initialization.current === request) setProvider(ready);
+          return ready;
+        })
         .catch((error) => {
-          initialization.current = null;
-          dispatch(newErrorToast(error.message));
+          if (initialization.current === request) initialization.current = null;
+          throw error;
         });
+
+      initialization.current = request;
     }
 
     return initialization.current;
-  }, [dispatch]);
+  }, [enabled]);
 
   useEffect(() => {
-    if (!cachedSession) return;
+    if (!enabled || !cachedSession) return;
 
-    setSession(cachedSession);
-    prepare();
-  }, [cachedSession, prepare]);
-
-  const connect = useCallback(async () => {
-    if (!provider || !chainId) {
-      return;
-    }
-
-    if (pendingConnection.current) {
-      return await pendingConnection.current;
-    }
-
-    pendingConnection.current = new Promise((resolve) => {
-      const onDisplayUri = (uri) => resolve({ uri });
-      provider.once("display_uri", onDisplayUri);
-      provider
-        .connect({
-          namespaces: {
-            polkadot: {
-              chains: [chainId],
-              methods: ["polkadot_signTransaction", "polkadot_signMessage"],
-              events: ["chainChanged", "accountsChanged"],
-            },
-          },
-        })
-        .then((approvedSession) => {
-          setSession(approvedSession);
-          setCachedSession(approvedSession);
-          resolve();
-        })
-        .catch((error) => {
-          dispatch(newWarningToast(error.message));
-          resolve();
-        })
-        .finally(() => {
-          provider.removeListener("display_uri", onDisplayUri);
-        });
-    }).finally(() => {
-      pendingConnection.current = null;
+    // Preserve the cached session on temporary network errors. A QR view
+    // can retry initialization without starting another pairing.
+    let active = true;
+    prepare().catch(() => {
+      if (active) {
+        dispatch(
+          newErrorToast("Could not restore WalletConnect. Please reconnect."),
+        );
+      }
     });
-    return await pendingConnection.current;
-  }, [chainId, provider, setCachedSession, dispatch]);
+    return () => {
+      active = false;
+    };
+  }, [enabled, cachedSession, prepare, dispatch]);
+
+  const connect = useCallback(
+    ({ onUri, onError }) => {
+      if (!enabled) return;
+
+      const request = prepare();
+      return startPairing({
+        request,
+        restoring: Boolean(cachedSession),
+        chainId,
+        onUri,
+        onError(message) {
+          // Existing approvals must be restored using their original storage.
+          if (!cachedSession && chainId) {
+            useDefaultRelay.current = !useDefaultRelay.current;
+          }
+          onError(message);
+        },
+        onSession(approved) {
+          setSession(approved);
+          setCachedSession(
+            useDefaultRelay.current
+              ? { ...approved, useDefaultRelay: true }
+              : approved,
+          );
+        },
+        discardProvider() {
+          if (initialization.current === request) {
+            initialization.current = null;
+            setProvider(null);
+          }
+        },
+      });
+    },
+    [enabled, cachedSession, prepare, chainId, setCachedSession],
+  );
 
   const [{ loading: disconnectLoading }, disconnect] = useAsyncFn(async () => {
     if (!provider || !session) {
@@ -288,12 +303,13 @@ export default function WalletConnectProvider({ children }) {
     if (provider && cachedSession) {
       try {
         const active = provider.client.session?.get(cachedSession.topic);
-        if (!active) {
+        if (active) {
+          setSession(active);
+        } else {
           disconnectCombination();
         }
-      } catch (error) {
+      } catch {
         disconnectCombination();
-        console.error(error);
       }
     }
   }, [provider, cachedSession, disconnectCombination]);
@@ -303,7 +319,6 @@ export default function WalletConnectProvider({ children }) {
       value={{
         provider,
         session,
-        prepare,
         connect,
         disconnect,
         fetchAddresses,

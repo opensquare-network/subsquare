@@ -1,11 +1,10 @@
 import { walletConnect } from "wagmi/connectors";
 import { CHAIN } from "next-common/utils/constants";
-
-const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID;
+import { getWalletConnectProjectId } from "next-common/utils/walletConnect";
 
 export default function walletConnectEvm(config) {
   const connector = walletConnect({
-    projectId,
+    projectId: getWalletConnectProjectId(),
     // Keep EVM sessions separate from the existing Polkadot provider.
     customStoragePrefix: "subsquare-evm",
     showQrModal: false,

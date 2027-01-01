@@ -1,3 +1,4 @@
+import { isWalletConnectEnabled } from "next-common/utils/walletConnect";
 import { useChainSettings } from "next-common/context/chain";
 import {
   polkadotJs,
@@ -28,7 +29,7 @@ export function useSubstrateWallets() {
     !isSubstrateThroughEvm && polkagate,
     !isSubstrateThroughEvm && polkagateSnap,
     !isSubstrateThroughEvm && nova,
-    chainSettings?.supportWalletconnect && walletConnect,
+    isWalletConnectEnabled(chainSettings) && walletConnect,
     chainSettings?.supportPolkadotVault && polkadotVaultWallet,
     watchOnlyWallet,
   ].filter(Boolean);

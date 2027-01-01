@@ -10,7 +10,7 @@ import { useWeb3Login } from "next-common/hooks/connect/useWeb3Login";
 import { useWeb3WalletView } from "next-common/hooks/connect/useWeb3WalletView";
 import { toDataURL as QrcodeToDataURL } from "qrcode";
 import { useEffect, useRef, useState } from "react";
-import { useInterval, useUnmount } from "react-use";
+import { useInterval } from "react-use";
 import { Skeleton } from "next-common/components/skeleton";
 import { useDispatch } from "react-redux";
 import { newErrorToast } from "next-common/store/reducers/toastSlice";
@@ -20,8 +20,8 @@ const REFRESH_QRCODE_INTERVAL = 4 * 60 * 1000; // 4 minutes
 
 export default function LoginWeb3WalletConnect() {
   const { setView } = useWeb3WalletView();
-  const { prepare, connect, session, provider } = useWalletConnect();
-  const dispatch = useDispatch();
+  const { connect, session } = useWalletConnect();
+  const [error, setError] = useState(null);
   const [uri, setUri] = useState(null);
   const [web3Login] = useWeb3Login();
   const accounts = useWalletConnectAccounts();
@@ -29,32 +29,23 @@ export default function LoginWeb3WalletConnect() {
   const [refreshCount, setRefreshCount] = useState(0);
 
   useEffect(() => {
-    prepare();
-  }, [prepare]);
+    if (session) return;
+    setUri(null);
+    setError(null);
 
-  useEffect(() => {
-    if (!provider || session) {
-      return;
-    }
+    return connect({
+      onUri: setUri,
+      onError: setError,
+    });
+  }, [connect, session, refreshCount]);
 
-    let active = true;
-    connect()
-      .then((result) => {
-        if (active && result?.uri) {
-          setUri(result.uri);
-        }
-      })
-      .catch((error) => dispatch(newErrorToast(error.message)));
-    return () => {
-      active = false;
-    };
-  }, [connect, provider, session, refreshCount, dispatch]);
+  function refresh() {
+    setRefreshCount((count) => count + 1);
+  }
 
   useInterval(
-    () => {
-      setRefreshCount(refreshCount + 1);
-    },
-    session ? null : REFRESH_QRCODE_INTERVAL,
+    refresh,
+    uri && !session && !error ? REFRESH_QRCODE_INTERVAL : null,
   );
 
   useEffect(() => {
@@ -73,29 +64,26 @@ export default function LoginWeb3WalletConnect() {
     });
   }, [accounts, session?.topic, web3Login]);
 
-  useUnmount(() => {
-    if (provider) {
-      if (!session) {
-        const pairing = provider.client.pairing.getAll().find((p) => p.topic);
-        if (pairing) {
-          provider.client.pairing.core.pairing.disconnect({
-            topic: pairing.topic,
-          });
-        }
-      }
-    }
-  });
-
   return (
     <WalletConnectQrCode
       uri={uri}
+      error={error}
+      onRetry={refresh}
+      onError={setError}
       backTitle="Back to Substrate"
       onBack={() => setView("substrate")}
     />
   );
 }
 
-export function WalletConnectQrCode({ uri, backTitle, onBack }) {
+export function WalletConnectQrCode({
+  uri,
+  backTitle,
+  onBack,
+  error,
+  onRetry,
+  onError,
+}) {
   const [qrCode, setQrCode] = useState(null);
   const dispatch = useDispatch();
 
@@ -109,16 +97,17 @@ export function WalletConnectQrCode({ uri, backTitle, onBack }) {
             setQrCode(code);
           }
         })
-        .catch((error) => {
-          if (active) {
-            dispatch(newErrorToast(error.message));
-          }
+        .catch(() => {
+          if (!active) return;
+          const message = "Could not display the QR code. Please try again.";
+          if (onError) onError(message);
+          else dispatch(newErrorToast(message));
         });
     }
     return () => {
       active = false;
     };
-  }, [uri, dispatch]);
+  }, [uri, dispatch, onError]);
 
   return (
     <div>
@@ -136,7 +125,18 @@ export function WalletConnectQrCode({ uri, backTitle, onBack }) {
       <div className="flex justify-center">
         <div className="rounded-xl border border-neutral300 overflow-hidden p-4">
           <div style={{ width: SIZE, height: SIZE }}>
-            {qrCode ? (
+            {error ? (
+              <div className="flex h-full flex-col items-center justify-center gap-3 text-center text14Medium">
+                <p role="alert">{error}</p>
+                <button
+                  type="button"
+                  className="text-theme500"
+                  onClick={onRetry}
+                >
+                  Retry
+                </button>
+              </div>
+            ) : qrCode ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={qrCode} alt="WalletConnect QR code" />
             ) : (
