@@ -3,6 +3,7 @@ import { act } from "react-dom/test-utils";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { expect, it, vi } from "vitest";
+import { useContextApi } from "next-common/context/api";
 import PageProvider from "next-common/context/page";
 import ReferendaTrack from "../../detail/common/openGov/track";
 import Gov2TrackTag from "../../gov2/trackTag";
@@ -19,6 +20,7 @@ vi.mock("next-common/context/post", () => ({
     capabilities: { getTrackPath: (id) => `/from-resource/${id}` },
   }),
 }));
+vi.mock("next-common/context/api", () => ({ useContextApi: vi.fn() }));
 vi.mock("next-common/context/chain", () => ({
   useChain: () => "collectives",
   useChainSettings: () => ({ decimals: 10, symbol: "DOT" }),
@@ -50,7 +52,7 @@ vi.mock("@radix-ui/react-hover-card", () => {
 vi.mock("next-common/utils", () => ({
   cn: () => "",
   estimateBlocksTime: () => "1 s",
-  toPrecision: () => 0,
+  toPrecision: (amount, decimals) => Number(amount) / 10 ** decimals,
 }));
 vi.mock("react-redux", () => ({ useSelector: () => 6000 }));
 vi.mock("next-common/store/reducers/chainSlice", () => ({
@@ -59,7 +61,9 @@ vi.mock("next-common/store/reducers/chainSlice", () => ({
 vi.mock("next-common/components/summary/styled", () => ({
   SummaryGreyText: "span",
 }));
-vi.mock("next-common/components/valueDisplay", () => ({ default: () => null }));
+vi.mock("next-common/components/valueDisplay", () => ({
+  default: ({ value, symbol }) => <span>{`${value} ${symbol}`}</span>,
+}));
 vi.mock("@osn/icons/subsquare", () => ({
   TrackTreasury: "i",
   TrackGovernance: "i",
@@ -105,8 +109,51 @@ it.each([
     expect(html.split(`href="${href}"`)).toHaveLength(3);
     expect(html).toContain(`title="${description}"`);
     expect(html).toContain(`>${description}</p>`);
+    expect(html).not.toContain("Submission Deposit");
   },
 );
+
+it("shows the chain submission deposit before each track's decision deposit", () => {
+  useContextApi.mockReturnValueOnce({
+    consts: {
+      referenda: { submissionDeposit: { toString: () => "12500000000" } },
+    },
+  });
+  const items = [
+    { id: 0, name: "root", decisionDeposit: "100000000000" },
+    { id: 1, name: "whitelisted_caller", decisionDeposit: "20000000000" },
+  ];
+
+  const container = document.createElement("div");
+  container.innerHTML = renderToString(
+    <ReferendaPanel tracks={items} trackDetails={items} />,
+  );
+
+  const rows = [...container.querySelectorAll("span")]
+    .filter((node) => node.textContent.endsWith(" Deposit"))
+    .map((node) => [node.textContent, node.nextElementSibling.textContent]);
+
+  expect(rows).toEqual([
+    ["Submission Deposit", "1.25 DOT"],
+    ["Decision Deposit", "10 DOT"],
+    ["Submission Deposit", "1.25 DOT"],
+    ["Decision Deposit", "2 DOT"],
+  ]);
+});
+
+it("distinguishes a zero submission deposit from an unavailable runtime", () => {
+  const panel = (
+    <ReferendaPanel tracks={tracks} trackDetails={props.tracksDetail} />
+  );
+  expect(renderToString(panel)).not.toContain("Submission Deposit");
+
+  useContextApi.mockReturnValueOnce({
+    consts: { referenda: { submissionDeposit: 0 } },
+  });
+  const html = renderToString(panel);
+  expect(html).toContain("Submission Deposit");
+  expect(html).toContain("0 DOT");
+});
 
 it.each(["profile", "overview", "detail"])(
   "shows a bare tag on %s without a supplied description",

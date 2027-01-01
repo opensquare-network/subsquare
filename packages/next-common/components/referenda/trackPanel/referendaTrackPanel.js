@@ -1,4 +1,5 @@
 import { memo, useMemo } from "react";
+import { useContextApi } from "next-common/context/api";
 import {
   gov2CategoryIconMap,
   gov2TrackCategoryMap,
@@ -46,10 +47,19 @@ export function getReferendaTrackPanelData(tracks, trackDetails) {
 }
 
 function ReferendaTrackPanel({ tracks, trackDetails, ...props }) {
-  const data = useMemo(
-    () => getReferendaTrackPanelData(tracks, trackDetails),
-    [tracks, trackDetails],
-  );
+  const api = useContextApi();
+  const submissionDeposit =
+    api?.consts?.referenda?.submissionDeposit?.toString();
+
+  const data = useMemo(() => {
+    // All OpenGov tracks share the same submission deposit.
+    const details = trackDetails?.map((track) => ({
+      ...track,
+      submissionDeposit,
+    }));
+
+    return getReferendaTrackPanelData(tracks, details);
+  }, [tracks, trackDetails, submissionDeposit]);
 
   return (
     <TrackPanel {...props} {...data} categoryIconMap={gov2CategoryIconMap} />
