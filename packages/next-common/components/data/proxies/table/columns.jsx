@@ -1,3 +1,4 @@
+import { proxyTypeLabel } from "next-common/utils/proxyType";
 import AddressUser from "next-common/components/user/addressUser";
 import { formatTimeDuration } from "next-common/utils/viewfuncs/formatTimeDuration";
 import Tooltip from "next-common/components/tooltip";
@@ -12,7 +13,9 @@ function ProxyTypeTag({ proxyType, className }) {
   return (
     <div className={cn("flex items-start flex-col", className)}>
       <div className="flex rounded-[10px] text12Medium bg-green500 px-[8px] py-[2px]">
-        <span className="text-textPrimaryContrast">{proxyType}</span>
+        <span className="text-textPrimaryContrast">
+          {proxyTypeLabel(proxyType)}
+        </span>
       </div>
     </div>
   );

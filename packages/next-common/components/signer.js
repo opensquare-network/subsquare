@@ -1,3 +1,5 @@
+import useCollectivesProxy from "next-common/hooks/collectives/useCollectivesProxy";
+import { proxyTypeLabel } from "next-common/utils/proxyType";
 import React, { useMemo } from "react";
 import styled from "styled-components";
 import Account from "./account";
@@ -102,9 +104,14 @@ function MultisigHint({ multisig }) {
   );
 }
 
+function CollectivesProxyHint({ signer }) {
+  const { types } = useCollectivesProxy(signer);
+  return <ProxyHint proxyType={types?.map(proxyTypeLabel).join(", ")} />;
+}
+
 function ProxyHintForAddress({ address }) {
   const proxyInfo = useOnChainProxyInfo(address);
-  const proxyType = proxyInfo?.proxyType?.toString();
+  const proxyType = proxyTypeLabel(proxyInfo?.proxyType);
   return <ProxyHint proxyType={proxyType} />;
 }
 
@@ -159,8 +166,15 @@ export default function MaybeProxySigner({
           <WatchOnlyHintRow />
         ) : signerAccount?.multisig && supportedMultisig ? (
           <MultisigHint multisig={signerAccount?.multisig} />
+        ) : signerAccount?.selectedProxyType ? (
+          <ProxyHint
+            proxyType={proxyTypeLabel(signerAccount.selectedProxyType)}
+          />
         ) : signerAccount?.selectedProxyAddress ? (
           <ProxyHintForAddress address={signerAccount?.selectedProxyAddress} />
+        ) : signerAccount?.proxyAddress &&
+          process.env.NEXT_PUBLIC_CHAIN === "collectives" ? (
+          <CollectivesProxyHint signer={signerAccount} />
         ) : signerAccount?.proxyAddress ? (
           <ProxyHintForAddress address={signerAccount?.proxyAddress} />
         ) : null}

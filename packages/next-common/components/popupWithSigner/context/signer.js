@@ -56,7 +56,13 @@ export function SignerContextProvider({ children, extensionAccounts }) {
   const connectedAccount = useConnectedAccount();
   const userAddress = user?.address;
   const proxyAddress = user?.proxyAddress;
-  const [selectedProxyAddress, setSelectedProxyAddress] = useState();
+  const [selection, setSelection] = useState();
+  const selectedProxyAddress = selection?.address;
+  const selectedProxyType = selection?.type;
+  const setSelectedProxyAddress = useCallback((address, type) => {
+    setSelection(address ? { address, type } : undefined);
+  }, []);
+
   const [multisig, setMultisig] = useState(user?.multisig);
 
   const realAddress = useMemo(() => {
@@ -96,6 +102,7 @@ export function SignerContextProvider({ children, extensionAccounts }) {
       name: connectedAccountInfo.meta?.name,
       proxyAddress,
       selectedProxyAddress,
+      selectedProxyType,
       multisig,
       realAddress,
       isWatchOnly,
@@ -106,6 +113,7 @@ export function SignerContextProvider({ children, extensionAccounts }) {
     connectedAccount,
     proxyAddress,
     selectedProxyAddress,
+    selectedProxyType,
     multisig,
     realAddress,
   ]);

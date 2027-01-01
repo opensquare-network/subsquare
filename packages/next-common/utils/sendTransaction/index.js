@@ -1,4 +1,5 @@
 import getOriginForExtension from "next-common/utils/extension/origin";
+import { collectivesProxyType } from "./collectivesProxy";
 import { wrapWithMultisig, wrapWithProxy } from "./wrap";
 
 export { wrapWithMultisig, wrapWithProxy };
@@ -55,11 +56,27 @@ export async function wrapTransaction(api, tx, signerAccount) {
       multisigUserAddress,
     );
   } else if (signerAccount.selectedProxyAddress) {
-    wrappedTx = wrapWithProxy(api, tx, signerAccount.selectedProxyAddress);
+    const { selectedProxyAddress, selectedProxyType, proxyAddress, address } =
+      signerAccount;
+    const type = await collectivesProxyType(
+      api,
+      tx,
+      selectedProxyAddress,
+      proxyAddress || address,
+      selectedProxyType,
+    );
+    wrappedTx = wrapWithProxy(api, tx, selectedProxyAddress, type);
   }
 
   if (signerAccount.proxyAddress) {
-    wrappedTx = wrapWithProxy(api, wrappedTx, signerAccount.proxyAddress);
+    const { proxyAddress, address } = signerAccount;
+    const type = await collectivesProxyType(
+      api,
+      wrappedTx,
+      proxyAddress,
+      address,
+    );
+    wrappedTx = wrapWithProxy(api, wrappedTx, proxyAddress, type);
   }
 
   return wrappedTx;

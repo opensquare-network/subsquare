@@ -17,6 +17,7 @@ export default function useSubmission({
     signer?.meta?.source,
     signer?.proxyAddress,
     signer?.selectedProxyAddress,
+    signer?.selectedProxyType,
     signer?.multisig?.multisigAddress,
     signer?.multisig?.threshold?.toString(),
     signer?.multisig?.signatories,

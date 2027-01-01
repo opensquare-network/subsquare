@@ -1,3 +1,4 @@
+import useVotePermission from "next-common/hooks/collectives/useVotePermission";
 import { useCallback, useState } from "react";
 import PopupWithSigner from "next-common/components/popupWithSigner";
 import { VoteEnum } from "next-common/utils/voteEnum";
@@ -21,6 +22,7 @@ function PopupContent() {
   const { referendumIndex, onClose, onInBlock } = usePopupParams();
   const showVoteSuccessful = useShowVoteSuccessful();
   const signerAccount = useSignerAccount();
+  const { reason } = useVotePermission(signerAccount);
   const api = useConditionalContextApi();
 
   const [loadingState, setLoadingState] = useState();
@@ -71,6 +73,7 @@ function PopupContent() {
   const { doSubmit, isSubmitting } = useTxSubmission({
     api,
     getTxFunc,
+    submissionKey: [collectivePallet, referendumIndex],
     onInBlock: myOnInBlock,
     onSubmitted: onClose,
   });
@@ -89,7 +92,9 @@ function PopupContent() {
         <SignerWithBalance />
       </VStack>
       <CurrentVote currentVote={vote} isLoadingVote={isLoadingVote} />
+      {reason && <p className="text12Medium text-textSecondary">{reason}</p>}
       <VoteButton
+        disabled={!!reason}
         doVote={doVote}
         isLoading={isSubmitting}
         loadingState={loadingState}

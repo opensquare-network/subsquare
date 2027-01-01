@@ -1,3 +1,4 @@
+import { normalizeProxyType } from "next-common/utils/proxyType";
 import { useCallback, useState, useEffect } from "react";
 import { useContextApi } from "next-common/context/api";
 import useRealAddress from "next-common/utils/hooks/useRealAddress";
@@ -19,7 +20,12 @@ export default function RemoveProxy({ data, onSubmitted = noop }) {
     }
 
     const { delegate, proxyType, delay } = data;
-    return api.tx.proxy.removeProxy(delegate, proxyType, delay);
+    const type = normalizeProxyType(proxyType);
+    if (!type || type === "Track") {
+      throw new Error("Missing proxy type or track number");
+    }
+
+    return api.tx.proxy.removeProxy(delegate, type, delay);
   }, [api, address, data]);
 
   const onFinalized = () => {

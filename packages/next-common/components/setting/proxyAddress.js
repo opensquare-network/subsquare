@@ -67,7 +67,7 @@ export default function ProxyAddress() {
           setErrorMsg(
             `Proxy type: ${proxyTypes.join(
               ",",
-            )}. Proxy type should be Governance, NonTransfer, or Any.`,
+            )}. This proxy cannot be used for governance.`,
           );
           return;
         }
@@ -112,7 +112,7 @@ export default function ProxyAddress() {
         setErrorMsg(
           `Proxy type: ${proxyTypes.join(
             ",",
-          )}. Proxy type should be Governance, NonTransfer, or Any.`,
+          )}. This proxy cannot be used for governance.`,
         );
         return;
       }

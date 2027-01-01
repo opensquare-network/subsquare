@@ -1,3 +1,5 @@
+import { useSignerAccount } from "next-common/components/popupWithSigner/context";
+import useCollectivesProxy from "next-common/hooks/collectives/useCollectivesProxy";
 import React, { useCallback, useState } from "react";
 import Tab from "next-common/components/tab";
 import PopupWithSigner from "next-common/components/popupWithSigner";
@@ -47,6 +49,9 @@ function SelfPayout() {
 }
 
 function OtherPayout() {
+  const signer = useSignerAccount();
+  const { types, loading } = useCollectivesProxy(signer);
+  const restricted = types && !types.includes("Any");
   const [beneficiary, setBeneficiary] = useState("");
   const api = useContextApi();
   const pallet = useSalaryFellowshipPallet();
@@ -66,11 +71,22 @@ function OtherPayout() {
     <>
       <FellowshipOrigin />
       <SalaryDisplay value={salary} decimals={decimals} symbol={symbol} />
+      {restricted && !loading && (
+        <p className="text12Medium text-textSecondary">
+          Paying another account requires an Any proxy.
+        </p>
+      )}
       <Beneficiary setAddress={setBeneficiary} />
       <AdvanceSettings>
         <EstimatedGas getTxFunc={getTxFunc} />
       </AdvanceSettings>
-      <TxSubmissionButton title="Submit" getTxFunc={getTxFunc} />
+      <TxSubmissionButton
+        title="Submit"
+        getTxFunc={getTxFunc}
+        submissionKey={beneficiary}
+        disabled={restricted}
+        loading={loading}
+      />
     </>
   );
 }

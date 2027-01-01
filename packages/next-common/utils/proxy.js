@@ -1,4 +1,5 @@
-import { addressToPublicKey } from "./address";
+import { normalizeProxyType, proxyTypeLabel } from "./proxyType";
+import { isSameAddress } from "./isSameAddress";
 import chains from "next-common/utils/consts/chains";
 
 export async function checkProxy(api, delegator, toCheckDelegate) {
@@ -6,28 +7,27 @@ export async function checkProxy(api, delegator, toCheckDelegate) {
   const [proxies] = data.toJSON() || [];
   const chain = process.env.NEXT_PUBLIC_CHAIN;
 
+  const collectives = chain === chains.collectives;
   const proxyTypes = (proxies || [])
-    .filter((item) => {
-      const delegateKey = addressToPublicKey(item.delegate);
-      const toCheckKey = addressToPublicKey(toCheckDelegate);
-
-      if (delegateKey !== toCheckKey) {
-        return false;
-      }
-
-      return true;
-    })
-    .map((item) => item.proxyType);
+    .filter(
+      ({ delegate, delay }) =>
+        isSameAddress(delegate, toCheckDelegate) &&
+        (!collectives || delay === 0),
+    )
+    .map(({ proxyType }) => normalizeProxyType(proxyType))
+    .filter(Boolean);
 
   const types = ["Any", "NonTransfer", "Governance"];
-  if ([chains.collectives, chains.westendCollectives].includes(chain)) {
+  if (collectives || chain === chains.westendCollectives) {
     types.push("Alliance", "Fellowship");
   }
 
-  const success = proxyTypes.some((item) => types.includes(item));
+  const success = proxyTypes.some(
+    (item) => types.includes(item) || (collectives && item?.Track != null),
+  );
 
   return {
-    proxyTypes,
+    proxyTypes: proxyTypes.map(proxyTypeLabel),
     success,
   };
 }
