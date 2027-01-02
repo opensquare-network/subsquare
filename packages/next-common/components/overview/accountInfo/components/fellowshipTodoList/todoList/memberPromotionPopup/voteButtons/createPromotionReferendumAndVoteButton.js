@@ -39,16 +39,17 @@ function CreateReferendumAndVoteButtonImpl({
   const { fetch: fetchActiveReferenda } = useActiveReferendaContext();
   const { triggerMyVotesChanged } = useMyVotesChangedContext();
 
-  const getCreateAndVoteTxFunc = useFellowshipProposalSubmissionTxFunc({
-    rank: evidenceOwnerRank + 1,
-    who,
-    action: "promote",
-    trackName,
-    enactment,
-    checkDecisionDeposit: true,
-    checkVoteAye: true,
-    voteAye,
-  });
+  const { getTxFunc: getCreateAndVoteTxFunc, trackError } =
+    useFellowshipProposalSubmissionTxFunc({
+      rank: evidenceOwnerRank + 1,
+      who,
+      action: "promote",
+      trackName,
+      enactment,
+      checkDecisionDeposit: true,
+      checkVoteAye: true,
+      voteAye,
+    });
 
   const { doSubmit: doSubmitCreateAndVote } = useTxSubmission({
     getTxFunc: getCreateAndVoteTxFunc,
@@ -69,9 +70,9 @@ function CreateReferendumAndVoteButtonImpl({
 
   return (
     <>
-      <WatchOnlyTooltip content={tooltip}>
+      <WatchOnlyTooltip content={tooltip || trackError}>
         <ButtonComponent
-          disabled={disabled || isWatchOnly}
+          disabled={disabled || isWatchOnly || !!trackError}
           onClick={createReferendaAndVote}
         >
           {children}

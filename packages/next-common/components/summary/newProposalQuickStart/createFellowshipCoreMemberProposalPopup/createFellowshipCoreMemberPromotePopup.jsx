@@ -70,7 +70,7 @@ function NewFellowshipCoreMemberPromoteReferendumInnerPopupImpl() {
   );
   const { value: referendaOptions, component: referendaOptionsField } =
     useReferendaOptionsField(decisionDeposit);
-  const getTxFunc = useFellowshipProposalSubmissionTxFunc({
+  const { getTxFunc } = useFellowshipProposalSubmissionTxFunc({
     rank: toRank,
     who,
     action: "promote",

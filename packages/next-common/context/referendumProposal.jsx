@@ -1,4 +1,6 @@
 import { createContext, useContext } from "react";
+import { useContextApi } from "next-common/context/api";
+import { getProposalTracks } from "next-common/utils/gov2/proposalTracks";
 import { useChain } from "next-common/context/chain";
 import {
   useCollectivesSection,
@@ -16,23 +18,34 @@ const ProposalContext = createContext(null);
 function useTreasuryTracks() {
   const chain = useChain();
   const { tracks, fellowshipTracks } = usePageProps();
-  return isCollectivesChain(chain) ? fellowshipTracks : tracks;
+  const api = useContextApi();
+  const collectives = isCollectivesChain(chain);
+  const pallet = collectives ? pallets.fellowship : pallets.openGov;
+
+  return getProposalTracks(
+    collectives ? fellowshipTracks : tracks,
+    api?.consts?.[pallet]?.tracks,
+  );
 }
 
 export function OpenGovProposalProvider({ children }) {
   const chain = useChain();
-  const { tracks, tracksDetail, period } = usePageProps();
+  const { tracks: summary, tracksDetail, period } = usePageProps();
+  const api = useContextApi();
+  const runtimeTracks = api?.consts?.[pallets.openGov]?.tracks;
+  const tracks = getProposalTracks(summary, runtimeTracks);
+  const trackDetails = getProposalTracks(tracksDetail, runtimeTracks);
   const treasuryTracks = useTreasuryTracks();
+
   const value = {
     tracks,
-    trackDetails: tracksDetail,
+    trackDetails,
     period,
     defaultTrackId: [Chains.polkadot, Chains.kusama].includes(chain)
       ? 2 // Wish for Change
-      : tracks?.[0]?.id,
+      : (trackDetails ?? tracks)?.[0]?.id,
     treasuryTracks,
     pallet: pallets.openGov,
-    originType: "Origins",
     referendaUrl: "/referenda",
   };
   return (
@@ -54,14 +67,24 @@ export function CollectivesProposalProvider({ children }) {
     period,
   } = usePageProps();
   const ambassador = section === "ambassador";
+  const api = useContextApi();
+  const runtimeTracks = api?.consts?.[pallet]?.tracks;
+  const tracks = getProposalTracks(
+    ambassador ? ambassadorTracks : fellowshipTracks,
+    runtimeTracks,
+  );
+  const trackDetails = getProposalTracks(
+    ambassador ? ambassadorTracksDetail : fellowshipTracksDetail,
+    runtimeTracks,
+  );
+
   const value = {
-    tracks: ambassador ? ambassadorTracks : fellowshipTracks,
-    trackDetails: ambassador ? ambassadorTracksDetail : fellowshipTracksDetail,
+    tracks,
+    trackDetails,
     period,
-    defaultTrackId: ambassador ? ambassadorTracks?.[0]?.id : 3,
+    defaultTrackId: ambassador ? (trackDetails ?? tracks)?.[0]?.id : 3,
     treasuryTracks,
     pallet,
-    originType: ambassador ? "AmbassadorOrigins" : "FellowshipOrigins",
     referendaUrl: `/${section}/referenda`,
   };
   return (

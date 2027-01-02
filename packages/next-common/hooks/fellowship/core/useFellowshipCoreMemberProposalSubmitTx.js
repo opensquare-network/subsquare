@@ -6,6 +6,30 @@ import {
   useReferendaFellowshipPallet,
 } from "next-common/context/collectives/collectives";
 import { useCallback } from "react";
+import { usePageProps } from "next-common/context/page";
+import { backendApi } from "next-common/services/nextApi";
+import { fellowshipTracksApi } from "next-common/services/url";
+import useAsyncQuery from "next-common/hooks/useAsyncQuery";
+import {
+  getProposalOrigin,
+  getProposalTracks,
+} from "next-common/utils/gov2/proposalTracks";
+
+// Member actions can also be opened outside the referenda pages.
+let pendingTracks;
+
+function fetchFellowshipTracks() {
+  if (!pendingTracks) {
+    pendingTracks = backendApi
+      .fetch(fellowshipTracksApi)
+      .then(({ result }) => result)
+      .finally(() => {
+        pendingTracks = null;
+      });
+  }
+
+  return pendingTracks;
+}
 
 export function useFellowshipProposalSubmissionTxFunc({
   rank,
@@ -23,14 +47,32 @@ export function useFellowshipProposalSubmissionTxFunc({
   const referendaPallet = useReferendaFellowshipPallet();
   const collectivePallet = useRankedCollectivePallet();
 
-  return useCallback(async () => {
-    if (!api || !action || !who || isNil(rank)) {
+  const { fellowshipTracksDetail } = usePageProps();
+  const load = trackName && !fellowshipTracksDetail;
+  const response = useAsyncQuery(load ? fetchFellowshipTracks : null);
+  const tracks = getProposalTracks(
+    fellowshipTracksDetail ?? response?.value,
+    api?.consts?.[referendaPallet]?.tracks,
+  );
+  const track = tracks?.find((item) => item.origin === trackName);
+  const origin = getProposalOrigin(track);
+  const available = trackName && origin?.FellowshipOrigins === trackName;
+
+  let trackError;
+  if (load && !response) {
+    trackError = "Loading Fellowship tracks…";
+  } else if (!available) {
+    trackError = "This Fellowship track is unavailable for new proposals.";
+  }
+
+  const getTxFunc = useCallback(async () => {
+    if (!available || !api || !action || !who || isNil(rank)) {
       return;
     }
 
     const proposal = api.tx[corePallet][action](who, rank);
     const submitTx = api.tx[referendaPallet].submit(
-      { FellowshipOrigins: trackName }, // TODO: not working for ambassador
+      origin,
       { Inline: proposal.method.toHex() },
       enactment,
     );
@@ -59,11 +101,14 @@ export function useFellowshipProposalSubmissionTxFunc({
     who,
     rank,
     referendaPallet,
-    trackName,
+    origin,
+    available,
     enactment,
     checkDecisionDeposit,
     checkVoteAye,
     voteAye,
     collectivePallet,
   ]);
+
+  return { getTxFunc, trackError };
 }

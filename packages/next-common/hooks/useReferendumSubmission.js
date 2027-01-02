@@ -4,32 +4,13 @@ import {
   useProposalTrack,
   useReferendumProposal,
 } from "next-common/context/referendumProposal";
-import { upperFirstCamelCase } from "next-common/utils";
+import { getProposalOrigin } from "next-common/utils/gov2/proposalTracks";
 import { getEventData } from "next-common/utils/sendTransaction";
 
-function getProposalOrigin(track, originType, explicitOriginOnly) {
-  const origins = track?.origins;
-  const origin = Array.isArray(origins) ? origins[0] : origins;
-  if (origin || explicitOriginOnly) {
-    return origin;
-  }
-  if (track?.name === "root") {
-    return { system: "Root" };
-  }
-  return { [originType]: upperFirstCamelCase(track?.name) };
-}
-
-export default function useReferendumSubmission(
-  trackId,
-  { explicitOriginOnly = false } = {},
-) {
-  const { pallet, originType } = useReferendumProposal();
+export default function useReferendumSubmission(trackId) {
+  const { pallet } = useReferendumProposal();
   const track = useProposalTrack(trackId);
-  const proposalOrigin = getProposalOrigin(
-    track,
-    originType,
-    explicitOriginOnly,
-  );
+  const proposalOrigin = getProposalOrigin(track);
   const onInBlock = useReferendumSubmitted();
   return { track, proposalOrigin, pallet, onInBlock };
 }

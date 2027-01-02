@@ -21,7 +21,7 @@ export default function useNewReferendumCells({
   const api = useContextApi();
 
   const getSubmitReferendaTx = useCallback(() => {
-    if (!api || !encodedHash) {
+    if (!api || !proposalOrigin || !encodedHash) {
       return;
     }
 

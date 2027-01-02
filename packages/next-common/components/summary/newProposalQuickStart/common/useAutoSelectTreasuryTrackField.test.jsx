@@ -11,7 +11,13 @@ let chain, treasuryTracks, treasuryProposalTracks;
 let root, container, field, selectTrack;
 
 vi.mock("next-common/context/referendumProposal", () => ({
-  useReferendumProposal: () => ({ treasuryTracks }),
+  useReferendumProposal: () => ({
+    treasuryTracks,
+    trackDetails: treasuryTracks?.map(({ id }) => ({
+      id,
+      origins: id === 0 ? { system: "Root" } : { Origins: "TreasurySpend" },
+    })),
+  }),
 }));
 vi.mock("next-common/context/chain", () => ({
   useChain: () => chain,

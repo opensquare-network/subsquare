@@ -61,7 +61,7 @@ function NewFellowshipCoreMemberRetainReferendumInnerPopupImpl() {
   );
   const { value: referendaOptions, component: referendaOptionsField } =
     useReferendaOptionsField(decisionDeposit);
-  const getTxFunc = useFellowshipProposalSubmissionTxFunc({
+  const { getTxFunc } = useFellowshipProposalSubmissionTxFunc({
     rank: atRank,
     who,
     action: "approve",

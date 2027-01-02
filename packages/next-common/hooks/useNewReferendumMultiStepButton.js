@@ -43,25 +43,26 @@ export function useNewReferendumMultiStepButton({
   const isLoading = indexStep < cells.length && isOpen;
 
   useEffect(() => {
-    return () => {
-      if (isOpen) {
-        setIndexStep(0);
-      }
-    };
-  }, [isOpen]);
+    if (!isOpen || !proposalOrigin) {
+      setIsOpen(false);
+      setIndexStep(0);
+    }
+  }, [isOpen, proposalOrigin]);
 
   const component = (
     <>
       <CheckApiConnectedComponent isConnected={isConnected}>
         <LoadingPrimaryButton
-          disabled={disabled || !notePreimageTx || !isConnected}
+          disabled={
+            disabled || !proposalOrigin || !notePreimageTx || !isConnected
+          }
           loading={isLoading}
           onClick={() => setIsOpen(true)}
         >
           {buttonText}
         </LoadingPrimaryButton>
       </CheckApiConnectedComponent>
-      {isOpen && (
+      {isOpen && proposalOrigin && (
         <NewReferendumMultiStepPopup
           cells={cells}
           indexStep={indexStep}

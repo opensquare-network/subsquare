@@ -54,6 +54,10 @@ function PopupContent() {
   });
 
   const getTxFunc = useCallback(() => {
+    if (!api || !proposalOrigin) {
+      return;
+    }
+
     if (!curator) {
       throw new Error("Curator address is required");
     }
@@ -94,6 +98,7 @@ function PopupContent() {
       <div className="flex justify-end">
         <TxSubmissionButton
           title="Confirm"
+          disabled={!proposalOrigin}
           getTxFunc={getTxFunc}
           onInBlock={onInBlock}
         />

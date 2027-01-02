@@ -27,7 +27,7 @@ export default function CreateFellowshipCoreMemberProposalSubmitButton({
 
   const buttonDisabled = disabled || !myRankOk || !who || !rank;
 
-  const getTxFunc = useFellowshipProposalSubmissionTxFunc({
+  const { getTxFunc, trackError } = useFellowshipProposalSubmissionTxFunc({
     rank,
     who,
     action,
@@ -39,10 +39,12 @@ export default function CreateFellowshipCoreMemberProposalSubmitButton({
 
   return (
     <Tooltip
-      content={!myRankOk && "Only available to the members with rank >= 3"}
+      content={
+        !myRankOk ? "Only available to the members with rank >= 3" : trackError
+      }
     >
       <TxSubmissionButton
-        disabled={buttonDisabled}
+        disabled={buttonDisabled || !!trackError}
         getTxFunc={getTxFunc}
         onInBlock={onInBlock}
       />
