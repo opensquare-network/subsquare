@@ -10,6 +10,7 @@ export default function ReferendaOptionsField({
   decisionDepositValue = 0,
   checkDecisionDeposit = false,
   onCheckDecisionDeposit,
+  showVote = true,
   checkVoteAye = false,
   onCheckVoteAye,
 }) {
@@ -35,15 +36,17 @@ export default function ReferendaOptionsField({
           checked={checkDecisionDeposit}
           onClick={onCheckDecisionDeposit}
         />
-        <Option
-          label={
-            <>
-              Vote <SystemVoteAye className="inline w-5 h-5" /> Aye
-            </>
-          }
-          checked={checkVoteAye}
-          onClick={onCheckVoteAye}
-        />
+        {showVote && (
+          <Option
+            label={
+              <>
+                Vote <SystemVoteAye className="inline w-5 h-5" /> Aye
+              </>
+            }
+            checked={checkVoteAye}
+            onClick={onCheckVoteAye}
+          />
+        )}
       </div>
     </div>
   );

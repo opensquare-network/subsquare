@@ -96,7 +96,7 @@ vi.mock("next-common/hooks/useCheckApiConnected", () => ({
 }));
 vi.mock("next-common/components/popupWithSigner/context", () => ({
   usePopupParams: () => ({}),
-  useSignerAccount: () => ({ realAddress: "me" }),
+  useSignerAccount: () => ({ realAddress: signer }),
 }));
 vi.mock("next-common/components/popupWithSigner", pass);
 vi.mock("next-common/components/popupWithSigner/signerPopupWrapper", pass);
@@ -116,14 +116,31 @@ vi.mock("next-common/hooks/useChainPreimageDeposit", () => ({
 vi.mock("next-common/hooks/useAccountTransferrable", () => ({
   default: () => ({ transferrable: 150 }),
 }));
-vi.mock(
-  "next-common/hooks/fellowship/core/useFellowshipCollectiveMembers",
-  () => ({
-    useFellowshipCollectiveMembers: () => ({
-      members: [{ address: "me", rank: 3 }],
-    }),
-  }),
-);
+let signer, memberRank, proposers;
+vi.mock("next-common/hooks/common/useSubStorage", () => ({
+  default: (pallet, storage, [key], { skip }) => {
+    if (skip) return {};
+    if (pallet === "fellowshipCollective") {
+      expect(storage).toBe("members");
+      expect(key).toBe(signer);
+      const member =
+        memberRank == null ? null : { rank: { toNumber: () => memberRank } };
+      return { result: { unwrapOr: () => member } };
+    }
+
+    expect([pallet, storage, key]).toEqual([
+      "parameters",
+      "parameters",
+      { fellowship: "AllowedProposers" },
+    ]);
+    return {
+      result: {
+        toJSON: () =>
+          proposers && { fellowship: { allowedProposers: proposers } },
+      },
+    };
+  },
+}));
 vi.mock("../newProposalQuickStart/common/signingTip", empty);
 vi.mock("../newProposalButton/previousButton", empty);
 vi.mock("../styled/errorInfoPanel", pass);
@@ -280,6 +297,9 @@ beforeEach(() => {
   root = createRoot(container);
   field = submit = estimate = cells = popupContent = null;
   chain = "polkadot";
+  signer = "me";
+  memberRank = 3;
+  proposers = null;
   const tracksDetail = [
     { id: 0, name: "root", origins: { system: "Root" }, minEnactmentPeriod: 7 },
     {
@@ -825,4 +845,46 @@ describe.each(["new", "existing"])("%s preimage entry", (entry) => {
       checkEvents(submit, pallet, path);
     },
   );
+});
+
+it("allows a listed non-member to submit but not vote and revokes on signer or list change", async () => {
+  chain = "collectives";
+  memberRank = null;
+  proposers = ["me"];
+  const proposal = (vote = false) =>
+    renderProposal(
+      <MemberSubmitButton
+        who="member"
+        rank={1}
+        action="approve"
+        trackName="Fellows"
+        checkVoteAye={vote}
+      />,
+      "fellowship",
+    );
+
+  proposal();
+  expect(submit.disabled).toBe(false);
+  await submit.getTxFunc();
+  expect(api.tx.fellowshipReferenda.submit).toHaveBeenCalledOnce();
+
+  proposal(true);
+  expect(submit.disabled).toBe(true);
+  expect(await submit.getTxFunc()).toBeUndefined();
+  expect(api.tx.fellowshipCollective.vote).not.toHaveBeenCalled();
+
+  signer = "someone else";
+  proposal();
+  expect(submit.disabled).toBe(true);
+  signer = "me";
+  proposers = [];
+  proposal();
+  expect(submit.disabled).toBe(true);
+  memberRank = 2;
+  proposers = null;
+  proposal();
+  expect(submit.disabled).toBe(true);
+  memberRank = 3;
+  proposal();
+  expect(submit.disabled).toBe(false);
 });

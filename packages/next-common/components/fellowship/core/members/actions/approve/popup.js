@@ -52,11 +52,10 @@ function PopupContent({ member }) {
   const referendaPallet = useReferendaFellowshipPallet();
   const action = "approve";
 
-  const decisionDeposit = useFellowshipTrackDecisionDeposit(
-    rankToRetainTrack(atRank),
-  );
+  const trackId = rankToRetainTrack(atRank);
+  const decisionDeposit = useFellowshipTrackDecisionDeposit(trackId);
   const { value: referendaOptions, component: referendaOptionsField } =
-    useReferendaOptionsField(decisionDeposit);
+    useReferendaOptionsField(decisionDeposit, trackId);
 
   const { getTxFunc, trackError } = useFellowshipProposalSubmissionTxFunc({
     rank: atRank,
