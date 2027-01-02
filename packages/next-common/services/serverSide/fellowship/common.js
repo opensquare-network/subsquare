@@ -17,12 +17,14 @@ export function withFellowshipSalaryCommonProps(fn = noop) {
       { result: fellowshipParams = {} },
       { result: fellowshipSalaryClaimants },
       { result: activeCycle },
+      { result: salaryHistory },
     ] = await Promise.all([
       fetchOpenGovTracksProps(),
       backendApi.fetch(fellowshipMembersApiUri),
       backendApi.fetch(fellowshipParamsApi),
       backendApi.fetch(fellowshipSalaryClaimantsApi),
       backendApi.fetch(fellowshipSalaryActiveCycleApi),
+      backendApi.fetch("fellowship/salary/config"),
     ]);
 
     const res = await fn?.(context);
@@ -31,6 +33,7 @@ export function withFellowshipSalaryCommonProps(fn = noop) {
       {
         props: {
           ...tracksProps,
+          fellowshipSalaryHistory: salaryHistory ?? null,
           fellowshipMembers: fellowshipMembers ?? null,
           fellowshipParams,
           fellowshipSalaryClaimants,

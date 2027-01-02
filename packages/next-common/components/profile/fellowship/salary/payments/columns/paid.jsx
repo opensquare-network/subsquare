@@ -1,24 +1,21 @@
 import ValueDisplay from "next-common/components/valueDisplay";
 import { getSalaryAsset } from "next-common/utils/consts/getSalaryAsset";
 import { toPrecision } from "next-common/utils";
-import { useCollectivesSection } from "next-common/context/collectives/collectives";
+import { useSalaryHistory } from "next-common/hooks/fellowship/salary/useSalaryAsset";
 
 export function useProfileFellowshipSalaryPaymentPaidColumn(props = {}) {
-  const section = useCollectivesSection();
+  const history = useSalaryHistory();
 
   return {
     name: "Paid",
     width: 160,
     className: "text-right",
     cellRender(data, idx) {
-      const { decimals, symbol } = getSalaryAsset(
-        section,
-        data?.paidIndexer?.blockHeight,
-      );
+      const { decimals, symbol } = getSalaryAsset(history, data?.paidIndexer);
       return (
         <ValueDisplay
           key={idx}
-          value={toPrecision(data.salary, decimals)}
+          value={toPrecision(data.amount ?? data.salary, decimals)}
           symbol={symbol}
         />
       );

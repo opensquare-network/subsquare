@@ -1,17 +1,17 @@
 import ValueDisplay from "next-common/components/valueDisplay";
 import { getSalaryAsset } from "next-common/utils/consts/getSalaryAsset";
 import { toPrecision } from "next-common/utils";
-import { useCollectivesSection } from "next-common/context/collectives/collectives";
+import { useSalaryHistory } from "next-common/hooks/fellowship/salary/useSalaryAsset";
 
 export function useFellowshipSalaryCycleYearlySalaryColumn() {
-  const section = useCollectivesSection();
+  const history = useSalaryHistory();
   return {
     name: "Salary",
     width: 160,
     cellRender(data) {
       const { decimals, symbol } = getSalaryAsset(
-        section,
-        data?.paidIndexer?.blockHeight ?? data?.indexer?.blockHeight,
+        history,
+        data?.indexer ?? data?.paidIndexer,
       );
       return (
         <ValueDisplay

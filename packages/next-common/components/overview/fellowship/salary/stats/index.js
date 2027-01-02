@@ -1,3 +1,4 @@
+import BigNumber from "bignumber.js";
 import { useFellowshipSalaryCycleData } from "next-common/hooks/fellowship/salary/useFellowshipSalaryCycleData";
 import { useNavCollapsed } from "next-common/context/nav";
 import SummaryLayout from "next-common/components/summary/layout/layout";
@@ -40,10 +41,13 @@ export default function FellowshipSalaryStats() {
     cycleStart,
   } = stats || {};
 
-  let pot =
+  const pot =
     isNaN(budget) || isNaN(totalUnregisteredPaid) || isNaN(totalRegistrations)
       ? null
-      : budget - totalUnregisteredPaid - totalRegistrations;
+      : new BigNumber(budget)
+          .minus(totalUnregisteredPaid)
+          .minus(totalRegistrations)
+          .toFixed();
 
   return (
     <>
@@ -53,12 +57,10 @@ export default function FellowshipSalaryStats() {
         <SalaryStatsIndexItem index={cycleIndex} />
         <SalaryStatsBudgetItem
           budget={budget}
-          blockHeight={cycleData?.indexer?.blockHeight}
+          config={cycleData?.salaryConfig}
+          blockHeight={cycleData?.indexer}
         />
-        <SalaryStatsPotItem
-          pot={pot}
-          blockHeight={cycleData?.indexer?.blockHeight}
-        />
+        <SalaryStatsPotItem pot={pot} blockHeight={cycleData?.indexer} />
         <SalaryStatsTotalPeriodItem cycleStart={cycleStart} />
         <DesktopPlaceHolderItem />
         <SalaryStatsRegistrationItem cycleData={cycleData} />
@@ -70,12 +72,10 @@ export default function FellowshipSalaryStats() {
         <MobilePlaceHolderItem />
         <SalaryStatsBudgetItem
           budget={budget}
-          blockHeight={cycleData?.indexer?.blockHeight}
+          config={cycleData?.salaryConfig}
+          blockHeight={cycleData?.indexer}
         />
-        <SalaryStatsPotItem
-          pot={pot}
-          blockHeight={cycleData?.indexer?.blockHeight}
-        />
+        <SalaryStatsPotItem pot={pot} blockHeight={cycleData?.indexer} />
         <SalaryStatsRegistrationItem cycleData={cycleData} />
         <SalaryStatsUnregisteredItem cycleData={cycleData} />
         <SalaryStatsTotalPeriodItem cycleStart={cycleStart} />

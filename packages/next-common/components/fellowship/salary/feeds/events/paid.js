@@ -9,7 +9,7 @@ export default function FellowshipSalaryPaidFeed({
   showUserInfo = true,
 }) {
   const { args: { who, amount } = {} } = feed || {};
-  const { symbol, decimals } = useSalaryAsset(feed?.indexer?.blockHeight);
+  const { symbol, decimals } = useSalaryAsset(feed?.indexer);
 
   return (
     <>

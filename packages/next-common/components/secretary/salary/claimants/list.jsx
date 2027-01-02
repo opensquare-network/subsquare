@@ -5,7 +5,7 @@ import { has, isNil } from "lodash-es";
 import AddressUser from "next-common/components/user/addressUser";
 import FellowshipSalaryMemberIsRegistered from "next-common/components/fellowship/salary/claimants/isRegistered";
 import Link from "next-common/components/link";
-import { getSalaryAsset } from "next-common/utils/consts/getSalaryAsset";
+import { useSalaryAsset } from "next-common/hooks/fellowship/salary/useSalaryAsset";
 import ValueDisplay from "next-common/components/valueDisplay";
 import { toPrecision } from "next-common/utils";
 import FellowshipSalaryMemberStatus from "next-common/components/fellowship/salary/claimants/status";
@@ -17,7 +17,7 @@ import {
   claimantListColumns,
 } from "next-common/components/fellowship/salary/claimants/utils";
 import { SystemVoteAbstain } from "@osn/icons/subsquare";
-import { getSecretaryMemberSalary } from "next-common/utils/secretary/salary";
+import { useSecretaryMemberSalary } from "next-common/utils/secretary/salary";
 
 function getClaimantAmount(claimant) {
   const status = claimant?.status?.status || {};
@@ -28,7 +28,7 @@ function getClaimantAmount(claimant) {
 }
 
 function ClaimantAmountCell({ claimant }) {
-  const { symbol, decimals } = getSalaryAsset("secretary");
+  const { symbol, decimals } = useSalaryAsset();
   const amount = getClaimantAmount(claimant);
 
   if (isNil(amount)) {
@@ -39,8 +39,8 @@ function ClaimantAmountCell({ claimant }) {
 }
 
 function ClaimantSalaryCell({ rank }) {
-  const { symbol, decimals } = getSalaryAsset("secretary");
-  const salary = getSecretaryMemberSalary(rank);
+  const { symbol, decimals } = useSalaryAsset();
+  const salary = useSecretaryMemberSalary(rank);
   if (!salary) {
     return <span className="text-textTertiary">-</span>;
   }

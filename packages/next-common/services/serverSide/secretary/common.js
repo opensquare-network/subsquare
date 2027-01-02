@@ -15,11 +15,13 @@ export function withSecretarySalaryCommonProps(fn = noop) {
       { result: secretaryMembers },
       { result: secretarySalaryClaimants = [] },
       { result: activeCycle },
+      { result: salaryHistory },
     ] = await Promise.all([
       fetchOpenGovTracksProps(),
       backendApi.fetch(secretaryMembersApiUri),
       backendApi.fetch(secretarySalaryClaimantsApi),
       backendApi.fetch(secretarySalaryActiveCycleApi),
+      backendApi.fetch("secretary/salary/config"),
     ]);
 
     const res = await fn?.(context);
@@ -28,6 +30,7 @@ export function withSecretarySalaryCommonProps(fn = noop) {
       {
         props: {
           ...tracksProps,
+          secretarySalaryHistory: salaryHistory ?? null,
           secretaryMembers,
           secretarySalaryClaimants,
           activeCycle: activeCycle || {},

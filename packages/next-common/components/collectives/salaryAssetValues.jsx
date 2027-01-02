@@ -27,7 +27,7 @@ export default function SalaryAssetValues({
   const hasUsdt = isPositiveAmount(value.usdt);
   const hasHollar = isPositiveAmount(value.hollar);
 
-  if (!hasUsdt && !hasHollar) {
+  if (!hasUsdt && !hasHollar && !salary?.unresolved?.length) {
     return <ValueDisplay value="0" symbol={symbol} />;
   }
 
@@ -37,6 +37,13 @@ export default function SalaryAssetValues({
         align === "right" ? "items-end" : "items-start"
       } ${className}`}
     >
+      {salary?.unresolved?.map(({ amount, paidIndexer }, index) => (
+        <ValueDisplay
+          key={index}
+          value={amount}
+          symbol={`raw (#${paidIndexer?.blockHeight})`}
+        />
+      ))}
       {hasUsdt && (
         <ValueDisplay value={value.usdt} symbol="USDT" showVerySmallNumber />
       )}

@@ -1,3 +1,5 @@
+import SalaryAssetValues from "next-common/components/collectives/salaryAssetValues";
+import { differentPaymentAssets } from "../paidAssets";
 import MultiProgress from "next-common/components/progress/multiProgress";
 import ValueDisplay from "next-common/components/valueDisplay";
 import { useSalaryAsset } from "next-common/hooks/fellowship/salary/useSalaryAsset";
@@ -10,6 +12,21 @@ const bg = "var(--theme100)";
 export default function FellowshipCycleProgress({ cycle }) {
   const { indexer, registeredPaid, unRegisteredPaid } = cycle;
   const { budget } = cycle.status;
+
+  if (differentPaymentAssets(cycle) || (!Number(budget) && cycle.paidByAsset)) {
+    return (
+      <div className="flex flex-wrap gap-4">
+        <div>
+          Registered Paid
+          <SalaryAssetValues salary={cycle.paidByAsset?.registeredPaid} />
+        </div>
+        <div>
+          Unregistered Paid
+          <SalaryAssetValues salary={cycle.paidByAsset?.unRegisteredPaid} />
+        </div>
+      </div>
+    );
+  }
 
   const registeredPaidPercentage = toPercentage(registeredPaid / budget, 2);
   const unRegisteredPaidPercentage = toPercentage(unRegisteredPaid / budget, 2);
@@ -50,21 +67,24 @@ export default function FellowshipCycleProgress({ cycle }) {
           color={registreredPaidColor}
           label="Registered Paid"
           value={registeredPaid}
-          blockHeight={indexer?.blockHeight}
+          config={cycle.salaryConfig}
+          blockHeight={indexer}
         />
         <PaidLabel
           color={unRegisteredPaidColor}
           label="Unregistered Paid"
           value={unRegisteredPaid}
-          blockHeight={indexer?.blockHeight}
+          config={cycle.salaryConfig}
+          blockHeight={indexer}
         />
       </div>
     </div>
   );
 }
 
-function PaidLabel({ value, label = "", color = "", blockHeight }) {
-  const { decimals, symbol } = useSalaryAsset(blockHeight);
+function PaidLabel({ value, label = "", color = "", config, blockHeight }) {
+  const asset = useSalaryAsset(blockHeight);
+  const { decimals, symbol } = config ?? asset;
 
   return (
     <div className="flex items-center gap-x-2 text12Medium">

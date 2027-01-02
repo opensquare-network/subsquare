@@ -54,9 +54,7 @@ function SalaryCellTooltip({ isActive, rank, params, children }) {
 }
 
 function ClaimantAmountCell({ claimant }) {
-  const { symbol, decimals } = useSalaryAsset(
-    claimant?.cycleIndexer?.blockHeight,
-  );
+  const { symbol, decimals } = useSalaryAsset(claimant?.cycleIndexer);
   const status = claimant?.status?.status || {};
   const registered = has(status, "registered")
     ? status?.registered

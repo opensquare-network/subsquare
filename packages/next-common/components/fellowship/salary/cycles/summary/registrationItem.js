@@ -9,9 +9,11 @@ import { useFellowshipSalaryStats } from "../../../../../hooks/fellowship/salary
 export default function SalaryStatsRegistrationItem({ cycleData }) {
   const stats = useFellowshipSalaryStats();
 
-  const { totalRegistrations } = stats || {};
+  const { totalRegistrations } =
+    (cycleData?.isFinal ? cycleData.status : stats) || {};
   const { indexer } = cycleData || {};
-  const { decimals, symbol } = useSalaryAsset(indexer?.blockHeight);
+  const asset = useSalaryAsset(indexer);
+  const { decimals, symbol } = cycleData?.salaryConfig ?? asset;
   const { registeredCount } = cycleData || {};
 
   return (

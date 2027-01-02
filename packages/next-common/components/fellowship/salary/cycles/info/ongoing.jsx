@@ -42,7 +42,8 @@ export default function FellowshipSalaryCycleDetailInfoOngoing({
       >
         <SalaryStatsBudgetItem
           budget={budget}
-          blockHeight={cycle?.indexer?.blockHeight}
+          config={cycle.salaryConfig}
+          blockHeight={cycle.indexer}
         />
         <SalaryStatsRegistrationItem cycleData={cycle} />
         <SalaryStatsUnregisteredItem cycleData={cycle} />
@@ -60,7 +61,8 @@ export default function FellowshipSalaryCycleDetailInfoOngoing({
       <SummaryLayout className={cn(navCollapsed ? "sm:hidden" : "md:hidden")}>
         <SalaryStatsBudgetItem
           budget={budget}
-          blockHeight={cycle?.indexer?.blockHeight}
+          config={cycle.salaryConfig}
+          blockHeight={cycle.indexer}
         />
         <SalaryStatsRegistrationItem cycleData={cycle} />
         <SalaryStatsUnregisteredItem cycleData={cycle} />
