@@ -888,3 +888,19 @@ it("allows a listed non-member to submit but not vote and revokes on signer or l
   proposal();
   expect(submit.disabled).toBe(false);
 });
+
+it("checks the proposer list for Fellowship remarks without restricting Ambassador remarks", () => {
+  chain = "collectives";
+  memberRank = null;
+  renderProposal(<NewRemarkReferendumInnerPopup />, "fellowship");
+  expect(container.querySelector("#submit").disabled).toBe(true);
+
+  proposers = ["me"];
+  renderProposal(<NewRemarkReferendumInnerPopup />, "fellowship");
+  expect(container.querySelector("#submit").disabled).toBe(false);
+
+  proposers = [];
+  render(null);
+  renderProposal(<NewRemarkReferendumInnerPopup />, "ambassador");
+  expect(container.querySelector("#submit").disabled).toBe(false);
+});
