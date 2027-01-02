@@ -56,11 +56,10 @@ function NewFellowshipCoreMemberRetainReferendumInnerPopupImpl() {
   const chain = useChain();
   const trackName = getRetainTrackNameFromRank(chain, atRank);
 
-  const decisionDeposit = useFellowshipTrackDecisionDeposit(
-    rankToRetainTrack(atRank),
-  );
+  const trackId = rankToRetainTrack(atRank);
+  const decisionDeposit = useFellowshipTrackDecisionDeposit(trackId);
   const { value: referendaOptions, component: referendaOptionsField } =
-    useReferendaOptionsField(decisionDeposit);
+    useReferendaOptionsField(decisionDeposit, trackId);
   const { getTxFunc } = useFellowshipProposalSubmissionTxFunc({
     rank: atRank,
     who,

@@ -65,11 +65,10 @@ function NewFellowshipCoreMemberPromoteReferendumInnerPopupImpl() {
   const { relatedReferenda, isLoading } = useRelatedPromotionReferenda(who);
   const isReferendaExisted = relatedReferenda.length > 0;
 
-  const decisionDeposit = useFellowshipTrackDecisionDeposit(
-    rankToPromoteTrack(toRank),
-  );
+  const trackId = rankToPromoteTrack(toRank);
+  const decisionDeposit = useFellowshipTrackDecisionDeposit(trackId);
   const { value: referendaOptions, component: referendaOptionsField } =
-    useReferendaOptionsField(decisionDeposit);
+    useReferendaOptionsField(decisionDeposit, trackId);
   const { getTxFunc } = useFellowshipProposalSubmissionTxFunc({
     rank: toRank,
     who,

@@ -2,8 +2,10 @@ import useRealAddress from "next-common/utils/hooks/useRealAddress";
 import Tooltip from "next-common/components/tooltip";
 import { useState } from "react";
 import dynamicPopup from "next-common/lib/dynamic/popup";
-import { useFellowshipCollectiveMembers } from "next-common/hooks/fellowship/core/useFellowshipCollectiveMembers";
-import { find } from "lodash-es";
+import {
+  proposerRequired,
+  useFellowshipProposer,
+} from "next-common/hooks/fellowship/useFellowshipProposer";
 import { CollectivesRetainTracks } from "next-common/components/fellowship/core/members/actions/approve/constants";
 import useRelatedRetentionReferenda from "next-common/hooks/fellowship/useRelatedRetentionReferenda";
 
@@ -26,16 +28,13 @@ export function useCanApprove(member) {
   const { address: memberAddress } = member;
   const { relatedReferenda } = useRelatedRetentionReferenda(memberAddress);
 
-  const { members = [] } = useFellowshipCollectiveMembers();
-  const me = find(members, { address });
-
-  const myRankOk = me && me.rank >= 3;
+  const { canSubmit } = useFellowshipProposer(address);
   const referendaNotCreated = relatedReferenda.length === 0;
-  const canApprove = myRankOk && referendaNotCreated;
+  const canApprove = canSubmit && referendaNotCreated;
 
   let reason = "";
-  if (!myRankOk) {
-    reason = "Only available to the members with rank >= 3";
+  if (!canSubmit) {
+    reason = proposerRequired;
   } else if (!referendaNotCreated) {
     reason = "There are retention referenda for this member on going";
   }

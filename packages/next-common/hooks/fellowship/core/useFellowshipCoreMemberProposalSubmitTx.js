@@ -1,3 +1,7 @@
+import {
+  proposerRequired,
+  useSignerProposer,
+} from "next-common/hooks/fellowship/useFellowshipProposer";
 import { isNil } from "lodash-es";
 import { useContextApi } from "next-common/context/api";
 import {
@@ -58,15 +62,20 @@ export function useFellowshipProposalSubmissionTxFunc({
   const origin = getProposalOrigin(track);
   const available = trackName && origin?.FellowshipOrigins === trackName;
 
+  const { enabled, canSubmit, canVote } = useSignerProposer(track?.id);
   let trackError;
   if (load && !response) {
     trackError = "Loading Fellowship tracks…";
   } else if (!available) {
     trackError = "This Fellowship track is unavailable for new proposals.";
+  } else if (enabled && !canSubmit) {
+    trackError = proposerRequired;
+  } else if (enabled && checkVoteAye && !canVote) {
+    trackError = "Your rank does not allow voting on this track.";
   }
 
   const getTxFunc = useCallback(async () => {
-    if (!available || !api || !action || !who || isNil(rank)) {
+    if (trackError || !api || !action || !who || isNil(rank)) {
       return;
     }
 
@@ -102,7 +111,7 @@ export function useFellowshipProposalSubmissionTxFunc({
     rank,
     referendaPallet,
     origin,
-    available,
+    trackError,
     enactment,
     checkDecisionDeposit,
     checkVoteAye,

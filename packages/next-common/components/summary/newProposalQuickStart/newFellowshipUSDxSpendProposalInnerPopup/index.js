@@ -1,9 +1,6 @@
-import {
-  usePopupParams,
-  useSignerAccount,
-} from "next-common/components/popupWithSigner/context";
+import FellowshipSubmitButton from "../common/fellowshipSubmitButton";
+import { usePopupParams } from "next-common/components/popupWithSigner/context";
 import SignerWithBalance from "next-common/components/signerPopup/signerWithBalance";
-import CreateProposalSubmitButton from "../common/createProposalSubmitButton";
 import AdvanceSettings from "../common/advanceSettings";
 import Popup from "next-common/components/popup/wrapper/Popup";
 import useAddressComboField from "next-common/components/preImages/createPreimagePopup/fields/useAddressComboField";
@@ -15,51 +12,11 @@ import useValidFromField from "next-common/components/preImages/createPreimagePo
 import useUSDxBalanceField from "next-common/components/preImages/createPreimagePopup/fields/useUSDxBalanceField";
 import { useReferendumProposal } from "next-common/context/referendumProposal";
 import SubmissionDeposit from "../../newProposalPopup/submissionDeposit";
-import { useFellowshipCollectiveMembers } from "next-common/hooks/fellowship/core/useFellowshipCollectiveMembers";
-import Tooltip from "next-common/components/tooltip";
 import { useFellowshipUSDxTreasuryNotePreimageTx } from "next-common/components/preImages/createPreimagePopup/templates/newFellowshipUSDxTreasuryProposalPopup";
-import { find } from "lodash-es";
 import { useChain } from "next-common/context/chain";
 import { isCollectivesChain } from "next-common/utils/chain";
 import ErrorMessage from "next-common/components/styled/errorMessage";
 import { useFellowshipUSDxNativeAmount } from "next-common/hooks/fellowship/treasury/useFellowshipUSDxNativeAmount";
-
-function CreateProposalSubmitButtonWithRankCheck({
-  trackId,
-  enactment,
-  encodedHash,
-  encodedLength,
-  notePreimageTx,
-  disabled,
-}) {
-  const { members = [] } = useFellowshipCollectiveMembers();
-  const signerAccount = useSignerAccount();
-  const realAddress = signerAccount?.realAddress;
-  const me = find(members, { address: realAddress });
-
-  const myRankOk = me && me.rank >= 3;
-
-  const submitButton = (
-    <CreateProposalSubmitButton
-      disabled={!myRankOk || disabled}
-      trackId={trackId}
-      enactment={enactment}
-      encodedHash={encodedHash}
-      encodedLength={encodedLength}
-      notePreimageTx={notePreimageTx}
-    />
-  );
-
-  if (myRankOk) {
-    return submitButton;
-  }
-
-  return (
-    <Tooltip content="Only available to the members with rank >= 3">
-      {submitButton}
-    </Tooltip>
-  );
-}
 
 export function NewFellowshipUSDxSpendProposalInnerPopup() {
   const { defaultTrackId } = useReferendumProposal();
@@ -114,7 +71,7 @@ export function NewFellowshipUSDxSpendProposalInnerPopup() {
         </ErrorMessage>
       )}
       <div className="flex justify-end">
-        <CreateProposalSubmitButtonWithRankCheck
+        <FellowshipSubmitButton
           trackId={trackId}
           enactment={enactment}
           encodedHash={encodedHash}

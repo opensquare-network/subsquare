@@ -1,3 +1,4 @@
+import FellowshipSubmitButton from "../common/fellowshipSubmitButton";
 import SignerWithBalance from "next-common/components/signerPopup/signerWithBalance";
 import CreateProposalSubmitButton, {
   useCreateProposalSubmitButton,
@@ -18,7 +19,11 @@ import InsufficientBalanceTips from "../common/insufficientBalanceTips";
 import PreviousButton from "../../newProposalButton/previousButton";
 
 export function NewRemarkReferendumInnerPopup() {
-  const { defaultTrackId } = useReferendumProposal();
+  const { defaultTrackId, pallet } = useReferendumProposal();
+  const SubmitButton =
+    pallet === "fellowshipReferenda"
+      ? FellowshipSubmitButton
+      : CreateProposalSubmitButton;
 
   const { onClose } = usePopupParams();
   const { value: remark, component: remarkField } = useRemarkField();
@@ -40,7 +45,7 @@ export function NewRemarkReferendumInnerPopup() {
         <SubmissionDeposit />
       </AdvanceSettings>
       <div className="flex justify-end">
-        <CreateProposalSubmitButton
+        <SubmitButton
           trackId={trackId}
           enactment={enactment}
           encodedHash={encodedHash}

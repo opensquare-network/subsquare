@@ -1,3 +1,7 @@
+import {
+  proposerRequired,
+  useSignerProposer,
+} from "next-common/hooks/fellowship/useFellowshipProposer";
 import useReferendumSubmission from "next-common/hooks/useReferendumSubmission";
 import { useCallback, useState } from "react";
 import { isNil } from "lodash-es";
@@ -34,7 +38,10 @@ export function NewFellowshipProposalInnerPopup({
   const [trackId, setTrackId] = useState(_track?.id);
   const { proposalOrigin, pallet, onInBlock } =
     useReferendumSubmission(trackId);
+  const { enabled, canSubmit } = useSignerProposer();
+  const blocked = enabled && !canSubmit;
   const disabled =
+    blocked ||
     !proposalOrigin ||
     isNil(enactment) ||
     !preimageHash ||
@@ -42,7 +49,7 @@ export function NewFellowshipProposalInnerPopup({
     !preimageLength;
 
   const getTxFunc = useCallback(() => {
-    if (!api || !proposalOrigin) {
+    if (blocked || !api || !proposalOrigin) {
       return;
     }
 
@@ -56,7 +63,15 @@ export function NewFellowshipProposalInnerPopup({
       },
       enactment,
     );
-  }, [api, proposalOrigin, pallet, preimageHash, preimageLength, enactment]);
+  }, [
+    blocked,
+    api,
+    proposalOrigin,
+    pallet,
+    preimageHash,
+    preimageLength,
+    enactment,
+  ]);
 
   return (
     <Popup title="New Proposal" onClose={onClose}>
@@ -73,6 +88,9 @@ export function NewFellowshipProposalInnerPopup({
         <SubmissionDeposit />
         <EstimatedGas getTxFunc={getTxFunc} />
       </AdvanceSettings>
+      {blocked && (
+        <div className="text14Medium text-red500">{proposerRequired}</div>
+      )}
       <TxSubmissionButton
         getTxFunc={getTxFunc}
         disabled={disabled}

@@ -5,8 +5,11 @@ import Tooltip from "next-common/components/tooltip";
 import { useState } from "react";
 import dynamicPopup from "next-common/lib/dynamic/popup";
 import rankToIndex from "next-common/utils/fellowship/rankToIndex";
-import { useFellowshipCollectiveMembers } from "next-common/hooks/fellowship/core/useFellowshipCollectiveMembers";
-import { find, isNil, noop } from "lodash-es";
+import {
+  proposerRequired,
+  useFellowshipProposer,
+} from "next-common/hooks/fellowship/useFellowshipProposer";
+import { isNil, noop } from "lodash-es";
 import { CollectivesPromoteTracks } from "next-common/components/fellowship/core/members/actions/promote/constants";
 import useRelatedPromotionReferenda from "next-common/hooks/fellowship/useRelatedPromotionReferenda";
 import { estimateBlocksTime } from "next-common/utils";
@@ -37,7 +40,7 @@ export function useCanPromote(member, params) {
   } = member;
   const { relatedReferenda } = useRelatedPromotionReferenda(memberAddress);
 
-  const { members = [] } = useFellowshipCollectiveMembers();
+  const { canSubmit } = useFellowshipProposer(address);
 
   const latestHeight = useCoreFellowshipLatestHeight();
   const blockTime = useCoreFellowshipBlockTime();
@@ -46,23 +49,20 @@ export function useCanPromote(member, params) {
     return null;
   }
 
-  const me = find(members, { address });
-  const myRankOk = me && me.rank >= 3;
-
   const toRank = rank + 1;
   const index = rankToIndex(toRank);
   const promotionPeriod = params.minPromotionPeriod[index];
   const gone = latestHeight - lastPromotion;
   const promotionPeriodComplete = gone >= promotionPeriod;
   const isReferendaExisted = relatedReferenda.length === 0;
-  const canPromote = promotionPeriodComplete && myRankOk && isReferendaExisted;
+  const canPromote = promotionPeriodComplete && canSubmit && isReferendaExisted;
   const estimatedTime = estimateBlocksTime(promotionPeriod - gone, blockTime, {
     dropInsignificant: true,
   });
 
   let reason = "";
-  if (!myRankOk) {
-    reason = "Only available to the members with rank >= 3";
+  if (!canSubmit) {
+    reason = proposerRequired;
   } else if (!promotionPeriodComplete) {
     reason = "Promotion period is not reached";
     if (estimatedTime) {
