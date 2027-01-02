@@ -34,14 +34,11 @@ function useReferendumAction(action, defaultReferendumIndex) {
   const { value: referendumIndex, component: referendumIndexField } =
     useReferendumIndexField({ defaultReferendumIndex });
   const { role } = actions[action];
-  const defaultTrack = tracks.find(
+  const defaultTrack = tracks?.find(
     (item) => item.name === `referendum_${role}`,
   );
-  if (!defaultTrack) {
-    throw new Error(`Referendum ${role} track not found`);
-  }
   const { value: trackId, component: trackField } = useTrackField(
-    defaultTrack.id,
+    defaultTrack?.id,
   );
   const { value: enactment, component: enactmentField } =
     useEnactmentBlocksField(trackId);
@@ -49,7 +46,7 @@ function useReferendumAction(action, defaultReferendumIndex) {
     useReferendumSubmission(trackId);
 
   const getTxFunc = useCallback(async () => {
-    if (!api) {
+    if (!api || !proposalOrigin) {
       return;
     }
     const proposal = api.tx[pallet][action](referendumIndex);
@@ -71,12 +68,12 @@ function useReferendumAction(action, defaultReferendumIndex) {
       </AdvanceSettings>
     </>
   );
-  return { fields, getTxFunc, onInBlock };
+  return { fields, getTxFunc, onInBlock, disabled: !proposalOrigin };
 }
 
 function ReferendumActionInnerPopup({ action, referendumIndex }) {
   const { onClose } = usePopupParams();
-  const { fields, getTxFunc, onInBlock } = useReferendumAction(
+  const { fields, getTxFunc, onInBlock, disabled } = useReferendumAction(
     action,
     referendumIndex,
   );
@@ -85,7 +82,11 @@ function ReferendumActionInnerPopup({ action, referendumIndex }) {
       <SignerWithBalance supportedMultisig={false} />
       {fields}
       <div className="flex justify-end">
-        <TxSubmissionButton getTxFunc={getTxFunc} onInBlock={onInBlock} />
+        <TxSubmissionButton
+          disabled={disabled}
+          getTxFunc={getTxFunc}
+          onInBlock={onInBlock}
+        />
       </div>
     </Popup>
   );
@@ -105,10 +106,12 @@ export function ReferendumActionPopup({ action, referendumIndex, onClose }) {
 }
 
 export function ReferendumActionQuickStart({ action }) {
-  const { fields, getTxFunc, onInBlock } = useReferendumAction(action);
+  const { fields, getTxFunc, onInBlock, disabled } =
+    useReferendumAction(action);
   const { goBack } = useStepContainer();
   const { isLoading, component: submitButton } = useTxSubmissionButton({
     loadingText: "Submit",
+    disabled,
     getTxFunc,
     onInBlock,
   });

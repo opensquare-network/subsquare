@@ -6,6 +6,7 @@ const TRACK_DETAIL_FIELDS = [
   "description",
   "origins",
   "origin",
+  "isActive",
   "activeCount",
   "maxDeciding",
   "preparePeriod",

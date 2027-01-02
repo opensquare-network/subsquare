@@ -32,24 +32,18 @@ export function NewFellowshipProposalInnerPopup({
   );
 
   const [trackId, setTrackId] = useState(_track?.id);
-  const { proposalOrigin, pallet, onInBlock } = useReferendumSubmission(
-    trackId,
-    { explicitOriginOnly: true },
-  );
+  const { proposalOrigin, pallet, onInBlock } =
+    useReferendumSubmission(trackId);
   const disabled =
-    isNil(trackId) ||
+    !proposalOrigin ||
     isNil(enactment) ||
     !preimageHash ||
     !isValidPreimageHash(preimageHash) ||
     !preimageLength;
 
   const getTxFunc = useCallback(() => {
-    if (!api) {
+    if (!api || !proposalOrigin) {
       return;
-    }
-
-    if (!proposalOrigin) {
-      throw new Error("Proposal origin is not set correctly");
     }
 
     return api.tx[pallet].submit(

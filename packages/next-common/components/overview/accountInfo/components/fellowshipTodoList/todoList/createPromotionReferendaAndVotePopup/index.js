@@ -47,16 +47,17 @@ export default function CreatePromotionReferendaAndVotePopup({
     trackName = getFastPromoteTrackNameFromRank(chain, toRank);
   }
 
-  const getCreateAndVoteTxFunc = useFellowshipProposalSubmissionTxFunc({
-    rank: toRank,
-    who,
-    action,
-    trackName,
-    enactment,
-    checkDecisionDeposit: true,
-    checkVoteAye: true,
-    voteAye,
-  });
+  const { getTxFunc: getCreateAndVoteTxFunc, trackError } =
+    useFellowshipProposalSubmissionTxFunc({
+      rank: toRank,
+      who,
+      action,
+      trackName,
+      enactment,
+      checkDecisionDeposit: true,
+      checkVoteAye: true,
+      voteAye,
+    });
 
   const { doSubmit: doSubmitCreateAndVote, isSubmitting } = useTxSubmission({
     getTxFunc: getCreateAndVoteTxFunc,
@@ -85,8 +86,8 @@ export default function CreatePromotionReferendaAndVotePopup({
       />
       <div className="flex justify-end">
         <SubmitButton
-          tooltip={tooltipContent}
-          disabled={disabled}
+          tooltip={tooltipContent || trackError}
+          disabled={disabled || !!trackError}
           loading={isSubmitting}
           onClick={doSubmitCreateAndVote}
         >

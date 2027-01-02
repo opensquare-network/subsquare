@@ -44,14 +44,14 @@ export function useNewProposalInnerPopupContent({
   }, [_track, _preimageHash, _preimageLength, setPreimageLength]);
 
   const disabled =
-    isNil(trackId) ||
+    !proposalOrigin ||
     isNil(enactment) ||
     !preimageHash ||
     !isValidPreimageHash(preimageHash) ||
     !preimageLength;
 
   const getTxFunc = useCallback(() => {
-    if (!api) {
+    if (!api || !proposalOrigin) {
       return;
     }
 

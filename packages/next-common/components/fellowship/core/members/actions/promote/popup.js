@@ -58,15 +58,16 @@ function PopupContent({ member }) {
   const { value: referendaOptions, component: referendaOptionsField } =
     useReferendaOptionsField(decisionDeposit);
 
-  const _getTxFunc = useFellowshipProposalSubmissionTxFunc({
-    rank: toRank,
-    who: memberAddress,
-    action,
-    trackName,
-    enactment,
-    checkDecisionDeposit: referendaOptions.checkDecisionDeposit,
-    checkVoteAye: referendaOptions.checkVoteAye,
-  });
+  const { getTxFunc: _getTxFunc, trackError } =
+    useFellowshipProposalSubmissionTxFunc({
+      rank: toRank,
+      who: memberAddress,
+      action,
+      trackName,
+      enactment,
+      checkDecisionDeposit: referendaOptions.checkDecisionDeposit,
+      checkVoteAye: referendaOptions.checkVoteAye,
+    });
 
   const getTxFunc = useCallback(async () => {
     if (toRank > 6) {
@@ -107,8 +108,11 @@ function PopupContent({ member }) {
         <EnactmentBlocks setEnactment={setEnactment} />
         <EstimatedGas getTxFunc={getTxFunc} />
       </AdvanceSettings>
+      {trackError && (
+        <div className="text14Medium text-red500">{trackError}</div>
+      )}
       <TxSubmissionButton
-        disabled={isLoading || referendaAlreadyCreated}
+        disabled={!!trackError || isLoading || referendaAlreadyCreated}
         getTxFunc={getTxFunc}
         onInBlock={({ events }) => {
           const eventData = getEventData(events, referendaPallet, "Submitted");

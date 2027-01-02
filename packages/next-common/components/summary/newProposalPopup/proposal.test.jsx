@@ -2,6 +2,7 @@
 import { act } from "react-dom/test-utils";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { backendApi } from "next-common/services/nextApi";
 import usePreimageLength from "next-common/hooks/usePreimageLength";
 import PageProvider from "next-common/context/page";
 import CollectivesProvider from "next-common/context/collectives/collectives";
@@ -26,6 +27,9 @@ import InsufficientBalanceTips from "../newProposalQuickStart/common/insufficien
 const { pass, empty } = vi.hoisted(() => ({
   pass: () => ({ default: ({ children }) => children }),
   empty: () => ({ default: () => null }),
+}));
+vi.mock("next-common/services/nextApi", () => ({
+  backendApi: { fetch: vi.fn() },
 }));
 vi.mock("next-common/utils/viewfuncs", () => ({}));
 vi.mock("next-common/utils/constants", () => ({}));
@@ -122,7 +126,7 @@ vi.mock(
 );
 vi.mock("../newProposalQuickStart/common/signingTip", empty);
 vi.mock("../newProposalButton/previousButton", empty);
-vi.mock("../styled/errorInfoPanel", empty);
+vi.mock("../styled/errorInfoPanel", pass);
 vi.mock("next-common/components/step", empty);
 vi.mock("next-common/components/signerPopup/signerWithBalance", empty);
 vi.mock("next-common/components/proposal/callTree", empty);
@@ -182,7 +186,9 @@ vi.mock("next-common/lib/dynamic/popup", () => ({
   },
 }));
 vi.mock("next-common/lib/button/loadingPrimary", () => ({
-  default: ({ onClick }) => <button id="submit" onClick={onClick} />,
+  default: ({ onClick, disabled }) => (
+    <button id="submit" disabled={disabled} onClick={onClick} />
+  ),
 }));
 vi.mock(
   "next-common/components/preImages/createPreimagePopup/templates/newRemarkProposalPopup",
@@ -275,16 +281,42 @@ beforeEach(() => {
   field = submit = estimate = cells = popupContent = null;
   chain = "polkadot";
   const tracksDetail = [
-    { id: 0, name: "root", minEnactmentPeriod: 7 },
-    { id: 2, name: "wish_for_change", minEnactmentPeriod: 12 },
-    { id: 3, name: "referendum_canceller", minEnactmentPeriod: 13 },
-    { id: 4, name: "referendum_killer", minEnactmentPeriod: 14 },
+    { id: 0, name: "root", origins: { system: "Root" }, minEnactmentPeriod: 7 },
+    {
+      id: 2,
+      name: "wish_for_change",
+      origins: { Origins: "WishForChange" },
+      minEnactmentPeriod: 12,
+    },
+    {
+      id: 3,
+      name: "referendum_canceller",
+      origins: { Origins: "ReferendumCanceller" },
+      minEnactmentPeriod: 13,
+    },
+    {
+      id: 4,
+      name: "referendum_killer",
+      origins: { Origins: "ReferendumKiller" },
+      minEnactmentPeriod: 14,
+    },
   ];
   const fellowshipTracksDetail = [
-    { id: 3, name: "fellows", minEnactmentPeriod: 33 },
+    {
+      id: 3,
+      name: "fellows",
+      origin: "Fellows",
+      origins: { FellowshipOrigins: "Fellows" },
+      minEnactmentPeriod: 33,
+    },
   ];
   const ambassadorTracksDetail = [
-    { id: 6, name: "head_ambassadors", minEnactmentPeriod: 43 },
+    {
+      id: 6,
+      name: "head_ambassadors",
+      origins: { AmbassadorOrigins: "HeadAmbassadors" },
+      minEnactmentPeriod: 43,
+    },
   ];
   props = {
     tracksDetail,
@@ -394,6 +426,7 @@ it.each([
   "requires explicit direct %s origin and keeps its default delay",
   (section, pallet, deposit) => {
     const track = props[`${section}TracksDetail`][0];
+    delete track.origins;
     const popup = (
       <NewFellowshipProposalInnerPopup
         track={track}
@@ -402,8 +435,10 @@ it.each([
       />
     );
     renderProposal(popup, section);
-    expect(submit.getTxFunc).toThrow("Proposal origin is not set correctly");
-    expect(field.trackList).toBe(props[`${section}TracksDetail`]);
+    expect(submit.disabled).toBe(true);
+    expect(submit.getTxFunc()).toBeUndefined();
+    expect(api.tx[pallet].submit).not.toHaveBeenCalled();
+    expect(field.trackList).toEqual(props[`${section}TracksDetail`]);
     expect(container.querySelector("output").textContent).toBe(deposit);
     const origin = { custom: section };
     track.origins = origin;
@@ -470,10 +505,85 @@ it.each([
   },
 );
 
+it("keeps retired tracks out of the selector and blocks a historical deep link", () => {
+  const retired = props.tracksDetail[1];
+  retired.isActive = false;
+  renderProposal(
+    <DirectContent track={retired} preimageHash={hash} preimageLength="23" />,
+  );
+
+  expect(field.trackList.map(({ id }) => id)).toEqual([0, 3, 4]);
+  expect(props.tracksDetail).toContain(retired);
+  expect(container.textContent).toContain("unavailable for new proposals");
+  expect(submit.disabled).toBe(true);
+  expect(estimate()).toBeUndefined();
+  expect(api.tx.referenda.submit).not.toHaveBeenCalled();
+
+  act(() => field.setTrackId(0));
+  expect(submit.disabled).toBe(false);
+});
+
+it("checks runtime IDs for legacy page data before creating a preimage", () => {
+  api.consts.referenda.tracks = [[0, {}], { id: 3, info: {} }];
+  try {
+    renderProposal(<NewRemarkReferendumInnerPopupContent />);
+    expect(field.trackList.map(({ id }) => id)).toEqual([0, 3]);
+    expect(container.querySelector("#submit").disabled).toBe(true);
+    click("submit");
+    expect(cells).toBeNull();
+  } finally {
+    delete api.consts.referenda.tracks;
+  }
+});
+
+it.each([undefined, [], {}, { Origins: null }, "Root"])(
+  "does not infer Root with origins %j",
+  (origins) => {
+    const track = props.tracksDetail[0];
+    track.origins = origins;
+    renderProposal(
+      <DirectContent track={track} preimageHash={hash} preimageLength="23" />,
+    );
+    expect(submit.disabled).toBe(true);
+    expect(container.textContent).toContain(
+      "origin for this track is unavailable",
+    );
+    expect(submit.getTxFunc()).toBeUndefined();
+    expect(api.tx.referenda.submit).not.toHaveBeenCalled();
+  },
+);
+
+it("preserves a structured Signed origin without deriving it from the track name", () => {
+  const track = props.tracksDetail[1];
+  const origin = { system: { Signed: "0x" + "11".repeat(32) } };
+  track.origins = origin;
+  renderProposal(
+    <DirectContent track={track} preimageHash={hash} preimageLength="23" />,
+  );
+  submit.getTxFunc();
+  expect(api.tx.referenda.submit.mock.calls[0][0]).toEqual(origin);
+});
+
+it("blocks Quick Start before signing either step without a configured origin", () => {
+  delete props.tracksDetail[1].origins;
+  renderProposal(<NewRemarkReferendumInnerPopupContent />);
+  expect(container.querySelector("#submit").disabled).toBe(true);
+  click("submit");
+  expect(cells).toBeNull();
+});
+
+it("blocks an auto-selected retired curator track", () => {
+  props.tracksDetail[1].isActive = false;
+  render(<Bounty />);
+  expect(submit.disabled).toBe(true);
+  expect(submit.getTxFunc()).toBeUndefined();
+  expect(api.tx.bounties.proposeCurator).not.toHaveBeenCalled();
+});
+
 it("keeps summary tracks only as selector fallback when details are absent", () => {
   props.tracksDetail = null;
   renderProposal(<DirectContent />);
-  expect(field.trackList).toBe(props.tracks);
+  expect(field.trackList).toEqual(props.tracks);
   expect(submit.disabled).toBe(true);
 });
 
@@ -506,6 +616,44 @@ it("requires strictly more than the combined deposits", () => {
   expect(container.textContent).toContain("not enough");
   renderProposal(<InsufficientBalanceTips submissionOnly byteLength={23} />);
   expect(container.textContent).toContain("is enough");
+});
+
+it("blocks an unavailable rank origin before a Fellowship member action", async () => {
+  props.fellowshipTracksDetail[0].isActive = false;
+  renderProposal(
+    <MemberSubmitButton
+      who="member"
+      rank={4}
+      action="promote"
+      trackName="Fellows"
+    />,
+    "fellowship",
+  );
+  expect(submit.disabled).toBe(true);
+  await submit.getTxFunc();
+  expect(api.tx.fellowshipCore.promote).not.toHaveBeenCalled();
+  expect(backendApi.fetch).not.toHaveBeenCalled();
+});
+
+it("loads explicit rank origins on pages without Fellowship track details", async () => {
+  const tracks = props.fellowshipTracksDetail;
+  delete props.fellowshipTracksDetail;
+  backendApi.fetch.mockResolvedValueOnce({ result: tracks });
+  await act(async () => {
+    renderProposal(
+      <MemberSubmitButton
+        who="member"
+        rank={4}
+        action="approve"
+        trackName="Fellows"
+      />,
+      "fellowship",
+    );
+  });
+  expect(backendApi.fetch).toHaveBeenCalledExactlyOnceWith("fellowship/tracks");
+  expect(submit.disabled).toBe(false);
+  await submit.getTxFunc();
+  expect(api.tx.fellowshipReferenda.submit).toHaveBeenCalledOnce();
 });
 
 it.each(["promote", "approve"])(
@@ -599,6 +747,15 @@ describe.each([
       );
       checkEvents(submit, "referenda", "/referenda");
     }
+
+    it("does not build the inline action without explicit origins", async () => {
+      props.tracksDetail.forEach((track) => delete track.origins);
+      renderProposal(<QuickStart />);
+      expect(submit.disabled).toBe(true);
+      await submit.getTxFunc();
+      expect(api.tx.referenda[action]).not.toHaveBeenCalled();
+      expect(api.tx.referenda.submit).not.toHaveBeenCalled();
+    });
 
     it("submits the matching inline call from referendum #0", async () => {
       render(<Popup referendumIndex={0} />);
