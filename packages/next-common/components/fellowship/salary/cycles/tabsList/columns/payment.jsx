@@ -101,7 +101,7 @@ function BeneficiaryValue({ data }) {
 }
 
 function AmountValue({ data }) {
-  const { decimals, symbol } = useSalaryAsset(data?.paidIndexer?.blockHeight);
+  const { decimals, symbol } = useSalaryAsset(data?.paidIndexer);
 
   return (
     <ValueDisplay value={toPrecision(data?.amount, decimals)} symbol={symbol} />

@@ -1,9 +1,6 @@
-// Refs to
-// https://github.com/polkadot-fellows/runtimes/blob/main/system-parachains/collectives/collectives-polkadot/src/secretary/mod.rs#L82
-export function getSecretaryMemberSalary(rank) {
-  if (rank === 1) {
-    return 6666000000;
-  }
+import { useSalaryAsset } from "next-common/hooks/fellowship/salary/useSalaryAsset";
 
-  return 0;
+export function useSecretaryMemberSalary(rank) {
+  const { salaryRank1 } = useSalaryAsset();
+  return rank === 1 ? salaryRank1 ?? 0 : 0;
 }

@@ -1,3 +1,5 @@
+import SalaryAssetValues from "next-common/components/collectives/salaryAssetValues";
+import { differentPaymentAssets } from "../paidAssets";
 import ValueDisplay from "next-common/components/valueDisplay";
 import Progress from "next-common/components/progress";
 import { toPercentage, toPrecision } from "next-common/utils";
@@ -6,7 +8,10 @@ import { useSalaryAsset } from "next-common/hooks/fellowship/salary/useSalaryAss
 import BigNumber from "bignumber.js";
 
 export default function FellowshipSalaryExpenditure({ cycle = {} }) {
-  const { symbol, decimals } = useSalaryAsset(cycle?.indexer?.blockHeight);
+  const asset = useSalaryAsset(cycle?.indexer);
+  const { symbol, decimals } = cycle.salaryConfig ?? asset;
+  const split = differentPaymentAssets(cycle);
+  if (split) return <SalaryAssetValues salary={split} />;
 
   const { status = {}, registeredPaid, unRegisteredPaid } = cycle || {};
   const { budget } = status;
@@ -14,7 +19,7 @@ export default function FellowshipSalaryExpenditure({ cycle = {} }) {
     .plus(unRegisteredPaid || 0)
     .toFixed(0);
 
-  const percentage = toPercentage(paid / budget);
+  const percentage = Number(budget) > 0 ? toPercentage(paid / budget) : 0;
 
   return (
     <div className="max-sm:text-right">

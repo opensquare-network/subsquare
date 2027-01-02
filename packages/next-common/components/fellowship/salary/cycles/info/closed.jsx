@@ -31,7 +31,8 @@ export default function FellowshipSalaryCycleDetailInfoClosed({ cycle = {} }) {
       <SummaryLayout>
         <SalaryStatsBudgetItem
           budget={budget}
-          blockHeight={cycle?.indexer?.blockHeight}
+          config={cycle.salaryConfig}
+          blockHeight={cycle.indexer}
         />
         <SalaryStatsRegistrationItem cycleData={cycle} />
         <SalaryStatsUnregisteredItem cycleData={cycle} />

@@ -2,6 +2,7 @@ import { isNil } from "lodash-es";
 import { useCollectivesContext } from "next-common/context/collectives/collectives";
 import { backendApi } from "next-common/services/nextApi";
 import {
+  secretarySalaryCycleApi,
   ambassadorSalaryCycleApi,
   fellowshipSalaryCycleApi,
 } from "next-common/services/url";
@@ -12,6 +13,8 @@ export function useFellowshipSalaryCycleData(index) {
   let apiUrl;
   if (section === "fellowship") {
     apiUrl = fellowshipSalaryCycleApi(index);
+  } else if (section === "secretary") {
+    apiUrl = secretarySalaryCycleApi(index);
   } else if (section === "ambassador") {
     apiUrl = ambassadorSalaryCycleApi(index);
   }
@@ -19,14 +22,19 @@ export function useFellowshipSalaryCycleData(index) {
   const [data, setData] = useState(null);
 
   useEffect(() => {
-    if (isNil(index)) {
+    if (!apiUrl || isNil(index)) {
       return;
     }
 
-    backendApi.fetch(apiUrl).then((resp) => {
-      setData(resp.result);
+    let active = true;
+    backendApi.fetch(apiUrl).then(({ result }) => {
+      if (active) setData({ apiUrl, result });
     });
+
+    return () => {
+      active = false;
+    };
   }, [apiUrl, index]);
 
-  return data;
+  return data && data.apiUrl === apiUrl ? data.result : null;
 }

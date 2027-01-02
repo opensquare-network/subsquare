@@ -23,7 +23,7 @@ export function getFellowshipSalaryFeedsEventContent(
         amount={feed?.args?.amount}
         index={feed?.index}
         showUserInfo={showUserInfo}
-        blockHeight={feed?.indexer?.blockHeight}
+        indexer={feed?.indexer}
       />
     ),
     CycleStarted: <FellowshipCycleStartedFeed index={feed?.index} />,

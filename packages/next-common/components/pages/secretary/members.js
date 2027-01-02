@@ -11,8 +11,8 @@ import CollectivesProvider from "next-common/context/collectives/collectives";
 import { useSortedFellowshipCollectiveMembers } from "next-common/hooks/fellowship/core/useFellowshipCollectiveMembers";
 import FellowshipRank from "next-common/components/fellowship/rank";
 import ListTitleBar from "next-common/components/listTitleBar";
-import { getSecretaryMemberSalary } from "next-common/utils/secretary/salary";
-import { getSalaryAsset } from "next-common/utils/consts/getSalaryAsset";
+import { useSecretaryMemberSalary } from "next-common/utils/secretary/salary";
+import { useSalaryAsset } from "next-common/hooks/fellowship/salary/useSalaryAsset";
 import { toPrecision } from "next-common/utils";
 
 const columns = [
@@ -32,8 +32,8 @@ const columns = [
 ];
 
 function SalaryCell({ rank }) {
-  const { symbol, decimals } = getSalaryAsset("secretary");
-  const salary = getSecretaryMemberSalary(rank);
+  const { symbol, decimals } = useSalaryAsset();
+  const salary = useSecretaryMemberSalary(rank);
   return <ValueDisplay value={toPrecision(salary, decimals)} symbol={symbol} />;
 }
 

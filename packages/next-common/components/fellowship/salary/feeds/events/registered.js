@@ -6,13 +6,9 @@ import Link from "next-common/components/link";
 import { useCollectivesSection } from "next-common/context/collectives/collectives";
 import { useSalaryAsset } from "next-common/hooks/fellowship/salary/useSalaryAsset";
 
-export function FellowshipRegisteredFeedContent({
-  amount,
-  index,
-  blockHeight,
-}) {
+export function FellowshipRegisteredFeedContent({ amount, index, indexer }) {
   const section = useCollectivesSection();
-  const { symbol, decimals } = useSalaryAsset(blockHeight);
+  const { symbol, decimals } = useSalaryAsset(indexer);
 
   return (
     <>
@@ -36,7 +32,7 @@ export default function FellowshipRegisteredFeed({
   amount,
   index,
   showUserInfo = true,
-  blockHeight,
+  indexer,
 }) {
   return (
     <>
@@ -45,7 +41,7 @@ export default function FellowshipRegisteredFeed({
         <FellowshipRegisteredFeedContent
           amount={amount}
           index={index}
-          blockHeight={blockHeight}
+          indexer={indexer}
         />
       </span>
     </>

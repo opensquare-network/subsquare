@@ -1,13 +1,13 @@
 import { useFellowshipSalaryStats } from "next-common/hooks/fellowship/salary/useFellowshipSalaryStats";
 import useMySalaryClaimant from "next-common/hooks/fellowship/salary/useMySalaryClaimant";
-import { getSecretaryMemberSalary } from "next-common/utils/secretary/salary";
+import { useSecretaryMemberSalary } from "next-common/utils/secretary/salary";
 import SecretarySalaryRegistrationTodo from "./salaryRegistrationTodo";
 import SecretarySalaryPayoutTodo from "./salaryPayoutTodo";
 
 function SecretaryTodoListWithDataLoaded({ member }) {
   const salaryStats = useFellowshipSalaryStats();
   const { claimant, isLoading: isLoadingClaimant } = useMySalaryClaimant();
-  const mySalary = getSecretaryMemberSalary(member?.rank ?? 0);
+  const mySalary = useSecretaryMemberSalary(member?.rank ?? 0);
 
   if (isLoadingClaimant || !salaryStats) {
     return null;
