@@ -1,32 +1,49 @@
-// event image file format in `public` folder:
+// CDN event image file format in `public` folder:
 // - light: project-menu-bg-{event.name}-{light|dark}-light.{event.filetype}
 // - dark:  project-menu-bg-{event.name}-dark.{event.filetype}
 
 import dayjs from "dayjs";
 import isBetween from "dayjs/plugin/isBetween";
-import { find, noop } from "lodash-es";
+import { find } from "lodash-es";
 import { useSyncExternalStore } from "react";
+import newYearLight from "next-common/assets/imgs/new-year/light-light.png";
+import newYearDarkLight from "next-common/assets/imgs/new-year/dark-light.png";
+import newYearDark from "next-common/assets/imgs/new-year/dark.png";
 import { useChainSettings } from "next-common/context/chain";
 import solarlunar from "solarlunar";
 import { STATICS_CDN_URL } from "next-common/utils/consts/statics";
 
 dayjs.extend(isBetween);
 
-const subscribe = () => noop;
+function subscribeToLocalDay(onChange) {
+  let timer;
+
+  function scheduleMidnight() {
+    const now = dayjs();
+    const midnight = now.add(1, "day").startOf("day");
+    timer = setTimeout(() => {
+      onChange();
+      scheduleMidnight();
+    }, midnight.diff(now));
+  }
+
+  scheduleMidnight();
+  return () => clearTimeout(timer);
+}
 
 export function useNavLogoEventBackgroundSrc() {
   const { navPreferDark } = useChainSettings();
   // SSR and hydration omit the background until the browser's date is known.
-  const isClient = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
+  const localDay = useSyncExternalStore(
+    subscribeToLocalDay,
+    () => dayjs().startOf("day").valueOf(),
+    () => null,
   );
-  if (!isClient) {
+  if (localDay === null) {
     return null;
   }
 
-  const nowDay = dayjs();
+  const nowDay = dayjs(localDay);
   const events = getEvents(nowDay);
 
   const event = find(events, (event) => {
@@ -40,6 +57,15 @@ export function useNavLogoEventBackgroundSrc() {
 
   if (!event) {
     return null;
+  }
+
+  if (event.name === "new-year") {
+    const light = navPreferDark ? newYearDarkLight : newYearLight;
+    return {
+      light: light.src ?? light,
+      dark: newYearDark.src ?? newYearDark,
+      year: nowDay.year(),
+    };
   }
 
   const light = `${STATICS_CDN_URL}/public/project-menu-bg-${event.name}-${
@@ -67,7 +93,6 @@ function getEvents(nowDay) {
   const newYearEndDay = newYearDay.add(2, "day");
   const newYearEvent = {
     name: "new-year",
-    filetype: "png",
     startMonth: newYearDay.month() + 1,
     startDate: newYearDay.date(),
     endMonth: newYearEndDay.month() + 1,

@@ -20,7 +20,7 @@ let container, root;
 beforeEach(() => {
   vi.stubGlobal("React", React);
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
   useChainSettings.mockReturnValue({ navPreferDark: false });
   useNavCollapsed.mockReturnValue([false]);
   container = document.createElement("div");
@@ -40,6 +40,19 @@ function expectBackground(element, event, light = "light", extension = "png") {
     expect(element).toBeNull();
     return;
   }
+
+  if (event === "new-year") {
+    expect(element.querySelector("mask text").textContent).toBe(
+      String(new Date().getFullYear()),
+    );
+    const images = element.querySelectorAll("image");
+    expect(images[0].getAttribute("href")).toContain(
+      `/new-year/${light}-light.png`,
+    );
+    expect(images[1].getAttribute("href")).toContain("/new-year/dark.png");
+    return;
+  }
+
   const base = `${STATICS_CDN_URL}/public/project-menu-bg-${event}`;
   expect(element.style.getPropertyValue("--event-light-background")).toBe(
     `url('${base}-${light}-light.${extension}')`,
@@ -96,12 +109,33 @@ it.each([
     expect(container.firstChild.classList.contains("hidden")).toBe(false);
 });
 
-it("keeps dark-preferred artwork hidden when the nav is collapsed", () => {
+it("updates the year at local midnight without remounting the nav", () => {
+  vi.setSystemTime(new Date("2029-12-31T23:59:59"));
+  useChainSettings.mockReturnValue({ navPreferDark: true });
+  root = createRoot(container);
+  act(() => root.render(<ChainLogoEventBackground />));
+  expectBackground(container.firstChild, "christmas", "dark");
+
+  act(() => vi.advanceTimersByTime(1000));
+  expectBackground(container.firstChild, "new-year", "dark");
+  expect(container.querySelector("text").textContent).toBe("2030");
+
+  act(() => vi.advanceTimersByTime(3 * 24 * 60 * 60 * 1000));
+  expect(container.firstChild).toBeNull();
+});
+
+it("keeps dark-preferred artwork on other holidays", () => {
   vi.setSystemTime(new Date("2026-06-21T12:00:00"));
   useChainSettings.mockReturnValue({ navPreferDark: true });
-  useNavCollapsed.mockReturnValue([true]);
   root = createRoot(container);
   act(() => root.render(<ChainLogoEventBackground />));
   expectBackground(container.firstChild, "fathers-day", "dark", "webp");
-  expect(container.firstChild.classList.contains("hidden")).toBe(true);
+});
+
+it("hides the new year artwork when the nav is collapsed", () => {
+  vi.setSystemTime(new Date("2028-01-01T12:00:00"));
+  useNavCollapsed.mockReturnValue([true]);
+  root = createRoot(container);
+  act(() => root.render(<ChainLogoEventBackground />));
+  expect(container.firstChild).toBeNull();
 });
